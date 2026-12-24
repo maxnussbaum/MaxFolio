@@ -3,7 +3,7 @@ export PYTHONPATH := $(CURDIR)/backend
 export PATH := $(CURDIR)/.venv/bin:$(PATH)
 export LIBRARY_PATH := $(shell python3 -c 'import sys;print(sys.base_prefix)' 2>/dev/null)/lib:$(LIBRARY_PATH)
 PY := backend tests migrations scripts
-.PHONY: help bootstrap setup doctor start stop status verify verify-full test test-integration lint typecheck privacy-check secrets-check roadmap roadmap-check roadmap-progress roadmap-next feature api-export api-generate api-check build hooks db-migrate db-check native-build test-native smoke web-test public-release-check
+.PHONY: help bootstrap setup doctor start stop status verify verify-full test test-integration test-python lint lint-python lint-rust lint-web typecheck typecheck-python typecheck-web governance-check privacy-check secrets-check roadmap roadmap-check roadmap-progress roadmap-next feature api-export api-generate api-check build web-build hooks db-migrate db-check native-build test-native bench-native smoke web-test public-release-check
 help:
 	@echo 'make bootstrap start | setup verify | smoke | roadmap-next | feature FEATURE=M01a | public-release-check'
 bootstrap:
@@ -37,26 +37,38 @@ api-generate: api-export
 	pnpm --dir frontend generate
 api-check:
 	bash scripts/api-check.sh
-lint:
+lint-python:
 	python3 scripts/architecture.py
 	ruff check $(PY)
 	ruff format --check $(PY)
+lint-rust:
 	cargo fmt --all --check
 	cargo clippy --workspace --all-targets --locked -- -D warnings
+lint-web:
 	pnpm --dir frontend lint
-typecheck:
+lint: lint-python lint-rust lint-web
+typecheck-python:
 	basedpyright
+typecheck-web:
 	pnpm --dir frontend exec tsc --noEmit
+typecheck: typecheck-python typecheck-web
 web-test:
 	pnpm --dir frontend test
 test-native:
 	cargo test --workspace --locked
-test: test-native web-test
+bench-native:
+	cargo test --workspace --locked --release
+test-python:
 	python -m pytest -q
+test: test-native web-test test-python
 test-integration:
 	MAXFOLIO_INTEGRATION=1 MAXFOLIO_TEMPORAL_TEST=1 python -m pytest -q
-build: native-build
+web-build:
 	pnpm --dir frontend build
+build: native-build web-build
+governance-check: public-release-check
+	python3 scripts/architecture.py
+	sha256sum -c migrations/checksums.sha256
 verify: roadmap-check api-check lint typecheck test
 	sha256sum -c migrations/checksums.sha256
 verify-full: verify build db-check test-integration
