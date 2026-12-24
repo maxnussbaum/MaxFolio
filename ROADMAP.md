@@ -254,7 +254,7 @@ Strategies · P1 · M · **planned** · Issue #43 · Epics E06
 
 Clone and version a three-fund template. Validate child weights and calculate target exposure without hardcoded accounts.
 
-Requires M01c, M05b, M07a, M01d. Decisions 1-4 9-10 22-31 39-45 605 610 630-631.
+Requires M01c, M05b, M07a, M01d. Decisions 1-4 9-10 22-31 39-45 605 610 630-631 663-666.
 
 ### M09b · Consolidate intentions
 
@@ -494,7 +494,7 @@ Extensions · P4 · M · **planned** · Issue #73 · Epics E07
 
 Accept only declarative candidates in isolation. Reject code, financial calculations, credentials and live promotion.
 
-Requires M20a. Decisions 269 431.
+Requires M20a. Decisions 269 431 666.
 
 ### M26c · Revisit optional aggregation
 
@@ -526,7 +526,7 @@ Domain · P0 · M · **planned** · Issue #78 · Epics E01
 
 Model Owner -> Portfolio -> Strategy Sleeve -> Strategy Instance with a hidden 100% single-sleeve default, separate capital vs. risk budgets, capability declarations, provider-agnostic proposed decisions and explicit reproducible do-nothing decisions.
 
-Requires M01c. Decisions 600-602 604-611 637-638 659-662.
+Requires M01c. Decisions 600-602 604-611 637-638 659-666.
 
 ### M04d · Isolate strategy execution modes and compute
 
@@ -598,7 +598,7 @@ Strategies · P3 · L · **planned** · Issue #86 · Epics E10
 
 Implement and backtest pluggable volatility-targeting, inverse-volatility, risk-parity, ERC, min-variance, max-diversification, HRP, expected-shortfall and drawdown-aware strategies against the three-fund passive baseline.
 
-Requires M09a, M16a, M19b, M28a. Decisions 631-632 648.
+Requires M09a, M16a, M19b, M28a. Decisions 631-632 648 663-665.
 
 ### M32b · Add systematic and tactical strategy families
 
@@ -606,7 +606,7 @@ Strategies · P3 · L · **planned** · Issue #87 · Epics E10
 
 Implement and walk-forward validate pluggable time-series and cross-sectional momentum, trend, mean-reversion, factor and sector rotation, regime-dependent, statistical relative value and ensemble strategies with overfitting and point-in-time controls.
 
-Requires M32a, M18b, M28a. Decisions 633 644 648.
+Requires M32a, M18b, M28a. Decisions 633 644 648 663-665.
 
 ### M33a · Research volatility modeling and derivatives strategies
 
