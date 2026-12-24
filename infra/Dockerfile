@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM python:3.12-slim-bookworm AS build
+FROM python:3.15-slim-bookworm AS build
 COPY --from=ghcr.io/astral-sh/uv:0.13.15 /uv /usr/local/bin/uv
 COPY --from=rust:1.90-bookworm /usr/local/cargo /usr/local/cargo
 COPY --from=rust:1.90-bookworm /usr/local/rustup /usr/local/rustup
@@ -12,7 +12,7 @@ COPY Cargo.* ./
 COPY crates crates
 COPY native native
 RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=/app/target uvx --from maturin==1.17.0 maturin build -m native/Cargo.toml --locked --release -o /wheels -i /usr/local/bin/python && uv pip install --no-deps /wheels/*.whl
-FROM python:3.12-slim-bookworm
+FROM python:3.15-slim-bookworm
 WORKDIR /app
 COPY --from=build /app/.venv .venv
 COPY backend backend
