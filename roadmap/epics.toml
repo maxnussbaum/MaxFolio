@@ -1,0 +1,151 @@
+# Canonical parent epic registry (E01-E15) mapping multi-strategy initiatives to feature slices and GitHub issues.
+
+[[epic]]
+id = "E01"
+title = "Multi-strategy portfolio domain architecture"
+priority = "P0"
+milestone = "Phase 0: Core Foundations (M00–M04)"
+area = "area:portfolio"
+features = ["M01a","M01b","M01c","M01d"]
+summary = "Establish Owner -> Portfolio -> Strategy Sleeve -> Strategy Instance domain boundaries, decimal/unit precision, injected clocks, immutable snapshots, separate capital vs. risk budgets, provider-agnostic decision contracts, and explicit do-nothing decisions."
+github_issue = 89
+
+[[epic]]
+id = "E02"
+title = "Virtual portfolio and sleeve accounting"
+priority = "P0"
+milestone = "Phase 0: Core Foundations (M00–M04)"
+area = "area:accounting"
+features = ["M02a","M02b","M02c","M03a","M03b","M03c","M03d"]
+summary = "Deliver bitemporal persistence, atomic outbox commits, balanced double-entry journals, rebuildable position/lot projections, and virtual sleeve accounting reconciled strictly against authoritative physical brokerage accounts without fabricating cash, positions, or synthetic taxable trades."
+github_issue = 90
+
+[[epic]]
+id = "E03"
+title = "Centralized portfolio construction and order aggregation"
+priority = "P1"
+milestone = "Phase 1: End-to-End Paper Loop (M05–M13, M28)"
+area = "area:execution"
+features = ["M06a","M06b","M09b","M10a","M10b","M11a","M11b","M27b"]
+summary = "Implement the 17-stage centralized decision pipeline, local brokerage fault simulator, cross-strategy intention consolidation, deterministic conflict resolution across all 11 conflict scenarios, order netting, immutable plan authorization, durable order graphs, and cash-flow workflows."
+github_issue = 91
+
+[[epic]]
+id = "E04"
+title = "Hierarchical risk budgeting and enforcement"
+priority = "P2"
+milestone = "Phase 3: Multi-Strategy, Risk, Tax, Simulation & Live Gate (M14–M22, M24, M27, M29–M30)"
+area = "area:risk"
+features = ["M16a","M17a","M21a"]
+summary = "Enforce sleeve-level and portfolio-wide risk budgets, correlated exposure and overlapping ETF look-through limits, expected shortfall and loss tails, historical/correlated/reverse stress shocks, and financing/collateral stress with centralized veto authority."
+github_issue = 92
+
+[[epic]]
+id = "E05"
+title = "Strategy lifecycle and environment isolation"
+priority = "P0"
+milestone = "Phase 2: Security & Operational Readiness (M23)"
+area = "area:strategy"
+features = ["M04a","M04b","M04c","M04d","M12a","M20a","M22a","M23a","M23b","M23c","M24a","M27a"]
+summary = "Deliver durable workflow ownership, 10 independent per-strategy execution modes with strict cross-environment isolation, versioned strategy lifecycle state transitions, security/backup/incident readiness, champion/challenger evaluation, paper/shadow validation, and explicit live promotion gates."
+github_issue = 93
+
+[[epic]]
+id = "E06"
+title = "Passive reference portfolio and benchmark"
+priority = "P1"
+milestone = "Phase 1: End-to-End Paper Loop (M05–M13, M28)"
+area = "area:portfolio"
+features = ["M09a","M13a","M13b","M25a","M25b"]
+summary = "Build the canonical generic three-fund passive reference strategy (hidden single-sleeve 100% default), cash-flow-driven rebalancing, matched-flow baseline benchmarking, usable paper dashboard, and long-horizon financial goal planning."
+github_issue = 94
+
+[[epic]]
+id = "E07"
+title = "Multi-strategy backtesting and research"
+priority = "P2"
+milestone = "Phase 3: Multi-Strategy, Risk, Tax, Simulation & Live Gate (M14–M22, M24, M27, M29–M30)"
+area = "area:research"
+features = ["M07a","M07b","M07c","M18a","M18b","M19a","M19b","M26b"]
+summary = "Provide versioned point-in-time market/holdings/macro data, future-data-poisoning isolation tests, strategy branch comparisons, deterministic seeded parallel Monte Carlo, walk-forward/nested validation with overfitting controls, and strictly isolated declarative AI hypothesis proposals."
+github_issue = 95
+
+[[epic]]
+id = "E08"
+title = "Strategy-level performance and risk attribution"
+priority = "P2"
+milestone = "Phase 3: Multi-Strategy, Risk, Tax, Simulation & Live Gate (M14–M22, M24, M27, M29–M30)"
+area = "area:attribution"
+features = ["M13a","M29a"]
+summary = "Deliver reconciled 9-level performance and risk attribution (total portfolio through individual decision) with documented TWR/MWR/CAGR/Sharpe/Sortino/Calmar/IR/VaR/ES/drag/MCTR/MCAR metrics and plain-language explanations."
+github_issue = 96
+
+[[epic]]
+id = "E09"
+title = "Dynamic capital allocation between strategies"
+priority = "P3"
+milestone = "Phase 4: Planning, Dynamic Allocation & Strategy Families (M25, M31–M32)"
+area = "area:optimization"
+features = ["M31a"]
+summary = "Introduce static, rules-based, and opt-in dynamic inter-strategy capital allocation optimizing return, after-tax, tail risk, correlation, liquidity, margin, cost, and uncertainty criteria with anti-chasing bounds, turnover limits, and promotion controls."
+github_issue = 97
+
+[[epic]]
+id = "E10"
+title = "Advanced systematic strategy library"
+priority = "P3"
+milestone = "Phase 4: Planning, Dynamic Allocation & Strategy Families (M25, M31–M32)"
+area = "area:strategy"
+features = ["M32a","M32b"]
+summary = "Deliver pluggable risk-based allocation strategies (vol targeting, risk parity, ERC, min-variance, HRP, expected shortfall) and systematic/tactical strategies (momentum, trend, mean reversion, factor/sector rotation, regime-dependent, statistical relative value, ensembles)."
+github_issue = 98
+
+[[epic]]
+id = "E11"
+title = "Volatility modeling and arbitrage research"
+priority = "P4"
+milestone = "Phase 5: Volatility Research & Exploratory Extensions (M26, M33)"
+area = "area:volatility"
+features = ["M33a"]
+summary = "Build strictly research-only volatility modeling and derivatives research (realized vol forecasting, vol regimes, VRP, term structure, carry, ETF vol exposure, IV vs. RV, delta-hedged vol, dispersion, vol arbitrage) gated fail-closed against live execution."
+github_issue = 99
+
+[[epic]]
+id = "E12"
+title = "Instrument capabilities and compliance restrictions"
+priority = "P1"
+milestone = "Phase 1: End-to-End Paper Loop (M05–M13, M28)"
+area = "area:compliance"
+features = ["M08a","M08b","M08c","M26c","M28a"]
+summary = "Enforce capability-driven instrument onboarding and fail-closed validation across broker capabilities, account permissions, user config, employer compliance, market data, risk models, and execution environment without assuming ETF wrappers confer suitability."
+github_issue = 100
+
+[[epic]]
+id = "E13"
+title = "Multi-strategy frontend and visualization"
+priority = "P2"
+milestone = "Phase 3: Multi-Strategy, Risk, Tax, Simulation & Live Gate (M14–M22, M24, M27, M29–M30)"
+area = "area:frontend"
+features = ["M05a","M05b","M05c","M13b","M30a"]
+summary = "Deliver progressively disclosed React/Orval/TanStack workspaces spanning simple passive dashboards through advanced strategy libraries, sleeve/capital/risk-budget editors, correlation heatmaps, order-conflict visualizations, live-vs-simulated comparisons, and emergency controls."
+github_issue = 101
+
+[[epic]]
+id = "E14"
+title = "Resource-aware parallel research execution"
+priority = "P2"
+milestone = "Phase 3: Multi-Strategy, Risk, Tax, Simulation & Live Gate (M14–M22, M24, M27, M29–M30)"
+area = "area:research"
+features = ["M04b","M04d","M19a","M26a"]
+summary = "Protect modest self-hosted hardware with configurable concurrency, CPU/memory budgets, live-workload isolation, job prioritization, checkpoint/resume, experiment caching, incremental recalculation, and evidence-gated optional GPU/remote compute."
+github_issue = 102
+
+[[epic]]
+id = "E15"
+title = "Cross-strategy tax and transaction optimization"
+priority = "P2"
+milestone = "Phase 3: Multi-Strategy, Risk, Tax, Simulation & Live Gate (M14–M22, M24, M27, M29–M30)"
+area = "area:accounting"
+features = ["M14a","M14b","M14c","M15a","M15b","M27b"]
+summary = "Coordinate dated tax lots, cross-account and cross-strategy 30-day wash-sale restrictions, tax impact forecasts, reviewed ETF substitution harvesting, and tax/cost-aware netted execution without inventing basis or fabricating taxable events."
+github_issue = 103

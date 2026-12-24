@@ -1,9 +1,31 @@
 # Policy design
 
-No executable investment policy ships in this version. No customer custody, money movement or discretionary live decision is authorized.
+No executable investment policy ships in 0.1.0. No customer custody, money movement or discretionary live decision is authorized.
 
-The first template uses synthetic US equity, international equity and bond sleeves. Weights must sum to the declared whole. Prefer available unreserved cash before sales. Reevaluate expired plans. Treat protected holdings as visible where authorized and immutable. External accounts may affect reports or advice only. Deposit automation must never authorize borrowing.
+## Canonical passive baseline
 
-Plan approval priority is legal and employer rules, permissions, hard risk limits, eligible funding, mandatory policy constraints, then tax, drift and cost preferences. Unresolved conflicts result in a recorded refusal. Never replace a specific-lot instruction with FIFO. Preserve submitted instructions and final broker evidence independently.
+The canonical reference strategy and permanent baseline benchmark is a generic, configurable three-fund passive portfolio (broad US equity, international equity, broad fixed income) running in a default hidden 100% single sleeve. Keep all personal tickers, allocations and employer policies outside this public repository. All active, risk-based, systematic and volatility strategies are evaluated against this passive baseline under identical cash flows and cost assumptions.
 
-Future harvest candidates require independent identity review, timely household records and cross-strategy coordination. Economic similarity cannot confer tax eligibility. Split orders only where required or beneficial. AI proposals are isolated, declarative and research-only. Funding forecasts cannot authorize present trades. Critical stops survive application restarts.
+## Sleeves, risk budgets and approval precedence
+
+- Capital allocation and risk allocation are separate controls. A sleeve allocated 5% of portfolio capital cannot implicitly consume unbounded portfolio risk, expected shortfall or borrowing capacity.
+- Strategies never submit broker orders directly; all proposed decisions—including explicit **do-nothing** decisions—flow through the centralized 17-stage pipeline where the portfolio risk engine retains ultimate veto authority.
+- **Deterministic conflict-resolution precedence** (highest to lowest):
+  1. Legal, regulatory and employer compliance / preclearance rules
+  2. Explicit execution environment, capability and account permissions (fail-closed)
+  3. Global emergency stops and per-strategy emergency suspension
+  4. Hard portfolio and sleeve risk, leverage and margin limits
+  5. Explicit user withdrawal instructions and protected cash reservations
+  6. Protected / unmanaged holdings and verified lot-basis constraints
+  7. Cross-account and cross-strategy wash-sale restrictions
+  8. Mandatory portfolio policy constraints (cash-only deposit rules, no implicit borrowing)
+  9. Discretionary strategy objectives (tax, drift, turnover, transaction cost, target weights)
+- Unresolved conflicts produce a recorded refusal rather than relaxing hard limits. Define deterministic allocation policies before execution for opposing buy/sell intentions, overlapping instrument requests, cash/margin contention, netted partial fills, disabled sleeves holding positions, model replacement with open orders and external manual trades.
+
+## Strategy families, instruments and dynamic allocation
+
+- Clearly separate ETF-compatible strategies from strategies requiring options, futures, short selling or leverage. Advanced volatility and derivatives strategies remain strictly research-only until capability, risk-model and compliance gates pass. Never assume an ETF wrapper confers compliance, suitability, liquidity or risk equivalence.
+- Never replace a specific-lot instruction with FIFO. Preserve submitted instructions and final broker evidence independently.
+- Future harvest candidates require independent identity review, timely household records and cross-strategy coordination; economic similarity cannot confer tax eligibility.
+- Inter-strategy capital allocation supports static, rules-based and opt-in dynamic optimization (off by default). Dynamic allocation must enforce bounds, turnover limits, minimum evaluation windows, uncertainty penalties and explicit promotion controls to prevent naive chasing of recent winners.
+- AI proposals are isolated, declarative and research-only. Funding forecasts cannot authorize present trades. Critical stops survive application restarts.

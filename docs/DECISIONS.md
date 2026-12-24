@@ -12,3 +12,8 @@
 | 008 | Central technical libraries | Evaluate calendar libraries, comparison coverage, licensing, deterministic versions and alternatives before custom code. |
 | 009 | PostHog optional | No telemetry dependency in core. No financial fields. Keep operational evidence locally. |
 | 010 | Development-only Compose role | Separate application, migration and Temporal credentials and test credential rotation before real data. |
+| 011 | First-class Strategy Sleeves with hidden 100% single-sleeve default and physical-account separation | Avoid flat account-bound strategies that force a rewrite for multi-strategy portfolios; hide sleeve complexity in Simple UI mode until needed. |
+| 012 | Centralized 17-stage provider-agnostic decision pipeline with risk-engine veto and explicit do-nothing decisions | Reject per-strategy direct broker dispatch; reevaluate stage composition only when measured latency or new asset classes require explicit extensions. |
+| 013 | 10 independent per-strategy execution modes and versioned lifecycle state machine | Avoid binary paper/live flags; enforce zero bleed from research/simulation into live state and require explicit authorization for live promotion or capital ramps. |
+| 014 | Capability-driven fail-closed instrument and compliance validation (ETF-first, derivatives research-only) | Avoid speculative derivatives infrastructure early while preventing ETF-only hardcoding; add non-ETF execution only after risk, data and broker contracts pass. |
+| 015 | Virtual sub-portfolio accounting with pre-execution deterministic conflict policies | Authoritative physical brokerage ledger remains source of truth; virtual sleeve transfers never fabricate cash, positions or synthetic taxable events. |

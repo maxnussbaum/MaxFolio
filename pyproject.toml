@@ -18,7 +18,7 @@ pythonpath = ["backend"]
 testpaths = ["tests"]
 [tool.basedpyright]
 include = ["backend","tests"]
-extraPaths = ["backend"]
+extraPaths = ["backend","scripts"]
 venvPath = "."
 venv = ".venv"
 typeCheckingMode = "strict"
