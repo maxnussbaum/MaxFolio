@@ -1,0 +1,181 @@
+name: PR Checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  governance:
+    name: Governance & Security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned gitleaks
+        run: |
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz -o "$RUNNER_TEMP/gl.tgz"
+          echo "a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb  $RUNNER_TEMP/gl.tgz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/gl.tgz" -C "$RUNNER_TEMP" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: make governance-check
+
+  rust:
+    name: Rust (Lint & Unit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install 1.90.0 --profile minimal --component clippy,rustfmt
+      - run: make lint-rust test-native
+
+  python:
+    name: Python (Lint, Typecheck & Unit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned uv and Rust toolchain
+        run: |
+          pip install uv==0.13.15
+          rustup toolchain install 1.90.0 --profile minimal
+      - run: uv sync --locked --inexact
+      - run: make native-build lint-python typecheck-python test-python
+
+  typescript:
+    name: TypeScript (Lint, Typecheck, Unit & Build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Install pinned pnpm
+        run: npm install -g pnpm@11.25.0
+      - run: pnpm --dir frontend install --frozen-lockfile
+      - run: make lint-web typecheck-web web-test web-build
+
+  openapi:
+    name: OpenAPI Contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Install pinned uv and pnpm
+        run: |
+          pip install uv==0.13.15
+          npm install -g pnpm@11.25.0
+      - run: uv sync --locked --inexact
+      - run: pnpm --dir frontend install --frozen-lockfile
+      - run: make api-check
+      - run: git diff --exit-code
+
+  docker-build:
+    name: Docker Build
+    needs: [governance, rust, python, typescript, openapi]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make bootstrap
+      - run: docker compose config -q
+      - run: docker compose build
+
+  integration:
+    name: Integration Tests
+    needs: [governance, rust, python, typescript, openapi]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned uv
+        run: pip install uv==0.13.15
+      - run: uv sync --locked --inexact
+      - name: Start disposable PostgreSQL and Temporal
+        run: |
+          set -euo pipefail
+          docker network create ci-int
+          docker run -d --name ci-db --network ci-int -p 127.0.0.1:5432:5432 \
+            -e POSTGRES_USER=maxfolio -e POSTGRES_PASSWORD=testpass -e POSTGRES_DB=maxfolio \
+            postgres:17-bookworm
+          for i in $(seq 1 30); do
+            if docker exec ci-db pg_isready -U maxfolio; then break; fi
+            sleep 1
+          done
+          docker run -d --name ci-temporal --network ci-int -p 127.0.0.1:7233:7233 \
+            -e DB=postgres12 -e DB_PORT=5432 \
+            -e POSTGRES_USER=maxfolio -e POSTGRES_PWD=testpass \
+            -e POSTGRES_SEEDS=ci-db -e DBNAME=temporal -e VISIBILITY_DBNAME=temporal_visibility \
+            temporalio/auto-setup:1.29.1
+      - name: Run migrations and integration tests
+        env:
+          MAXFOLIO_DATABASE_URL: postgresql+psycopg://maxfolio:testpass@127.0.0.1:5432/maxfolio
+          MAXFOLIO_TEMPORAL: 127.0.0.1:7233
+        run: |
+          set -euo pipefail
+          make db-migrate db-check
+          for i in $(seq 1 45); do
+            if PYTHONPATH=backend .venv/bin/python - <<'PY' 2>/dev/null
+          import asyncio
+          from temporalio.api.workflowservice.v1 import DescribeNamespaceRequest
+          from maxfolio.runtime import connect
+
+          async def main():
+              c = await connect()
+              await c.workflow_service.describe_namespace(DescribeNamespaceRequest(namespace="default"))
+
+          asyncio.run(main())
+          PY
+            then
+              break
+            fi
+            sleep 2
+          done
+          PYTHONPATH=backend .venv/bin/python -m maxfolio.runtime worker &
+          worker_pid=$!
+          trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
+          sleep 3
+          make test-integration
+      - name: Clean up containers
+        if: always()
+        run: |
+          docker rm -f ci-temporal ci-db 2>/dev/null || true
+          docker network rm ci-int 2>/dev/null || true
