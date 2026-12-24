@@ -50,11 +50,13 @@ Evidence native/src/lib.rs · tests/test_system.py
 
 ### M00c · Verify clean Compose startup
 
-Foundation · P0 · M · **planned** · Issue #16
+Foundation · P0 · M · **complete** · Issue #16
 
 On each architecture start with empty volumes, repeat one receipt after restart, check the UI and assert only loopback is exposed.
 
 Requires no predecessor. Decisions 364-368 400 546 13 14 15 284.
+
+Evidence scripts/verify_compose.py · tests/test_compose_verify.py · .github/workflows/main.yml · docs/VALIDATION.md
 
 ### M01a · Enforce units and precision
 

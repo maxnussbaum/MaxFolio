@@ -1,3 +1,5 @@
 #!/bin/sh
 set -eu
-make public-release-check
+make governance-check
+make lint-python
+cargo fmt --all --check
