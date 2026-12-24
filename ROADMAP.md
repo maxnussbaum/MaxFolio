@@ -15,18 +15,18 @@ Start with M01a and M02a in parallel with shell and deployment work, followed by
 | E01 | Multi-strategy portfolio domain architecture | P0 | #89 | M01a, M01b, M01c, M01d |
 | E02 | Virtual portfolio and sleeve accounting | P0 | #90 | M02a, M02b, M02c, M03a, M03b, M03c, M03d |
 | E03 | Centralized portfolio construction and order aggregation | P1 | #91 | M06a, M06b, M09b, M10a, M10b, M11a, M11b, M27b |
-| E04 | Hierarchical risk budgeting and enforcement | P2 | #92 | M16a, M17a, M21a |
+| E04 | Hierarchical risk budgeting and enforcement | P2 | #92 | M16a, M17a, M21a, M29b |
 | E05 | Strategy lifecycle and environment isolation | P0 | #93 | M04a, M04b, M04c, M04d, M12a, M20a, M22a, M23a, M23b, M23c, M24a, M27a |
 | E06 | Passive reference portfolio and benchmark | P1 | #94 | M09a, M13a, M13b, M25a, M25b |
 | E07 | Multi-strategy backtesting and research | P2 | #95 | M07a, M07b, M07c, M18a, M18b, M19a, M19b, M26b |
-| E08 | Strategy-level performance and risk attribution | P2 | #96 | M13a, M29a |
+| E08 | Strategy-level performance and risk attribution | P2 | #96 | M13a, M29a, M29b |
 | E09 | Dynamic capital allocation between strategies | P3 | #97 | M31a |
 | E10 | Advanced systematic strategy library | P3 | #98 | M32a, M32b |
 | E11 | Volatility modeling and arbitrage research | P4 | #99 | M33a |
 | E12 | Instrument capabilities and compliance restrictions | P1 | #100 | M08a, M08b, M08c, M26c, M28a |
 | E13 | Multi-strategy frontend and visualization | P2 | #101 | M05a, M05b, M05c, M13b, M30a |
 | E14 | Resource-aware parallel research execution | P2 | #102 | M04b, M04d, M19a, M26a |
-| E15 | Cross-strategy tax and transaction optimization | P2 | #103 | M14a, M14b, M14c, M15a, M15b, M27b |
+| E15 | Cross-strategy tax and transaction optimization | P2 | #103 | M14a, M14b, M14c, M15a, M15b, M27b, M29b |
 
 ### M00a · Rebuild the local contract
 
@@ -254,7 +254,7 @@ Strategies · P1 · M · **planned** · Issue #43 · Epics E06
 
 Clone and version a three-fund template. Validate child weights and calculate target exposure without hardcoded accounts.
 
-Requires M01c, M05b, M07a, M01d. Decisions 1-4 9-10 22-31 39-45 605 610 630-631.
+Requires M01c, M05b, M07a, M01d. Decisions 1-4 9-10 22-31 39-45 605 610 630-631 663-666.
 
 ### M09b · Consolidate intentions
 
@@ -326,7 +326,7 @@ Tax · P2 · L · **planned** · Issue #55 · Epics E15
 
 Reconcile confirmed lot selection and holding periods. Flag missing basis. Replay rules with dated sources.
 
-Requires M03d, M07b. Decisions 76-85 95-96 102 106.
+Requires M03d, M07b. Decisions 76-85 95-96 102 106 659-661.
 
 ### M14b · Coordinate loss restrictions
 
@@ -374,7 +374,7 @@ Stress · P2 · L · **planned** · Issue #61 · Epics E04
 
 Run historical, correlated and custom shocks, relevant Greeks and reverse tests. Report which constraint fails first.
 
-Requires M16a. Decisions 60-65 341.
+Requires M16a. Decisions 60-65 341 659-661.
 
 ### M18a · Prove point-in-time isolation
 
@@ -494,7 +494,7 @@ Extensions · P4 · M · **planned** · Issue #73 · Epics E07
 
 Accept only declarative candidates in isolation. Reject code, financial calculations, credentials and live promotion.
 
-Requires M20a. Decisions 269 431.
+Requires M20a. Decisions 269 431 666.
 
 ### M26c · Revisit optional aggregation
 
@@ -526,7 +526,7 @@ Domain · P0 · M · **planned** · Issue #78 · Epics E01
 
 Model Owner -> Portfolio -> Strategy Sleeve -> Strategy Instance with a hidden 100% single-sleeve default, separate capital vs. risk budgets, capability declarations, provider-agnostic proposed decisions and explicit reproducible do-nothing decisions.
 
-Requires M01c. Decisions 600-602 604-611 637-638.
+Requires M01c. Decisions 600-602 604-611 637-638 659-666.
 
 ### M04d · Isolate strategy execution modes and compute
 
@@ -542,7 +542,7 @@ Compliance · P1 · M · **planned** · Issue #80 · Epics E12
 
 Validate strategy capability declarations against broker, account permissions, user config, employer compliance, market data, risk models and execution environment. Fail closed on mismatch and reject unverified ETF wrappers.
 
-Requires M01d, M08b. Decisions 635-639.
+Requires M01d, M08b. Decisions 635-639 659-662.
 
 ### M27a · Version strategy lifecycle and promotion gates
 
@@ -568,6 +568,14 @@ Reconcile attribution across all 9 hierarchy levels (total portfolio through ind
 
 Requires M13a, M16a, M03c, M01d. Decisions 630 645-648.
 
+### M29b · Deliver consolidated risk, tax and exposure report
+
+Analytics · P2 · M · **planned** · Issue #105 · Epics E04, E08, E15
+
+Produce one reconciled top-level report and UI summary from a single immutable snapshot combining look-through exposures across sleeves and read-only accounts, market/tail risk, embedded tax/wash-sale/lock-in risk, liquidity/margin headroom and cross-domain conflict drill-down, with reproducible structured and printable exports.
+
+Requires M14c, M17a, M21a, M29a. Decisions 654-658.
+
 ### M30a · Build multi-strategy UI and progressive workspaces
 
 Interface · P2 · L · **planned** · Issue #84 · Epics E13
@@ -590,7 +598,7 @@ Strategies · P3 · L · **planned** · Issue #86 · Epics E10
 
 Implement and backtest pluggable volatility-targeting, inverse-volatility, risk-parity, ERC, min-variance, max-diversification, HRP, expected-shortfall and drawdown-aware strategies against the three-fund passive baseline.
 
-Requires M09a, M16a, M19b, M28a. Decisions 631-632 648.
+Requires M09a, M16a, M19b, M28a. Decisions 631-632 648 663-665.
 
 ### M32b · Add systematic and tactical strategy families
 
@@ -598,7 +606,7 @@ Strategies · P3 · L · **planned** · Issue #87 · Epics E10
 
 Implement and walk-forward validate pluggable time-series and cross-sectional momentum, trend, mean-reversion, factor and sector rotation, regime-dependent, statistical relative value and ensemble strategies with overfitting and point-in-time controls.
 
-Requires M32a, M18b, M28a. Decisions 633 644 648.
+Requires M32a, M18b, M28a. Decisions 633 644 648 663-665.
 
 ### M33a · Research volatility modeling and derivatives strategies
 

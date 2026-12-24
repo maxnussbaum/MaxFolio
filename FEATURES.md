@@ -71,6 +71,7 @@ See ROADMAP.md for acceptance tests. Dependencies govern eligibility.
 | M27b | Resolve multi-strategy conflicts and netting policies | P2 | planned | #82 | E03, E15 | M03c, M09b, M10b, M14b, M01d |
 | M28a | Enforce capability-driven instrument and compliance gates | P1 | planned | #80 | E12 | M01d, M08b |
 | M29a | Deliver multi-level performance and risk attribution | P2 | planned | #83 | E08 | M13a, M16a, M03c, M01d |
+| M29b | Deliver consolidated risk, tax and exposure report | P2 | planned | #105 | E04, E08, E15 | M14c, M17a, M21a, M29a |
 | M30a | Build multi-strategy UI and progressive workspaces | P2 | planned | #84 | E13 | M05c, M13b, M27a, M27b, M29a |
 | M31a | Optimize inter-strategy capital allocation | P3 | planned | #85 | E09 | M19b, M20a, M27a, M29a |
 | M32a | Add pluggable risk-based allocation strategies | P3 | planned | #86 | E10 | M09a, M16a, M19b, M28a |

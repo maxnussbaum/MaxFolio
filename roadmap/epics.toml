@@ -36,7 +36,7 @@ title = "Hierarchical risk budgeting and enforcement"
 priority = "P2"
 milestone = "Phase 3: Multi-Strategy, Risk, Tax, Simulation & Live Gate (M14–M22, M24, M27, M29–M30)"
 area = "area:risk"
-features = ["M16a","M17a","M21a"]
+features = ["M16a","M17a","M21a","M29b"]
 summary = "Enforce sleeve-level and portfolio-wide risk budgets, correlated exposure and overlapping ETF look-through limits, expected shortfall and loss tails, historical/correlated/reverse stress shocks, and financing/collateral stress with centralized veto authority."
 github_issue = 92
 
@@ -76,7 +76,7 @@ title = "Strategy-level performance and risk attribution"
 priority = "P2"
 milestone = "Phase 3: Multi-Strategy, Risk, Tax, Simulation & Live Gate (M14–M22, M24, M27, M29–M30)"
 area = "area:attribution"
-features = ["M13a","M29a"]
+features = ["M13a","M29a","M29b"]
 summary = "Deliver reconciled 9-level performance and risk attribution (total portfolio through individual decision) with documented TWR/MWR/CAGR/Sharpe/Sortino/Calmar/IR/VaR/ES/drag/MCTR/MCAR metrics and plain-language explanations."
 github_issue = 96
 
@@ -146,6 +146,6 @@ title = "Cross-strategy tax and transaction optimization"
 priority = "P2"
 milestone = "Phase 3: Multi-Strategy, Risk, Tax, Simulation & Live Gate (M14–M22, M24, M27, M29–M30)"
 area = "area:accounting"
-features = ["M14a","M14b","M14c","M15a","M15b","M27b"]
+features = ["M14a","M14b","M14c","M15a","M15b","M27b","M29b"]
 summary = "Coordinate dated tax lots, cross-account and cross-strategy 30-day wash-sale restrictions, tax impact forecasts, reviewed ETF substitution harvesting, and tax/cost-aware netted execution without inventing basis or fabricating taxable events."
 github_issue = 103
