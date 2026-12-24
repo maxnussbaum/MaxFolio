@@ -326,7 +326,7 @@ Tax · P2 · L · **planned** · Issue #55 · Epics E15
 
 Reconcile confirmed lot selection and holding periods. Flag missing basis. Replay rules with dated sources.
 
-Requires M03d, M07b. Decisions 76-85 95-96 102 106.
+Requires M03d, M07b. Decisions 76-85 95-96 102 106 659-661.
 
 ### M14b · Coordinate loss restrictions
 
@@ -374,7 +374,7 @@ Stress · P2 · L · **planned** · Issue #61 · Epics E04
 
 Run historical, correlated and custom shocks, relevant Greeks and reverse tests. Report which constraint fails first.
 
-Requires M16a. Decisions 60-65 341.
+Requires M16a. Decisions 60-65 341 659-661.
 
 ### M18a · Prove point-in-time isolation
 
@@ -526,7 +526,7 @@ Domain · P0 · M · **planned** · Issue #78 · Epics E01
 
 Model Owner -> Portfolio -> Strategy Sleeve -> Strategy Instance with a hidden 100% single-sleeve default, separate capital vs. risk budgets, capability declarations, provider-agnostic proposed decisions and explicit reproducible do-nothing decisions.
 
-Requires M01c. Decisions 600-602 604-611 637-638.
+Requires M01c. Decisions 600-602 604-611 637-638 659-662.
 
 ### M04d · Isolate strategy execution modes and compute
 
@@ -542,7 +542,7 @@ Compliance · P1 · M · **planned** · Issue #80 · Epics E12
 
 Validate strategy capability declarations against broker, account permissions, user config, employer compliance, market data, risk models and execution environment. Fail closed on mismatch and reject unverified ETF wrappers.
 
-Requires M01d, M08b. Decisions 635-639.
+Requires M01d, M08b. Decisions 635-639 659-662.
 
 ### M27a · Version strategy lifecycle and promotion gates
 

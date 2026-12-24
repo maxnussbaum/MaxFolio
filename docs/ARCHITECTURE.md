@@ -8,6 +8,8 @@ React uses Orval hooks over two FastAPI GET routes. Status reports the applicati
 
 Python orchestrates scheduling, I/O, policy administration, research libraries and provider adapters. Rust owns deterministic financial decisions, risk, accounting and replay. Batch opaque computations across PyO3 rather than calling Python per asset-day. No provider credentials, network, filesystem, system clock or external AI in financial crates. Inject clocks and immutable snapshots. Validate external solver proposals again inside Rust. Avoid unnecessary microservices or speculative derivatives infrastructure until a feature requires it.
 
+Extensible domain rules and catalogs—including tax jurisdictions/brackets/rates, compliance/preclearance policies, strategy templates, provider capability manifests, stress scenarios and planning presets—are loaded as **declarative, versioned, schema-validated data packs** (TOML preferred; JSON/YAML where appropriate, ADR 016). Rule packs are strictly data-only (never embedded code), carry effective date ranges, source provenance and content hashes, fail closed on unknown fields or schema conflicts, and are evaluated deterministically inside Rust. Keep private personal rule packs outside this repository.
+
 ### Logical portfolio hierarchy
 
 Model logical strategy sleeves independently of physical brokerage accounts:
