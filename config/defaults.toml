@@ -1,0 +1,10 @@
+# Planned integration settings, deliberately inert in 0.1.0.
+[posthog]
+enabled = false
+autocapture = false
+session_replay = false
+heartbeat_seconds = 300
+[execution]
+mode = "disabled"
+allow_borrowing = false
+allow_transfers = false

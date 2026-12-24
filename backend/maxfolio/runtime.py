@@ -1,0 +1,55 @@
+import asyncio
+import os
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from uuid import UUID
+
+from temporalio.client import Client
+from temporalio.common import WorkflowIDReusePolicy
+from temporalio.exceptions import WorkflowAlreadyStartedError
+from temporalio.worker import Worker
+
+from .activities import record_check
+from .workflow import SystemCheck
+
+QUEUE: str = "maxfolio-system-v1"
+
+
+async def connect() -> Client:
+    return await Client.connect(os.getenv("MAXFOLIO_TEMPORAL", "127.0.0.1:7233"))
+
+
+async def run_check(key: str) -> str:
+    key = str(UUID(key))
+    client = await connect()
+    ident = f"verify-{key}"
+    try:
+        return await client.execute_workflow(
+            SystemCheck.run,
+            key,
+            id=ident,
+            task_queue=QUEUE,
+            id_reuse_policy=WorkflowIDReusePolicy.ALLOW_DUPLICATE_FAILED_ONLY,
+        )
+    except WorkflowAlreadyStartedError:
+        return await client.get_workflow_handle_for(SystemCheck.run, ident).result()
+
+
+async def serve() -> None:
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        await Worker(
+            await connect(),
+            task_queue=QUEUE,
+            workflows=[SystemCheck],
+            activities=[record_check],
+            activity_executor=pool,
+        ).run()
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["worker"]:
+        asyncio.run(serve())
+    elif len(sys.argv) == 3 and sys.argv[1] == "check":
+        print(asyncio.run(run_check(sys.argv[2])))
+    else:
+        raise SystemExit("Expected worker or check UUID")

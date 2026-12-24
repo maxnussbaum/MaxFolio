@@ -1,0 +1,732 @@
+[[feature]]
+id = "M00a"
+epic = "Foundation"
+title = "Rebuild the local contract"
+priority = "P0"
+size = "S"
+status = "verified-local"
+dependencies = []
+requirements = "469-500 525-526 546-549 574-578 580-599"
+acceptance = "Regenerate Orval from the API twice with identical bytes. Reject schema drift and compile the SPA."
+evidence = ["frontend/src/Shell.test.tsx","scripts/openapi.py","frontend/src/generated/api.ts"]
+
+[[feature]]
+id = "M00b"
+epic = "Foundation"
+title = "Prove nonfinancial connectivity"
+priority = "P0"
+size = "S"
+status = "verified-local"
+dependencies = []
+requirements = "550-554 360-365 369"
+acceptance = "Build the native version binding and persist one check per UUID across repeated workflow requests."
+evidence = ["native/src/lib.rs","tests/test_system.py"]
+
+[[feature]]
+id = "M00c"
+epic = "Foundation"
+title = "Verify clean Compose startup"
+priority = "P0"
+size = "M"
+status = "planned"
+dependencies = []
+requirements = "364-368 400 546 13 14 15 284"
+acceptance = "On each architecture start with empty volumes, repeat one receipt after restart, check the UI and assert only loopback is exposed."
+evidence = []
+
+[[feature]]
+id = "M01a"
+epic = "Domain"
+title = "Enforce units and precision"
+priority = "P0"
+size = "M"
+status = "planned"
+dependencies = ["M00a"]
+requirements = "21 39 187-188 475-476 491"
+acceptance = "Reject cross-currency addition and invalid scales. Round at explicit boundaries and prove decimal string round trips through Python and TS."
+evidence = []
+
+[[feature]]
+id = "M01b"
+epic = "Domain"
+title = "Version clocks and identities"
+priority = "P0"
+size = "S"
+status = "planned"
+dependencies = ["M01a"]
+requirements = "181 489-490 517"
+acceptance = "Replay with injected event, availability and processing clocks. Reject ambiguous times and disallow wall-clock imports inside the core."
+evidence = []
+
+[[feature]]
+id = "M01c"
+epic = "Domain"
+title = "Model immutable portfolio snapshots"
+priority = "P0"
+size = "M"
+status = "planned"
+dependencies = ["M01a"]
+requirements = "22 34 47 75 184"
+acceptance = "Validate weights and quantity signs. Reject a snapshot with inconsistent currencies or future evidence before evaluation."
+evidence = []
+
+[[feature]]
+id = "M02a"
+epic = "Persistence"
+title = "Protect migration history"
+priority = "P0"
+size = "S"
+status = "planned"
+dependencies = ["M00a"]
+requirements = "179 204 481 519"
+acceptance = "Reject altered checksums and multiple migration heads. Exercise two concurrent upgrades on disposable PostgreSQL."
+evidence = []
+
+[[feature]]
+id = "M02b"
+epic = "Persistence"
+title = "Version observations and corrections"
+priority = "P0"
+size = "M"
+status = "planned"
+dependencies = ["M02a","M01b"]
+requirements = "181-186 192 205"
+acceptance = "A correction recorded in March changes the corrected January view while preserving the original January view."
+evidence = []
+
+[[feature]]
+id = "M02c"
+epic = "Persistence"
+title = "Commit outcomes and outbox atomically"
+priority = "P0"
+size = "M"
+status = "planned"
+dependencies = ["M02b"]
+requirements = "158 161 482"
+acceptance = "Crash before and after commit. Redelivery yields one logical effect, a stable receipt and an auditable retry."
+evidence = []
+
+[[feature]]
+id = "M03a"
+epic = "Accounting"
+title = "Post balanced journal entries"
+priority = "P0"
+size = "L"
+status = "planned"
+dependencies = ["M02b","M01c"]
+requirements = "17 176-178 182-183 199"
+acceptance = "A repeated deposit changes cash once. Reject unbalanced journals and reverse errors with linked entries."
+evidence = []
+
+[[feature]]
+id = "M03b"
+epic = "Accounting"
+title = "Rebuild position and lot projections"
+priority = "P0"
+size = "L"
+status = "planned"
+dependencies = ["M03a"]
+requirements = "82-85 187-188 193-196 200"
+acceptance = "Partial fills, splits, distributions and transfers replay to identical holdings, basis and residual cash."
+evidence = []
+
+[[feature]]
+id = "M03c"
+epic = "Accounting"
+title = "Allocate virtual ownership"
+priority = "P0"
+size = "M"
+status = "planned"
+dependencies = ["M03b"]
+requirements = "7 48 126-127 191"
+acceptance = "Virtual cash and shares sum to physical balances after internal netting. No synthetic taxable trade appears."
+evidence = []
+
+[[feature]]
+id = "M03d"
+epic = "Accounting"
+title = "Reconcile externally initiated changes"
+priority = "P0"
+size = "M"
+status = "planned"
+dependencies = ["M03b"]
+requirements = "119-125 197-199"
+acceptance = "Retain discrepancies and their severity, block affected operations and resume after verified correction."
+evidence = []
+
+[[feature]]
+id = "M04a"
+epic = "Workflows"
+title = "Recover execution ownership"
+priority = "P0"
+size = "M"
+status = "planned"
+dependencies = ["M02c"]
+requirements = "12 16 158-161 369-377 522"
+acceptance = "Expire a lease during a retry, reject stale writes, preserve reservations and replay a prior workflow history."
+evidence = []
+
+[[feature]]
+id = "M04b"
+epic = "Workflows"
+title = "Schedule work by policy"
+priority = "P0"
+size = "M"
+status = "planned"
+dependencies = ["M04a"]
+requirements = "120-123 370-377 385"
+acceptance = "Backfill data after downtime, coalesce redundant research and reassess missed orders without replaying stale approvals."
+evidence = []
+
+[[feature]]
+id = "M04c"
+epic = "Workflows"
+title = "Handle degraded service"
+priority = "P0"
+size = "M"
+status = "planned"
+dependencies = ["M04a"]
+requirements = "378-385 439"
+acceptance = "Inject outage and resource pressure. Stop side effects on storage loss, checkpoint jobs and expose health per capability."
+evidence = []
+
+[[feature]]
+id = "M05a"
+epic = "Interface"
+title = "Build shared component primitives"
+priority = "P1"
+size = "M"
+status = "planned"
+dependencies = ["M00a"]
+requirements = "316-326 346-357 527-529"
+acceptance = "Exercise keyboard navigation, themes, privacy masking and responsive table layouts with synthetic fixtures."
+evidence = []
+
+[[feature]]
+id = "M05b"
+epic = "Interface"
+title = "Build configuration and explanation controls"
+priority = "P1"
+size = "M"
+status = "planned"
+dependencies = ["M05a"]
+requirements = "257 313-314 332-337"
+acceptance = "Generate forms from typed schemas. Show validation, defaults, technical formulas and revision diffs."
+evidence = []
+
+[[feature]]
+id = "M05c"
+epic = "Interface"
+title = "Add shared charts and saved workspaces"
+priority = "P1"
+size = "M"
+status = "planned"
+dependencies = ["M05a"]
+requirements = "323-331 338-345 358-359"
+acceptance = "Drill into dated evidence with synchronized ranges. Historical mode cannot invoke execution."
+evidence = []
+
+[[feature]]
+id = "M06a"
+epic = "Simulator"
+title = "Simulate a brokerage locally"
+priority = "P1"
+size = "L"
+status = "planned"
+dependencies = ["M03b","M04a"]
+requirements = "107-110 134-135 149-157 173"
+acceptance = "Submit a synthetic order, cancel the remainder after a partial fill and reconcile after process interruption."
+evidence = []
+
+[[feature]]
+id = "M06b"
+epic = "Simulator"
+title = "Exercise failures at every boundary"
+priority = "P1"
+size = "M"
+status = "planned"
+dependencies = ["M06a"]
+requirements = "158-162 173 523-524"
+acceptance = "Reorder and repeat fills, drop responses and restart immediately after acceptance. Rebuilt balances remain identical."
+evidence = []
+
+[[feature]]
+id = "M07a"
+epic = "Data"
+title = "Build instrument master and calendars"
+priority = "P1"
+size = "M"
+status = "planned"
+dependencies = ["M02b"]
+requirements = "136 206-210 229-230"
+acceptance = "Resolve a reused symbol at two dates. Verify early closures and distinct settlement holidays against fixtures."
+evidence = []
+
+[[feature]]
+id = "M07b"
+epic = "Data"
+title = "Ingest versioned price histories"
+priority = "P1"
+size = "L"
+status = "planned"
+dependencies = ["M07a"]
+requirements = "180-181 211-217 231-238"
+acceptance = "Resume interrupted imports without duplicates. Preserve publication cutoffs, raw prices, splits, proxy status and permitted retention."
+evidence = []
+
+[[feature]]
+id = "M07c"
+epic = "Data"
+title = "Load holdings and macro vintages"
+priority = "P1"
+size = "M"
+status = "planned"
+dependencies = ["M07b"]
+requirements = "218-219 226-228 240"
+acceptance = "Resolve nested funds without cycles. Disclose unknown exposure and distinguish revised macro values from first release."
+evidence = []
+
+[[feature]]
+id = "M08a"
+epic = "Accounts"
+title = "Onboard manual and direct accounts"
+priority = "P1"
+size = "L"
+status = "planned"
+dependencies = ["M03d","M05b","M07a"]
+requirements = "2 5 36 45 107-119 332-337 407-408"
+acceptance = "Resume a plain-language wizard, preview duplicate imports and aggregate a read-only account without generating orders for it."
+evidence = []
+
+[[feature]]
+id = "M08b"
+epic = "Accounts"
+title = "Validate provider policies"
+priority = "P1"
+size = "M"
+status = "planned"
+dependencies = ["M08a"]
+requirements = "108-110 115 120-125 129-136"
+acceptance = "Repeat contract fixtures with revoked permissions, stale lots and rate limits. Refuse unsupported capabilities explicitly."
+evidence = []
+
+[[feature]]
+id = "M08c"
+epic = "Accounts"
+title = "Migrate historical accounts"
+priority = "P1"
+size = "M"
+status = "planned"
+dependencies = ["M08a"]
+requirements = "125 128-130 201-203"
+acceptance = "Preserve performance and identify missing basis after transfers. Keep protected holdings visible but untradeable."
+evidence = []
+
+[[feature]]
+id = "M09a"
+epic = "Strategies"
+title = "Compile allocation trees"
+priority = "P1"
+size = "M"
+status = "planned"
+dependencies = ["M01c","M05b","M07a"]
+requirements = "1-4 9-10 22-31 39-45"
+acceptance = "Clone and version a three-fund template. Validate child weights and calculate target exposure without hardcoded accounts."
+evidence = []
+
+[[feature]]
+id = "M09b"
+epic = "Strategies"
+title = "Consolidate intentions"
+priority = "P1"
+size = "L"
+status = "planned"
+dependencies = ["M09a","M03c"]
+requirements = "32-38 56-59 66-71 137"
+acceptance = "Compare feasible after-cost rebalances, explain rejected choices and net compatible virtual orders without breaking limits."
+evidence = []
+
+[[feature]]
+id = "M10a"
+epic = "Execution"
+title = "Authorize immutable plans"
+priority = "P1"
+size = "L"
+status = "planned"
+dependencies = ["M06b","M08b","M09b"]
+requirements = "6 138-139 149-154 162-172"
+acceptance = "Reject changed approvals and expired prices. Enforce cash-only mode, protected assets, preclearance and global stop on restart."
+evidence = []
+
+[[feature]]
+id = "M10b"
+epic = "Execution"
+title = "Coordinate durable order graphs"
+priority = "P1"
+size = "L"
+status = "planned"
+dependencies = ["M10a"]
+requirements = "155-161 173-174"
+acceptance = "Unknown responses preserve cash and lot reservations. Never blindly retry. Reconcile partial plans before rescheduling."
+evidence = []
+
+[[feature]]
+id = "M11a"
+epic = "Cash"
+title = "Invest an irregular deposit"
+priority = "P1"
+size = "M"
+status = "planned"
+dependencies = ["M10b"]
+requirements = "31-35 131-132 140-143 175 296"
+acceptance = "Replay the same deposit twice. Invest eligible funds once at the next window with configurable cancellation and reserve exclusions."
+evidence = []
+
+[[feature]]
+id = "M11b"
+epic = "Cash"
+title = "Raise and protect cash"
+priority = "P1"
+size = "M"
+status = "planned"
+dependencies = ["M11a"]
+requirements = "131 144-148 340"
+acceptance = "Target settled cash by a deadline. Preserve unmatched reservations through restart and release only matched amounts after withdrawal."
+evidence = []
+
+[[feature]]
+id = "M12a"
+epic = "Paper"
+title = "Validate isolated paper execution"
+priority = "P1"
+size = "M"
+status = "planned"
+dependencies = ["M11b"]
+requirements = "19 107 134-135 174 521 555"
+acceptance = "Exercise the shared contract and opt-in paper lifecycle. Reject real credentials and specific-lot instructions on unsupported routes."
+evidence = []
+
+[[feature]]
+id = "M13a"
+epic = "Analytics"
+title = "Explain returns and benchmarks"
+priority = "P1"
+size = "M"
+status = "planned"
+dependencies = ["M03c","M05c","M07b"]
+requirements = "40 189-192 285-290 315"
+acceptance = "Reconcile contributions, fees and growth. Compare identical cash flows and show assumptions behind attribution."
+evidence = []
+
+[[feature]]
+id = "M13b"
+epic = "Analytics"
+title = "Deliver usable paper dashboard"
+priority = "P1"
+size = "M"
+status = "planned"
+dependencies = ["M13a","M11b"]
+requirements = "324 338-340 344-345 555-557"
+acceptance = "Complete the cash workflow through the UI. Restart and show balances, benchmark, open actions and reservation state."
+evidence = []
+
+[[feature]]
+id = "M14a"
+epic = "Tax"
+title = "Evaluate dated tax lots"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M03d","M07b"]
+requirements = "76-85 95-96 102 106"
+acceptance = "Reconcile confirmed lot selection and holding periods. Flag missing basis. Replay rules with dated sources."
+evidence = []
+
+[[feature]]
+id = "M14b"
+epic = "Tax"
+title = "Coordinate loss restrictions"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M14a"]
+requirements = "89-97"
+acceptance = "Test both 30-day boundaries, partial matching, retirement activity and scheduled purchases. Block stale affected plans."
+evidence = []
+
+[[feature]]
+id = "M14c"
+epic = "Tax"
+title = "Forecast tax impacts"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M14b","M13a"]
+requirements = "86-90 98-106"
+acceptance = "Separate deferred liability, estimated savings and after-liquidation results. Produce clearly labeled preparation aids."
+evidence = []
+
+[[feature]]
+id = "M15a"
+epic = "ETF"
+title = "Rank daily ETF substitutions"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M07c","M14b"]
+requirements = "25-28 92-93 220-225 239-240"
+acceptance = "Reuse unchanged pair statistics, rerank directionally and exclude unreviewed substitutions even at perfect correlation."
+evidence = []
+
+[[feature]]
+id = "M15b"
+epic = "ETF"
+title = "Evaluate harvesting plans"
+priority = "P2"
+size = "M"
+status = "planned"
+dependencies = ["M15a","M14c"]
+requirements = "86-98 110"
+acceptance = "Compare doing nothing with replacements after costs. Reject unavailable lots and recheck pending intents before execution."
+evidence = []
+
+[[feature]]
+id = "M16a"
+epic = "Risk"
+title = "Calculate exposures and loss tails"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M07c","M09a"]
+requirements = "24-25 56-60 64-65 72-75"
+acceptance = "Validate volatility and expected shortfall against independent fixtures. Show plain-language consequences and typed outputs."
+evidence = []
+
+[[feature]]
+id = "M17a"
+epic = "Stress"
+title = "Apply and reverse shocks"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M16a"]
+requirements = "60-65 341"
+acceptance = "Run historical, correlated and custom shocks, relevant Greeks and reverse tests. Report which constraint fails first."
+evidence = []
+
+[[feature]]
+id = "M18a"
+epic = "Replay"
+title = "Prove point-in-time isolation"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M06b","M07b","M09a"]
+requirements = "11 181 185-186 241-250 517"
+acceptance = "Poison all future inputs. Earlier decisions must be identical. Reject unseen publication vintages and same-close leaks."
+evidence = []
+
+[[feature]]
+id = "M18b"
+epic = "Replay"
+title = "Compare strategy branches"
+priority = "P2"
+size = "M"
+status = "planned"
+dependencies = ["M18a","M13a"]
+requirements = "245-250 270 289-290"
+acceptance = "Replay matched deposits and withdrawals with execution costs and explain differences against unchanged-control runs."
+evidence = []
+
+[[feature]]
+id = "M19a"
+epic = "Simulation"
+title = "Run deterministic parallel paths"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M18b","M17a"]
+requirements = "72-73 251-256 272-283"
+acceptance = "Vary worker count and interruption point. Recover identical seeded partitions, paired outcomes and bounded numerical errors."
+evidence = []
+
+[[feature]]
+id = "M19b"
+epic = "Simulation"
+title = "Search and validate strategies"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M19a"]
+requirements = "257-266 280-282"
+acceptance = "Register parameters and input versions. Validate on unseen periods with complexity penalties and multiple-testing safeguards."
+evidence = []
+
+[[feature]]
+id = "M20a"
+epic = "Models"
+title = "Compare active challengers"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M19b"]
+requirements = "43 70 168-169 267-271"
+acceptance = "Keep comparable virtual twins, record ranking uncertainty and require explicit live promotion even when a challenger wins."
+evidence = []
+
+[[feature]]
+id = "M21a"
+epic = "Margin"
+title = "Simulate financing and collateral"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M16a","M12a"]
+requirements = "46-55"
+acceptance = "Run local and eligible paper margin stress, including rising rates, declining collateral and debt-first deposits. No live borrowing."
+evidence = []
+
+[[feature]]
+id = "M22a"
+epic = "Public"
+title = "Run shadow evaluation"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M08b","M10b","M23a"]
+requirements = "107 134-135 171 416"
+acceptance = "After secrets isolation, ingest confirmed data and propose plans without execution access. Reconcile stale and partial lots."
+evidence = []
+
+[[feature]]
+id = "M23a"
+epic = "Readiness"
+title = "Harden owner access"
+priority = "P0"
+size = "L"
+status = "planned"
+dependencies = ["M04c","M05a"]
+requirements = "401-438"
+acceptance = "Require authentication for remote access. Deny research credentials, redact logs and verify persistent lockdown."
+evidence = []
+
+[[feature]]
+id = "M23b"
+epic = "Readiness"
+title = "Restore encrypted backups"
+priority = "P0"
+size = "L"
+status = "planned"
+dependencies = ["M23a"]
+requirements = "365-368 386-400"
+acceptance = "Restore isolated PostgreSQL and workflow state, verify manifests and require reconciliation before side effects."
+evidence = []
+
+[[feature]]
+id = "M23c"
+epic = "Readiness"
+title = "Report health and incidents"
+priority = "P0"
+size = "M"
+status = "planned"
+dependencies = ["M04c"]
+requirements = "380 440-468"
+acceptance = "Capture only allowlisted metadata. Simulate offline PostHog and missing heartbeat. Expose emergency stop and local diagnostics."
+evidence = []
+
+[[feature]]
+id = "M24a"
+epic = "Live"
+title = "Gate live capabilities independently"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M12a","M13b","M15b","M17a","M20a","M21a","M22a","M23b","M23c"]
+requirements = "18 166-175 565-568"
+acceptance = "Require operator authorization, provider evidence and recovery rehearsal. Enable recommendations before purchases and gate every additional power."
+evidence = []
+
+[[feature]]
+id = "M25a"
+epic = "Planning"
+title = "Plan time-limited goals"
+priority = "P3"
+size = "L"
+status = "planned"
+dependencies = ["M13a","M19a","M14c"]
+requirements = "37-38 74-75 291-306"
+acceptance = "Model five-year after-tax cash needs, no recurring contributions, and staged liquidation. Compare flexible deadlines and currencies."
+evidence = []
+
+[[feature]]
+id = "M25b"
+epic = "Planning"
+title = "Explain and export scenarios"
+priority = "P3"
+size = "M"
+status = "planned"
+dependencies = ["M25a"]
+requirements = "307-315"
+acceptance = "Compare retirement and relocation cases, show sensitivity and goal shortfall, retain rejected advice and export reproducible reports."
+evidence = []
+
+[[feature]]
+id = "M26a"
+epic = "Extensions"
+title = "Evaluate additional compute only on evidence"
+priority = "P4"
+size = "L"
+status = "planned"
+dependencies = ["M19b"]
+requirements = "272-283 428-430"
+acceptance = "Measure accelerated jobs against CPU baseline and demonstrate remote worker loss without secrets or duplicate partitions."
+evidence = []
+
+[[feature]]
+id = "M26b"
+epic = "Extensions"
+title = "Propose bounded AI hypotheses"
+priority = "P4"
+size = "M"
+status = "planned"
+dependencies = ["M20a"]
+requirements = "269 431"
+acceptance = "Accept only declarative candidates in isolation. Reject code, financial calculations, credentials and live promotion."
+evidence = []
+
+[[feature]]
+id = "M26c"
+epic = "Extensions"
+title = "Revisit optional aggregation"
+priority = "P4"
+size = "S"
+status = "planned"
+dependencies = ["M08b"]
+requirements = "118"
+acceptance = "Proceed only with documented coverage or cost advantage and a fully functional direct-only path."
+evidence = []
+
+[[feature]]
+id = "M00d"
+epic = "Foundation"
+title = "Enforce engineering gates"
+priority = "P0"
+size = "M"
+status = "planned"
+dependencies = ["M00a"]
+requirements = "8 20 501-545 558-564 569-573 579"
+acceptance = "Run contract, privacy, financial, architecture, browser and recovery jobs by tier. Require evidence for finished work."
+evidence = []
+
+[[feature]]
+id = "M00e"
+epic = "Foundation"
+title = "Maintain contributor-facing documentation"
+priority = "P0"
+size = "S"
+status = "planned"
+dependencies = ["M00a"]
+requirements = "574-599"
+acceptance = "Refresh generated references, verify clean exports and test entry commands against a clean checkout."
+evidence = []
+

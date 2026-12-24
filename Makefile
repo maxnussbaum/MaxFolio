@@ -1,0 +1,79 @@
+SHELL := /bin/bash
+export PYTHONPATH := $(CURDIR)/backend
+export PATH := $(CURDIR)/.venv/bin:$(PATH)
+export LIBRARY_PATH := $(shell python3 -c 'import sys;print(sys.base_prefix)' 2>/dev/null)/lib:$(LIBRARY_PATH)
+PY := backend tests migrations scripts
+.PHONY: help bootstrap setup doctor start stop status verify verify-full test test-integration lint typecheck privacy-check secrets-check roadmap roadmap-check roadmap-progress roadmap-next feature api-export api-generate api-check build hooks db-migrate db-check native-build test-native smoke web-test public-release-check
+help:
+	@echo 'make bootstrap start | setup verify | smoke | roadmap-next | feature FEATURE=M01a | public-release-check'
+bootstrap:
+	python3 scripts/bootstrap.py
+doctor:
+	@for tool in python3 uv cargo rustc node pnpm docker git gitleaks; do command -v $$tool || echo "Missing $$tool"; done
+setup:
+	uv sync --locked --inexact
+	pnpm --dir frontend install --frozen-lockfile
+	$(MAKE) native-build
+native-build:
+	cd native && VIRTUAL_ENV=$(CURDIR)/.venv maturin develop --locked
+	python -c 'import maxfolio_native; assert maxfolio_native.VERSION == "0.1.0"'
+start: bootstrap
+	docker compose up -d --build
+stop:
+	docker compose down
+status:
+	docker compose ps
+smoke:
+	docker compose exec -T api python -m maxfolio.runtime check 91169085-2ffd-4a68-83fd-3412e7cf6ff3
+	curl -fsS http://127.0.0.1:8080/api/v1/checks/91169085-2ffd-4a68-83fd-3412e7cf6ff3
+db-migrate:
+	alembic upgrade head
+db-check:
+	sha256sum -c migrations/checksums.sha256
+	alembic check
+api-export:
+	python scripts/openapi.py
+api-generate: api-export
+	pnpm --dir frontend generate
+api-check:
+	bash scripts/api-check.sh
+lint:
+	python3 scripts/architecture.py
+	ruff check $(PY)
+	ruff format --check $(PY)
+	cargo fmt --all --check
+	cargo clippy --workspace --all-targets --locked -- -D warnings
+	pnpm --dir frontend lint
+typecheck:
+	basedpyright
+	pnpm --dir frontend exec tsc --noEmit
+web-test:
+	pnpm --dir frontend test
+test-native:
+	cargo test --workspace --locked
+test: test-native web-test
+	python -m pytest -q
+test-integration:
+	MAXFOLIO_INTEGRATION=1 MAXFOLIO_TEMPORAL_TEST=1 python -m pytest -q
+build: native-build
+	pnpm --dir frontend build
+verify: roadmap-check api-check lint typecheck test
+	sha256sum -c migrations/checksums.sha256
+verify-full: verify build db-check test-integration
+roadmap:
+	python3 scripts/roadmap.py generate
+roadmap-check:
+	python3 scripts/roadmap.py check
+roadmap-next:
+	python3 scripts/roadmap.py next
+roadmap-progress:
+	python3 scripts/roadmap.py progress
+feature:
+	python3 scripts/roadmap.py feature $(FEATURE)
+privacy-check:
+	python3 scripts/privacy.py
+secrets-check:
+	gitleaks git --redact .
+public-release-check: privacy-check secrets-check roadmap-check
+hooks:
+	git config core.hooksPath .githooks

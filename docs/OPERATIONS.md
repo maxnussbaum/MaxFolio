@@ -1,0 +1,7 @@
+# Local runbook
+
+Run make start from the root. Check make status and docker compose logs --tail=50. A completed migration job should exit successfully. Wait for Temporal and the worker before running make smoke twice. Both calls should retrieve the same receipt. Open http://127.0.0.1:8080 and check API status and theme switching.
+
+If startup fails, inspect docker compose config -q, free disk space, port 8080 and service logs. Do not share expanded Compose output containing credentials. If namespace registration is delayed, wait and restart the worker with docker compose restart worker. Preserve .env alongside the existing volumes. Changing its password alone cannot change the existing database role.
+
+Run make stop to retain data. Restart with make start and repeat the smoke test. Never delete volumes as a first troubleshooting step. No backup or recovery automation exists. Keep this installation disposable. Before introducing private data, require isolated credentials, tested restore, access controls, retention limits and reconciliation on startup. Keep external telemetry off.

@@ -1,0 +1,2 @@
+# Contributions
+Open an issue with a synthetic reproduction or a feature proposal. Never share personal records, production logs or credentials. Report suspected security issues privately. Before sending any code, obtain agreed written contribution terms covering ownership, licensing and any necessary future relicensing rights. Unsolicited patches cannot be accepted. Follow AGENTS.md for TDD and verification. Publishing a fork does not automatically authorize a commercial product.

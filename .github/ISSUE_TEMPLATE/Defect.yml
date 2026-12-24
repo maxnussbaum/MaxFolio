@@ -1,0 +1,10 @@
+name: Defect
+description: Use synthetic examples only. Never post account data or security incidents.
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Expected outcome and current behavior
+      description: Include a roadmap ID, version and minimal synthetic reproduction.
+    validations:
+      required: true

@@ -1,0 +1,10 @@
+[build-system]
+requires=["maturin>=1.9,<2"]
+build-backend="maturin"
+[project]
+name="maxfolio-native"
+dynamic=["version"]
+requires-python=">=3.12"
+classifiers=["Private :: Do Not Upload"]
+[tool.maturin]
+features=["pyo3/extension-module"]

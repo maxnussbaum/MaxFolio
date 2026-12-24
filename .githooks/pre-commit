@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+make privacy-check
+gitleaks git --staged --redact .
+.venv/bin/ruff check backend tests scripts migrations
+.venv/bin/ruff format --check backend tests scripts migrations

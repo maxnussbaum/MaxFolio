@@ -1,0 +1,72 @@
+name: maxfolio
+x-app: &app
+  image: maxfolio-backend:local
+  build: {context: ., dockerfile: infra/Dockerfile}
+  environment:
+    MAXFOLIO_DATABASE_URL: postgresql+psycopg://maxfolio:${DB_PASSWORD:?run make bootstrap}@db:5432/maxfolio
+    MAXFOLIO_TEMPORAL: temporal:7233
+    MAXFOLIO_PROFILE: local
+  networks: [internal]
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: maxfolio
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?run make bootstrap}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U maxfolio"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  temporal:
+    image: temporalio/auto-setup:1.29.1
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [internal]
+    environment:
+      DB: postgres12
+      DB_PORT: "5432"
+      POSTGRES_USER: maxfolio
+      POSTGRES_PWD: ${DB_PASSWORD:?run make bootstrap}
+      POSTGRES_SEEDS: db
+      DBNAME: temporal
+      VISIBILITY_DBNAME: temporal_visibility
+  migrate:
+    <<: *app
+    depends_on:
+      db: {condition: service_healthy}
+    command: ["alembic","upgrade","head"]
+  api:
+    <<: *app
+    restart: unless-stopped
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/status')"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  worker:
+    <<: *app
+    restart: unless-stopped
+    command: ["python","-m","maxfolio.runtime","worker"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      temporal: {condition: service_started}
+  web:
+    build: {context: ., dockerfile: infra/web.Dockerfile}
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [internal, edge]
+networks:
+  internal:
+    internal: true
+  edge: {}
+volumes:
+  pgdata: {}

@@ -1,0 +1,31 @@
+[project]
+name = "maxfolio-backend"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+classifiers = ["Private :: Do Not Upload"]
+dependencies = [
+ "fastapi>=0.168.4,<1", "uvicorn>=0.35,<1", "sqlalchemy>=2.0,<2.1",
+ "alembic>=1.15,<2", "psycopg[binary]>=3.2,<4", "temporalio>=1.15,<2",
+ "pydantic>=2.10,<3"
+]
+[project.optional-dependencies]
+providers = ["alpaca-py==0.45.0","publicdotcom-py==0.2.2"]
+[dependency-groups]
+dev = ["pytest>=8","pytest-asyncio","pytest-cov","httpx2","ruff","basedpyright","maturin>=1.8,<2","hypothesis","pyyaml"]
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["backend"]
+testpaths = ["tests"]
+[tool.basedpyright]
+include = ["backend","tests"]
+extraPaths = ["backend"]
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "strict"
+reportAny = "error"
+reportExplicitAny = "error"
+reportIgnoreCommentWithoutRule = "error"
+enableTypeIgnoreComments = false
+reportImplicitOverride = "error"
+[tool.ruff.lint]
+select = ["F","E4","E7","E9","I","ANN","B","UP","RUF100"]

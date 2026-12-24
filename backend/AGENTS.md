@@ -1,0 +1,2 @@
+# Python
+Use uv, explicit arguments, returns and state types, basedpyright and Ruff. Use immutable domain inputs, injected ports, stable IDs and typed errors. Broker SDK imports belong in adapters only. Temporal workflows use deterministic code. Put side effects in idempotent activities. Test uncertain outcomes before introducing retries. Never put credentials in workflow input or history. Regenerate contracts with make api-generate.
