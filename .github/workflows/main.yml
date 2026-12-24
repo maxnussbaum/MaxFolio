@@ -192,34 +192,99 @@ jobs:
             if curl -fsS http://127.0.0.1:8080/api/v1/status; then break; fi
             sleep 2
           done
-          curl -fsS http://127.0.0.1:8080/api/v1/status | grep -q '"execution":"disabled"'
+          docker compose ps --format json | python3 scripts/verify_compose.py --check-ports
+          curl -fsS http://127.0.0.1:8080/api/v1/status | python3 scripts/verify_compose.py --check-status
           curl -fsS http://127.0.0.1:8080/ | grep -qi "Maxfolio"
-          docker compose port web 8080 | grep -qx "127.0.0.1:8080"
 
           first=""
+          first_ready=0
           for i in $(seq 1 45); do
             if first=$(timeout 30 make smoke 2>&1); then
+              first_ready=1
               break
             fi
             sleep 4
           done
           echo "$first"
-          first_json=$(curl -fsS http://127.0.0.1:8080/api/v1/checks/91169085-2ffd-4a68-83fd-3412e7cf6ff3)
+          test "$first_ready" -eq 1
+          curl -fsS http://127.0.0.1:8080/api/v1/checks/91169085-2ffd-4a68-83fd-3412e7cf6ff3 > "$RUNNER_TEMP/receipt_before.json"
 
           docker compose restart worker
           second=""
+          second_ready=0
           for i in $(seq 1 30); do
             if second=$(timeout 30 make smoke 2>&1); then
+              second_ready=1
               break
             fi
             sleep 3
           done
           echo "$second"
-          second_json=$(curl -fsS http://127.0.0.1:8080/api/v1/checks/91169085-2ffd-4a68-83fd-3412e7cf6ff3)
-          test "$first_json" = "$second_json"
+          test "$second_ready" -eq 1
+          curl -fsS http://127.0.0.1:8080/api/v1/checks/91169085-2ffd-4a68-83fd-3412e7cf6ff3 > "$RUNNER_TEMP/receipt_after.json"
+          python3 scripts/verify_compose.py --check-receipts \
+            --first "$RUNNER_TEMP/receipt_before.json" \
+            --second "$RUNNER_TEMP/receipt_after.json" \
+            --expected-id 91169085-2ffd-4a68-83fd-3412e7cf6ff3
 
           docker compose exec -T api alembic check
           docker compose exec -T api python -c 'import maxfolio_native; assert maxfolio_native.VERSION == "0.1.0"'
+      - name: Headless browser smoke test (Playwright Chromium)
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/pw-venv"
+          "$RUNNER_TEMP/pw-venv/bin/pip" install --no-cache-dir playwright==1.52.0
+          "$RUNNER_TEMP/pw-venv/bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/pw-venv/bin/python" - <<'PY'
+          from playwright.sync_api import sync_playwright, expect
+
+          console_errors: list[str] = []
+          page_errors: list[str] = []
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              context = browser.new_context()
+              page = context.new_page()
+              page.on(
+                  "console",
+                  lambda msg: console_errors.append(msg.text) if msg.type == "error" else None,
+              )
+              page.on("pageerror", lambda err: page_errors.append(str(err)))
+
+              page.goto("http://127.0.0.1:8080", wait_until="networkidle")
+
+              heading = page.get_by_role("heading", name="Workspace ready for development")
+              expect(heading).to_be_visible()
+
+              footer = page.locator("footer")
+              expect(footer).to_contain_text("Trading disabled")
+
+              status = page.locator('[role="status"]')
+              expect(status).to_be_visible()
+              status_text = status.inner_text().strip()
+              assert status_text, "Expected [role=status] to be populated"
+              lowered = status_text.lower()
+              assert not any(
+                  tok in lowered for tok in ("error", "unavailable", "offline", "failed")
+              ), f"Unexpected error in [role=status]: {status_text!r}"
+
+              appearance = page.locator('select[aria-label="Appearance"]')
+              appearance.select_option("dark")
+
+              app_root = page.locator(".app")
+              expect(app_root).to_have_attribute("data-theme", "dark")
+              stored = page.evaluate('() => window.localStorage.getItem("theme")')
+              assert stored == "dark", f"Expected localStorage theme='dark', got {stored!r}"
+
+              page.reload(wait_until="networkidle")
+              expect(page.locator(".app")).to_have_attribute("data-theme", "dark")
+
+              browser.close()
+
+          assert not console_errors, f"Console errors detected: {console_errors}"
+          assert not page_errors, f"Uncaught page errors detected: {page_errors}"
+          print("Playwright headless smoke test passed")
+          PY
       - name: Dump logs on failure
         if: failure()
         run: |

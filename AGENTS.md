@@ -6,9 +6,16 @@ Build for a single operator. Treat money and records as sensitive. Never read pe
 
 1. Read PROJECT_CONTEXT.md, the applicable nested AGENTS.md and relevant ADRs. Inspect the worktree and preserve unrelated edits.
 2. Use `make roadmap-next` and `make feature FEATURE=M01a`. Respect user direction and dependencies. Choose a narrow testable slice. Read the matching Q IDs, tests and existing components before adding dependencies.
-3. Use red-green-refactor. Capture a failing test for the intended behavior, identify its cause, implement the smallest correct change, then refactor. Document a specific reason when a test-first approach is inapplicable. Reproduce every defect before fixing and retain the regression.
+3. Practice Test-Driven Development (TDD): red-green-refactor is mandatory before writing production code. Capture a failing test for the intended behavior, verify it fails for the expected reason, implement the smallest correct change, then refactor. Document a specific reason when test-first is inapplicable. Reproduce every defect before fixing and retain the regression.
 4. Test boundaries and failure cases. Run affected checks, then `make verify build`. Run integration, recovery or presentation checks when affected. Report exact commands, outcomes, skips and environmental blockers. Never weaken assertions, omit failing tests, silence warnings broadly or fabricate evidence.
 5. Update TOML (`roadmap/requirements.toml`, `roadmap/features.toml`, `roadmap/epics.toml`) and run `make roadmap`. A complete feature has evidence paths, passing acceptance tests, updated operational instructions, no unresolved affected safety issue and verified dependencies. Record significant choices as ADRs. Leave unrelated work in the backlog. Give the operator a concise handoff.
+
+## Workflow
+
+- **Subagent-Driven Development**: Decompose multi-slice or independent work into bounded subagent assignments with explicit, non-overlapping file ownership and clear acceptance criteria. The coordinating agent reviews diffs, runs integrated verification (`make verify build`), and owns final handoff.
+- **PR issue linking**: Every pull request associated with a GitHub issue MUST include `Closes #<issue>` (e.g., `Closes #16`) in the PR description.
+- **CodeRabbit review loop**: After opening a PR, post `@coderabbitai review` (required for repos with fewer than 10 stars), read its inline comments and summary, address valid findings with TDD/verification, and re-trigger `@coderabbitai review` after fixes until CodeRabbit signs off (respecting rate limits of 1–10 reviews/hour).
+- **Local git hooks**: Enable with `make hooks` (sets `core.hooksPath` to `.githooks`) and ensure `gitleaks` is installed (version pinned in `.github/workflows/pr.yml`).
 
 ## Invariants
 
