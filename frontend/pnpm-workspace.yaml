@@ -1,3 +1,5 @@
 allowBuilds:
   esbuild: true
   "@scarf/scarf": false
+overrides:
+  minimatch: ">=11.0.8"
