@@ -603,3 +603,57 @@ These are normalized design requirements, not an implementation claim. Later dec
 | Q597 | Standard license permits noncommercial derivatives | M00a, M00e |
 | Q598 | Issues first, code requires terms | M00a, M00e |
 | Q599 | Max Nussbaum as original copyright holder | M00a, M00e |
+| Q600 | Independently configure strategy, portfolio, analytics, risk, research, signal and execution cadence, automation, capital, instruments, leverage and compute | M01d |
+| Q601 | Support institutional-style analytics on low-turnover portfolios without operational bloat | M01d |
+| Q602 | Treat doing nothing as a first-class, explainable, auditable and reproducible decision | M01d |
+| Q603 | Support configurable intraday systematic investing where permitted; never target latency-sensitive HFT | M04d |
+| Q604 | Model Owner -> Portfolio -> Strategy Sleeve -> Strategy Instance hierarchy separately from physical brokerage accounts | M01d |
+| Q605 | Default to a single hidden 100%-capital sleeve so simple passive users need not configure sleeves | M09a, M01d, M30a |
+| Q606 | Allow multiple strategy sleeves in one physical brokerage account and future cross-account sleeves | M01d |
+| Q607 | Separate sleeve capital allocation from sleeve risk budget; small capital never confers unbounded risk or borrowing | M01d |
+| Q608 | Independently configure sleeve risk, exposure, concentration, liquidity, leverage, shorting, cash, schedule, drift, cost, tax and benchmark parameters | M01d |
+| Q609 | Independently configure sleeve model version, data requirements, compute budget, emergency shutdown, approvals and execution mode | M01d |
+| Q610 | Keep personal ETF tickers, allocations and employer policies outside the public repository | M09a, M01d |
+| Q611 | Require all strategy instances to emit proposed decisions through a single provider-agnostic interface; strategies never submit broker orders directly | M09b, M01d |
+| Q612 | Execute the 17-stage centralized decision pipeline from state snapshot through sleeve/portfolio construction, conflict resolution, netting, tax lot selection, compliance/risk veto, approval, execution, reconciliation and attribution | M09b, M27b |
+| Q613 | Grant the centralized portfolio risk engine ultimate veto authority across sleeve and aggregate portfolio risk | M09b, M10a, M27b |
+| Q614 | Validate aggregate correlated exposures, overlapping ETF look-through holdings, liquidity, margin and concentration before execution | M09b, M27b |
+| Q615 | Maintain consistent financial state across partial fills, rejections, cancellations, restarts and concurrent strategy evaluations | M09b, M27b |
+| Q616 | Persist deterministic conflict-resolution precedence: risk, compliance, cash reservations and explicit withdrawals override discretionary strategy objectives | M09b, M10a, M27b |
+| Q617 | Maintain virtual sleeve positions, cash, capital transfers, shared reservations and cost, fee, dividend, interest, margin and corporate-action attribution | M03c, M27b |
+| Q618 | Distinguish internal sleeve transfers from economic P&L, external cash flows and actual brokerage transactions | M03c, M27b |
+| Q619 | Ensure virtual accounting never fabricates spendable cash, duplicate positions, fictitious tax lots or synthetic taxable events | M03c, M27b |
+| Q620 | Define deterministic allocation policies before execution for netted orders, partial fills and shared cash or margin contention | M03c, M27b |
+| Q621 | Handle opposing buy/sell intentions, overlapping instrument requests and cross-strategy wash-sale conflicts deterministically | M09b, M27b |
+| Q622 | Handle sleeve disablement with open holdings, model replacement with open orders and external manual trades without corrupting state | M27b |
+| Q623 | Support historical virtual ownership reconstruction reconciled against authoritative physical brokerage balances | M03c, M27b |
+| Q624 | Support 10 independent per-strategy execution modes: disabled, backtest, replay, research, local simulation, broker paper, live shadow, recommendation-only, approval-live and automated-live | M04d |
+| Q625 | Run multiple strategies concurrently in distinct environments with zero bleed from research or simulation into live state, reservations or permissions | M04d |
+| Q626 | Version strategy definitions, templates, instances, immutable config snapshots, model versions, experiments, validation reports, approvals and deployments | M27a |
+| Q627 | Support deterministic promotion, demotion, rollback, retirement, emergency suspension and controlled capital ramp-up and ramp-down | M27a |
+| Q628 | Require explicit operator authorization and documented validation evidence before live promotion or capital expansion | M24a, M27a |
+| Q629 | Reproduce any historical decision from exact strategy version, parameters, data availability vintage, configuration and execution assumptions | M18a, M27a |
+| Q630 | Establish a generic configurable three-fund passive portfolio as canonical reference strategy and permanent baseline benchmark | M09a, M29a |
+| Q631 | Support strategic passive family: fixed-weight, three-fund, target-date, glide paths, goal-based, liability-aware, tax-aware and ETF direct-indexing approximations | M09a, M32a |
+| Q632 | Support risk-based allocation family: volatility targeting, inverse volatility, risk parity, ERC, min-variance, max diversification, HRP, expected-shortfall, drawdown-aware and robust optimization | M32a |
+| Q633 | Support systematic and tactical family: time-series and cross-sectional momentum, trend following, mean reversion, factor/sector rotation, regime-dependent, statistical relative value, multi-factor and ensembles | M32b |
+| Q634 | Support volatility research family: realized vol forecasting, vol regimes, VRP, term structure, vol carry, ETF vol exposure, vol relative value, IV vs RV, delta-hedged vol, dispersion and vol arbitrage | M33a |
+| Q635 | Distinguish ETF-compatible strategies from strategies requiring options, futures, short selling or leverage; keep advanced derivatives research-only initially | M28a, M33a |
+| Q636 | Never assume an ETF wrapper guarantees compliance, suitability, liquidity or risk equivalence | M28a, M33a |
+| Q637 | Keep instrument architecture capability-driven across ETFs, equities, cash equivalents, fixed income, mutual funds, options, futures and other approved instruments without speculative derivatives code | M01d, M28a |
+| Q638 | Require every strategy to declare required capabilities, instrument types, market data, execution features and risk models | M01d, M28a |
+| Q639 | Validate strategy capabilities against broker, account permissions, user config, employer compliance, data, risk models and environment; fail closed on mismatch | M10a, M24a, M28a |
+| Q640 | Support static, rules-based and optional dynamic capital allocation across strategies | M31a |
+| Q641 | Optimize inter-strategy weights over configurable return, after-tax, risk, tail dependence, stress correlation, liquidity, margin, cost, tax, uncertainty, goal and capacity criteria | M31a |
+| Q642 | Prevent naive performance chasing with allocation bounds, turnover limits, minimum evaluation periods, uncertainty treatment and promotion controls | M31a |
+| Q643 | Keep dynamic strategy allocation optional, independently gated and off by default | M31a |
+| Q644 | Extend research engine with nested validation, parameter stability, delisted and point-in-time universes, slippage and market impact, forced-liquidation simulation and overfitting controls | M18a, M32b, M33a |
+| Q645 | Support 9-level attribution across total portfolio, physical account, sleeve, strategy instance, model version, asset class, instrument, factor exposure and individual decision | M29a |
+| Q646 | Provide configurable risk, return and drag metrics (TWR, MWR, CAGR, vol, Sharpe, Sortino, Calmar, IR, tracking error, max DD, ES, VaR, beta, alpha, turnover, tax/tx/financing drag, MCTR, MCAR) | M29a |
+| Q647 | Document metric conventions, assumptions and limitations while surfacing both technical outputs and plain-language explanations | M29a |
+| Q648 | Compare all active and research strategies against the passive reference baseline under identical cash flows and assumptions | M29a, M32a, M32b |
+| Q649 | Provide progressively disclosed Simple and Advanced portfolio dashboards so passive users never face unnecessary quantitative complexity | M30a |
+| Q650 | Provide strategy library, configuration wizard, sleeve, capital and risk-budget editors, strategy comparison, correlation heatmaps and stress-testing dashboards | M30a |
+| Q651 | Provide research explorer, champion/challenger views, lifecycle controls, live-vs-simulated comparisons, decision explanations and order-conflict visualization | M30a |
+| Q652 | Provide per-strategy emergency suspension alongside global emergency shutdown controls | M27a, M30a |
+| Q653 | Enforce live-workload isolation, research prioritization, checkpointing, incremental recalculation and experiment caching on modest self-hosted hardware | M04d |

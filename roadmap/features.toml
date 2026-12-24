@@ -9,6 +9,7 @@ dependencies = []
 requirements = "469-500 525-526 546-549 574-578 580-599"
 acceptance = "Regenerate Orval from the API twice with identical bytes. Reject schema drift and compile the SPA."
 evidence = ["frontend/src/Shell.test.tsx","scripts/openapi.py","frontend/src/generated/api.ts"]
+github_issue = 14
 
 [[feature]]
 id = "M00b"
@@ -21,6 +22,7 @@ dependencies = []
 requirements = "550-554 360-365 369"
 acceptance = "Build the native version binding and persist one check per UUID across repeated workflow requests."
 evidence = ["native/src/lib.rs","tests/test_system.py"]
+github_issue = 15
 
 [[feature]]
 id = "M00c"
@@ -33,6 +35,7 @@ dependencies = []
 requirements = "364-368 400 546 13 14 15 284"
 acceptance = "On each architecture start with empty volumes, repeat one receipt after restart, check the UI and assert only loopback is exposed."
 evidence = []
+github_issue = 16
 
 [[feature]]
 id = "M01a"
@@ -45,6 +48,7 @@ dependencies = ["M00a"]
 requirements = "21 39 187-188 475-476 491"
 acceptance = "Reject cross-currency addition and invalid scales. Round at explicit boundaries and prove decimal string round trips through Python and TS."
 evidence = []
+github_issue = 19
 
 [[feature]]
 id = "M01b"
@@ -57,6 +61,7 @@ dependencies = ["M01a"]
 requirements = "181 489-490 517"
 acceptance = "Replay with injected event, availability and processing clocks. Reject ambiguous times and disallow wall-clock imports inside the core."
 evidence = []
+github_issue = 20
 
 [[feature]]
 id = "M01c"
@@ -69,6 +74,7 @@ dependencies = ["M01a"]
 requirements = "22 34 47 75 184"
 acceptance = "Validate weights and quantity signs. Reject a snapshot with inconsistent currencies or future evidence before evaluation."
 evidence = []
+github_issue = 21
 
 [[feature]]
 id = "M02a"
@@ -81,6 +87,7 @@ dependencies = ["M00a"]
 requirements = "179 204 481 519"
 acceptance = "Reject altered checksums and multiple migration heads. Exercise two concurrent upgrades on disposable PostgreSQL."
 evidence = []
+github_issue = 22
 
 [[feature]]
 id = "M02b"
@@ -93,6 +100,7 @@ dependencies = ["M02a","M01b"]
 requirements = "181-186 192 205"
 acceptance = "A correction recorded in March changes the corrected January view while preserving the original January view."
 evidence = []
+github_issue = 23
 
 [[feature]]
 id = "M02c"
@@ -105,6 +113,7 @@ dependencies = ["M02b"]
 requirements = "158 161 482"
 acceptance = "Crash before and after commit. Redelivery yields one logical effect, a stable receipt and an auditable retry."
 evidence = []
+github_issue = 24
 
 [[feature]]
 id = "M03a"
@@ -117,6 +126,7 @@ dependencies = ["M02b","M01c"]
 requirements = "17 176-178 182-183 199"
 acceptance = "A repeated deposit changes cash once. Reject unbalanced journals and reverse errors with linked entries."
 evidence = []
+github_issue = 25
 
 [[feature]]
 id = "M03b"
@@ -129,6 +139,7 @@ dependencies = ["M03a"]
 requirements = "82-85 187-188 193-196 200"
 acceptance = "Partial fills, splits, distributions and transfers replay to identical holdings, basis and residual cash."
 evidence = []
+github_issue = 26
 
 [[feature]]
 id = "M03c"
@@ -138,9 +149,10 @@ priority = "P0"
 size = "M"
 status = "planned"
 dependencies = ["M03b"]
-requirements = "7 48 126-127 191"
+requirements = "7 48 126-127 191 617-620 623"
 acceptance = "Virtual cash and shares sum to physical balances after internal netting. No synthetic taxable trade appears."
 evidence = []
+github_issue = 27
 
 [[feature]]
 id = "M03d"
@@ -153,6 +165,7 @@ dependencies = ["M03b"]
 requirements = "119-125 197-199"
 acceptance = "Retain discrepancies and their severity, block affected operations and resume after verified correction."
 evidence = []
+github_issue = 28
 
 [[feature]]
 id = "M04a"
@@ -165,6 +178,7 @@ dependencies = ["M02c"]
 requirements = "12 16 158-161 369-377 522"
 acceptance = "Expire a lease during a retry, reject stale writes, preserve reservations and replay a prior workflow history."
 evidence = []
+github_issue = 29
 
 [[feature]]
 id = "M04b"
@@ -177,6 +191,7 @@ dependencies = ["M04a"]
 requirements = "120-123 370-377 385"
 acceptance = "Backfill data after downtime, coalesce redundant research and reassess missed orders without replaying stale approvals."
 evidence = []
+github_issue = 30
 
 [[feature]]
 id = "M04c"
@@ -189,6 +204,7 @@ dependencies = ["M04a"]
 requirements = "378-385 439"
 acceptance = "Inject outage and resource pressure. Stop side effects on storage loss, checkpoint jobs and expose health per capability."
 evidence = []
+github_issue = 31
 
 [[feature]]
 id = "M05a"
@@ -201,6 +217,7 @@ dependencies = ["M00a"]
 requirements = "316-326 346-357 527-529"
 acceptance = "Exercise keyboard navigation, themes, privacy masking and responsive table layouts with synthetic fixtures."
 evidence = []
+github_issue = 32
 
 [[feature]]
 id = "M05b"
@@ -213,6 +230,7 @@ dependencies = ["M05a"]
 requirements = "257 313-314 332-337"
 acceptance = "Generate forms from typed schemas. Show validation, defaults, technical formulas and revision diffs."
 evidence = []
+github_issue = 33
 
 [[feature]]
 id = "M05c"
@@ -225,6 +243,7 @@ dependencies = ["M05a"]
 requirements = "323-331 338-345 358-359"
 acceptance = "Drill into dated evidence with synchronized ranges. Historical mode cannot invoke execution."
 evidence = []
+github_issue = 34
 
 [[feature]]
 id = "M06a"
@@ -237,6 +256,7 @@ dependencies = ["M03b","M04a"]
 requirements = "107-110 134-135 149-157 173"
 acceptance = "Submit a synthetic order, cancel the remainder after a partial fill and reconcile after process interruption."
 evidence = []
+github_issue = 35
 
 [[feature]]
 id = "M06b"
@@ -249,6 +269,7 @@ dependencies = ["M06a"]
 requirements = "158-162 173 523-524"
 acceptance = "Reorder and repeat fills, drop responses and restart immediately after acceptance. Rebuilt balances remain identical."
 evidence = []
+github_issue = 36
 
 [[feature]]
 id = "M07a"
@@ -261,6 +282,7 @@ dependencies = ["M02b"]
 requirements = "136 206-210 229-230"
 acceptance = "Resolve a reused symbol at two dates. Verify early closures and distinct settlement holidays against fixtures."
 evidence = []
+github_issue = 37
 
 [[feature]]
 id = "M07b"
@@ -273,6 +295,7 @@ dependencies = ["M07a"]
 requirements = "180-181 211-217 231-238"
 acceptance = "Resume interrupted imports without duplicates. Preserve publication cutoffs, raw prices, splits, proxy status and permitted retention."
 evidence = []
+github_issue = 38
 
 [[feature]]
 id = "M07c"
@@ -285,6 +308,7 @@ dependencies = ["M07b"]
 requirements = "218-219 226-228 240"
 acceptance = "Resolve nested funds without cycles. Disclose unknown exposure and distinguish revised macro values from first release."
 evidence = []
+github_issue = 39
 
 [[feature]]
 id = "M08a"
@@ -297,6 +321,7 @@ dependencies = ["M03d","M05b","M07a"]
 requirements = "2 5 36 45 107-119 332-337 407-408"
 acceptance = "Resume a plain-language wizard, preview duplicate imports and aggregate a read-only account without generating orders for it."
 evidence = []
+github_issue = 40
 
 [[feature]]
 id = "M08b"
@@ -309,6 +334,7 @@ dependencies = ["M08a"]
 requirements = "108-110 115 120-125 129-136"
 acceptance = "Repeat contract fixtures with revoked permissions, stale lots and rate limits. Refuse unsupported capabilities explicitly."
 evidence = []
+github_issue = 41
 
 [[feature]]
 id = "M08c"
@@ -321,6 +347,7 @@ dependencies = ["M08a"]
 requirements = "125 128-130 201-203"
 acceptance = "Preserve performance and identify missing basis after transfers. Keep protected holdings visible but untradeable."
 evidence = []
+github_issue = 42
 
 [[feature]]
 id = "M09a"
@@ -329,10 +356,11 @@ title = "Compile allocation trees"
 priority = "P1"
 size = "M"
 status = "planned"
-dependencies = ["M01c","M05b","M07a"]
-requirements = "1-4 9-10 22-31 39-45"
+dependencies = ["M01c","M05b","M07a","M01d"]
+requirements = "1-4 9-10 22-31 39-45 605 610 630-631"
 acceptance = "Clone and version a three-fund template. Validate child weights and calculate target exposure without hardcoded accounts."
 evidence = []
+github_issue = 43
 
 [[feature]]
 id = "M09b"
@@ -342,9 +370,10 @@ priority = "P1"
 size = "L"
 status = "planned"
 dependencies = ["M09a","M03c"]
-requirements = "32-38 56-59 66-71 137"
+requirements = "32-38 56-59 66-71 137 611-616 621"
 acceptance = "Compare feasible after-cost rebalances, explain rejected choices and net compatible virtual orders without breaking limits."
 evidence = []
+github_issue = 44
 
 [[feature]]
 id = "M10a"
@@ -353,10 +382,11 @@ title = "Authorize immutable plans"
 priority = "P1"
 size = "L"
 status = "planned"
-dependencies = ["M06b","M08b","M09b"]
-requirements = "6 138-139 149-154 162-172"
+dependencies = ["M06b","M08b","M09b","M28a"]
+requirements = "6 138-139 149-154 162-172 613 616 639"
 acceptance = "Reject changed approvals and expired prices. Enforce cash-only mode, protected assets, preclearance and global stop on restart."
 evidence = []
+github_issue = 45
 
 [[feature]]
 id = "M10b"
@@ -369,6 +399,7 @@ dependencies = ["M10a"]
 requirements = "155-161 173-174"
 acceptance = "Unknown responses preserve cash and lot reservations. Never blindly retry. Reconcile partial plans before rescheduling."
 evidence = []
+github_issue = 46
 
 [[feature]]
 id = "M11a"
@@ -381,6 +412,7 @@ dependencies = ["M10b"]
 requirements = "31-35 131-132 140-143 175 296"
 acceptance = "Replay the same deposit twice. Invest eligible funds once at the next window with configurable cancellation and reserve exclusions."
 evidence = []
+github_issue = 47
 
 [[feature]]
 id = "M11b"
@@ -393,6 +425,7 @@ dependencies = ["M11a"]
 requirements = "131 144-148 340"
 acceptance = "Target settled cash by a deadline. Preserve unmatched reservations through restart and release only matched amounts after withdrawal."
 evidence = []
+github_issue = 48
 
 [[feature]]
 id = "M12a"
@@ -405,6 +438,7 @@ dependencies = ["M11b"]
 requirements = "19 107 134-135 174 521 555"
 acceptance = "Exercise the shared contract and opt-in paper lifecycle. Reject real credentials and specific-lot instructions on unsupported routes."
 evidence = []
+github_issue = 49
 
 [[feature]]
 id = "M13a"
@@ -417,6 +451,7 @@ dependencies = ["M03c","M05c","M07b"]
 requirements = "40 189-192 285-290 315"
 acceptance = "Reconcile contributions, fees and growth. Compare identical cash flows and show assumptions behind attribution."
 evidence = []
+github_issue = 50
 
 [[feature]]
 id = "M13b"
@@ -429,6 +464,7 @@ dependencies = ["M13a","M11b"]
 requirements = "324 338-340 344-345 555-557"
 acceptance = "Complete the cash workflow through the UI. Restart and show balances, benchmark, open actions and reservation state."
 evidence = []
+github_issue = 51
 
 [[feature]]
 id = "M14a"
@@ -441,6 +477,7 @@ dependencies = ["M03d","M07b"]
 requirements = "76-85 95-96 102 106"
 acceptance = "Reconcile confirmed lot selection and holding periods. Flag missing basis. Replay rules with dated sources."
 evidence = []
+github_issue = 55
 
 [[feature]]
 id = "M14b"
@@ -453,6 +490,7 @@ dependencies = ["M14a"]
 requirements = "89-97"
 acceptance = "Test both 30-day boundaries, partial matching, retirement activity and scheduled purchases. Block stale affected plans."
 evidence = []
+github_issue = 56
 
 [[feature]]
 id = "M14c"
@@ -465,6 +503,7 @@ dependencies = ["M14b","M13a"]
 requirements = "86-90 98-106"
 acceptance = "Separate deferred liability, estimated savings and after-liquidation results. Produce clearly labeled preparation aids."
 evidence = []
+github_issue = 57
 
 [[feature]]
 id = "M15a"
@@ -477,6 +516,7 @@ dependencies = ["M07c","M14b"]
 requirements = "25-28 92-93 220-225 239-240"
 acceptance = "Reuse unchanged pair statistics, rerank directionally and exclude unreviewed substitutions even at perfect correlation."
 evidence = []
+github_issue = 58
 
 [[feature]]
 id = "M15b"
@@ -489,6 +529,7 @@ dependencies = ["M15a","M14c"]
 requirements = "86-98 110"
 acceptance = "Compare doing nothing with replacements after costs. Reject unavailable lots and recheck pending intents before execution."
 evidence = []
+github_issue = 59
 
 [[feature]]
 id = "M16a"
@@ -501,6 +542,7 @@ dependencies = ["M07c","M09a"]
 requirements = "24-25 56-60 64-65 72-75"
 acceptance = "Validate volatility and expected shortfall against independent fixtures. Show plain-language consequences and typed outputs."
 evidence = []
+github_issue = 60
 
 [[feature]]
 id = "M17a"
@@ -513,6 +555,7 @@ dependencies = ["M16a"]
 requirements = "60-65 341"
 acceptance = "Run historical, correlated and custom shocks, relevant Greeks and reverse tests. Report which constraint fails first."
 evidence = []
+github_issue = 61
 
 [[feature]]
 id = "M18a"
@@ -522,9 +565,10 @@ priority = "P2"
 size = "L"
 status = "planned"
 dependencies = ["M06b","M07b","M09a"]
-requirements = "11 181 185-186 241-250 517"
+requirements = "11 181 185-186 241-250 517 629 644"
 acceptance = "Poison all future inputs. Earlier decisions must be identical. Reject unseen publication vintages and same-close leaks."
 evidence = []
+github_issue = 62
 
 [[feature]]
 id = "M18b"
@@ -537,6 +581,7 @@ dependencies = ["M18a","M13a"]
 requirements = "245-250 270 289-290"
 acceptance = "Replay matched deposits and withdrawals with execution costs and explain differences against unchanged-control runs."
 evidence = []
+github_issue = 63
 
 [[feature]]
 id = "M19a"
@@ -549,6 +594,7 @@ dependencies = ["M18b","M17a"]
 requirements = "72-73 251-256 272-283"
 acceptance = "Vary worker count and interruption point. Recover identical seeded partitions, paired outcomes and bounded numerical errors."
 evidence = []
+github_issue = 64
 
 [[feature]]
 id = "M19b"
@@ -561,6 +607,7 @@ dependencies = ["M19a"]
 requirements = "257-266 280-282"
 acceptance = "Register parameters and input versions. Validate on unseen periods with complexity penalties and multiple-testing safeguards."
 evidence = []
+github_issue = 65
 
 [[feature]]
 id = "M20a"
@@ -573,6 +620,7 @@ dependencies = ["M19b"]
 requirements = "43 70 168-169 267-271"
 acceptance = "Keep comparable virtual twins, record ranking uncertainty and require explicit live promotion even when a challenger wins."
 evidence = []
+github_issue = 66
 
 [[feature]]
 id = "M21a"
@@ -585,6 +633,7 @@ dependencies = ["M16a","M12a"]
 requirements = "46-55"
 acceptance = "Run local and eligible paper margin stress, including rising rates, declining collateral and debt-first deposits. No live borrowing."
 evidence = []
+github_issue = 67
 
 [[feature]]
 id = "M22a"
@@ -597,6 +646,7 @@ dependencies = ["M08b","M10b","M23a"]
 requirements = "107 134-135 171 416"
 acceptance = "After secrets isolation, ingest confirmed data and propose plans without execution access. Reconcile stale and partial lots."
 evidence = []
+github_issue = 68
 
 [[feature]]
 id = "M23a"
@@ -609,6 +659,7 @@ dependencies = ["M04c","M05a"]
 requirements = "401-438"
 acceptance = "Require authentication for remote access. Deny research credentials, redact logs and verify persistent lockdown."
 evidence = []
+github_issue = 52
 
 [[feature]]
 id = "M23b"
@@ -621,6 +672,7 @@ dependencies = ["M23a"]
 requirements = "365-368 386-400"
 acceptance = "Restore isolated PostgreSQL and workflow state, verify manifests and require reconciliation before side effects."
 evidence = []
+github_issue = 53
 
 [[feature]]
 id = "M23c"
@@ -633,6 +685,7 @@ dependencies = ["M04c"]
 requirements = "380 440-468"
 acceptance = "Capture only allowlisted metadata. Simulate offline PostHog and missing heartbeat. Expose emergency stop and local diagnostics."
 evidence = []
+github_issue = 54
 
 [[feature]]
 id = "M24a"
@@ -641,10 +694,11 @@ title = "Gate live capabilities independently"
 priority = "P2"
 size = "L"
 status = "planned"
-dependencies = ["M12a","M13b","M15b","M17a","M20a","M21a","M22a","M23b","M23c"]
-requirements = "18 166-175 565-568"
+dependencies = ["M12a","M13b","M15b","M17a","M20a","M21a","M22a","M23b","M23c","M27a","M27b","M28a"]
+requirements = "18 166-175 565-568 628 639"
 acceptance = "Require operator authorization, provider evidence and recovery rehearsal. Enable recommendations before purchases and gate every additional power."
 evidence = []
+github_issue = 69
 
 [[feature]]
 id = "M25a"
@@ -657,6 +711,7 @@ dependencies = ["M13a","M19a","M14c"]
 requirements = "37-38 74-75 291-306"
 acceptance = "Model five-year after-tax cash needs, no recurring contributions, and staged liquidation. Compare flexible deadlines and currencies."
 evidence = []
+github_issue = 70
 
 [[feature]]
 id = "M25b"
@@ -669,6 +724,7 @@ dependencies = ["M25a"]
 requirements = "307-315"
 acceptance = "Compare retirement and relocation cases, show sensitivity and goal shortfall, retain rejected advice and export reproducible reports."
 evidence = []
+github_issue = 71
 
 [[feature]]
 id = "M26a"
@@ -681,6 +737,7 @@ dependencies = ["M19b"]
 requirements = "272-283 428-430"
 acceptance = "Measure accelerated jobs against CPU baseline and demonstrate remote worker loss without secrets or duplicate partitions."
 evidence = []
+github_issue = 72
 
 [[feature]]
 id = "M26b"
@@ -693,6 +750,7 @@ dependencies = ["M20a"]
 requirements = "269 431"
 acceptance = "Accept only declarative candidates in isolation. Reject code, financial calculations, credentials and live promotion."
 evidence = []
+github_issue = 73
 
 [[feature]]
 id = "M26c"
@@ -705,6 +763,7 @@ dependencies = ["M08b"]
 requirements = "118"
 acceptance = "Proceed only with documented coverage or cost advantage and a fully functional direct-only path."
 evidence = []
+github_issue = 74
 
 [[feature]]
 id = "M00d"
@@ -717,6 +776,7 @@ dependencies = ["M00a"]
 requirements = "8 20 501-545 558-564 569-573 579"
 acceptance = "Run contract, privacy, financial, architecture, browser and recovery jobs by tier. Require evidence for finished work."
 evidence = []
+github_issue = 17
 
 [[feature]]
 id = "M00e"
@@ -729,4 +789,147 @@ dependencies = ["M00a"]
 requirements = "574-599"
 acceptance = "Refresh generated references, verify clean exports and test entry commands against a clean checkout."
 evidence = []
+github_issue = 18
 
+[[feature]]
+id = "M01d"
+epic = "Domain"
+title = "Model strategy sleeves, capabilities and decisions"
+priority = "P0"
+size = "M"
+status = "planned"
+dependencies = ["M01c"]
+requirements = "600-602 604-611 637-638"
+acceptance = "Model Owner -> Portfolio -> Strategy Sleeve -> Strategy Instance with a hidden 100% single-sleeve default, separate capital vs. risk budgets, capability declarations, provider-agnostic proposed decisions and explicit reproducible do-nothing decisions."
+evidence = []
+github_issue = 78
+
+[[feature]]
+id = "M04d"
+epic = "Workflows"
+title = "Isolate strategy execution modes and compute"
+priority = "P0"
+size = "M"
+status = "planned"
+dependencies = ["M04c","M01d"]
+requirements = "603 624-625 653"
+acceptance = "Run strategies concurrently across 10 independent execution modes. Prove research and simulation cannot touch live state, reservations or permissions and cannot starve live operational workloads."
+evidence = []
+github_issue = 79
+
+[[feature]]
+id = "M28a"
+epic = "Compliance"
+title = "Enforce capability-driven instrument and compliance gates"
+priority = "P1"
+size = "M"
+status = "planned"
+dependencies = ["M01d","M08b"]
+requirements = "635-639"
+acceptance = "Validate strategy capability declarations against broker, account permissions, user config, employer compliance, market data, risk models and execution environment. Fail closed on mismatch and reject unverified ETF wrappers."
+evidence = []
+github_issue = 80
+
+[[feature]]
+id = "M27a"
+epic = "Lifecycle"
+title = "Version strategy lifecycle and promotion gates"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M04d","M10a","M20a"]
+requirements = "626-629 652"
+acceptance = "Version definitions, immutable config snapshots, approvals and deployments. Exercise promotion, demotion, rollback, emergency suspension, retirement and controlled capital ramps while reproducing historical decisions exactly."
+evidence = []
+github_issue = 81
+
+[[feature]]
+id = "M27b"
+epic = "Execution"
+title = "Resolve multi-strategy conflicts and netting policies"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M03c","M09b","M10b","M14b","M01d"]
+requirements = "612-623"
+acceptance = "Exercise all 11 conflict scenarios (opposing orders, cash and margin contention, cross-strategy wash sales, withdrawal precedence, sleeve disablement, model replacement, partial netted fills and manual trades) with deterministic precedence and centralized risk veto."
+evidence = []
+github_issue = 82
+
+[[feature]]
+id = "M29a"
+epic = "Analytics"
+title = "Deliver multi-level performance and risk attribution"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M13a","M16a","M03c","M01d"]
+requirements = "630 645-648"
+acceptance = "Reconcile attribution across all 9 hierarchy levels (total portfolio through individual decision) and configurable Sharpe, Sortino, Calmar, IR, VaR, ES, drag, MCTR and MCAR metrics against the passive reference baseline with plain-language explanations."
+evidence = []
+github_issue = 83
+
+[[feature]]
+id = "M30a"
+epic = "Interface"
+title = "Build multi-strategy UI and progressive workspaces"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M05c","M13b","M27a","M27b","M29a"]
+requirements = "605 649-652"
+acceptance = "Keep simple passive dashboards uncluttered while progressively disclosing strategy library, sleeve capital and risk-budget editors, correlation heatmaps, order-conflict visualization, live-vs-simulated comparisons and emergency suspension controls."
+evidence = []
+github_issue = 84
+
+[[feature]]
+id = "M31a"
+epic = "Allocation"
+title = "Optimize inter-strategy capital allocation"
+priority = "P3"
+size = "L"
+status = "planned"
+dependencies = ["M19b","M20a","M27a","M29a"]
+requirements = "640-643"
+acceptance = "Support static, rules-based and opt-in dynamic capital allocation across strategies with bounds, turnover limits, minimum evaluation windows and uncertainty penalties. Prove naive recent-winner chasing is rejected."
+evidence = []
+github_issue = 85
+
+[[feature]]
+id = "M32a"
+epic = "Strategies"
+title = "Add pluggable risk-based allocation strategies"
+priority = "P3"
+size = "L"
+status = "planned"
+dependencies = ["M09a","M16a","M19b","M28a"]
+requirements = "631-632 648"
+acceptance = "Implement and backtest pluggable volatility-targeting, inverse-volatility, risk-parity, ERC, min-variance, max-diversification, HRP, expected-shortfall and drawdown-aware strategies against the three-fund passive baseline."
+evidence = []
+github_issue = 86
+
+[[feature]]
+id = "M32b"
+epic = "Strategies"
+title = "Add systematic and tactical strategy families"
+priority = "P3"
+size = "L"
+status = "planned"
+dependencies = ["M32a","M18b","M28a"]
+requirements = "633 644 648"
+acceptance = "Implement and walk-forward validate pluggable time-series and cross-sectional momentum, trend, mean-reversion, factor and sector rotation, regime-dependent, statistical relative value and ensemble strategies with overfitting and point-in-time controls."
+evidence = []
+github_issue = 87
+
+[[feature]]
+id = "M33a"
+epic = "Volatility"
+title = "Research volatility modeling and derivatives strategies"
+priority = "P4"
+size = "L"
+status = "planned"
+dependencies = ["M17a","M21a","M32b","M28a"]
+requirements = "634-636 644"
+acceptance = "Build research-only realized-vol forecasting, vol-regime, VRP, term-structure, carry, ETF-vol, IV-vs-RV, delta-hedged, dispersion and vol-arbitrage models. Fail closed against paper or live execution until derivatives capabilities and risk models pass explicit gates."
+evidence = []
+github_issue = 88

@@ -1,19 +1,48 @@
 # Boundaries and failure semantics
 
-## Current implementation
+## Current implementation (0.1.0)
 
-React uses Orval hooks over two FastAPI GET routes. Status reports the application version and permanently disabled execution. The verification endpoint reads a PostgreSQL row. A local CLI starts a Temporal workflow using a caller-supplied UUID. Its only activity inserts the UUID with conflict suppression. Duplicate completed workflows reuse the prior result. PostgreSQL enforces uniqueness even after workflow history expires. There are no broker calls. The PyO3 extension exposes only the Rust release version.
+React uses Orval hooks over two FastAPI GET routes. Status reports the application version and permanently disabled execution. The verification endpoint reads a PostgreSQL row. A local CLI starts a Temporal workflow using a caller-supplied UUID. Its only activity inserts the UUID with conflict suppression. Duplicate completed workflows reuse the prior result. PostgreSQL enforces uniqueness even after workflow history expires. There are no broker calls or financial calculations. The PyO3 extension exposes only the Rust release version.
 
 ## Target architecture
 
-Python orchestrates scheduling, I/O, policy administration, research libraries and provider adapters. Rust owns deterministic financial decisions and replay. Batch opaque computations across PyO3 rather than calling Python per asset-day. No provider credentials, network, filesystem, system clock or external AI in financial crates. Inject clocks and immutable snapshots. Validate external solver proposals again inside Rust.
+Python orchestrates scheduling, I/O, policy administration, research libraries and provider adapters. Rust owns deterministic financial decisions, risk, accounting and replay. Batch opaque computations across PyO3 rather than calling Python per asset-day. No provider credentials, network, filesystem, system clock or external AI in financial crates. Inject clocks and immutable snapshots. Validate external solver proposals again inside Rust. Avoid unnecessary microservices or speculative derivatives infrastructure until a feature requires it.
 
-1. Normalize observed data with effective and availability times and retain licensed provenance.
-2. Freeze portfolio, cash, exposures, lot, restriction and version snapshots.
-3. Compare candidate strategies with identical inputs, random paths and time budgets.
-4. Consolidate compatible intentions. Enforce hard constraints before optimizing cost or tax.
-5. Store immutable plan, expected effects, alternatives, expiry and approvals.
-6. Reserve resources atomically and commit an outbox entry. A fenced owner dispatches the request. Preserve identity on retries.
-7. Reconcile broker evidence, ledger and virtual accounts. Halt affected operations on uncertainty.
+### Logical portfolio hierarchy
 
-A research worker can receive immutable partition references only. Use independent local and broker paper, shadow and live ledgers. Shadow has no execution port. Keep external side effects in activities and reference sensitive records by opaque IDs. Simulations run batched in Rust. The scheduler caps nested concurrency, checkpoints work and reserves capacity for operational recovery.
+Model logical strategy sleeves independently of physical brokerage accounts:
+
+- **Owner** → **Portfolio** → **Strategy Sleeve** → **Strategy Instance** (model configuration, signals, target exposures, proposed orders, attributed positions and performance).
+- Multiple sleeves may share one physical brokerage account, and a strategy may span multiple accounts.
+- Default configuration is a single hidden sleeve with 100% of investable capital so simple passive portfolios require no sleeve setup.
+- Capital allocation and risk budget are distinct controls; a small capital allocation never grants unbounded risk or borrowing capacity.
+
+### Centralized 17-stage decision pipeline
+
+All strategy instances emit provider-agnostic proposed decisions (including explicit, auditable **do-nothing** decisions) through a common interface. Strategies never submit brokerage orders directly.
+
+1. Market and portfolio state snapshot (effective + availability timestamps)
+2. Strategy evaluation (capability-checked against environment and account)
+3. Signal generation
+4. Target exposure generation
+5. Sleeve-level portfolio construction
+6. Sleeve-level risk validation
+7. Cross-strategy aggregation
+8. Portfolio-level optimization (including optional inter-strategy capital allocation)
+9. Cross-strategy conflict resolution (deterministic precedence)
+10. Order netting (preserving virtual attribution without synthetic taxable trades)
+11. Tax-aware lot selection (cross-account/cross-strategy wash-sale aware)
+12. Global compliance validation (employer rules, preclearance, instrument permissions)
+13. Global risk and margin validation (centralized portfolio risk engine retains ultimate veto)
+14. Execution approval (immutable plan hash, expiry, scope-level emergency stops)
+15. Broker-specific execution (atomic reservation + outbox + fenced worker dispatch)
+16. Fill reconciliation (broker evidence, ledger, virtual sleeve attribution, partial-fill handling)
+17. Performance and risk attribution (9-level hierarchy from total portfolio to individual decision)
+
+### Execution environments and compute isolation
+
+Strategies operate concurrently in 10 independent execution modes: `disabled`, `backtest`, `replay`, `research`, `local_simulation`, `broker_paper`, `live_shadow`, `recommendation_only`, `approval_live`, and `automated_live`.
+
+- Research, backtest, replay and simulation receive immutable partition references only and have zero access to live credentials, live cash reservations or live execution ports. Shadow has no execution port.
+- Promotion into live trading or capital expansion requires explicit operator authorization, capability validation and documented evidence.
+- Keep external side effects in idempotent activities and reference sensitive records by opaque IDs. Simulations run batched in Rust on modest self-hosted hardware with configurable concurrency, CPU/memory budgets, checkpointing, incremental caching and strict live-workload isolation so research never starves operational recovery.
