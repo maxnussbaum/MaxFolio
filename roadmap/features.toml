@@ -870,6 +870,19 @@ evidence = []
 github_issue = 83
 
 [[feature]]
+id = "M29b"
+epic = "Analytics"
+title = "Deliver consolidated risk, tax and exposure report"
+priority = "P2"
+size = "M"
+status = "planned"
+dependencies = ["M14c","M17a","M21a","M29a"]
+requirements = "654-658"
+acceptance = "Produce one reconciled top-level report and UI summary from a single immutable snapshot combining look-through exposures across sleeves and read-only accounts, market/tail risk, embedded tax/wash-sale/lock-in risk, liquidity/margin headroom and cross-domain conflict drill-down, with reproducible structured and printable exports."
+evidence = []
+github_issue = 105
+
+[[feature]]
 id = "M30a"
 epic = "Interface"
 title = "Build multi-strategy UI and progressive workspaces"

@@ -15,18 +15,18 @@ Start with M01a and M02a in parallel with shell and deployment work, followed by
 | E01 | Multi-strategy portfolio domain architecture | P0 | #89 | M01a, M01b, M01c, M01d |
 | E02 | Virtual portfolio and sleeve accounting | P0 | #90 | M02a, M02b, M02c, M03a, M03b, M03c, M03d |
 | E03 | Centralized portfolio construction and order aggregation | P1 | #91 | M06a, M06b, M09b, M10a, M10b, M11a, M11b, M27b |
-| E04 | Hierarchical risk budgeting and enforcement | P2 | #92 | M16a, M17a, M21a |
+| E04 | Hierarchical risk budgeting and enforcement | P2 | #92 | M16a, M17a, M21a, M29b |
 | E05 | Strategy lifecycle and environment isolation | P0 | #93 | M04a, M04b, M04c, M04d, M12a, M20a, M22a, M23a, M23b, M23c, M24a, M27a |
 | E06 | Passive reference portfolio and benchmark | P1 | #94 | M09a, M13a, M13b, M25a, M25b |
 | E07 | Multi-strategy backtesting and research | P2 | #95 | M07a, M07b, M07c, M18a, M18b, M19a, M19b, M26b |
-| E08 | Strategy-level performance and risk attribution | P2 | #96 | M13a, M29a |
+| E08 | Strategy-level performance and risk attribution | P2 | #96 | M13a, M29a, M29b |
 | E09 | Dynamic capital allocation between strategies | P3 | #97 | M31a |
 | E10 | Advanced systematic strategy library | P3 | #98 | M32a, M32b |
 | E11 | Volatility modeling and arbitrage research | P4 | #99 | M33a |
 | E12 | Instrument capabilities and compliance restrictions | P1 | #100 | M08a, M08b, M08c, M26c, M28a |
 | E13 | Multi-strategy frontend and visualization | P2 | #101 | M05a, M05b, M05c, M13b, M30a |
 | E14 | Resource-aware parallel research execution | P2 | #102 | M04b, M04d, M19a, M26a |
-| E15 | Cross-strategy tax and transaction optimization | P2 | #103 | M14a, M14b, M14c, M15a, M15b, M27b |
+| E15 | Cross-strategy tax and transaction optimization | P2 | #103 | M14a, M14b, M14c, M15a, M15b, M27b, M29b |
 
 ### M00a · Rebuild the local contract
 
@@ -567,6 +567,14 @@ Analytics · P2 · L · **planned** · Issue #83 · Epics E08
 Reconcile attribution across all 9 hierarchy levels (total portfolio through individual decision) and configurable Sharpe, Sortino, Calmar, IR, VaR, ES, drag, MCTR and MCAR metrics against the passive reference baseline with plain-language explanations.
 
 Requires M13a, M16a, M03c, M01d. Decisions 630 645-648.
+
+### M29b · Deliver consolidated risk, tax and exposure report
+
+Analytics · P2 · M · **planned** · Issue #105 · Epics E04, E08, E15
+
+Produce one reconciled top-level report and UI summary from a single immutable snapshot combining look-through exposures across sleeves and read-only accounts, market/tail risk, embedded tax/wash-sale/lock-in risk, liquidity/margin headroom and cross-domain conflict drill-down, with reproducible structured and printable exports.
+
+Requires M14c, M17a, M21a, M29a. Decisions 654-658.
 
 ### M30a · Build multi-strategy UI and progressive workspaces
 

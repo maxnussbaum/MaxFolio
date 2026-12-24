@@ -37,7 +37,7 @@ All strategy instances emit provider-agnostic proposed decisions (including expl
 14. Execution approval (immutable plan hash, expiry, scope-level emergency stops)
 15. Broker-specific execution (atomic reservation + outbox + fenced worker dispatch)
 16. Fill reconciliation (broker evidence, ledger, virtual sleeve attribution, partial-fill handling)
-17. Performance and risk attribution (9-level hierarchy from total portfolio to individual decision)
+17. Performance and risk attribution (9-level hierarchy from total portfolio to individual decision) and consolidated top-level portfolio reporting (unifying look-through exposures, market/tail risk, embedded tax/wash-sale/lock-in risk, liquidity/margin headroom and cross-domain conflicts from one immutable point-in-time snapshot across all sleeves and authorized read-only accounts)
 
 ### Execution environments and compute isolation
 
