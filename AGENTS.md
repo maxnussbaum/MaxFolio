@@ -14,6 +14,7 @@ Build for a single operator. Treat money and records as sensitive. Never read pe
 
 - **Subagent-Driven Development**: Decompose multi-slice or independent work into bounded subagent assignments with explicit, non-overlapping file ownership and clear acceptance criteria. The coordinating agent reviews diffs, runs integrated verification (`make verify build`), and owns final handoff.
 - **PR issue linking**: Every pull request associated with a GitHub issue MUST include `Closes #<issue>` (e.g., `Closes #16`) in the PR description.
+- **CodeRabbit review loop**: After opening a PR, post `@coderabbitai review` (required for repos with fewer than 10 stars), read its inline comments and summary, address valid findings with TDD/verification, and re-trigger `@coderabbitai review` after fixes until CodeRabbit signs off (respecting rate limits of 1–10 reviews/hour).
 - **Local git hooks**: Enable with `make hooks` (sets `core.hooksPath` to `.githooks`) and ensure `gitleaks` is installed (version pinned in `.github/workflows/pr.yml`).
 
 ## Invariants
