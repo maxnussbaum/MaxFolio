@@ -26,6 +26,7 @@
 !frontend/package.json
 !frontend/pnpm*.yaml
 !frontend/tsconfig.json
+!frontend/tsconfig.build.json
 !frontend/index.html
 !frontend/vite.config.ts
 !frontend/src/

@@ -1,4 +1,4 @@
 {"name":"@maxfolio/web","version":"0.1.0","private":true,"type":"module","packageManager":"pnpm@11.25.0",
-"scripts":{"dev":"vite","build":"tsc --noEmit && vite build","generate":"orval --config orval.config.ts","test":"vitest run","lint":"eslint src --ignore-pattern src/generated"},
+"scripts":{"dev":"vite","build":"tsc -p tsconfig.build.json --noEmit && vite build","generate":"orval --config orval.config.ts","test":"vitest run","lint":"eslint src --ignore-pattern src/generated"},
 "dependencies":{"@tanstack/react-query":"^5.85.0","@tanstack/react-router":"^1.130.0","react":"^19.1.1","react-dom":"^19.1.1"},
 "devDependencies":{"@types/react":"^19","@types/react-dom":"^19","@vitejs/plugin-react":"^5.0.0","orval":"^8.55.0","typescript":"~5.9.3","vite":"^8.4.5","vitest":"^5.1.2","eslint":"^10.17.0","typescript-eslint":"^8","@testing-library/react":"^16","jsdom":"^31.3.0"}}
