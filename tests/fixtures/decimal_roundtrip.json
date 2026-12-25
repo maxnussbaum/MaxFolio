@@ -1,0 +1,19 @@
+{
+  "money": [
+    {"input": {"amount": "0", "currency": "JPY", "scale": 0}, "canonical": {"amount": "0", "currency": "JPY", "scale": 0}},
+    {"input": {"amount": "-0.00", "currency": "USD", "scale": 2}, "canonical": {"amount": "0.00", "currency": "USD", "scale": 2}},
+    {"input": {"amount": "1234.5", "currency": "USD", "scale": 2}, "canonical": {"amount": "1234.50", "currency": "USD", "scale": 2}},
+    {"input": {"amount": "-42.1250", "currency": "EUR", "scale": 4}, "canonical": {"amount": "-42.1250", "currency": "EUR", "scale": 4}},
+    {"input": {"amount": "9007199254740993.12345678", "currency": "USD", "scale": 8}, "canonical": {"amount": "9007199254740993.12345678", "currency": "USD", "scale": 8}},
+    {"input": {"amount": "-9007199254740993.87654321", "currency": "GBP", "scale": 8}, "canonical": {"amount": "-9007199254740993.87654321", "currency": "GBP", "scale": 8}},
+    {"input": {"amount": "0.000000000001", "currency": "USD", "scale": 12}, "canonical": {"amount": "0.000000000001", "currency": "USD", "scale": 12}}
+  ],
+  "quantity": [
+    {"input": {"value": "0", "scale": 0}, "canonical": {"value": "0", "scale": 0}},
+    {"input": {"value": "-0.0000", "scale": 4}, "canonical": {"value": "0.0000", "scale": 4}},
+    {"input": {"value": "10.5", "scale": 6}, "canonical": {"value": "10.500000", "scale": 6}},
+    {"input": {"value": "-0.125", "scale": 4}, "canonical": {"value": "-0.1250", "scale": 4}},
+    {"input": {"value": "9007199254740993.12345678", "scale": 8}, "canonical": {"value": "9007199254740993.12345678", "scale": 8}},
+    {"input": {"value": "0.000000000001", "scale": 12}, "canonical": {"value": "0.000000000001", "scale": 12}}
+  ]
+}

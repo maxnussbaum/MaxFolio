@@ -60,11 +60,13 @@ Evidence scripts/verify_compose.py · tests/test_compose_verify.py · .github/wo
 
 ### M01a · Enforce units and precision
 
-Domain · P0 · M · **planned** · Issue #19 · Epics E01
+Domain · P0 · M · **complete** · Issue #19 · Epics E01
 
 Reject cross-currency addition and invalid scales. Round at explicit boundaries and prove decimal string round trips through Python and TS.
 
 Requires M00a. Decisions 21 39 187-188 475-476 491.
+
+Evidence crates/domain/src/units.rs · crates/domain/tests/units_test.rs · native/src/lib.rs · backend/maxfolio/units.py · tests/test_units.py · frontend/src/domain/units.ts · frontend/src/domain/units.test.ts · tests/fixtures/decimal_roundtrip.json · docs/VALIDATION.md
 
 ### M01b · Version clocks and identities
 

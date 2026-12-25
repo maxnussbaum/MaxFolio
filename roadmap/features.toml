@@ -43,11 +43,11 @@ epic = "Domain"
 title = "Enforce units and precision"
 priority = "P0"
 size = "M"
-status = "planned"
+status = "complete"
 dependencies = ["M00a"]
 requirements = "21 39 187-188 475-476 491"
 acceptance = "Reject cross-currency addition and invalid scales. Round at explicit boundaries and prove decimal string round trips through Python and TS."
-evidence = []
+evidence = ["crates/domain/src/units.rs", "crates/domain/tests/units_test.rs", "native/src/lib.rs", "backend/maxfolio/units.py", "tests/test_units.py", "frontend/src/domain/units.ts", "frontend/src/domain/units.test.ts", "tests/fixtures/decimal_roundtrip.json", "docs/VALIDATION.md"]
 github_issue = 19
 
 [[feature]]
