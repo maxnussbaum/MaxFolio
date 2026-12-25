@@ -1,0 +1,21 @@
+name: CI Rust
+description: Cache Cargo, install pinned Rust 1.90.0, and run Rust lint and unit tests.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry/index/
+          ~/.cargo/registry/cache/
+          ~/.cargo/git/db/
+          target/
+        key: ${{ runner.os }}-cargo-dev-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-cargo-dev-
+    - name: Install pinned Rust toolchain
+      shell: bash
+      run: rustup toolchain install 1.90.0 --profile minimal --component clippy,rustfmt
+    - shell: bash
+      run: make lint-rust test-native

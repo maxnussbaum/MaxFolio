@@ -31,3 +31,14 @@ Verified locally:
 - Rust: `cargo fmt --all --check && PYO3_PYTHON=/home/max/coding/MaxFolio/.venv/bin/python cargo clippy --workspace --all-targets --locked -- -D warnings && PYO3_PYTHON=/home/max/coding/MaxFolio/.venv/bin/python cargo test --workspace --locked` -> **35 passed** (1 lib + 15 `clocks_and_ids_test` incl. `proptest` round-trip, Q490 dedup, and Q517 future perturbation + 19 `units_test`), 0 warnings.
 - Native + Python: `make native-build && make lint-python typecheck-python test-python` -> `ruff` clean (26 files), `basedpyright` 0 errors, `pytest` **285 passed, 2 skipped** (including `tests/test_clocks.py` `hypothesis` future-perturbation test and `tests/test_architecture.py`).
 - TypeScript: `pnpm --dir frontend lint && pnpm --dir frontend exec tsc --noEmit && pnpm --dir frontend test && pnpm --dir frontend build` -> `eslint` clean, `tsc` clean, Vitest **37 passed** (3 files), production build succeeded (`214ms`).
+
+## M01c Immutable portfolio snapshots verification
+
+Implemented immutable, fail-closed portfolio snapshots in `crates/domain/src/snapshot.rs` (`Weight`, `PositionSignPolicy`, `Position`, `AccountSnapshot`, `AllocationEntry`, `AllocationGroup`, `EvidenceRef`, `PortfolioSnapshot`, `SnapshotError`), minimal exact `FixedDecimal` helpers (`one`, `is_zero`, `is_negative`, `checked_cmp`) in `crates/domain/src/units.rs`, and `InstrumentId`/`AllocationNodeId` in `crates/domain/src/identity.rs`. Exposed frozen PyO3 wrappers in `native/src/lib.rs` and `native/maxfolio_native.pyi`, frozen strict Pydantic v2 DTOs in `backend/maxfolio/snapshot.py`, and pure `BigInt`-backed TypeScript parity validators in `frontend/src/domain/snapshot.ts` sharing `tests/fixtures/portfolio_snapshot.json`.
+
+Also fixed `.github/workflows/main.yml` (`Integration & Migration Rollback` job) to install the pinned Rust toolchain (`1.90.0`) and run `make native-build` before `make test-integration` (matching `.github/workflows/pr.yml`).
+
+Verified locally:
+- Rust: `cargo fmt --all --check && PYO3_PYTHON=/home/max/coding/MaxFolio/.venv/bin/python cargo clippy --workspace --all-targets --locked -- -D warnings && PYO3_PYTHON=/home/max/coding/MaxFolio/.venv/bin/python cargo test --workspace --locked` -> **58 passed** (1 lib + 15 `clocks_and_ids_test` + 23 `snapshot_test` incl. 3 `proptest` suites + 19 `units_test`), 0 warnings.
+- Native + Python: `make native-build && make lint-python typecheck-python test-python` -> `ruff` clean (28 files), `basedpyright` 0 errors, `pytest` **327 passed, 2 skipped** (including `tests/test_snapshot.py` `hypothesis` future-evidence test).
+- TypeScript: `pnpm --dir frontend lint && pnpm --dir frontend exec tsc --noEmit && pnpm --dir frontend test && pnpm --dir frontend build` -> `eslint` clean, `tsc` clean, Vitest **43 passed** (4 files), production build succeeded (`249ms`).

@@ -1,0 +1,35 @@
+name: CI Python
+description: Cache uv and Cargo, build maxfolio_native, and run Python lint, typecheck, and unit tests.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.12"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/uv
+        key: ${{ runner.os }}-uv-${{ hashFiles('uv.lock', 'pyproject.toml') }}
+        restore-keys: |
+          ${{ runner.os }}-uv-
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry/index/
+          ~/.cargo/registry/cache/
+          ~/.cargo/git/db/
+          target/
+        key: ${{ runner.os }}-cargo-native-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-cargo-native-
+          ${{ runner.os }}-cargo-dev-
+    - name: Install pinned uv and Rust toolchain
+      shell: bash
+      run: |
+        pip install uv==0.13.15
+        rustup toolchain install 1.90.0 --profile minimal
+    - shell: bash
+      run: uv sync --locked --inexact
+    - shell: bash
+      run: make native-build lint-python typecheck-python test-python

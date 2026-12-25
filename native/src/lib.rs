@@ -1,13 +1,18 @@
 //! PyO3 bindings exposing exact domain unit types to Python.
 
 use maxfolio_domain::{
-    AccountId as DomainAccountId, BiTemporalStamp as DomainBiTemporalStamp, DomainError,
-    EventId as DomainEventId, IdentityError, Money as DomainMoney,
-    ObservationId as DomainObservationId, Quantity as DomainQuantity,
-    ReplayClocks as DomainReplayClocks, RoundedMoney as DomainRoundedMoney,
-    RoundedQuantity as DomainRoundedQuantity, RoundingMode, RoundingPolicy,
-    SleeveId as DomainSleeveId, SnapshotId as DomainSnapshotId, StrategyId as DomainStrategyId,
-    TimeError, Timestamp as DomainTimestamp, deduplicate_by_id,
+    AccountId as DomainAccountId, AccountSnapshot as DomainAccountSnapshot,
+    AllocationEntry as DomainAllocationEntry, AllocationGroup as DomainAllocationGroup,
+    AllocationNodeId as DomainAllocationNodeId, BiTemporalStamp as DomainBiTemporalStamp,
+    CurrencyCode as DomainCurrencyCode, DomainError, EventId as DomainEventId,
+    EvidenceRef as DomainEvidenceRef, IdentityError, InstrumentId as DomainInstrumentId,
+    Money as DomainMoney, ObservationId as DomainObservationId,
+    PortfolioSnapshot as DomainPortfolioSnapshot, Position as DomainPosition, PositionSignPolicy,
+    Quantity as DomainQuantity, ReplayClocks as DomainReplayClocks,
+    RoundedMoney as DomainRoundedMoney, RoundedQuantity as DomainRoundedQuantity, RoundingMode,
+    RoundingPolicy, SleeveId as DomainSleeveId, SnapshotError, SnapshotId as DomainSnapshotId,
+    StrategyId as DomainStrategyId, TimeError, Timestamp as DomainTimestamp,
+    Weight as DomainWeight, deduplicate_by_id,
 };
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -23,6 +28,27 @@ fn time_err(err: TimeError) -> PyErr {
 
 fn identity_err(err: IdentityError) -> PyErr {
     PyValueError::new_err(err.to_string())
+}
+
+fn snapshot_err(err: SnapshotError) -> PyErr {
+    PyValueError::new_err(err.to_string())
+}
+
+fn parse_sign_policy(raw: &str) -> PyResult<PositionSignPolicy> {
+    match raw {
+        "long_only" => Ok(PositionSignPolicy::LongOnly),
+        "allow_signed" => Ok(PositionSignPolicy::AllowSigned),
+        _ => Err(PyValueError::new_err(format!(
+            "invalid sign_policy {raw:?}: expected 'long_only' or 'allow_signed'"
+        ))),
+    }
+}
+
+fn sign_policy_str(policy: PositionSignPolicy) -> &'static str {
+    match policy {
+        PositionSignPolicy::LongOnly => "long_only",
+        PositionSignPolicy::AllowSigned => "allow_signed",
+    }
 }
 
 fn parse_scale(scale: i64) -> PyResult<u8> {
@@ -464,6 +490,493 @@ define_py_id!(
     DomainSnapshotId,
     "Validated identifier for a point-in-time snapshot."
 );
+define_py_id!(
+    InstrumentId,
+    DomainInstrumentId,
+    "Validated identifier for a tradable instrument."
+);
+define_py_id!(
+    AllocationNodeId,
+    DomainAllocationNodeId,
+    "Validated identifier for an allocation hierarchy node."
+);
+
+/// Exact allocation weight constrained to `[0, 1]`.
+#[pyclass(frozen, eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Weight {
+    inner: DomainWeight,
+}
+
+#[pymethods]
+impl Weight {
+    #[new]
+    fn new(value: &str, scale: i64) -> PyResult<Self> {
+        let parsed_scale = parse_scale(scale)?;
+        let inner = DomainWeight::parse(value, parsed_scale).map_err(snapshot_err)?;
+        Ok(Self { inner })
+    }
+
+    #[getter]
+    fn value(&self) -> String {
+        self.inner.to_decimal_string()
+    }
+
+    #[getter]
+    fn scale(&self) -> u8 {
+        self.inner.scale()
+    }
+
+    fn to_dict(&self, py: Python<'_>) -> PyResult<Py<PyDict>> {
+        let dict = PyDict::new(py);
+        dict.set_item("value", self.value())?;
+        dict.set_item("scale", self.scale())?;
+        Ok(dict.unbind())
+    }
+
+    fn __repr__(&self) -> String {
+        format!("Weight(value={:?}, scale={})", self.value(), self.scale())
+    }
+}
+
+/// Immutable position holding within an account snapshot.
+#[pyclass(frozen, eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Position {
+    inner: DomainPosition,
+}
+
+#[pymethods]
+impl Position {
+    #[new]
+    fn new(instrument_id: &InstrumentId, quantity: &Quantity, market_value: &Money) -> Self {
+        Self {
+            inner: DomainPosition::new(
+                instrument_id.inner.clone(),
+                quantity.inner,
+                market_value.inner,
+            ),
+        }
+    }
+
+    #[getter]
+    fn instrument_id(&self) -> InstrumentId {
+        InstrumentId {
+            inner: self.inner.instrument_id().clone(),
+        }
+    }
+
+    #[getter]
+    fn quantity(&self) -> Quantity {
+        Quantity {
+            inner: *self.inner.quantity(),
+        }
+    }
+
+    #[getter]
+    fn market_value(&self) -> Money {
+        Money {
+            inner: *self.inner.market_value(),
+        }
+    }
+
+    fn to_dict(&self, py: Python<'_>) -> PyResult<Py<PyDict>> {
+        let dict = PyDict::new(py);
+        dict.set_item("instrument_id", self.inner.instrument_id().as_str())?;
+        dict.set_item("quantity", self.quantity().to_dict(py)?)?;
+        dict.set_item("market_value", self.market_value().to_dict(py)?)?;
+        Ok(dict.unbind())
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "Position(instrument_id={}, quantity={}, market_value={})",
+            self.instrument_id().__repr__(),
+            self.quantity().__repr__(),
+            self.market_value().__repr__()
+        )
+    }
+}
+
+/// Immutable snapshot of a single physical brokerage account.
+#[pyclass(frozen, eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AccountSnapshot {
+    inner: DomainAccountSnapshot,
+}
+
+#[pymethods]
+impl AccountSnapshot {
+    #[new]
+    fn new(
+        account_id: &AccountId,
+        cash: &Money,
+        positions: Vec<PyRef<'_, Position>>,
+    ) -> PyResult<Self> {
+        let domain_positions = positions.into_iter().map(|p| p.inner.clone()).collect();
+        let inner =
+            DomainAccountSnapshot::new(account_id.inner.clone(), cash.inner, domain_positions)
+                .map_err(snapshot_err)?;
+        Ok(Self { inner })
+    }
+
+    #[getter]
+    fn account_id(&self) -> AccountId {
+        AccountId {
+            inner: self.inner.account_id().clone(),
+        }
+    }
+
+    #[getter]
+    fn cash(&self) -> Money {
+        Money {
+            inner: *self.inner.cash(),
+        }
+    }
+
+    #[getter]
+    fn positions(&self) -> Vec<Position> {
+        self.inner
+            .positions()
+            .iter()
+            .cloned()
+            .map(|inner| Position { inner })
+            .collect()
+    }
+
+    fn to_dict(&self, py: Python<'_>) -> PyResult<Py<PyDict>> {
+        let dict = PyDict::new(py);
+        dict.set_item("account_id", self.inner.account_id().as_str())?;
+        dict.set_item("cash", self.cash().to_dict(py)?)?;
+        let positions: Vec<Py<PyDict>> = self
+            .positions()
+            .iter()
+            .map(|p| p.to_dict(py))
+            .collect::<PyResult<_>>()?;
+        dict.set_item("positions", positions)?;
+        Ok(dict.unbind())
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "AccountSnapshot(account_id={}, cash={}, positions={:?})",
+            self.account_id().__repr__(),
+            self.cash().__repr__(),
+            self.positions()
+        )
+    }
+}
+
+/// Single child weight entry within an [`AllocationGroup`].
+#[pyclass(frozen, eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AllocationEntry {
+    inner: DomainAllocationEntry,
+}
+
+#[pymethods]
+impl AllocationEntry {
+    #[new]
+    fn new(child_id: &AllocationNodeId, weight: &Weight) -> Self {
+        Self {
+            inner: DomainAllocationEntry::new(child_id.inner.clone(), weight.inner),
+        }
+    }
+
+    #[getter]
+    fn child_id(&self) -> AllocationNodeId {
+        AllocationNodeId {
+            inner: self.inner.child_id().clone(),
+        }
+    }
+
+    #[getter]
+    fn weight(&self) -> Weight {
+        Weight {
+            inner: self.inner.weight(),
+        }
+    }
+
+    fn to_dict(&self, py: Python<'_>) -> PyResult<Py<PyDict>> {
+        let dict = PyDict::new(py);
+        dict.set_item("child_id", self.inner.child_id().as_str())?;
+        dict.set_item("weight", self.weight().value())?;
+        dict.set_item("scale", self.weight().scale())?;
+        Ok(dict.unbind())
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "AllocationEntry(child_id={}, weight={})",
+            self.child_id().__repr__(),
+            self.weight().__repr__()
+        )
+    }
+}
+
+/// Simplex-validated allocation group whose child weights sum to exactly `1`.
+#[pyclass(frozen, eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AllocationGroup {
+    inner: DomainAllocationGroup,
+}
+
+#[pymethods]
+impl AllocationGroup {
+    #[new]
+    fn new(
+        parent_id: &AllocationNodeId,
+        entries: Vec<PyRef<'_, AllocationEntry>>,
+    ) -> PyResult<Self> {
+        let domain_entries = entries.into_iter().map(|e| e.inner.clone()).collect();
+        let inner = DomainAllocationGroup::new(parent_id.inner.clone(), domain_entries)
+            .map_err(snapshot_err)?;
+        Ok(Self { inner })
+    }
+
+    #[getter]
+    fn parent_id(&self) -> AllocationNodeId {
+        AllocationNodeId {
+            inner: self.inner.parent_id().clone(),
+        }
+    }
+
+    #[getter]
+    fn entries(&self) -> Vec<AllocationEntry> {
+        self.inner
+            .entries()
+            .iter()
+            .cloned()
+            .map(|inner| AllocationEntry { inner })
+            .collect()
+    }
+
+    fn to_dict(&self, py: Python<'_>) -> PyResult<Py<PyDict>> {
+        let dict = PyDict::new(py);
+        dict.set_item("parent_id", self.inner.parent_id().as_str())?;
+        let entries: Vec<Py<PyDict>> = self
+            .entries()
+            .iter()
+            .map(|e| e.to_dict(py))
+            .collect::<PyResult<_>>()?;
+        dict.set_item("entries", entries)?;
+        Ok(dict.unbind())
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "AllocationGroup(parent_id={}, entries={:?})",
+            self.parent_id().__repr__(),
+            self.entries()
+        )
+    }
+}
+
+/// Provenance reference linking a snapshot to an immutable domain event and bitemporal stamp.
+#[pyclass(frozen, eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EvidenceRef {
+    inner: DomainEvidenceRef,
+}
+
+#[pymethods]
+impl EvidenceRef {
+    #[new]
+    #[pyo3(signature = (event_id, stamp, observation_id = None))]
+    fn new(
+        event_id: &EventId,
+        stamp: &BiTemporalStamp,
+        observation_id: Option<&ObservationId>,
+    ) -> Self {
+        Self {
+            inner: DomainEvidenceRef::new(
+                event_id.inner.clone(),
+                observation_id.map(|id| id.inner.clone()),
+                stamp.inner,
+            ),
+        }
+    }
+
+    #[getter]
+    fn event_id(&self) -> EventId {
+        EventId {
+            inner: self.inner.event_id().clone(),
+        }
+    }
+
+    #[getter]
+    fn observation_id(&self) -> Option<ObservationId> {
+        self.inner
+            .observation_id()
+            .cloned()
+            .map(|inner| ObservationId { inner })
+    }
+
+    #[getter]
+    fn stamp(&self) -> BiTemporalStamp {
+        BiTemporalStamp {
+            inner: self.inner.stamp(),
+        }
+    }
+
+    fn to_dict(&self, py: Python<'_>) -> PyResult<Py<PyDict>> {
+        let dict = PyDict::new(py);
+        dict.set_item("event_id", self.inner.event_id().as_str())?;
+        dict.set_item(
+            "observation_id",
+            self.inner.observation_id().map(|id| id.as_str()),
+        )?;
+        let stamp_dict = PyDict::new(py);
+        stamp_dict.set_item("effective_at", self.inner.stamp().effective_at.to_rfc3339())?;
+        stamp_dict.set_item("known_at", self.inner.stamp().known_at.to_rfc3339())?;
+        dict.set_item("stamp", stamp_dict)?;
+        Ok(dict.unbind())
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "EvidenceRef(event_id={}, observation_id={:?}, stamp={})",
+            self.event_id().__repr__(),
+            self.observation_id(),
+            self.stamp().__repr__()
+        )
+    }
+}
+
+/// Immutable, point-in-time portfolio snapshot validated fail-closed on construction.
+#[pyclass(frozen, eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PortfolioSnapshot {
+    inner: DomainPortfolioSnapshot,
+}
+
+#[pymethods]
+impl PortfolioSnapshot {
+    #[new]
+    #[pyo3(signature = (snapshot_id, base_currency, clocks, accounts, allocation_groups, evidence, sign_policy = "long_only"))]
+    fn new(
+        snapshot_id: &SnapshotId,
+        base_currency: &str,
+        clocks: &ReplayClocks,
+        accounts: Vec<PyRef<'_, AccountSnapshot>>,
+        allocation_groups: Vec<PyRef<'_, AllocationGroup>>,
+        evidence: Vec<PyRef<'_, EvidenceRef>>,
+        sign_policy: &str,
+    ) -> PyResult<Self> {
+        let currency = DomainCurrencyCode::parse(base_currency).map_err(domain_err)?;
+        let policy = parse_sign_policy(sign_policy)?;
+        let domain_accounts = accounts.into_iter().map(|a| a.inner.clone()).collect();
+        let domain_groups = allocation_groups
+            .into_iter()
+            .map(|g| g.inner.clone())
+            .collect();
+        let domain_evidence = evidence.into_iter().map(|e| e.inner.clone()).collect();
+        let inner = DomainPortfolioSnapshot::new(
+            snapshot_id.inner.clone(),
+            currency,
+            clocks.inner,
+            policy,
+            domain_accounts,
+            domain_groups,
+            domain_evidence,
+        )
+        .map_err(snapshot_err)?;
+        Ok(Self { inner })
+    }
+
+    #[getter]
+    fn snapshot_id(&self) -> SnapshotId {
+        SnapshotId {
+            inner: self.inner.snapshot_id().clone(),
+        }
+    }
+
+    #[getter]
+    fn base_currency(&self) -> String {
+        self.inner.base_currency().as_str().to_string()
+    }
+
+    #[getter]
+    fn clocks(&self) -> ReplayClocks {
+        ReplayClocks {
+            inner: self.inner.clocks(),
+        }
+    }
+
+    #[getter]
+    fn sign_policy(&self) -> String {
+        sign_policy_str(self.inner.sign_policy()).to_string()
+    }
+
+    #[getter]
+    fn accounts(&self) -> Vec<AccountSnapshot> {
+        self.inner
+            .accounts()
+            .iter()
+            .cloned()
+            .map(|inner| AccountSnapshot { inner })
+            .collect()
+    }
+
+    #[getter]
+    fn allocation_groups(&self) -> Vec<AllocationGroup> {
+        self.inner
+            .allocation_groups()
+            .iter()
+            .cloned()
+            .map(|inner| AllocationGroup { inner })
+            .collect()
+    }
+
+    #[getter]
+    fn evidence(&self) -> Vec<EvidenceRef> {
+        self.inner
+            .evidence()
+            .iter()
+            .cloned()
+            .map(|inner| EvidenceRef { inner })
+            .collect()
+    }
+
+    fn to_dict(&self, py: Python<'_>) -> PyResult<Py<PyDict>> {
+        let dict = PyDict::new(py);
+        dict.set_item("snapshot_id", self.inner.snapshot_id().as_str())?;
+        dict.set_item("base_currency", self.base_currency())?;
+        dict.set_item("clocks", self.clocks().to_dict(py)?)?;
+        dict.set_item("sign_policy", self.sign_policy())?;
+        let accounts: Vec<Py<PyDict>> = self
+            .accounts()
+            .iter()
+            .map(|a| a.to_dict(py))
+            .collect::<PyResult<_>>()?;
+        dict.set_item("accounts", accounts)?;
+        let allocation_groups: Vec<Py<PyDict>> = self
+            .allocation_groups()
+            .iter()
+            .map(|g| g.to_dict(py))
+            .collect::<PyResult<_>>()?;
+        dict.set_item("allocation_groups", allocation_groups)?;
+        let evidence: Vec<Py<PyDict>> = self
+            .evidence()
+            .iter()
+            .map(|e| e.to_dict(py))
+            .collect::<PyResult<_>>()?;
+        dict.set_item("evidence", evidence)?;
+        Ok(dict.unbind())
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "PortfolioSnapshot(snapshot_id={}, base_currency={:?}, sign_policy={:?}, accounts={}, allocation_groups={}, evidence={})",
+            self.snapshot_id().__repr__(),
+            self.base_currency(),
+            self.sign_policy(),
+            self.inner.accounts().len(),
+            self.inner.allocation_groups().len(),
+            self.inner.evidence().len()
+        )
+    }
+}
 
 /// Validates and stably deduplicates event identifiers, preserving first-seen order.
 #[pyfunction]
@@ -496,6 +1009,15 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<EventId>()?;
     m.add_class::<ObservationId>()?;
     m.add_class::<SnapshotId>()?;
+    m.add_class::<InstrumentId>()?;
+    m.add_class::<AllocationNodeId>()?;
+    m.add_class::<Weight>()?;
+    m.add_class::<Position>()?;
+    m.add_class::<AccountSnapshot>()?;
+    m.add_class::<AllocationEntry>()?;
+    m.add_class::<AllocationGroup>()?;
+    m.add_class::<EvidenceRef>()?;
+    m.add_class::<PortfolioSnapshot>()?;
     m.add_function(wrap_pyfunction!(deduplicate_ids, m)?)?;
     Ok(())
 }

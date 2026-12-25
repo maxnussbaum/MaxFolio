@@ -3,6 +3,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub mod clock;
 pub mod identity;
+pub mod snapshot;
 pub mod units;
 
 pub use clock::{
@@ -10,8 +11,12 @@ pub use clock::{
     select_available,
 };
 pub use identity::{
-    AccountId, EventId, IdentityError, MAX_ID_LEN, ObservationId, SleeveId, SnapshotId, StrategyId,
-    deduplicate_by_id,
+    AccountId, AllocationNodeId, EventId, IdentityError, InstrumentId, MAX_ID_LEN, ObservationId,
+    SleeveId, SnapshotId, StrategyId, deduplicate_by_id,
+};
+pub use snapshot::{
+    AccountSnapshot, AllocationEntry, AllocationGroup, EvidenceRef, PortfolioSnapshot, Position,
+    PositionSignPolicy, SnapshotError, Weight,
 };
 pub use units::{
     CurrencyCode, DomainError, FixedDecimal, MAX_SCALE, Money, Quantity, RoundedMoney,
