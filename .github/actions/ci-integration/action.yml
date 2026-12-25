@@ -1,0 +1,101 @@
+name: CI Integration
+description: Cache uv and Cargo, build maxfolio_native, start disposable PostgreSQL + Temporal, and run integration tests.
+
+inputs:
+  run_rollback_drill:
+    description: "Run alembic downgrade base + re-migrate rollback drill after integration tests"
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.12"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/uv
+        key: ${{ runner.os }}-uv-${{ hashFiles('uv.lock', 'pyproject.toml') }}
+        restore-keys: |
+          ${{ runner.os }}-uv-
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry/index/
+          ~/.cargo/registry/cache/
+          ~/.cargo/git/db/
+          target/
+        key: ${{ runner.os }}-cargo-native-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-cargo-native-
+          ${{ runner.os }}-cargo-dev-
+    - name: Install pinned uv and Rust toolchain
+      shell: bash
+      run: |
+        pip install uv==0.13.15
+        rustup toolchain install 1.90.0 --profile minimal
+    - shell: bash
+      run: uv sync --locked --inexact
+    - shell: bash
+      run: make native-build
+    - name: Start disposable PostgreSQL and Temporal
+      shell: bash
+      run: |
+        set -euo pipefail
+        docker network create ci-int
+        docker run -d --name ci-db --network ci-int -p 127.0.0.1:5432:5432 \
+          -e POSTGRES_USER=maxfolio -e POSTGRES_PASSWORD=testpass -e POSTGRES_DB=maxfolio \
+          postgres:17-bookworm
+        for i in $(seq 1 30); do
+          if docker exec ci-db pg_isready -U maxfolio; then break; fi
+          sleep 1
+        done
+        docker run -d --name ci-temporal --network ci-int -p 127.0.0.1:7233:7233 \
+          -e DB=postgres12 -e DB_PORT=5432 \
+          -e POSTGRES_USER=maxfolio -e POSTGRES_PWD=testpass \
+          -e POSTGRES_SEEDS=ci-db -e DBNAME=temporal -e VISIBILITY_DBNAME=temporal_visibility \
+          temporalio/auto-setup:1.29.1
+    - name: Run integration tests
+      shell: bash
+      env:
+        MAXFOLIO_DATABASE_URL: postgresql+psycopg://maxfolio:testpass@127.0.0.1:5432/maxfolio
+        MAXFOLIO_TEMPORAL: 127.0.0.1:7233
+        RUN_ROLLBACK_DRILL: ${{ inputs.run_rollback_drill }}
+      run: |
+        set -euo pipefail
+        make db-migrate db-check
+        for i in $(seq 1 45); do
+          if PYTHONPATH=backend .venv/bin/python - <<'PY' 2>/dev/null
+        import asyncio
+        from temporalio.api.workflowservice.v1 import DescribeNamespaceRequest
+        from maxfolio.runtime import connect
+
+        async def main():
+            c = await connect()
+            await c.workflow_service.describe_namespace(DescribeNamespaceRequest(namespace="default"))
+
+        asyncio.run(main())
+        PY
+          then
+            break
+          fi
+          sleep 2
+        done
+        PYTHONPATH=backend .venv/bin/python -m maxfolio.runtime worker &
+        worker_pid=$!
+        trap 'kill "$worker_pid" 2>/dev/null || true; wait "$worker_pid" 2>/dev/null || true' EXIT
+        sleep 3
+        make test-integration
+        kill "$worker_pid" 2>/dev/null || true
+        wait "$worker_pid" 2>/dev/null || true
+        if [ "$RUN_ROLLBACK_DRILL" = "true" ]; then
+          .venv/bin/alembic downgrade base
+          make db-migrate db-check
+        fi
+    - name: Clean up containers
+      if: always()
+      shell: bash
+      run: |
+        docker rm -f ci-temporal ci-db 2>/dev/null || true
+        docker network rm ci-int 2>/dev/null || true

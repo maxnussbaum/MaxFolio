@@ -13,18 +13,73 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  checks:
-    uses: ./.github/workflows/checks.yml
+  governance:
+    name: Governance & Security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/ci-governance
+
+  rust:
+    name: Rust (Lint & Unit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-rust
+
+  python:
+    name: Python (Lint, Typecheck & Unit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-python
+
+  typescript:
+    name: TypeScript (Lint, Typecheck, Unit & Build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-typescript
+
+  openapi:
+    name: OpenAPI Contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-openapi
 
   integration:
-    needs: [checks]
-    uses: ./.github/workflows/integration.yml
-    with:
-      run_rollback_drill: true
+    name: Integration & Migration Rollback
+    needs: [governance, rust, python, typescript, openapi]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-integration
+        with:
+          run_rollback_drill: "true"
 
   smoke:
     name: Compose Smoke
-    needs: [checks]
+    needs: [governance, rust, python, typescript, openapi]
     strategy:
       fail-fast: false
       matrix:
@@ -146,7 +201,7 @@ jobs:
 
   performance:
     name: Performance & Release Build
-    needs: [checks]
+    needs: [governance, rust, python, typescript, openapi]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

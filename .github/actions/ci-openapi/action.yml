@@ -1,0 +1,37 @@
+name: CI OpenAPI Contract
+description: Cache uv and pnpm, and verify OpenAPI schema and generated client match.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.12"
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: "24"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/uv
+        key: ${{ runner.os }}-uv-${{ hashFiles('uv.lock', 'pyproject.toml') }}
+        restore-keys: |
+          ${{ runner.os }}-uv-
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.local/share/pnpm/store
+        key: ${{ runner.os }}-pnpm-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+        restore-keys: |
+          ${{ runner.os }}-pnpm-
+    - name: Install pinned uv and pnpm
+      shell: bash
+      run: |
+        pip install uv==0.13.15
+        npm install -g pnpm@11.25.0
+    - shell: bash
+      run: uv sync --locked --inexact
+    - shell: bash
+      run: pnpm --dir frontend install --frozen-lockfile --store-dir ~/.local/share/pnpm/store
+    - shell: bash
+      run: make api-check
+    - shell: bash
+      run: git diff --exit-code
