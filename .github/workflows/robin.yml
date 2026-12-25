@@ -51,8 +51,8 @@ jobs:
           github-token: ${{ github.token }}
           llm-api-key: ${{ secrets.OPENROUTER_API_KEY }}
           llm-base-url: https://openrouter.ai/api/v1
-          model: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
-          reasoning-effort: "low"
+          model: nvidia/nemotron-3.5-super-vl:free
+          reasoning-effort: "medium"
           review-on-synchronize: true
           max-comments: "15"
           request-changes: false
