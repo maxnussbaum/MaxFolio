@@ -11,6 +11,8 @@ from pathlib import Path
 from typing import Final
 
 import pytest
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from maxfolio.migration_guard import (
     MIGRATION_LOCK_ID,
     MigrationIntegrityError,
@@ -126,7 +128,13 @@ def _env_with_backend(database_url: str | None = None) -> dict[str, str]:
 
 
 def test_real_migrations_pass_guard() -> None:
-    assert verify_migrations(REPO_ROOT) == "0001"
+    cfg = Config(str(REPO_ROOT / "alembic.ini"))
+    cfg.set_main_option("script_location", str(REPO_ROOT / "migrations"))
+    heads = ScriptDirectory.from_config(cfg).get_heads()
+    assert len(heads) == 1
+    head = verify_migrations(REPO_ROOT)
+    assert head
+    assert head == heads[0]
 
 
 def test_valid_single_head_linear_chain(tmp_path: Path) -> None:
@@ -192,6 +200,18 @@ def test_rejects_missing_checksums_file(tmp_path: Path) -> None:
             + ("b" * 64)
             + "  migrations/versions/0001_init.py\n",
             "duplicate",
+        ),
+        (
+            ("a" * 64) + "  ../outside.py\n",
+            "unsafe migration path",
+        ),
+        (
+            ("a" * 64) + "  migrations/versions/../../outside.py\n",
+            "unsafe migration path",
+        ),
+        (
+            ("a" * 64) + "  /etc/passwd\n",
+            "unsafe migration path",
         ),
     ],
 )
@@ -305,7 +325,9 @@ def test_alembic_env_fails_closed_before_db_access(tmp_path: Path) -> None:
 
 @pytest.fixture
 def disposable_db_url() -> Iterator[str]:
-    base_raw = os.environ["MAXFOLIO_DATABASE_URL"]
+    base_raw = os.getenv("MAXFOLIO_DATABASE_URL")
+    if not base_raw:
+        pytest.skip("MAXFOLIO_DATABASE_URL is not set")
     base_url = make_url(base_raw)
     db_name = f"maxfolio_m02a_{uuid.uuid4().hex[:12]}"
     admin_engine = create_engine(base_url, isolation_level="AUTOCOMMIT")

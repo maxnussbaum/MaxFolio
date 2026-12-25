@@ -47,6 +47,11 @@ def parse_checksums(checksums_path: Path) -> dict[str, str]:
                 f"invalid sha256 digest at line {line_no}: {digest!r}"
             )
         normalized = rel_path.replace("\\", "/")
+        path_obj = Path(normalized)
+        if path_obj.is_absolute() or ".." in path_obj.parts:
+            raise MigrationIntegrityError(
+                f"unsafe migration path at line {line_no}: {normalized}"
+            )
         if normalized in entries:
             raise MigrationIntegrityError(
                 f"duplicate checksum entry at line {line_no}: {normalized}"
@@ -61,8 +66,17 @@ def parse_checksums(checksums_path: Path) -> dict[str, str]:
 def verify_checksums(root: Path) -> None:
     """Verify every listed migration hash matches disk and no version file is unlisted."""
     manifest = parse_checksums(root / _CHECKSUMS_REL)
+    versions_dir = root / _VERSIONS_REL
+    if not versions_dir.is_dir():
+        raise MigrationIntegrityError(f"missing versions directory: {versions_dir}")
+    resolved_versions_dir = versions_dir.resolve()
+
     for rel_path, expected in manifest.items():
         target = root / rel_path
+        if not target.resolve().is_relative_to(resolved_versions_dir):
+            raise MigrationIntegrityError(
+                f"unsafe migration path outside versions directory: {rel_path}"
+            )
         if not target.is_file():
             raise MigrationIntegrityError(f"missing migration file: {rel_path}")
         actual = _sha256_file(target)
@@ -70,10 +84,6 @@ def verify_checksums(root: Path) -> None:
             raise MigrationIntegrityError(
                 f"checksum mismatch for {rel_path}: expected {expected}, got {actual}"
             )
-
-    versions_dir = root / _VERSIONS_REL
-    if not versions_dir.is_dir():
-        raise MigrationIntegrityError(f"missing versions directory: {versions_dir}")
 
     for path in sorted(versions_dir.glob("*.py")):
         if path.name == "__init__.py":
