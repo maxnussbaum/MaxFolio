@@ -1,0 +1,197 @@
+{
+  "valid_timestamps": [
+    {
+      "input": "1970-01-01T00:00:00Z",
+      "canonical_utc": "1970-01-01T00:00:00Z",
+      "unix_nanos": "0"
+    },
+    {
+      "input": "1969-12-31T23:59:59Z",
+      "canonical_utc": "1969-12-31T23:59:59Z",
+      "unix_nanos": "-1000000000"
+    },
+    {
+      "input": "1969-12-31T23:59:59.999999999Z",
+      "canonical_utc": "1969-12-31T23:59:59.999999999Z",
+      "unix_nanos": "-1"
+    },
+    {
+      "input": "2024-02-29T12:34:56Z",
+      "canonical_utc": "2024-02-29T12:34:56Z",
+      "unix_nanos": "1709210096000000000"
+    },
+    {
+      "input": "2000-02-29T00:00:00Z",
+      "canonical_utc": "2000-02-29T00:00:00Z",
+      "unix_nanos": "951782400000000000"
+    },
+    {
+      "input": "2026-06-15T14:30:00+02:00",
+      "canonical_utc": "2026-06-15T12:30:00Z",
+      "unix_nanos": "1781526600000000000"
+    },
+    {
+      "input": "2026-06-15T08:30:00-04:00",
+      "canonical_utc": "2026-06-15T12:30:00Z",
+      "unix_nanos": "1781526600000000000"
+    },
+    {
+      "input": "2026-01-01T00:30:00+02:00",
+      "canonical_utc": "2025-12-31T22:30:00Z",
+      "unix_nanos": "1767220200000000000"
+    },
+    {
+      "input": "2025-12-31T22:30:00-03:00",
+      "canonical_utc": "2026-01-01T01:30:00Z",
+      "unix_nanos": "1767231000000000000"
+    },
+    {
+      "input": "2026-06-15T12:30:00.123000000Z",
+      "canonical_utc": "2026-06-15T12:30:00.123Z",
+      "unix_nanos": "1781526600123000000"
+    },
+    {
+      "input": "2026-06-15T12:30:00.000000001Z",
+      "canonical_utc": "2026-06-15T12:30:00.000000001Z",
+      "unix_nanos": "1781526600000000001"
+    },
+    {
+      "input": "2026-06-15T12:30:00.000Z",
+      "canonical_utc": "2026-06-15T12:30:00Z",
+      "unix_nanos": "1781526600000000000"
+    },
+    {
+      "input": "2026-06-15T12:30:00.5+00:00",
+      "canonical_utc": "2026-06-15T12:30:00.5Z",
+      "unix_nanos": "1781526600500000000"
+    },
+    {
+      "input": "0001-01-01T00:00:00Z",
+      "canonical_utc": "0001-01-01T00:00:00Z",
+      "unix_nanos": "-62135596800000000000"
+    },
+    {
+      "input": "9999-12-31T23:59:59.999999999Z",
+      "canonical_utc": "9999-12-31T23:59:59.999999999Z",
+      "unix_nanos": "253402300799999999999"
+    }
+  ],
+  "invalid_timestamps": [
+    {
+      "input": "2026-06-15T12:30:00",
+      "reason": "ambiguous_naive_timestamp"
+    },
+    {
+      "input": "2026-06-15T12:30:00-00:00",
+      "reason": "ambiguous_unknown_offset"
+    },
+    {
+      "input": "2026-06-15t12:30:00Z",
+      "reason": "lowercase_t_separator"
+    },
+    {
+      "input": "2026-06-15T12:30:00z",
+      "reason": "lowercase_z_designator"
+    },
+    {
+      "input": " 2026-06-15T12:30:00Z",
+      "reason": "leading_whitespace"
+    },
+    {
+      "input": "2026-06-15T12:30:00Z ",
+      "reason": "trailing_whitespace"
+    },
+    {
+      "input": "2026-02-29T00:00:00Z",
+      "reason": "non_leap_year_feb_29"
+    },
+    {
+      "input": "1900-02-29T00:00:00Z",
+      "reason": "century_non_leap_year_feb_29"
+    },
+    {
+      "input": "2026-13-01T00:00:00Z",
+      "reason": "month_out_of_range"
+    },
+    {
+      "input": "2026-01-32T00:00:00Z",
+      "reason": "day_out_of_range"
+    },
+    {
+      "input": "2026-06-15T24:00:00Z",
+      "reason": "hour_out_of_range"
+    },
+    {
+      "input": "2026-06-15T12:60:00Z",
+      "reason": "minute_out_of_range"
+    },
+    {
+      "input": "2026-06-30T23:59:60Z",
+      "reason": "leap_second_not_supported"
+    },
+    {
+      "input": "2026-06-15T12:30:00+24:00",
+      "reason": "offset_hour_out_of_range"
+    },
+    {
+      "input": "2026-06-15T12:30:00+02:60",
+      "reason": "offset_minute_out_of_range"
+    },
+    {
+      "input": "2026-06-15T12:30:00.Z",
+      "reason": "empty_fractional_seconds"
+    },
+    {
+      "input": "2026-06-15T12:30:00.1234567890Z",
+      "reason": "more_than_nine_fractional_digits"
+    }
+  ],
+  "valid_ids": [
+    "evt-0001",
+    "acct_paper_1",
+    "550e8400-e29b-41d4-a716-446655440000",
+    "obs:2026.06.15-1",
+    "A"
+  ],
+  "invalid_ids": [
+    "",
+    "   ",
+    "-leading-dash",
+    ".leading-dot",
+    "has space",
+    "non-ascii-\u00e9",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "line\nbreak",
+    "with/slash"
+  ],
+  "dedup_cases": [
+    {
+      "input": [],
+      "expected": []
+    },
+    {
+      "input": [
+        ["evt-2", "first-2"],
+        ["evt-1", "first-1"],
+        ["evt-2", "dup-2"],
+        ["evt-3", "first-3"],
+        ["evt-1", "dup-1"]
+      ],
+      "expected": [
+        ["evt-2", "first-2"],
+        ["evt-1", "first-1"],
+        ["evt-3", "first-3"]
+      ]
+    },
+    {
+      "input": [
+        ["evt-a", "only-a"],
+        ["evt-a", "dup-a-1"],
+        ["evt-a", "dup-a-2"]
+      ],
+      "expected": [
+        ["evt-a", "only-a"]
+      ]
+    }
+  ]
+}

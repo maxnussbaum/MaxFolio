@@ -1,0 +1,57 @@
+name: Robin
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+  issue_comment:
+    types: [created]
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    if: |
+      github.event_name == 'pull_request' ||
+      (
+        github.event_name == 'issue_comment' &&
+        github.event.issue.pull_request &&
+        contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) &&
+        (
+          startsWith(github.event.comment.body, '/review') ||
+          startsWith(github.event.comment.body, '/robin') ||
+          startsWith(github.event.comment.body, '/summary') ||
+          startsWith(github.event.comment.body, '/help')
+        )
+      )
+    concurrency:
+      group: robin-${{ github.event.pull_request.number || github.event.issue.number }}-${{ github.workflow }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check OpenRouter API key
+        id: check
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          if [ -n "${OPENROUTER_API_KEY}" ]; then
+            echo "enabled=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "enabled=false" >> "${GITHUB_OUTPUT}"
+            echo "Skipping Robin review: OPENROUTER_API_KEY secret is not configured yet."
+          fi
+
+      - name: Robin AI Code Review
+        if: steps.check.outputs.enabled == 'true'
+        uses: antongulin/robin@bf41eed1459712eed43e5dfe4365c8052c3b3cce # main
+        with:
+          github-token: ${{ github.token }}
+          llm-api-key: ${{ secrets.OPENROUTER_API_KEY }}
+          llm-base-url: https://openrouter.ai/api/v1
+          model: openrouter/free
+          review-on-synchronize: true
+          max-comments: "15"
+          request-changes: false

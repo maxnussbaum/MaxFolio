@@ -70,11 +70,13 @@ Evidence crates/domain/src/units.rs · crates/domain/tests/units_test.rs · nati
 
 ### M01b · Version clocks and identities
 
-Domain · P0 · S · **planned** · Issue #20 · Epics E01
+Domain · P0 · S · **complete** · Issue #20 · Epics E01
 
 Replay with injected event, availability and processing clocks. Reject ambiguous times and disallow wall-clock imports inside the core.
 
 Requires M01a. Decisions 181 489-490 517.
+
+Evidence crates/domain/src/clock.rs · crates/domain/src/identity.rs · crates/domain/tests/clocks_and_ids_test.rs · scripts/architecture.py · tests/test_architecture.py · native/src/lib.rs · backend/maxfolio/clocks.py · tests/test_clocks.py · frontend/src/domain/clocks.ts · frontend/src/domain/clocks.test.ts · tests/fixtures/clocks_and_ids.json · docs/VALIDATION.md
 
 ### M01c · Model immutable portfolio snapshots
 
