@@ -10,7 +10,7 @@ See ROADMAP.md for acceptance tests. Dependencies govern eligibility.
 | M00d | Enforce engineering gates | P0 | planned | #17 | — | M00a |
 | M00e | Maintain contributor-facing documentation | P0 | planned | #18 | — | M00a |
 | M01a | Enforce units and precision | P0 | complete | #19 | E01 | M00a |
-| M01b | Version clocks and identities | P0 | planned | #20 | E01 | M01a |
+| M01b | Version clocks and identities | P0 | complete | #20 | E01 | M01a |
 | M01c | Model immutable portfolio snapshots | P0 | planned | #21 | E01 | M01a |
 | M01d | Model strategy sleeves, capabilities and decisions | P0 | planned | #78 | E01 | M01c |
 | M02a | Protect migration history | P0 | planned | #22 | E02 | M00a |

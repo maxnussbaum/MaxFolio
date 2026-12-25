@@ -56,11 +56,11 @@ epic = "Domain"
 title = "Version clocks and identities"
 priority = "P0"
 size = "S"
-status = "planned"
+status = "complete"
 dependencies = ["M01a"]
 requirements = "181 489-490 517"
 acceptance = "Replay with injected event, availability and processing clocks. Reject ambiguous times and disallow wall-clock imports inside the core."
-evidence = []
+evidence = ["crates/domain/src/clock.rs", "crates/domain/src/identity.rs", "crates/domain/tests/clocks_and_ids_test.rs", "scripts/architecture.py", "tests/test_architecture.py", "native/src/lib.rs", "backend/maxfolio/clocks.py", "tests/test_clocks.py", "frontend/src/domain/clocks.ts", "frontend/src/domain/clocks.test.ts", "tests/fixtures/clocks_and_ids.json", "docs/VALIDATION.md"]
 github_issue = 20
 
 [[feature]]
