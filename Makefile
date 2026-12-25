@@ -51,6 +51,7 @@ db-migrate:
 	alembic upgrade head
 db-check:
 	sha256sum -c migrations/checksums.sha256
+	python -m maxfolio.migration_guard --root $(CURDIR)
 	alembic check
 api-export:
 	python scripts/openapi.py
