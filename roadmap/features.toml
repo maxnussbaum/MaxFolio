@@ -82,11 +82,11 @@ epic = "Persistence"
 title = "Protect migration history"
 priority = "P0"
 size = "S"
-status = "planned"
+status = "complete"
 dependencies = ["M00a"]
 requirements = "179 204 481 519"
 acceptance = "Reject altered checksums and multiple migration heads. Exercise two concurrent upgrades on disposable PostgreSQL."
-evidence = []
+evidence = ["backend/maxfolio/migration_guard.py", "migrations/env.py", "Makefile", "tests/test_migrations.py", "docs/VALIDATION.md"]
 github_issue = 22
 
 [[feature]]

@@ -90,11 +90,13 @@ Evidence crates/domain/src/snapshot.rs · crates/domain/src/units.rs · crates/d
 
 ### M02a · Protect migration history
 
-Persistence · P0 · S · **planned** · Issue #22 · Epics E02
+Persistence · P0 · S · **complete** · Issue #22 · Epics E02
 
 Reject altered checksums and multiple migration heads. Exercise two concurrent upgrades on disposable PostgreSQL.
 
 Requires M00a. Decisions 179 204 481 519.
+
+Evidence backend/maxfolio/migration_guard.py · migrations/env.py · Makefile · tests/test_migrations.py · docs/VALIDATION.md
 
 ### M02b · Version observations and corrections
 
