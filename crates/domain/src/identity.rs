@@ -101,6 +101,14 @@ define_id_type!(
     SnapshotId,
     "Validated identifier for a point-in-time snapshot."
 );
+define_id_type!(
+    InstrumentId,
+    "Validated identifier for a tradable or held instrument."
+);
+define_id_type!(
+    AllocationNodeId,
+    "Validated identifier for a portfolio or sleeve allocation node."
+);
 
 /// Stably deduplicates `(id, value)` pairs by keeping the first occurrence of each identifier.
 pub fn deduplicate_by_id<Id: Ord + Clone, T>(items: Vec<(Id, T)>) -> Vec<(Id, T)> {

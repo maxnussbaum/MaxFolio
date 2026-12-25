@@ -1,0 +1,571 @@
+{
+  "valid_weights": [
+    { "raw": "0", "scale": 0, "canonical": "0" },
+    { "raw": "1", "scale": 0, "canonical": "1" },
+    { "raw": "0.5", "scale": 1, "canonical": "0.5" },
+    { "raw": "0.50", "scale": 4, "canonical": "0.5000" },
+    { "raw": "0.000000000001", "scale": 12, "canonical": "0.000000000001" },
+    { "raw": "1.000000000000", "scale": 12, "canonical": "1.000000000000" },
+    { "raw": "-0.00", "scale": 2, "canonical": "0.00" }
+  ],
+  "invalid_weights": [
+    { "raw": "-0.01", "scale": 2, "reason": "negative" },
+    { "raw": "-0.000000000001", "scale": 12, "reason": "negative" },
+    { "raw": "1.01", "scale": 2, "reason": "greater_than_one" },
+    { "raw": "1.000000000001", "scale": 12, "reason": "greater_than_one" },
+    { "raw": "0.123", "scale": 2, "reason": "precision_exceeded" },
+    { "raw": "abc", "scale": 2, "reason": "invalid_decimal" },
+    { "raw": "+0.5", "scale": 2, "reason": "invalid_decimal" },
+    { "raw": "1e-1", "scale": 2, "reason": "invalid_decimal" },
+    { "raw": "0.5", "scale": 13, "reason": "invalid_scale" }
+  ],
+  "valid_weight_groups": [
+    {
+      "parent_id": "PORT_SINGLE",
+      "entries": [
+        { "child_id": "SLV_CORE", "weight": "1.00", "scale": 2 }
+      ]
+    },
+    {
+      "parent_id": "PORT_THREE_FUND",
+      "entries": [
+        { "child_id": "SLV_US", "weight": "0.60", "scale": 2 },
+        { "child_id": "SLV_INTL", "weight": "0.30", "scale": 2 },
+        { "child_id": "SLV_BOND", "weight": "0.10", "scale": 2 }
+      ]
+    },
+    {
+      "parent_id": "PORT_HIGH_SCALE",
+      "entries": [
+        { "child_id": "SLV_A", "weight": "0.333333333334", "scale": 12 },
+        { "child_id": "SLV_B", "weight": "0.333333333333", "scale": 12 },
+        { "child_id": "SLV_C", "weight": "0.333333333333", "scale": 12 }
+      ]
+    },
+    {
+      "parent_id": "PORT_WITH_ZERO",
+      "entries": [
+        { "child_id": "SLV_ACTIVE", "weight": "1.0000", "scale": 4 },
+        { "child_id": "SLV_IDLE", "weight": "0.0000", "scale": 4 }
+      ]
+    }
+  ],
+  "invalid_weight_groups": [
+    {
+      "name": "empty",
+      "parent_id": "PORT_EMPTY",
+      "entries": [],
+      "reason": "empty"
+    },
+    {
+      "name": "sum_under_one",
+      "parent_id": "PORT_UNDER",
+      "entries": [
+        { "child_id": "SLV_A", "weight": "0.500000000000", "scale": 12 },
+        { "child_id": "SLV_B", "weight": "0.499999999999", "scale": 12 }
+      ],
+      "reason": "sum_under_one"
+    },
+    {
+      "name": "sum_over_one",
+      "parent_id": "PORT_OVER",
+      "entries": [
+        { "child_id": "SLV_A", "weight": "0.500000000000", "scale": 12 },
+        { "child_id": "SLV_B", "weight": "0.500000000001", "scale": 12 }
+      ],
+      "reason": "sum_over_one"
+    },
+    {
+      "name": "duplicate_child",
+      "parent_id": "PORT_DUP_CHILD",
+      "entries": [
+        { "child_id": "SLV_A", "weight": "0.50", "scale": 2 },
+        { "child_id": "SLV_A", "weight": "0.50", "scale": 2 }
+      ],
+      "reason": "duplicate_child"
+    },
+    {
+      "name": "mixed_scales",
+      "parent_id": "PORT_MIXED_SCALES",
+      "entries": [
+        { "child_id": "SLV_A", "weight": "0.5", "scale": 1 },
+        { "child_id": "SLV_B", "weight": "0.50", "scale": 2 }
+      ],
+      "reason": "mixed_scales"
+    }
+  ],
+  "valid_snapshots": [
+    {
+      "name": "multi_account_long_only",
+      "snapshot_id": "SNAP_001",
+      "base_currency": "USD",
+      "clocks": {
+        "event_time": "2026-06-15T16:00:00Z",
+        "availability_time": "2026-06-15T16:05:00Z",
+        "processing_time": "2026-06-15T16:06:00Z"
+      },
+      "sign_policy": "long_only",
+      "accounts": [
+        {
+          "account_id": "ACCT_TAXABLE",
+          "cash": { "amount": "1500.25", "currency": "USD", "scale": 2 },
+          "positions": [
+            {
+              "instrument_id": "ETF_US",
+              "quantity": { "value": "10.5000", "scale": 4 },
+              "market_value": { "amount": "2100.00", "currency": "USD", "scale": 2 }
+            },
+            {
+              "instrument_id": "ETF_INTL",
+              "quantity": { "value": "5.0000", "scale": 4 },
+              "market_value": { "amount": "500.00", "currency": "USD", "scale": 2 }
+            }
+          ]
+        },
+        {
+          "account_id": "ACCT_RETIRE",
+          "cash": { "amount": "0.00", "currency": "USD", "scale": 2 },
+          "positions": [
+            {
+              "instrument_id": "ETF_BOND",
+              "quantity": { "value": "20.0000", "scale": 4 },
+              "market_value": { "amount": "1900.00", "currency": "USD", "scale": 2 }
+            }
+          ]
+        }
+      ],
+      "allocation_groups": [
+        {
+          "parent_id": "PORT_ROOT",
+          "entries": [
+            { "child_id": "SLV_EQUITY", "weight": "0.60", "scale": 2 },
+            { "child_id": "SLV_BOND", "weight": "0.40", "scale": 2 }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "event_id": "EVT_001",
+          "observation_id": "OBS_001",
+          "stamp": {
+            "effective_at": "2026-06-15T16:00:00Z",
+            "known_at": "2026-06-15T16:01:00Z"
+          }
+        },
+        {
+          "event_id": "EVT_002",
+          "observation_id": null,
+          "stamp": {
+            "effective_at": "2026-06-15T16:00:00Z",
+            "known_at": "2026-06-15T16:04:59.999999999Z"
+          }
+        }
+      ],
+      "expected_evidence_count": 2
+    },
+    {
+      "name": "exact_availability_boundary",
+      "snapshot_id": "SNAP_002",
+      "base_currency": "USD",
+      "clocks": {
+        "event_time": "2026-06-15T16:00:00Z",
+        "availability_time": "2026-06-15T16:05:00Z",
+        "processing_time": "2026-06-15T16:05:00Z"
+      },
+      "sign_policy": "long_only",
+      "accounts": [
+        {
+          "account_id": "ACCT_MAIN",
+          "cash": { "amount": "100.00", "currency": "USD", "scale": 2 },
+          "positions": []
+        }
+      ],
+      "allocation_groups": [],
+      "evidence": [
+        {
+          "event_id": "EVT_BOUNDARY",
+          "observation_id": "OBS_BOUNDARY",
+          "stamp": {
+            "effective_at": "2026-06-15T16:00:00Z",
+            "known_at": "2026-06-15T16:05:00Z"
+          }
+        }
+      ],
+      "expected_evidence_count": 1
+    },
+    {
+      "name": "allow_signed_positions_and_cash",
+      "snapshot_id": "SNAP_003",
+      "base_currency": "EUR",
+      "clocks": {
+        "event_time": "2026-06-15T16:00:00Z",
+        "availability_time": "2026-06-15T16:05:00Z",
+        "processing_time": "2026-06-15T16:06:00Z"
+      },
+      "sign_policy": "allow_signed",
+      "accounts": [
+        {
+          "account_id": "ACCT_SIM_MARGIN",
+          "cash": { "amount": "-250.50", "currency": "EUR", "scale": 2 },
+          "positions": [
+            {
+              "instrument_id": "ETF_HEDGE",
+              "quantity": { "value": "-3.0000", "scale": 4 },
+              "market_value": { "amount": "-300.00", "currency": "EUR", "scale": 2 }
+            }
+          ]
+        }
+      ],
+      "allocation_groups": [],
+      "evidence": [
+        {
+          "event_id": "EVT_SIM_01",
+          "observation_id": null,
+          "stamp": {
+            "effective_at": "2026-06-15T16:00:00Z",
+            "known_at": "2026-06-15T16:02:00Z"
+          }
+        }
+      ],
+      "expected_evidence_count": 1
+    },
+    {
+      "name": "deduplicated_exact_evidence",
+      "snapshot_id": "SNAP_004",
+      "base_currency": "USD",
+      "clocks": {
+        "event_time": "2026-06-15T16:00:00Z",
+        "availability_time": "2026-06-15T16:05:00Z",
+        "processing_time": "2026-06-15T16:06:00Z"
+      },
+      "sign_policy": "long_only",
+      "accounts": [],
+      "allocation_groups": [],
+      "evidence": [
+        {
+          "event_id": "EVT_DUP",
+          "observation_id": "OBS_DUP",
+          "stamp": {
+            "effective_at": "2026-06-15T16:00:00Z",
+            "known_at": "2026-06-15T16:01:00Z"
+          }
+        },
+        {
+          "event_id": "EVT_DUP",
+          "observation_id": "OBS_DUP",
+          "stamp": {
+            "effective_at": "2026-06-15T16:00:00Z",
+            "known_at": "2026-06-15T16:01:00Z"
+          }
+        },
+        {
+          "event_id": "EVT_UNIQUE",
+          "observation_id": null,
+          "stamp": {
+            "effective_at": "2026-06-15T16:00:00Z",
+            "known_at": "2026-06-15T16:02:00Z"
+          }
+        }
+      ],
+      "expected_evidence_count": 2
+    },
+    {
+      "name": "empty_accounts_and_evidence",
+      "snapshot_id": "SNAP_005",
+      "base_currency": "USD",
+      "clocks": {
+        "event_time": "2026-06-15T16:00:00Z",
+        "availability_time": "2026-06-15T16:00:00Z",
+        "processing_time": "2026-06-15T16:00:00Z"
+      },
+      "sign_policy": "long_only",
+      "accounts": [],
+      "allocation_groups": [],
+      "evidence": [],
+      "expected_evidence_count": 0
+    }
+  ],
+  "invalid_snapshots": [
+    {
+      "name": "cash_currency_mismatch",
+      "reason": "currency_mismatch",
+      "snapshot": {
+        "snapshot_id": "SNAP_BAD_CASH_CCY",
+        "base_currency": "USD",
+        "clocks": {
+          "event_time": "2026-06-15T16:00:00Z",
+          "availability_time": "2026-06-15T16:05:00Z",
+          "processing_time": "2026-06-15T16:06:00Z"
+        },
+        "sign_policy": "long_only",
+        "accounts": [
+          {
+            "account_id": "ACCT_TAXABLE",
+            "cash": { "amount": "100.00", "currency": "EUR", "scale": 2 },
+            "positions": []
+          }
+        ],
+        "allocation_groups": [],
+        "evidence": []
+      }
+    },
+    {
+      "name": "position_currency_mismatch",
+      "reason": "currency_mismatch",
+      "snapshot": {
+        "snapshot_id": "SNAP_BAD_POS_CCY",
+        "base_currency": "USD",
+        "clocks": {
+          "event_time": "2026-06-15T16:00:00Z",
+          "availability_time": "2026-06-15T16:05:00Z",
+          "processing_time": "2026-06-15T16:06:00Z"
+        },
+        "sign_policy": "long_only",
+        "accounts": [
+          {
+            "account_id": "ACCT_TAXABLE",
+            "cash": { "amount": "100.00", "currency": "USD", "scale": 2 },
+            "positions": [
+              {
+                "instrument_id": "ETF_US",
+                "quantity": { "value": "1.0000", "scale": 4 },
+                "market_value": { "amount": "100.00", "currency": "GBP", "scale": 2 }
+              }
+            ]
+          }
+        ],
+        "allocation_groups": [],
+        "evidence": []
+      }
+    },
+    {
+      "name": "negative_quantity_long_only",
+      "reason": "negative_quantity",
+      "snapshot": {
+        "snapshot_id": "SNAP_NEG_QTY",
+        "base_currency": "USD",
+        "clocks": {
+          "event_time": "2026-06-15T16:00:00Z",
+          "availability_time": "2026-06-15T16:05:00Z",
+          "processing_time": "2026-06-15T16:06:00Z"
+        },
+        "sign_policy": "long_only",
+        "accounts": [
+          {
+            "account_id": "ACCT_TAXABLE",
+            "cash": { "amount": "100.00", "currency": "USD", "scale": 2 },
+            "positions": [
+              {
+                "instrument_id": "ETF_US",
+                "quantity": { "value": "-1.0000", "scale": 4 },
+                "market_value": { "amount": "0.00", "currency": "USD", "scale": 2 }
+              }
+            ]
+          }
+        ],
+        "allocation_groups": [],
+        "evidence": []
+      }
+    },
+    {
+      "name": "negative_cash_long_only",
+      "reason": "negative_cash",
+      "snapshot": {
+        "snapshot_id": "SNAP_NEG_CASH",
+        "base_currency": "USD",
+        "clocks": {
+          "event_time": "2026-06-15T16:00:00Z",
+          "availability_time": "2026-06-15T16:05:00Z",
+          "processing_time": "2026-06-15T16:06:00Z"
+        },
+        "sign_policy": "long_only",
+        "accounts": [
+          {
+            "account_id": "ACCT_TAXABLE",
+            "cash": { "amount": "-0.01", "currency": "USD", "scale": 2 },
+            "positions": []
+          }
+        ],
+        "allocation_groups": [],
+        "evidence": []
+      }
+    },
+    {
+      "name": "future_evidence_by_1ns",
+      "reason": "future_evidence",
+      "snapshot": {
+        "snapshot_id": "SNAP_FUTURE_EV",
+        "base_currency": "USD",
+        "clocks": {
+          "event_time": "2026-06-15T16:00:00Z",
+          "availability_time": "2026-06-15T16:05:00Z",
+          "processing_time": "2026-06-15T16:06:00Z"
+        },
+        "sign_policy": "long_only",
+        "accounts": [],
+        "allocation_groups": [],
+        "evidence": [
+          {
+            "event_id": "EVT_FUTURE",
+            "observation_id": null,
+            "stamp": {
+              "effective_at": "2026-06-15T16:00:00Z",
+              "known_at": "2026-06-15T16:05:00.000000001Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "conflicting_evidence_same_event_id",
+      "reason": "conflicting_evidence",
+      "snapshot": {
+        "snapshot_id": "SNAP_CONFLICT_EV",
+        "base_currency": "USD",
+        "clocks": {
+          "event_time": "2026-06-15T16:00:00Z",
+          "availability_time": "2026-06-15T16:05:00Z",
+          "processing_time": "2026-06-15T16:06:00Z"
+        },
+        "sign_policy": "long_only",
+        "accounts": [],
+        "allocation_groups": [],
+        "evidence": [
+          {
+            "event_id": "EVT_SAME",
+            "observation_id": "OBS_A",
+            "stamp": {
+              "effective_at": "2026-06-15T16:00:00Z",
+              "known_at": "2026-06-15T16:01:00Z"
+            }
+          },
+          {
+            "event_id": "EVT_SAME",
+            "observation_id": "OBS_B",
+            "stamp": {
+              "effective_at": "2026-06-15T16:00:00Z",
+              "known_at": "2026-06-15T16:01:00Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "duplicate_account_id",
+      "reason": "duplicate_account",
+      "snapshot": {
+        "snapshot_id": "SNAP_DUP_ACCT",
+        "base_currency": "USD",
+        "clocks": {
+          "event_time": "2026-06-15T16:00:00Z",
+          "availability_time": "2026-06-15T16:05:00Z",
+          "processing_time": "2026-06-15T16:06:00Z"
+        },
+        "sign_policy": "long_only",
+        "accounts": [
+          {
+            "account_id": "ACCT_TAXABLE",
+            "cash": { "amount": "100.00", "currency": "USD", "scale": 2 },
+            "positions": []
+          },
+          {
+            "account_id": "ACCT_TAXABLE",
+            "cash": { "amount": "200.00", "currency": "USD", "scale": 2 },
+            "positions": []
+          }
+        ],
+        "allocation_groups": [],
+        "evidence": []
+      }
+    },
+    {
+      "name": "duplicate_position_instrument",
+      "reason": "duplicate_position",
+      "snapshot": {
+        "snapshot_id": "SNAP_DUP_POS",
+        "base_currency": "USD",
+        "clocks": {
+          "event_time": "2026-06-15T16:00:00Z",
+          "availability_time": "2026-06-15T16:05:00Z",
+          "processing_time": "2026-06-15T16:06:00Z"
+        },
+        "sign_policy": "long_only",
+        "accounts": [
+          {
+            "account_id": "ACCT_TAXABLE",
+            "cash": { "amount": "100.00", "currency": "USD", "scale": 2 },
+            "positions": [
+              {
+                "instrument_id": "ETF_US",
+                "quantity": { "value": "1.0000", "scale": 4 },
+                "market_value": { "amount": "100.00", "currency": "USD", "scale": 2 }
+              },
+              {
+                "instrument_id": "ETF_US",
+                "quantity": { "value": "2.0000", "scale": 4 },
+                "market_value": { "amount": "200.00", "currency": "USD", "scale": 2 }
+              }
+            ]
+          }
+        ],
+        "allocation_groups": [],
+        "evidence": []
+      }
+    },
+    {
+      "name": "duplicate_allocation_parent",
+      "reason": "duplicate_allocation_parent",
+      "snapshot": {
+        "snapshot_id": "SNAP_DUP_PARENT",
+        "base_currency": "USD",
+        "clocks": {
+          "event_time": "2026-06-15T16:00:00Z",
+          "availability_time": "2026-06-15T16:05:00Z",
+          "processing_time": "2026-06-15T16:06:00Z"
+        },
+        "sign_policy": "long_only",
+        "accounts": [],
+        "allocation_groups": [
+          {
+            "parent_id": "PORT_ROOT",
+            "entries": [
+              { "child_id": "SLV_A", "weight": "1.00", "scale": 2 }
+            ]
+          },
+          {
+            "parent_id": "PORT_ROOT",
+            "entries": [
+              { "child_id": "SLV_B", "weight": "1.00", "scale": 2 }
+            ]
+          }
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "name": "invalid_weight_group_sum",
+      "reason": "weight_sum_mismatch",
+      "snapshot": {
+        "snapshot_id": "SNAP_BAD_WEIGHT_SUM",
+        "base_currency": "USD",
+        "clocks": {
+          "event_time": "2026-06-15T16:00:00Z",
+          "availability_time": "2026-06-15T16:05:00Z",
+          "processing_time": "2026-06-15T16:06:00Z"
+        },
+        "sign_policy": "long_only",
+        "accounts": [],
+        "allocation_groups": [
+          {
+            "parent_id": "PORT_ROOT",
+            "entries": [
+              { "child_id": "SLV_US", "weight": "0.60", "scale": 2 },
+              { "child_id": "SLV_BOND", "weight": "0.39", "scale": 2 }
+            ]
+          }
+        ],
+        "evidence": []
+      }
+    }
+  ]
+}

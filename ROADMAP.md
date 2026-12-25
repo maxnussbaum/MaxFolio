@@ -80,11 +80,13 @@ Evidence crates/domain/src/clock.rs · crates/domain/src/identity.rs · crates/d
 
 ### M01c · Model immutable portfolio snapshots
 
-Domain · P0 · M · **planned** · Issue #21 · Epics E01
+Domain · P0 · M · **complete** · Issue #21 · Epics E01
 
 Validate weights and quantity signs. Reject a snapshot with inconsistent currencies or future evidence before evaluation.
 
 Requires M01a. Decisions 22 34 47 75 184.
+
+Evidence crates/domain/src/snapshot.rs · crates/domain/src/units.rs · crates/domain/src/identity.rs · crates/domain/tests/snapshot_test.rs · native/src/lib.rs · native/maxfolio_native.pyi · backend/maxfolio/snapshot.py · tests/test_snapshot.py · frontend/src/domain/snapshot.ts · frontend/src/domain/snapshot.test.ts · tests/fixtures/portfolio_snapshot.json · docs/VALIDATION.md
 
 ### M02a · Protect migration history
 

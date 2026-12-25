@@ -69,11 +69,11 @@ epic = "Domain"
 title = "Model immutable portfolio snapshots"
 priority = "P0"
 size = "M"
-status = "planned"
+status = "complete"
 dependencies = ["M01a"]
 requirements = "22 34 47 75 184"
 acceptance = "Validate weights and quantity signs. Reject a snapshot with inconsistent currencies or future evidence before evaluation."
-evidence = []
+evidence = ["crates/domain/src/snapshot.rs", "crates/domain/src/units.rs", "crates/domain/src/identity.rs", "crates/domain/tests/snapshot_test.rs", "native/src/lib.rs", "native/maxfolio_native.pyi", "backend/maxfolio/snapshot.py", "tests/test_snapshot.py", "frontend/src/domain/snapshot.ts", "frontend/src/domain/snapshot.test.ts", "tests/fixtures/portfolio_snapshot.json", "docs/VALIDATION.md"]
 github_issue = 21
 
 [[feature]]

@@ -230,6 +230,38 @@ impl FixedDecimal {
         Ok(Self { inner, scale })
     }
 
+    /// Returns the exact scale one value.
+    pub fn one(scale: u8) -> Result<Self, DomainError> {
+        validate_scale(scale)?;
+        let factor = 10i128
+            .checked_pow(u32::from(scale))
+            .ok_or(DomainError::Overflow)?;
+        let inner = Decimal::try_from_i128_with_scale(factor, u32::from(scale))
+            .map_err(|_| DomainError::Overflow)?;
+        Ok(Self { inner, scale })
+    }
+
+    /// Returns `true` if this value is zero.
+    pub fn is_zero(&self) -> bool {
+        self.inner.is_zero()
+    }
+
+    /// Returns `true` if this value is strictly negative.
+    pub fn is_negative(&self) -> bool {
+        self.inner.is_sign_negative() && !self.inner.is_zero()
+    }
+
+    /// Compares two fixed decimals requiring identical scales.
+    pub fn checked_cmp(&self, other: &Self) -> Result<std::cmp::Ordering, DomainError> {
+        if self.scale != other.scale {
+            return Err(DomainError::ScaleMismatch {
+                left: self.scale,
+                right: other.scale,
+            });
+        }
+        Ok(self.inner.cmp(&other.inner))
+    }
+
     /// Returns the fractional scale.
     pub fn scale(&self) -> u8 {
         self.scale
