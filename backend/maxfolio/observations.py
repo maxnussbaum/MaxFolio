@@ -13,6 +13,7 @@ from maxfolio_native import AccountId, EventId, ObservationId, SnapshotId, Times
 from pydantic import BaseModel, ConfigDict, model_validator
 from sqlalchemy import delete, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from maxfolio.clocks import BiTemporalStampDTO
@@ -536,7 +537,11 @@ def append_observation(
 
     root_observation_id = dto.observation_id
     if dto.corrects_observation_id is not None:
-        target = session.get(Observation, dto.corrects_observation_id)
+        target = session.scalars(
+            select(Observation)
+            .where(Observation.observation_id == dto.corrects_observation_id)
+            .with_for_update()
+        ).first()
         if target is None:
             raise CorrectionTargetError(
                 f"correction target not found: {dto.corrects_observation_id!r}"
@@ -584,8 +589,25 @@ def append_observation(
         payload=dict(dto.payload),
         manifest_hash=dto.manifest_hash,
     )
-    session.add(row)
-    session.flush()
+    try:
+        with session.begin_nested():
+            session.add(row)
+            session.flush()
+    except IntegrityError as exc:
+        detail = str(exc.orig)
+        if "uq_observations_single_correction" in detail:
+            raise CorrectionTargetError(
+                f"target {dto.corrects_observation_id!r} already has a correction"
+            ) from exc
+        if (
+            "uq_observations_event_id" in detail
+            or "uq_observations_source_event" in detail
+            or "observations_pkey" in detail
+        ):
+            raise DuplicateConflictError(
+                f"conflicting observation identity for event_id={dto.event_id!r}"
+            ) from exc
+        raise
 
     record = _observation_to_dto(row)
     _upsert_projection_row(
@@ -698,7 +720,12 @@ def capture_observation_snapshot(
     effective_start: str | None = None,
     effective_end: str | None = None,
 ) -> ObservationSnapshotDTO:
-    """Persist a deduplicated immutable snapshot of the resolved observation view."""
+    """Persist a content-addressed snapshot of the resolved observation view.
+
+    When an identical canonical ``content_hash`` already exists, the existing
+    snapshot DTO (including its original ``snapshot_id`` and ``created_at``) is
+    returned without inserting a duplicate row.
+    """
     canonical_snapshot_id = SnapshotId(snapshot_id).value
     canonical_as_of = Timestamp(as_of_known_at).to_rfc3339()
     canonical_start = (

@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import threading
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
@@ -731,3 +732,84 @@ def test_postgres_downgrade_removes_m02b_objects(disposable_db_url: str) -> None
 
     assert _run_alembic(disposable_db_url, "upgrade", "head").returncode == 0
     assert _run_alembic(disposable_db_url, "check").returncode == 0
+
+
+@pytest.mark.skipif(
+    not os.getenv("MAXFOLIO_INTEGRATION"), reason="requires disposable PostgreSQL"
+)
+def test_postgres_concurrent_corrections_raise_domain_error(
+    disposable_db_url: str,
+) -> None:
+    assert _run_alembic(disposable_db_url, "upgrade", "head").returncode == 0
+    db_engine = create_engine(disposable_db_url)
+    try:
+        with Session(db_engine) as session:
+            _seed_manifest(session)
+            append_observation(
+                session,
+                ObservationInputDTO(
+                    observation_id="obs-race-target",
+                    event_id="evt-race-target",
+                    provider="synthetic-feed",
+                    account_id="acct-main",
+                    external_event_id="ext-race-target",
+                    event_class="market_observation",
+                    stamp=BiTemporalStampDTO(
+                        effective_at="2026-01-15T21:00:00Z",
+                        known_at="2026-01-16T02:00:00Z",
+                    ),
+                    manifest_hash=MANIFEST_HASH,
+                    payload={"price": "100.00"},
+                ),
+            )
+            session.commit()
+
+        barrier = threading.Barrier(2)
+        outcomes: list[tuple[str, str]] = []
+        lock = threading.Lock()
+
+        def worker(suffix: str, price: str) -> None:
+            with Session(db_engine) as worker_session:
+                barrier.wait(timeout=10)
+                try:
+                    append_observation(
+                        worker_session,
+                        ObservationInputDTO(
+                            observation_id=f"obs-race-{suffix}",
+                            event_id=f"evt-race-{suffix}",
+                            provider="synthetic-feed",
+                            account_id="acct-main",
+                            external_event_id=f"ext-race-{suffix}",
+                            event_class="market_observation",
+                            stamp=BiTemporalStampDTO(
+                                effective_at="2026-01-15T21:00:00Z",
+                                known_at="2026-03-01T12:00:00Z",
+                            ),
+                            corrects_observation_id="obs-race-target",
+                            manifest_hash=MANIFEST_HASH,
+                            payload={"price": price},
+                        ),
+                    )
+                    worker_session.commit()
+                    result = ("ok", suffix)
+                except CorrectionTargetError:
+                    worker_session.rollback()
+                    result = ("correction_target_error", suffix)
+                except Exception as exc:
+                    worker_session.rollback()
+                    result = (type(exc).__name__, str(exc))
+                with lock:
+                    outcomes.append(result)
+
+        t1 = threading.Thread(target=worker, args=("a", "101.00"))
+        t2 = threading.Thread(target=worker, args=("b", "102.00"))
+        t1.start()
+        t2.start()
+        t1.join(timeout=30)
+        t2.join(timeout=30)
+
+        assert len(outcomes) == 2
+        statuses = sorted(item[0] for item in outcomes)
+        assert statuses == ["correction_target_error", "ok"], outcomes
+    finally:
+        db_engine.dispose()
