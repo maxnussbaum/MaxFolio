@@ -95,11 +95,11 @@ epic = "Persistence"
 title = "Version observations and corrections"
 priority = "P0"
 size = "M"
-status = "planned"
+status = "complete"
 dependencies = ["M02a","M01b"]
 requirements = "181-186 192 205"
 acceptance = "A correction recorded in March changes the corrected January view while preserving the original January view."
-evidence = []
+evidence = ["migrations/versions/0002_observations_and_corrections.py","migrations/checksums.sha256","backend/maxfolio/db.py","backend/maxfolio/observations.py","tests/test_observations.py","tests/test_migrations.py","docs/VALIDATION.md"]
 github_issue = 23
 
 [[feature]]
