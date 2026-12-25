@@ -13,3 +13,12 @@ Prior `Main CI & Release Gate` run `51680946939` (`https://github.com/maxnussbau
 This change adds `scripts/verify_compose.py`, `tests/test_compose_verify.py`, `make verify-compose`, full-stack loopback-only port verification, and a Playwright/Chromium headless UI smoke check in `.github/workflows/main.yml`.
 
 The local Docker daemon was unavailable in the development workspace during this update, so live multi-arch verification of the upgraded check runs in GitHub Actions `Main CI & Release Gate`.
+
+## M01a Units and precision verification
+
+Implemented pure deterministic fixed-point domain types (`FixedDecimal`, `CurrencyCode`, `RoundingMode`, `RoundingPolicy`, `Money`, `RoundedMoney`, `Quantity`, `RoundedQuantity`, `DomainError`) in `crates/domain/src/units.rs` backed by `rust_decimal` (`default-features = false, features = ["std"]`, `MAX_SCALE = 12`), bound through PyO3 in `native/src/lib.rs` and `native/maxfolio_native.pyi`, validated in Python via frozen strict Pydantic v2 DTOs in `backend/maxfolio/units.py`, and proven lossless in TypeScript via pure string helpers in `frontend/src/domain/units.ts` sharing `tests/fixtures/decimal_roundtrip.json`.
+
+Verified locally:
+- Rust: `cargo fmt --all --check && PYO3_PYTHON=/home/max/coding/MaxFolio/.venv/bin/python cargo clippy --workspace --all-targets --locked -- -D warnings && PYO3_PYTHON=/home/max/coding/MaxFolio/.venv/bin/python cargo test --workspace --locked` -> **20 passed** (including 4 `proptest` property suites covering decimal round-trip, commutativity/inverse, cross-currency rejection, and rounding residual conservation across all 5 modes).
+- Native + Python: `make native-build && make lint-python typecheck-python test-python` -> `ruff` clean (23 files), `basedpyright` 0 errors, `pytest` **121 passed, 2 skipped** (including `hypothesis` round-trip tests and golden fixture verification).
+- TypeScript: `pnpm --dir frontend lint && pnpm --dir frontend exec tsc --noEmit && pnpm --dir frontend test && pnpm --dir frontend build` -> `eslint` clean, `tsc` clean, Vitest **31 passed** (2 files, verifying exact string round-trip including values exceeding `Number.MAX_SAFE_INTEGER`), production build succeeded.
