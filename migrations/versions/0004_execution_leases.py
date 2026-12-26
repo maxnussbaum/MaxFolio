@@ -98,6 +98,11 @@ def upgrade() -> None:
         "execution_reservations",
         ["environment", "scope_key", "status"],
     )
+    op.create_index(
+        "ix_execution_reservations_receipt_env",
+        "execution_reservations",
+        ["receipt_id", "environment"],
+    )
 
     op.create_table(
         "execution_lease_events",
@@ -161,6 +166,10 @@ def downgrade() -> None:
         table_name="execution_lease_events",
     )
     op.drop_table("execution_lease_events")
+    op.drop_index(
+        "ix_execution_reservations_receipt_env",
+        table_name="execution_reservations",
+    )
     op.drop_index(
         "ix_execution_reservations_env_scope_status",
         table_name="execution_reservations",

@@ -439,6 +439,11 @@ class ExecutionReservation(Base):
             "scope_key",
             "status",
         ),
+        Index(
+            "ix_execution_reservations_receipt_env",
+            "receipt_id",
+            "environment",
+        ),
     )
 
     reservation_id: Mapped[str] = mapped_column(String(128), primary_key=True)

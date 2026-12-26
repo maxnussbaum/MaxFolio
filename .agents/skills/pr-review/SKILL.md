@@ -33,7 +33,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 
 ### 4. Migrations, Schema Parity & Append-Only Guarantees
 - Applied migrations are untouched; `migrations/checksums.sha256` matches every file in `migrations/versions/`.
-- New migration DDL matches ORM models exactly: column types/lengths, nullability, PK/FK names, `ON DELETE`, CHECK/UNIQUE constraints, partial indexes, triggers, and clean reverse `downgrade()`.
+- New migration DDL matches ORM models exactly: column types/lengths, nullability, PK/FK names, `ON DELETE`, CHECK/UNIQUE constraints, partial indexes, supporting indexes on FK child columns (including composite FKs), triggers, and clean reverse `downgrade()`.
 - Verify append-only tables enforce immutability at the database layer (triggers/constraints).
 
 ### 5. Clocks, Precision, Typing & Boundaries
