@@ -320,6 +320,8 @@ async def test_replay_serialized_known_good_workflow_history() -> None:
         "wf-recover-fixture",
         FIXTURE_PATH.read_text(encoding="utf-8"),
     )
+    assert len(history.events) > 0
+    assert history.events[-1].HasField("workflow_execution_completed_event_attributes")
     replayer = Replayer(
         workflows=[RecoverableExecutionWorkflow],
         data_converter=pydantic_data_converter,

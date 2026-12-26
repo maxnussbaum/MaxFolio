@@ -703,6 +703,8 @@ def _upsert_reservations(
             if (
                 existing.reservation_id != spec.reservation_id
                 or existing.scope_key != scope_key
+                or existing.plan_id != plan_id
+                or existing.fencing_token != fencing_token
                 or existing.resource_kind != spec.resource_kind
                 or existing.resource_key != spec.resource_key
                 or existing.amount_str != spec.amount_str
@@ -1322,7 +1324,7 @@ def commit_with_lease(
             payload_hash=payload_hash,
             outcome_status="rejected_stale_fence",
             receipt_id=None,
-            reason=str(exc),
+            reason=f"{type(exc).__name__}: {exc}",
         )
         raise
     except (
@@ -1336,6 +1338,6 @@ def commit_with_lease(
             payload_hash=payload_hash,
             outcome_status="rejected_conflict",
             receipt_id=getattr(exc, "existing_receipt_id", None),
-            reason=str(exc),
+            reason=f"{type(exc).__name__}: {exc}",
         )
         raise

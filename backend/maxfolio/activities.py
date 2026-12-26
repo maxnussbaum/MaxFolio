@@ -6,6 +6,8 @@ from temporalio.exceptions import ApplicationError
 
 from .db import engine, record
 from .leases import (
+    LEASE_EXPIRED_ERROR_TYPE,
+    UNKNOWN_SUBMISSION_ERROR_TYPE,
     LeaseAcquireInputDTO,
     LeaseExpiredError,
     LeaseHeldError,
@@ -37,11 +39,17 @@ _NON_RETRYABLE_ERRORS = (
     OutboxConflictError,
 )
 
+_ERROR_TYPE_MAP: dict[type[Exception], str] = {
+    LeaseExpiredError: LEASE_EXPIRED_ERROR_TYPE,
+    UnknownSubmissionBlockedError: UNKNOWN_SUBMISSION_ERROR_TYPE,
+}
+
 
 def _raise_typed(exc: Exception) -> NoReturn:
+    err_type = _ERROR_TYPE_MAP.get(type(exc), type(exc).__name__)
     raise ApplicationError(
         str(exc),
-        type=type(exc).__name__,
+        type=err_type,
         non_retryable=True,
     ) from exc
 
