@@ -5,6 +5,7 @@ from uuid import UUID
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -498,6 +499,232 @@ class ExecutionLeaseEvent(Base):
     plan_id: Mapped[str] = mapped_column(String(128), nullable=False)
     prior_owner_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     prior_fencing_token: Mapped[int | None] = mapped_column(BigInteger(), nullable=True)
+    detail: Mapped[dict[str, object]] = mapped_column(JSONB(), nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class SchedulePolicy(Base):
+    __tablename__ = "schedule_policies"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_schedule_policies_environment",
+        ),
+        CheckConstraint(
+            "policy_version >= 1", name="ck_schedule_policies_positive_version"
+        ),
+        CheckConstraint(
+            "task_kind IN ('data_backfill', 'research', 'order_execution', "
+            "'recovery_check', 'analytics')",
+            name="ck_schedule_policies_task_kind",
+        ),
+        CheckConstraint(
+            "trigger_kind IN ('interval', 'calendar', 'event_trigger', 'dependency')",
+            name="ck_schedule_policies_trigger_kind",
+        ),
+        CheckConstraint(
+            "ingestion_mode IN ('polling', 'streaming', 'recovery_check')",
+            name="ck_schedule_policies_ingestion_mode",
+        ),
+        CheckConstraint(
+            "missed_run_policy IN ('backfill_all', 'coalesce_latest', "
+            "'reassess_fresh', 'skip')",
+            name="ck_schedule_policies_missed_run_policy",
+        ),
+        CheckConstraint(
+            "priority IN ('critical', 'high', 'normal', 'research')",
+            name="ck_schedule_policies_priority",
+        ),
+        CheckConstraint(
+            "interval_seconds IS NULL OR interval_seconds >= 1",
+            name="ck_schedule_policies_interval_positive",
+        ),
+        CheckConstraint(
+            "max_backfill_runs >= 1 AND max_backfill_runs <= 10000",
+            name="ck_schedule_policies_backfill_bounds",
+        ),
+        CheckConstraint(
+            "max_clock_drift_seconds >= 0",
+            name="ck_schedule_policies_drift_nonnegative",
+        ),
+        CheckConstraint(
+            "max_staleness_seconds IS NULL OR max_staleness_seconds >= 0",
+            name="ck_schedule_policies_staleness_nonnegative",
+        ),
+        CheckConstraint(
+            "rate_limit_per_window IS NULL OR rate_limit_per_window >= 1",
+            name="ck_schedule_policies_rate_limit_positive",
+        ),
+        CheckConstraint(
+            "rate_limit_window_seconds IS NULL OR rate_limit_window_seconds >= 1",
+            name="ck_schedule_policies_rate_window_positive",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(32), primary_key=True)
+    task_key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    policy_version: Mapped[int] = mapped_column(Integer(), nullable=False)
+    task_kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    trigger_kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    ingestion_mode: Mapped[str] = mapped_column(String(32), nullable=False)
+    missed_run_policy: Mapped[str] = mapped_column(String(32), nullable=False)
+    priority: Mapped[str] = mapped_column(String(16), nullable=False)
+    interval_seconds: Mapped[int | None] = mapped_column(Integer(), nullable=True)
+    calendar_times_utc: Mapped[list[str]] = mapped_column(JSONB(), nullable=False)
+    depends_on_tasks: Mapped[list[str]] = mapped_column(JSONB(), nullable=False)
+    source_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    decision_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    max_staleness_seconds: Mapped[int | None] = mapped_column(Integer(), nullable=True)
+    max_backfill_runs: Mapped[int] = mapped_column(Integer(), nullable=False)
+    max_clock_drift_seconds: Mapped[int] = mapped_column(Integer(), nullable=False)
+    rate_limit_bucket: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    rate_limit_per_window: Mapped[int | None] = mapped_column(Integer(), nullable=True)
+    rate_limit_window_seconds: Mapped[int | None] = mapped_column(
+        Integer(), nullable=True
+    )
+    enabled: Mapped[bool] = mapped_column(Boolean(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class SourceHealthState(Base):
+    __tablename__ = "source_health_states"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_source_health_states_environment",
+        ),
+        CheckConstraint(
+            "health_state IN ('healthy', 'degraded', 'outage')",
+            name="ck_source_health_states_state",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(32), primary_key=True)
+    source_key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    health_state: Mapped[str] = mapped_column(String(16), nullable=False)
+    last_success_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_error: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    stale_analytics_marked: Mapped[bool] = mapped_column(Boolean(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class ScheduledRun(Base):
+    __tablename__ = "scheduled_runs"
+    __table_args__: tuple[UniqueConstraint | CheckConstraint | Index, ...] = (
+        UniqueConstraint(
+            "environment",
+            "task_key",
+            "slot_key",
+            name="uq_scheduled_runs_env_task_slot",
+        ),
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_scheduled_runs_environment",
+        ),
+        CheckConstraint(
+            "policy_version >= 1", name="ck_scheduled_runs_positive_version"
+        ),
+        CheckConstraint(
+            "task_kind IN ('data_backfill', 'research', 'order_execution', "
+            "'recovery_check', 'analytics')",
+            name="ck_scheduled_runs_task_kind",
+        ),
+        CheckConstraint(
+            "missed_run_policy IN ('backfill_all', 'coalesce_latest', "
+            "'reassess_fresh', 'skip')",
+            name="ck_scheduled_runs_missed_run_policy",
+        ),
+        CheckConstraint(
+            "priority IN ('critical', 'high', 'normal', 'research')",
+            name="ck_scheduled_runs_priority",
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'running', 'completed', 'skipped_unchanged', "
+            "'skipped_missed', 'coalesced', 'awaiting_reassessment', "
+            "'blocked_outage', 'rate_limited', 'failed')",
+            name="ck_scheduled_runs_status",
+        ),
+        Index(
+            "ix_scheduled_runs_env_task_status",
+            "environment",
+            "task_key",
+            "status",
+            "scheduled_for",
+        ),
+        Index(
+            "ix_scheduled_runs_env_priority_status",
+            "environment",
+            "priority",
+            "status",
+        ),
+    )
+
+    run_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    environment: Mapped[str] = mapped_column(String(32), nullable=False)
+    task_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    policy_version: Mapped[int] = mapped_column(Integer(), nullable=False)
+    slot_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    scheduled_for: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    task_kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    missed_run_policy: Mapped[str] = mapped_column(String(32), nullable=False)
+    priority: Mapped[str] = mapped_column(String(16), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    input_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    approval_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    coalesced_slots: Mapped[list[str]] = mapped_column(JSONB(), nullable=False)
+    stale_analytics: Mapped[bool] = mapped_column(
+        Boolean(), nullable=False, server_default=text("false")
+    )
+    stale_approval_rejected: Mapped[bool] = mapped_column(
+        Boolean(), nullable=False, server_default=text("false")
+    )
+    detail: Mapped[dict[str, object]] = mapped_column(JSONB(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class ScheduleEvent(Base):
+    __tablename__ = "schedule_events"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_schedule_events_environment",
+        ),
+        CheckConstraint(
+            "event_type IN ('policy_upserted', 'run_materialized', 'run_coalesced', "
+            "'run_skipped_unchanged', 'run_skipped_missed', "
+            "'run_reassessment_required', 'run_blocked_outage', 'run_rate_limited', "
+            "'run_started', 'run_completed', 'run_failed', 'clock_drift_blocked', "
+            "'approval_rejected', 'source_health_changed')",
+            name="ck_schedule_events_event_type",
+        ),
+        Index(
+            "ix_schedule_events_env_task_recorded",
+            "environment",
+            "task_key",
+            "recorded_at",
+        ),
+    )
+
+    event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    environment: Mapped[str] = mapped_column(String(32), nullable=False)
+    task_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    run_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    event_type: Mapped[str] = mapped_column(String(32), nullable=False)
     detail: Mapped[dict[str, object]] = mapped_column(JSONB(), nullable=False)
     recorded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False

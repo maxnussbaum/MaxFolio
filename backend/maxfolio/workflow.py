@@ -9,6 +9,7 @@ with workflow.unsafe.imports_passed_through():
         acquire_execution_lease,
         commit_execution_outcome,
         mark_execution_unknown,
+        materialize_scheduled_work,
         reconcile_execution_lease,
         record_check,
     )
@@ -21,6 +22,11 @@ with workflow.unsafe.imports_passed_through():
         OwnershipOutcomeDTO,
         ReconcileInputDTO,
         RecoverCommitInputDTO,
+    )
+    from .scheduler import (
+        CLOCK_DRIFT_ERROR_TYPE,
+        ScheduleCycleInputDTO,
+        ScheduleCycleOutcomeDTO,
     )
 
 
@@ -196,3 +202,40 @@ class RecoverableExecutionWorkflow:
             was_deduplicated=commit_result.was_deduplicated,
             reconciled_unknown=reconciled_unknown,
         )
+
+
+@workflow.defn
+class ScheduledPolicyWorkflow:
+    """Deterministic policy-driven scheduling workflow (M04b).
+
+    Translates non-retryable ClockDriftError into an explicit auditable blocked
+    outcome rather than retrying on skewed time. All workflow timestamps come from
+    explicit inputs or ``workflow.now()`` so history replay is deterministic.
+    """
+
+    @workflow.run
+    async def run(self, payload: ScheduleCycleInputDTO) -> ScheduleCycleOutcomeDTO:
+        retry_policy = RetryPolicy(maximum_attempts=3)
+        try:
+            return await workflow.execute_activity(
+                materialize_scheduled_work,
+                payload,
+                start_to_close_timeout=timedelta(seconds=15),
+                retry_policy=retry_policy,
+            )
+        except ActivityError as exc:
+            if _application_error_type(exc) == CLOCK_DRIFT_ERROR_TYPE:
+                return ScheduleCycleOutcomeDTO(
+                    environment=payload.environment,
+                    cycle_id=payload.cycle_id,
+                    materialized_run_ids=(),
+                    backfill_count=0,
+                    coalesced_count=0,
+                    reassessment_count=0,
+                    skipped_unchanged_count=0,
+                    skipped_missed_count=0,
+                    blocked_outage_count=0,
+                    clock_drift_blocked=True,
+                    recovery_check_triggered=False,
+                )
+            raise

@@ -82,3 +82,17 @@ Verified locally:
 - `make roadmap` and `make verify build` passed.
 - PostgreSQL integration tests in `tests/test_leases.py` and `tests/test_migrations.py` are skipped locally when `MAXFOLIO_INTEGRATION` / disposable PostgreSQL is not configured (covered by CI `Integration Tests`).
 - `quint` / `apalache` formal model checker is not installed in this VM, so `formal/lease_recovery.qnt` is committed for review and CI execution once tooling is installed.
+
+## M04b Schedule work by policy verification
+
+Implemented linear Alembic migration `migrations/versions/0005_scheduled_work_policy.py` (`revision = "0005"`, `down_revision = "0004"`, appended to `migrations/checksums.sha256` without modifying `0001`–`0004`) creating `schedule_policies`, `source_health_states`, `scheduled_runs` (unique `(environment, task_key, slot_key)`), and append-only `schedule_events` (with PostgreSQL `BEFORE UPDATE OR DELETE` trigger `trg_schedule_events_immutable`). Added matching strictly typed SQLAlchemy ORM models to `backend/maxfolio/db.py`, implemented `backend/maxfolio/scheduler.py` (strict versioned Pydantic v2 DTOs, explicit injected clocks, DAG acyclicity validation, interval/calendar slot generation, missed-run policies `backfill_all`/`coalesce_latest`/`reassess_fresh`/`skip`, stale-approval non-replay, unchanged-fingerprint skip, outage isolation with `stale_analytics`, freshness SLA per decision type, priority-aware rate limits, reserved critical capacity, read-only schedule preview, clock-drift guard, and persistent state transitions), and wired `ScheduledPolicyWorkflow` and idempotent activities into `backend/maxfolio/workflow.py`, `backend/maxfolio/activities.py`, and `backend/maxfolio/runtime.py`.
+
+Added formal verification & replay artifacts:
+- Quint protocol specification: `formal/scheduler_policy.qnt` (`Q668`, not executed locally because `quint` / `apalache` are not installed in this VM).
+- Serialized known-good Temporal workflow history fixture: `tests/fixtures/scheduled_work_history.json` (`Q673`), replayed via `temporalio.worker.Replayer` in `tests/test_workflows.py` without requiring a running Temporal server.
+- Pure unit tests, Hypothesis property-based tests, and PostgreSQL integration tests in `tests/test_scheduler.py`.
+
+Verified locally:
+- `make roadmap` and `make verify build` passed (exact outcomes recorded in PR verification notes).
+- PostgreSQL integration tests in `tests/test_scheduler.py` and `tests/test_migrations.py` are skipped locally when `MAXFOLIO_INTEGRATION` / disposable PostgreSQL is not configured (covered by CI `Integration Tests`).
+

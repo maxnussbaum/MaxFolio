@@ -14,12 +14,19 @@ from .activities import (
     acquire_execution_lease,
     commit_execution_outcome,
     mark_execution_unknown,
+    materialize_scheduled_work,
     reconcile_execution_lease,
     record_check,
     renew_execution_lease,
+    transition_scheduled_run_activity,
 )
 from .leases import OwnershipInputDTO, OwnershipOutcomeDTO
-from .workflow import RecoverableExecutionWorkflow, SystemCheck
+from .scheduler import ScheduleCycleInputDTO, ScheduleCycleOutcomeDTO
+from .workflow import (
+    RecoverableExecutionWorkflow,
+    ScheduledPolicyWorkflow,
+    SystemCheck,
+)
 
 QUEUE: str = "maxfolio-system-v1"
 
@@ -64,12 +71,35 @@ async def run_recoverable_execution(payload: OwnershipInputDTO) -> OwnershipOutc
         ).result()
 
 
+async def run_scheduled_policy_cycle(
+    payload: ScheduleCycleInputDTO,
+) -> ScheduleCycleOutcomeDTO:
+    client = await connect()
+    ident = f"schedule-{payload.environment}-{payload.cycle_id}"
+    try:
+        return await client.execute_workflow(
+            ScheduledPolicyWorkflow.run,
+            payload,
+            id=ident,
+            task_queue=QUEUE,
+            id_reuse_policy=WorkflowIDReusePolicy.ALLOW_DUPLICATE_FAILED_ONLY,
+        )
+    except WorkflowAlreadyStartedError:
+        return await client.get_workflow_handle_for(
+            ScheduledPolicyWorkflow.run, ident
+        ).result()
+
+
 async def serve() -> None:
     with ThreadPoolExecutor(max_workers=2) as pool:
         await Worker(
             await connect(),
             task_queue=QUEUE,
-            workflows=[SystemCheck, RecoverableExecutionWorkflow],
+            workflows=[
+                SystemCheck,
+                RecoverableExecutionWorkflow,
+                ScheduledPolicyWorkflow,
+            ],
             activities=[
                 record_check,
                 acquire_execution_lease,
@@ -77,6 +107,8 @@ async def serve() -> None:
                 mark_execution_unknown,
                 reconcile_execution_lease,
                 commit_execution_outcome,
+                materialize_scheduled_work,
+                transition_scheduled_run_activity,
             ],
             activity_executor=pool,
         ).run()

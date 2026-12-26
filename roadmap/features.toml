@@ -197,11 +197,25 @@ epic = "Workflows"
 title = "Schedule work by policy"
 priority = "P0"
 size = "M"
-status = "planned"
+status = "verified-local"
 dependencies = ["M04a"]
 requirements = "120-123 370-377 385"
 acceptance = "Backfill data after downtime, coalesce redundant research and reassess missed orders without replaying stale approvals."
-evidence = []
+evidence = [
+  "migrations/versions/0005_scheduled_work_policy.py",
+  "migrations/checksums.sha256",
+  "backend/maxfolio/db.py",
+  "backend/maxfolio/scheduler.py",
+  "backend/maxfolio/activities.py",
+  "backend/maxfolio/workflow.py",
+  "backend/maxfolio/runtime.py",
+  "formal/scheduler_policy.qnt",
+  "tests/fixtures/scheduled_work_history.json",
+  "tests/test_scheduler.py",
+  "tests/test_workflows.py",
+  "tests/test_migrations.py",
+  "docs/VALIDATION.md",
+]
 github_issue = 30
 
 [[feature]]
