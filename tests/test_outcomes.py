@@ -1074,3 +1074,39 @@ def test_mark_outbox_failed_rejects_oversized_error_message(
         session.commit()
     assert exact.last_error == "x" * 512
     assert exact.attempt_count == 1
+
+
+def test_fetch_pending_outbox_skips_locked_rows(
+    outcome_engine: Engine,
+) -> None:
+    with Session(outcome_engine) as session:
+        acquire_fence(session, _base_fence())
+        session.commit()
+
+    commit_effect_atomically(
+        outcome_engine,
+        _base_commit(
+            outbox_messages=(
+                OutboxMessageDTO(
+                    outbox_id="obx-lock-1",
+                    topic="orders.intent",
+                    dedup_key="dk-lock-1",
+                    payload={"seq": 1},
+                ),
+                OutboxMessageDTO(
+                    outbox_id="obx-lock-2",
+                    topic="orders.intent",
+                    dedup_key="dk-lock-2",
+                    payload={"seq": 2},
+                ),
+            )
+        ),
+    )
+
+    with Session(outcome_engine) as s1, Session(outcome_engine) as s2:
+        batch1 = fetch_pending_outbox(s1, environment="simulated", limit=1)
+        batch2 = fetch_pending_outbox(s2, environment="simulated", limit=1)
+        assert [e.outbox_id for e in batch1] == ["obx-lock-1"]
+        assert [e.outbox_id for e in batch2] == ["obx-lock-2"]
+        s1.rollback()
+        s2.rollback()

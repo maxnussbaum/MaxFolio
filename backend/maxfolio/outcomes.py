@@ -752,6 +752,14 @@ def commit_effect_atomically(
             reason=str(exc),
         )
         raise
+    except Exception:
+        _logger.exception(
+            "unexpected failure during atomic commit for environment=%s idempotency_key=%s attempt_id=%s",
+            dto.environment,
+            dto.idempotency_key,
+            dto.attempt_id,
+        )
+        raise
 
 
 def fetch_pending_outbox(
@@ -760,7 +768,11 @@ def fetch_pending_outbox(
     environment: ExecutionEnvironment,
     limit: int = 100,
 ) -> list[OutboxEntryDTO]:
-    """Fetch pending outbox entries for one environment in deterministic order."""
+    """Claim pending outbox entries for one environment in deterministic order.
+
+    Uses ``FOR UPDATE SKIP LOCKED`` so concurrent dispatchers within active
+    transactions receive disjoint batches without contending on locked rows.
+    """
     if limit < 1:
         raise ValueError("limit must be >= 1")
     rows = session.scalars(
@@ -771,6 +783,7 @@ def fetch_pending_outbox(
         )
         .order_by(OutboxEntry.created_at, OutboxEntry.outbox_id)
         .limit(limit)
+        .with_for_update(skip_locked=True)
     )
     return [_outbox_to_dto(row) for row in rows]
 
