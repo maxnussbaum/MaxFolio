@@ -1,6 +1,6 @@
 # Financial state
 
-The `0.1.0` verification table is `verification(id UUID primary key, created_at timestamptz default now())`. A receipt records the successful database write. Its timestamp never changes on duplicate delivery. Temporal history is separate. M02b adds append-only bitemporal persistence tables: `data_manifests`, `observations`, `observation_projections`, and `observation_snapshots`.
+The `0.1.0` verification table is `verification(id UUID primary key, created_at timestamptz default now())`. A receipt records the successful database write. Its timestamp never changes on duplicate delivery. Temporal history is separate. M02b adds append-only bitemporal persistence tables: `data_manifests`, `observations`, `observation_projections`, and `observation_snapshots`. M02c adds environment-isolated outcome, fencing, retry audit, and outbox tables: `effect_fences`, append-only `effect_receipts` and `effect_attempts`, and `outbox_entries` (with composite `(receipt_id, environment)` foreign keys enforcing environment isolation at the database layer).
 
 ## Planned records and controls
 

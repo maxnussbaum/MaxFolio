@@ -28,7 +28,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 
 ### 3. Error Translation & Driver Fragility
 - Flag raw substring matching on DB/driver error messages when structured error metadata exists (e.g., `psycopg` `diag.constraint_name` or SQLSTATE codes). Fall back to message matching only when structured metadata is `None`.
-- Check that unexpected exceptions are re-raised rather than swallowed or misclassified.
+- Check that unexpected exceptions are re-raised rather than swallowed or misclassified — except secondary best-effort audit/cleanup writes inside an `except` handler, which must roll back, log, and never mask the primary domain error.
 
 ### 4. Migrations, Schema Parity & Append-Only Guarantees
 - Applied migrations are untouched; `migrations/checksums.sha256` matches every file in `migrations/versions/`.
@@ -44,6 +44,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 ### 6. Tests & Documentation Accuracy
 - Do regression tests actually reproduce the defect (fail before fix, pass after) rather than only asserting happy paths?
 - Are doc claims (`docs/DATA_MODEL.md`, `docs/VALIDATION.md`, docstrings, roadmap status) accurate, including exact test counts and edge-case contracts?
+- For critical arithmetic, accounting, risk, compliance, parsing, or state-machine changes, were the applicable verification and robustness methods from `docs/TESTING.md` considered (property tests, Kani, TLA+/Quint, optional future Verus, mutation testing, differential `Decimal` oracle, fuzzing, seeded DST, Temporal replay, metamorphic tests, and dependency audits)?
 
 ## Severity & Verdict
 

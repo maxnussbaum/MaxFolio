@@ -110,11 +110,13 @@ Evidence migrations/versions/0002_observations_and_corrections.py · migrations/
 
 ### M02c · Commit outcomes and outbox atomically
 
-Persistence · P0 · M · **planned** · Issue #24 · Epics E02
+Persistence · P0 · M · **verified-local** · Issue #24 · Epics E02
 
 Crash before and after commit. Redelivery yields one logical effect, a stable receipt and an auditable retry.
 
-Requires M02b. Decisions 158 161 482.
+Requires M02b. Decisions 158 161 482 668.
+
+Evidence migrations/versions/0003_outcomes_and_outbox.py · backend/maxfolio/db.py · backend/maxfolio/outcomes.py · tests/test_outcomes.py · tests/test_migrations.py · docs/VALIDATION.md
 
 ### M03a · Post balanced journal entries
 
@@ -122,7 +124,7 @@ Accounting · P0 · L · **planned** · Issue #25 · Epics E02
 
 A repeated deposit changes cash once. Reject unbalanced journals and reverse errors with linked entries.
 
-Requires M02b, M01c. Decisions 17 176-178 182-183 199.
+Requires M02b, M01c. Decisions 17 176-178 182-183 199 667 669-671.
 
 ### M03b · Rebuild position and lot projections
 
@@ -130,7 +132,7 @@ Accounting · P0 · L · **planned** · Issue #26 · Epics E02
 
 Partial fills, splits, distributions and transfers replay to identical holdings, basis and residual cash.
 
-Requires M03a. Decisions 82-85 187-188 193-196 200.
+Requires M03a. Decisions 82-85 187-188 193-196 200 667 671.
 
 ### M03c · Allocate virtual ownership
 
@@ -138,7 +140,7 @@ Accounting · P0 · M · **planned** · Issue #27 · Epics E02
 
 Virtual cash and shares sum to physical balances after internal netting. No synthetic taxable trade appears.
 
-Requires M03b. Decisions 7 48 126-127 191 617-620 623.
+Requires M03b. Decisions 7 48 126-127 191 617-620 623 667 669 671.
 
 ### M03d · Reconcile externally initiated changes
 
@@ -154,7 +156,7 @@ Workflows · P0 · M · **planned** · Issue #29 · Epics E05
 
 Expire a lease during a retry, reject stale writes, preserve reservations and replay a prior workflow history.
 
-Requires M02c. Decisions 12 16 158-161 369-377 522.
+Requires M02c. Decisions 12 16 158-161 369-377 522 668 673.
 
 ### M04b · Schedule work by policy
 
@@ -210,7 +212,7 @@ Simulator · P1 · M · **planned** · Issue #36 · Epics E03
 
 Reorder and repeat fills, drop responses and restart immediately after acceptance. Rebuilt balances remain identical.
 
-Requires M06a. Decisions 158-162 173 523-524.
+Requires M06a. Decisions 158-162 173 523-524 673.
 
 ### M07a · Build instrument master and calendars
 
@@ -258,7 +260,7 @@ Accounts · P1 · M · **planned** · Issue #42 · Epics E12
 
 Preserve performance and identify missing basis after transfers. Keep protected holdings visible but untradeable.
 
-Requires M08a. Decisions 125 128-130 201-203.
+Requires M08a. Decisions 125 128-130 201-203 672.
 
 ### M09a · Compile allocation trees
 
@@ -274,7 +276,7 @@ Strategies · P1 · L · **planned** · Issue #44 · Epics E03
 
 Compare feasible after-cost rebalances, explain rejected choices and net compatible virtual orders without breaking limits.
 
-Requires M09a, M03c. Decisions 32-38 56-59 66-71 137 611-616 621.
+Requires M09a, M03c. Decisions 32-38 56-59 66-71 137 611-616 621 667.
 
 ### M10a · Authorize immutable plans
 
@@ -282,7 +284,7 @@ Execution · P1 · L · **planned** · Issue #45 · Epics E03
 
 Reject changed approvals and expired prices. Enforce cash-only mode, protected assets, preclearance and global stop on restart.
 
-Requires M06b, M08b, M09b, M28a. Decisions 6 138-139 149-154 162-172 613 616 639.
+Requires M06b, M08b, M09b, M28a. Decisions 6 138-139 149-154 162-172 613 616 639 667 669.
 
 ### M10b · Coordinate durable order graphs
 
@@ -290,7 +292,7 @@ Execution · P1 · L · **planned** · Issue #46 · Epics E03
 
 Unknown responses preserve cash and lot reservations. Never blindly retry. Reconcile partial plans before rescheduling.
 
-Requires M10a. Decisions 155-161 173-174.
+Requires M10a. Decisions 155-161 173-174 667-668 673.
 
 ### M11a · Invest an irregular deposit
 
@@ -338,7 +340,7 @@ Tax · P2 · L · **planned** · Issue #55 · Epics E15
 
 Reconcile confirmed lot selection and holding periods. Flag missing basis. Replay rules with dated sources.
 
-Requires M03d, M07b. Decisions 76-85 95-96 102 106 659-661.
+Requires M03d, M07b. Decisions 76-85 95-96 102 106 659-661 667 671-672.
 
 ### M14b · Coordinate loss restrictions
 
@@ -346,7 +348,7 @@ Tax · P2 · L · **planned** · Issue #56 · Epics E15
 
 Test both 30-day boundaries, partial matching, retirement activity and scheduled purchases. Block stale affected plans.
 
-Requires M14a. Decisions 89-97.
+Requires M14a. Decisions 89-97 667 670.
 
 ### M14c · Forecast tax impacts
 
@@ -378,7 +380,7 @@ Risk · P2 · L · **planned** · Issue #60 · Epics E04
 
 Validate volatility and expected shortfall against independent fixtures. Show plain-language consequences and typed outputs.
 
-Requires M07c, M09a. Decisions 24-25 56-60 64-65 72-75.
+Requires M07c, M09a. Decisions 24-25 56-60 64-65 72-75 667 670 674.
 
 ### M17a · Apply and reverse shocks
 
@@ -474,7 +476,7 @@ Live · P2 · L · **planned** · Issue #69 · Epics E05
 
 Require operator authorization, provider evidence and recovery rehearsal. Enable recommendations before purchases and gate every additional power.
 
-Requires M12a, M13b, M15b, M17a, M20a, M21a, M22a, M23b, M23c, M27a, M27b, M28a. Decisions 18 166-175 565-568 628 639.
+Requires M12a, M13b, M15b, M17a, M20a, M21a, M22a, M23b, M23c, M27a, M27b, M28a. Decisions 18 166-175 565-568 628 639 668.
 
 ### M25a · Plan time-limited goals
 
@@ -522,7 +524,7 @@ Foundation · P0 · M · **planned** · Issue #17
 
 Run contract, privacy, financial, architecture, browser and recovery jobs by tier. Require evidence for finished work.
 
-Requires M00a. Decisions 8 20 501-545 558-564 569-573 579.
+Requires M00a. Decisions 8 20 501-545 558-564 569-573 579 667-674.
 
 ### M00e · Maintain contributor-facing documentation
 
@@ -546,7 +548,7 @@ Workflows · P0 · M · **planned** · Issue #79 · Epics E05, E14
 
 Run strategies concurrently across 10 independent execution modes. Prove research and simulation cannot touch live state, reservations or permissions and cannot starve live operational workloads.
 
-Requires M04c, M01d. Decisions 603 624-625 653.
+Requires M04c, M01d. Decisions 603 624-625 653 668.
 
 ### M28a · Enforce capability-driven instrument and compliance gates
 
@@ -554,7 +556,7 @@ Compliance · P1 · M · **planned** · Issue #80 · Epics E12
 
 Validate strategy capability declarations against broker, account permissions, user config, employer compliance, market data, risk models and execution environment. Fail closed on mismatch and reject unverified ETF wrappers.
 
-Requires M01d, M08b. Decisions 635-639 659-662.
+Requires M01d, M08b. Decisions 635-639 659-662 667 669-670 672.
 
 ### M27a · Version strategy lifecycle and promotion gates
 
@@ -562,7 +564,7 @@ Lifecycle · P2 · L · **planned** · Issue #81 · Epics E05
 
 Version definitions, immutable config snapshots, approvals and deployments. Exercise promotion, demotion, rollback, emergency suspension, retirement and controlled capital ramps while reproducing historical decisions exactly.
 
-Requires M04d, M10a, M20a. Decisions 626-629 652.
+Requires M04d, M10a, M20a. Decisions 626-629 652 668 673.
 
 ### M27b · Resolve multi-strategy conflicts and netting policies
 
@@ -570,7 +572,7 @@ Execution · P2 · L · **planned** · Issue #82 · Epics E03, E15
 
 Exercise all 11 conflict scenarios (opposing orders, cash and margin contention, cross-strategy wash sales, withdrawal precedence, sleeve disablement, model replacement, partial netted fills and manual trades) with deterministic precedence and centralized risk veto.
 
-Requires M03c, M09b, M10b, M14b, M01d. Decisions 612-623.
+Requires M03c, M09b, M10b, M14b, M01d. Decisions 612-623 667-668.
 
 ### M29a · Deliver multi-level performance and risk attribution
 
@@ -578,7 +580,7 @@ Analytics · P2 · L · **planned** · Issue #83 · Epics E08
 
 Reconcile attribution across all 9 hierarchy levels (total portfolio through individual decision) and configurable Sharpe, Sortino, Calmar, IR, VaR, ES, drag, MCTR and MCAR metrics against the passive reference baseline with plain-language explanations.
 
-Requires M13a, M16a, M03c, M01d. Decisions 630 645-648.
+Requires M13a, M16a, M03c, M01d. Decisions 630 645-648 674.
 
 ### M29b · Deliver consolidated risk, tax and exposure report
 
@@ -602,7 +604,7 @@ Allocation · P3 · L · **planned** · Issue #85 · Epics E09
 
 Support static, rules-based and opt-in dynamic capital allocation across strategies with bounds, turnover limits, minimum evaluation windows and uncertainty penalties. Prove naive recent-winner chasing is rejected.
 
-Requires M19b, M20a, M27a, M29a. Decisions 640-643.
+Requires M19b, M20a, M27a, M29a. Decisions 640-643 674.
 
 ### M32a · Add pluggable risk-based allocation strategies
 
