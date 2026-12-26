@@ -57,6 +57,6 @@ Implemented append-only Alembic migration `migrations/versions/0002_observations
 
 Verified locally:
 - Unit + lint + typecheck: `make lint-python typecheck-python` -> `scripts/architecture.py` clean, `ruff check` clean, `ruff format --check` clean (33 files), `basedpyright` **0 errors, 0 warnings, 0 notes**.
-- Disposable PostgreSQL 17 (`postgres:17-bookworm`): `make db-migrate db-check` -> `alembic upgrade head`, `sha256sum -c` OK (`0001` & `0002`), `migration guard ok (head=0002)`, `alembic check` (`No new upgrade operations detected.`); `MAXFOLIO_INTEGRATION=1 uv run pytest tests/test_observations.py tests/test_migrations.py -v` -> **33 passed** (7 unit + 3 PostgreSQL integration tests in `tests/test_observations.py`, 17 unit + 3 PostgreSQL integration tests in `tests/test_migrations.py`).
+- Disposable PostgreSQL 17 (`postgres:17-bookworm`): `make db-migrate db-check` -> `alembic upgrade head`, `sha256sum -c` OK (`0001` & `0002`), `migration guard ok (head=0002)`, `alembic check` (`No new upgrade operations detected.`); `MAXFOLIO_INTEGRATION=1 uv run pytest tests/test_observations.py tests/test_migrations.py -v` -> **35 passed** (8 unit + 4 PostgreSQL integration tests in `tests/test_observations.py`, 20 unit + 3 PostgreSQL integration tests in `tests/test_migrations.py`).
 
 

@@ -230,17 +230,21 @@ def _select_chain_heads(
     links: dict[str, str | None] = {
         rec_id: rec.corrects_observation_id for rec_id, rec in by_id.items()
     }
+    superseded: set[str] = {parent for parent in links.values() if parent is not None}
+
+    root_by_id: dict[str, str] = {
+        rec_id: _resolve_root_id(rec_id, links) for rec_id in by_id
+    }
 
     roots: dict[str, ObservationRecordDTO] = {}
     for rec in sorted(
-        by_id.values(),
+        (item for item in by_id.values() if item.observation_id not in superseded),
         key=lambda item: (
             _timestamp_sort_key(item.stamp.known_at),
             item.observation_id,
         ),
     ):
-        root_id = _resolve_root_id(rec.observation_id, links)
-        roots[root_id] = rec
+        roots[root_by_id[rec.observation_id]] = rec
     return roots
 
 
@@ -297,7 +301,12 @@ def diff_views(
     comparison_known_at: str,
     chain_links: Mapping[str, str | None] | None = None,
 ) -> ViewComparisonDTO:
-    """Compare two resolved views keyed by each observation's root identity."""
+    """Compare two resolved views keyed by each observation's root identity.
+
+    Pass ``chain_links`` (as ``compare_views`` does) when comparing views that
+    may differ by multi-hop corrections whose intermediate links are absent from
+    both ``baseline`` and ``comparison``.
+    """
     links: dict[str, str | None] = {}
     for rec in baseline:
         links[rec.observation_id] = rec.corrects_observation_id
@@ -439,8 +448,20 @@ def register_manifest(session: Session, dto: DataManifestDTO) -> DataManifestDTO
         data_source_version=dto.data_source_version,
         created_at=_parse_utc_datetime(dto.created_at),
     )
-    session.add(row)
-    session.flush()
+    try:
+        with session.begin_nested():
+            session.add(row)
+            session.flush()
+    except IntegrityError as exc:
+        concurrent = session.get(DataManifest, dto.manifest_hash)
+        if concurrent is not None:
+            concurrent_dto = _manifest_to_dto(concurrent)
+            if concurrent_dto != dto:
+                raise DuplicateConflictError(
+                    f"manifest_hash {dto.manifest_hash} already registered with different metadata"
+                ) from exc
+            return concurrent_dto
+        raise
     return dto
 
 
@@ -529,6 +550,13 @@ def append_observation(
             and existing.manifest_hash == dto.manifest_hash
             and _format_utc_datetime(existing.effective_at) == dto.stamp.effective_at
             and _format_utc_datetime(existing.known_at) == dto.stamp.known_at
+            and (
+                _format_utc_datetime(existing.published_at)
+                if existing.published_at is not None
+                else None
+            )
+            == dto.published_at
+            and existing.local_trade_date == dto.local_trade_date
         ):
             return _observation_to_dto(existing)
         raise DuplicateConflictError(
@@ -778,6 +806,23 @@ def capture_observation_snapshot(
         observation_ids=obs_ids,
         created_at=_parse_utc_datetime(canonical_created_at),
     )
-    session.add(row)
-    session.flush()
+    try:
+        with session.begin_nested():
+            session.add(row)
+            session.flush()
+    except IntegrityError as exc:
+        detail = str(exc.orig)
+        if "uq_observation_snapshots_content_hash" in detail:
+            concurrent = session.scalars(
+                select(ObservationSnapshot).where(
+                    ObservationSnapshot.content_hash == content_hash
+                )
+            ).first()
+            if concurrent is not None:
+                return _snapshot_to_dto(concurrent)
+        if "observation_snapshots_pkey" in detail:
+            raise DuplicateConflictError(
+                f"snapshot_id {canonical_snapshot_id!r} already exists with different content"
+            ) from exc
+        raise
     return _snapshot_to_dto(row)

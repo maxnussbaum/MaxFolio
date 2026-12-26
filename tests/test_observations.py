@@ -187,6 +187,45 @@ def test_multihop_correction_chain_resolves_per_known_at() -> None:
     ] == ["obs-3"]
 
 
+def test_equal_known_at_multihop_chain_selects_topological_head() -> None:
+    obs_root = _make_record(
+        observation_id="obs-1",
+        event_id="evt-1",
+        external_event_id="ext-1",
+        effective_at="2026-01-10T00:00:00Z",
+        known_at="2026-01-10T01:00:00Z",
+        payload={"amount": "10.00"},
+        event_class="income",
+    )
+    obs_mid = _make_record(
+        observation_id="obs-z",
+        event_id="evt-z",
+        external_event_id="ext-z",
+        effective_at="2026-01-10T00:00:00Z",
+        known_at="2026-02-01T00:00:00Z",
+        payload={"amount": "12.00"},
+        event_class="income",
+        corrects_observation_id="obs-1",
+    )
+    obs_tip = _make_record(
+        observation_id="obs-a",
+        event_id="evt-a",
+        external_event_id="ext-a",
+        effective_at="2026-01-10T00:00:00Z",
+        known_at="2026-02-01T00:00:00Z",
+        payload={"amount": "15.00"},
+        event_class="income",
+        corrects_observation_id="obs-z",
+    )
+
+    resolved = resolve_view_records(
+        [obs_root, obs_mid, obs_tip],
+        as_of_known_at="2026-02-01T00:00:00Z",
+    )
+    assert [r.observation_id for r in resolved] == ["obs-a"]
+    assert resolved[0].payload["amount"] == "15.00"
+
+
 def test_event_class_separation_filters_cleanly() -> None:
     obs_income = _make_record(
         observation_id="obs-inc",
@@ -698,6 +737,33 @@ def test_postgres_immutability_dedup_and_guards(disposable_db_url: str) -> None:
                 )
             session.rollback()
 
+            # Conflicting metadata (published_at / local_trade_date) fails closed.
+            with pytest.raises(DuplicateConflictError):
+                append_observation(
+                    session,
+                    base_input.model_copy(
+                        update={"published_at": "2026-01-16T00:00:00Z"}
+                    ),
+                )
+            with pytest.raises(DuplicateConflictError):
+                append_observation(
+                    session,
+                    base_input.model_copy(
+                        update={"local_trade_date": date(2026, 1, 10)}
+                    ),
+                )
+
+            # Reusing an existing snapshot_id for a different content_hash fails closed.
+            with pytest.raises(DuplicateConflictError):
+                capture_observation_snapshot(
+                    session,
+                    snapshot_id="snap-1",
+                    as_of_known_at="2026-01-11T00:00:00Z",
+                    manifest_hash=MANIFEST_HASH,
+                    created_at="2026-02-02T00:00:00Z",
+                )
+            session.rollback()
+
             # Confirm UTC timestamps preserved.
             row = session.get(Observation, "obs-imm-1")
             assert row is not None
@@ -705,7 +771,7 @@ def test_postgres_immutability_dedup_and_guards(disposable_db_url: str) -> None:
                 2026, 1, 10, 0, 0, tzinfo=UTC
             )
             assert session.get(DataManifest, MANIFEST_HASH) is not None
-            assert Base.metadata.tables["observations"] is not None
+            assert "observations" in Base.metadata.tables
     finally:
         db_engine.dispose()
 

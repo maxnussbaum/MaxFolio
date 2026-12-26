@@ -1,6 +1,6 @@
 # Financial state
 
-The only current 0.1.0 application table is `verification(id UUID primary key, created_at timestamptz default now())`. A receipt records the successful database write. Its timestamp never changes on duplicate delivery. Temporal history is separate.
+The `0.1.0` verification table is `verification(id UUID primary key, created_at timestamptz default now())`. A receipt records the successful database write. Its timestamp never changes on duplicate delivery. Temporal history is separate. M02b adds append-only bitemporal persistence tables: `data_manifests`, `observations`, `observation_projections`, and `observation_snapshots`.
 
 ## Planned records and controls
 
