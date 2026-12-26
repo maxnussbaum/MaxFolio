@@ -65,15 +65,11 @@ Return:
 
 ## Self-Improvement Protocol
 
-This skill is a **living checklist**. After any PR review where **Robin** (`.github/workflows/robin.yml`), another reviewer, a human operator, or a subsequent regression catches a valid finding that a fresh reviewer subagent missed or under-rated:
+This skill is a **living checklist**. Every active rule lives **inline above** so every fresh reviewer covers all learned checks automatically on every pass.
 
-1. Distill the gap into **one concise, generalized rule** under the matching checklist section above (avoid PR-specific trivia).
-2. Append a one-line row to the **Learned Lessons Log** below.
-3. Keep the skill compact (target ≤150 lines) by merging overlapping bullets and pruning obsolete ones.
+After any PR review where **Robin** (`.github/workflows/robin.yml`), another reviewer, a human operator, or a subsequent regression catches a valid finding that a fresh reviewer subagent missed or under-rated:
+
+1. Distill the gap into **one concise, generalized active rule** under the matching checklist section above (avoid PR-specific trivia).
+2. Append a one-line provenance row to [`references/lessons-log.md`](references/lessons-log.md) (`Date | Source | Miss / Under-rating | Rule Added`). Reviewers may read it for concrete historical examples when needed.
+3. Keep `SKILL.md` compact (target ≤150 lines) by merging overlapping bullets and pruning obsolete ones.
 4. Never weaken security, fail-closed checks, typing, or test requirements.
-
-### Learned Lessons Log
-
-| Date | Source | Miss / Under-rating | Rule Added |
-|---|---|---|---|
-| 2026-12-26 | PR #112 (Robin + Fresh R1/R2) | Equal-`known_at` multi-hop chain selected stale parent; forked chain in pure helper under-rated as `LOW`; `published_at`/`local_trade_date` missed in idempotency; `str(exc.orig)` used instead of `diag.constraint_name`. | Added fail-closed pure-helper, topological ordering, full-field idempotency, and structured `diag.constraint_name` checks. |
