@@ -591,11 +591,25 @@ def test_dto_rejects_inverted_window_invalid_digests_and_nonpositive_rate_limits
             prior_approval_hashes={"task-a": "xyz"},
         )
 
+    with pytest.raises(ValidationError, match="must all be set together"):
+        _policy(rate_limit_bucket=None, rate_limit_per_window=5)
+
+    with pytest.raises(ValidationError, match="must all be set together"):
+        _policy(rate_limit_bucket=None, rate_limit_window_seconds=60)
+
     with pytest.raises(ValidationError, match="rate_limit_per_window"):
-        _policy(rate_limit_bucket=None, rate_limit_per_window=0)
+        _policy(
+            rate_limit_bucket="b1",
+            rate_limit_per_window=0,
+            rate_limit_window_seconds=60,
+        )
 
     with pytest.raises(ValidationError, match="rate_limit_window_seconds"):
-        _policy(rate_limit_bucket=None, rate_limit_window_seconds=0)
+        _policy(
+            rate_limit_bucket="b1",
+            rate_limit_per_window=5,
+            rate_limit_window_seconds=0,
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -797,7 +811,7 @@ def test_pg_materialize_idempotent_events_immutable_and_drift_blocked(
         # Append-only trigger rejects UPDATE and DELETE on schedule_events.
         first_event = session.scalars(select(ScheduleEvent)).first()
         assert first_event is not None
-        with pytest.raises(DBAPIError, match="immutable"):
+        with pytest.raises(DBAPIError, match="append-only"):
             session.execute(
                 text(
                     "UPDATE schedule_events SET event_type = 'run_failed' "
@@ -807,7 +821,7 @@ def test_pg_materialize_idempotent_events_immutable_and_drift_blocked(
             )
         session.rollback()
 
-        with pytest.raises(DBAPIError, match="immutable"):
+        with pytest.raises(DBAPIError, match="append-only"):
             session.execute(
                 text("DELETE FROM schedule_events WHERE event_id = :eid"),
                 {"eid": first_event.event_id},
@@ -857,3 +871,100 @@ def test_pg_materialize_idempotent_events_immutable_and_drift_blocked(
             ).all()
             == []
         )
+
+
+# ---------------------------------------------------------------------------
+# Direct unit tests for Temporal activity wrappers (Robin suggestion)
+# ---------------------------------------------------------------------------
+
+
+def test_activity_wrappers_commit_audit_events_and_map_non_retryable_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from maxfolio import activities as acts
+    from maxfolio.scheduler import (
+        CLOCK_DRIFT_ERROR_TYPE,
+        STALE_APPROVAL_ERROR_TYPE,
+        ScheduleCycleOutcomeDTO,
+    )
+    from temporalio.exceptions import ApplicationError
+
+    commits: list[str] = []
+
+    class _FakeSession:
+        def __init__(self, _engine: object) -> None:
+            pass
+
+        def __enter__(self) -> _FakeSession:
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+        def commit(self) -> None:
+            commits.append("commit")
+
+    monkeypatch.setattr(acts, "Session", _FakeSession)
+    monkeypatch.setattr(acts, "engine", lambda: object())
+
+    cycle = ScheduleCycleInputDTO(
+        environment="simulated",
+        window_start=_ts(10),
+        window_end=_ts(11),
+        processing_time=_ts(11),
+        reference_time=_ts(11),
+        cycle_id="act-cycle-1",
+    )
+    expected_out = ScheduleCycleOutcomeDTO(
+        environment="simulated",
+        cycle_id="act-cycle-1",
+        materialized_run_ids=("srun-1",),
+        backfill_count=1,
+        coalesced_count=0,
+        reassessment_count=0,
+        skipped_unchanged_count=0,
+        skipped_missed_count=0,
+        blocked_outage_count=0,
+    )
+
+    def _ok_materialize(
+        _session: object, _payload: ScheduleCycleInputDTO
+    ) -> ScheduleCycleOutcomeDTO:
+        return expected_out
+
+    monkeypatch.setattr(acts, "materialize_schedule_cycle", _ok_materialize)
+    assert acts.materialize_scheduled_work(cycle) == expected_out
+    assert commits == ["commit"]
+
+    commits.clear()
+
+    def _drift_materialize(
+        _session: object, _payload: ScheduleCycleInputDTO
+    ) -> ScheduleCycleOutcomeDTO:
+        raise ClockDriftError("clock drifted")
+
+    monkeypatch.setattr(acts, "materialize_schedule_cycle", _drift_materialize)
+    with pytest.raises(ApplicationError) as exc_info:
+        acts.materialize_scheduled_work(cycle)
+    assert exc_info.value.type == CLOCK_DRIFT_ERROR_TYPE
+    assert exc_info.value.non_retryable is True
+    assert commits == ["commit"]
+
+    commits.clear()
+    trans = RunTransitionInputDTO(
+        environment="simulated",
+        run_id="srun-1",
+        target_status="running",
+        now=_ts(11, 1),
+        event_id="ev-act-stale",
+    )
+
+    def _stale_transition(_session: object, _payload: RunTransitionInputDTO) -> object:
+        raise StaleApprovalError("stale approval")
+
+    monkeypatch.setattr(acts, "transition_scheduled_run", _stale_transition)
+    with pytest.raises(ApplicationError) as trans_exc:
+        acts.transition_scheduled_run_activity(trans)
+    assert trans_exc.value.type == STALE_APPROVAL_ERROR_TYPE
+    assert trans_exc.value.non_retryable is True
+    assert commits == ["commit"]

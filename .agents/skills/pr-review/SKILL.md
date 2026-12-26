@@ -20,6 +20,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - Do pure/in-memory helpers reject invalid, forked, cyclic, dangling, or ambiguous inputs with typed errors instead of silently overwriting, truncating, or picking an arbitrary winner? Never excuse an unguarded pure helper because a DB constraint protects persistence.
 - Do ordering/head-selection algorithms depend on topology/semantics rather than brittle tie-breakers like equal timestamps + lexicographic ID sort?
 - Are boundary conditions (empty sets, `None`, window edges, equal timestamps, precision limits) handled explicitly?
+- For coupled configuration fields (e.g., `bucket` + `limit` + `window`), verify validation is symmetric (setting any one requires the whole group so no field is silently ignored).
 
 ### 2. Concurrency, Atomicity & Idempotency
 - Check every check-then-insert / check-then-update path for races. Require row locks (`SELECT ... FOR UPDATE`), advisory locks, or nested savepoints (`session.begin_nested()`) plus `IntegrityError` handling where appropriate.

@@ -145,33 +145,29 @@ def commit_execution_outcome(
 def materialize_scheduled_work(
     payload: ScheduleCycleInputDTO,
 ) -> ScheduleCycleOutcomeDTO:
-    try:
-        with Session(engine()) as session:
-            try:
-                result = materialize_schedule_cycle(session, payload)
-                session.commit()
-                return result
-            except ClockDriftError:
+    with Session(engine()) as session:
+        try:
+            result = materialize_schedule_cycle(session, payload)
+            session.commit()
+            return result
+        except _NON_RETRYABLE_ERRORS as exc:
+            if isinstance(exc, ClockDriftError):
                 # Commit the clock_drift_blocked audit event before surfacing error.
                 session.commit()
-                raise
-    except _NON_RETRYABLE_ERRORS as exc:
-        _raise_typed(exc)
+            _raise_typed(exc)
 
 
 @activity.defn
 def transition_scheduled_run_activity(
     payload: RunTransitionInputDTO,
 ) -> ScheduledRunDTO:
-    try:
-        with Session(engine()) as session:
-            try:
-                result = transition_scheduled_run(session, payload)
-                session.commit()
-                return result
-            except StaleApprovalError:
+    with Session(engine()) as session:
+        try:
+            result = transition_scheduled_run(session, payload)
+            session.commit()
+            return result
+        except _NON_RETRYABLE_ERRORS as exc:
+            if isinstance(exc, StaleApprovalError):
                 # Commit the approval_rejected audit event before surfacing error.
                 session.commit()
-                raise
-    except _NON_RETRYABLE_ERRORS as exc:
-        _raise_typed(exc)
+            _raise_typed(exc)

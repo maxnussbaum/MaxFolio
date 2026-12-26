@@ -158,6 +158,13 @@ def _validate_sha256_or_none(value: str | None, field_name: str) -> str | None:
     return stripped
 
 
+def _require_sha256(value: str, field_name: str) -> str:
+    stripped = value.strip().lower()
+    if len(stripped) != 64 or any(c not in "0123456789abcdef" for c in stripped):
+        raise ValueError(f"{field_name} must be a 64-character hex SHA-256 digest")
+    return stripped
+
+
 def _stable_run_id(environment: str, task_key: str, slot_key: str) -> str:
     digest = hashlib.sha256(
         f"{environment}\0{task_key}\0{slot_key}".encode()
@@ -263,6 +270,18 @@ class SchedulePolicyDTO(BaseModel):
         if self.max_clock_drift_seconds < 0:
             raise ValueError("max_clock_drift_seconds must be >= 0")
 
+        rate_limit_fields = (
+            self.rate_limit_bucket,
+            self.rate_limit_per_window,
+            self.rate_limit_window_seconds,
+        )
+        if any(f is not None for f in rate_limit_fields) and not all(
+            f is not None for f in rate_limit_fields
+        ):
+            raise ValueError(
+                "rate_limit_bucket, rate_limit_per_window, and "
+                "rate_limit_window_seconds must all be set together or all be None"
+            )
         if self.rate_limit_per_window is not None and self.rate_limit_per_window < 1:
             raise ValueError("rate_limit_per_window must be >= 1")
         if (
@@ -278,14 +297,6 @@ class SchedulePolicyDTO(BaseModel):
                     self.rate_limit_bucket, "rate_limit_bucket", max_len=128
                 ),
             )
-            if (
-                self.rate_limit_per_window is None
-                or self.rate_limit_window_seconds is None
-            ):
-                raise ValueError(
-                    "rate_limit_per_window and rate_limit_window_seconds must be >= 1 "
-                    "when rate_limit_bucket is set"
-                )
         return self
 
 
@@ -430,16 +441,12 @@ class ScheduleCycleInputDTO(BaseModel):
         validated_fps: dict[str, str] = {}
         for k, v in self.input_fingerprints.items():
             key = _require_nonempty(k, "input_fingerprints key", max_len=128)
-            digest = _validate_sha256_or_none(v, "input_fingerprints value")
-            assert digest is not None
-            validated_fps[key] = digest
+            validated_fps[key] = _require_sha256(v, "input_fingerprints value")
         object.__setattr__(self, "input_fingerprints", validated_fps)
         validated_approvals: dict[str, str] = {}
         for k, v in self.prior_approval_hashes.items():
             key = _require_nonempty(k, "prior_approval_hashes key", max_len=128)
-            digest = _validate_sha256_or_none(v, "prior_approval_hashes value")
-            assert digest is not None
-            validated_approvals[key] = digest
+            validated_approvals[key] = _require_sha256(v, "prior_approval_hashes value")
         object.__setattr__(self, "prior_approval_hashes", validated_approvals)
         return self
 
@@ -1559,17 +1566,19 @@ def transition_scheduled_run(
         row.approval_hash = payload.approval_hash
     row.updated_at = now_dt
 
-    ev_type: ScheduleEventType = "run_materialized"
-    if payload.target_status == "running":
-        ev_type = "run_started"
-    elif payload.target_status == "completed":
-        ev_type = "run_completed"
-    elif payload.target_status == "failed":
-        ev_type = "run_failed"
-    elif payload.target_status == "blocked_outage":
-        ev_type = "run_blocked_outage"
-    elif payload.target_status == "rate_limited":
-        ev_type = "run_rate_limited"
+    status_event_map: dict[RunStatus, ScheduleEventType] = {
+        "pending": "run_materialized",
+        "running": "run_started",
+        "completed": "run_completed",
+        "skipped_unchanged": "run_skipped_unchanged",
+        "skipped_missed": "run_skipped_missed",
+        "coalesced": "run_coalesced",
+        "awaiting_reassessment": "run_reassessment_required",
+        "blocked_outage": "run_blocked_outage",
+        "rate_limited": "run_rate_limited",
+        "failed": "run_failed",
+    }
+    ev_type = status_event_map[payload.target_status]
 
     _append_event(
         session,
