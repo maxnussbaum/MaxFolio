@@ -7,6 +7,8 @@ from typing import Final
 
 import pytest
 from maxfolio.leases import (
+    LEASE_EXPIRED_ERROR_TYPE,
+    UNKNOWN_SUBMISSION_ERROR_TYPE,
     ExecutionState,
     LeaseAcquireInputDTO,
     LeaseRecordDTO,
@@ -195,7 +197,7 @@ async def test_workflow_recovers_after_lease_expiry_and_preserves_reservations()
         if payload.fencing_token == 1:
             raise ApplicationError(
                 "lease expired before commit",
-                type="LeaseExpiredError",
+                type=LEASE_EXPIRED_ERROR_TYPE,
                 non_retryable=True,
             )
         return _make_commit_result(payload)
@@ -277,7 +279,7 @@ async def test_workflow_reconciles_unknown_submission_before_recovery() -> None:
         if payload.fencing_token == 1:
             raise ApplicationError(
                 "dropped ack after send",
-                type="UnknownSubmissionError",
+                type=UNKNOWN_SUBMISSION_ERROR_TYPE,
                 non_retryable=True,
             )
         return _make_commit_result(payload)
@@ -372,7 +374,7 @@ async def test_workflow_truncates_oversized_unknown_submission_reason() -> None:
         if payload.fencing_token == 1:
             raise ApplicationError(
                 "x" * 400,
-                type="UnknownSubmissionError",
+                type=UNKNOWN_SUBMISSION_ERROR_TYPE,
                 non_retryable=True,
             )
         return _make_commit_result(payload)

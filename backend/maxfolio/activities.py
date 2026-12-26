@@ -1,3 +1,5 @@
+from typing import NoReturn
+
 from sqlalchemy.orm import Session
 from temporalio import activity
 from temporalio.exceptions import ApplicationError
@@ -36,7 +38,7 @@ _NON_RETRYABLE_ERRORS = (
 )
 
 
-def _raise_typed(exc: Exception) -> None:
+def _raise_typed(exc: Exception) -> NoReturn:
     raise ApplicationError(
         str(exc),
         type=type(exc).__name__,
@@ -58,7 +60,6 @@ def acquire_execution_lease(payload: LeaseAcquireInputDTO) -> LeaseRecordDTO:
             return result
     except _NON_RETRYABLE_ERRORS as exc:
         _raise_typed(exc)
-        raise AssertionError("unreachable") from exc
 
 
 @activity.defn
@@ -70,7 +71,6 @@ def renew_execution_lease(payload: LeaseRenewInputDTO) -> LeaseRecordDTO:
             return result
     except _NON_RETRYABLE_ERRORS as exc:
         _raise_typed(exc)
-        raise AssertionError("unreachable") from exc
 
 
 @activity.defn
@@ -82,7 +82,6 @@ def mark_execution_unknown(payload: MarkUnknownInputDTO) -> LeaseRecordDTO:
             return result
     except _NON_RETRYABLE_ERRORS as exc:
         _raise_typed(exc)
-        raise AssertionError("unreachable") from exc
 
 
 @activity.defn
@@ -94,7 +93,6 @@ def reconcile_execution_lease(payload: ReconcileInputDTO) -> LeaseRecordDTO:
             return result
     except _NON_RETRYABLE_ERRORS as exc:
         _raise_typed(exc)
-        raise AssertionError("unreachable") from exc
 
 
 @activity.defn
@@ -105,4 +103,3 @@ def commit_execution_outcome(
         return commit_with_lease(engine(), payload)
     except _NON_RETRYABLE_ERRORS as exc:
         _raise_typed(exc)
-        raise AssertionError("unreachable") from exc

@@ -13,6 +13,8 @@ with workflow.unsafe.imports_passed_through():
         record_check,
     )
     from .leases import (
+        LEASE_EXPIRED_ERROR_TYPE,
+        UNKNOWN_SUBMISSION_ERROR_TYPE,
         LeaseAcquireInputDTO,
         MarkUnknownInputDTO,
         OwnershipInputDTO,
@@ -106,7 +108,7 @@ class RecoverableExecutionWorkflow:
             )
         except ActivityError as exc:
             err_type = _application_error_type(exc)
-            if err_type == "UnknownSubmissionError":
+            if err_type == UNKNOWN_SUBMISSION_ERROR_TYPE:
                 raw_reason = str(exc.cause).strip() if exc.cause is not None else ""
                 bounded_reason = (raw_reason or "unknown_submission_error")[:256]
                 _ = await workflow.execute_activity(
@@ -138,7 +140,7 @@ class RecoverableExecutionWorkflow:
                     retry_policy=retry_policy,
                 )
                 reconciled_unknown = True
-            elif err_type != "LeaseExpiredError":
+            elif err_type != LEASE_EXPIRED_ERROR_TYPE:
                 raise
 
             await workflow.sleep(timedelta(seconds=payload.retry_backoff_seconds))

@@ -867,3 +867,64 @@ def test_concurrent_initial_acquire_returns_one_winner_and_lease_held(
     assert winners[0].fencing_token == 1
     assert len(losers) == 1
     assert isinstance(losers[0], LeaseHeldError)
+
+
+def test_recover_rejects_released_lease_while_acquire_starts_new_cycle(
+    lease_engine: Engine,
+) -> None:
+    with Session(lease_engine) as session:
+        first = acquire_lease(
+            session,
+            _acquire_dto(
+                environment="simulated",
+                scope_key="acct:sim-1:terminal",
+                owner_id="worker-a",
+                plan_id="plan-1",
+                now="2026-01-10T10:00:00Z",
+                event_id="evt-term-acq-1",
+            ),
+        )
+        release_lease(
+            session,
+            LeaseRenewInputDTO(
+                environment="simulated",
+                scope_key="acct:sim-1:terminal",
+                owner_id="worker-a",
+                plan_id="plan-1",
+                fencing_token=first.fencing_token,
+                now="2026-01-10T10:00:05Z",
+                ttl_seconds=30,
+                event_id="evt-term-rel-1",
+            ),
+        )
+        session.commit()
+
+    with Session(lease_engine) as session:
+        with pytest.raises(ValueError, match="terminal state"):
+            recover_expired_lease(
+                session,
+                _acquire_dto(
+                    environment="simulated",
+                    scope_key="acct:sim-1:terminal",
+                    owner_id="worker-b",
+                    plan_id="plan-2",
+                    now="2026-01-10T10:02:00Z",
+                    event_id="evt-term-rec-fail",
+                ),
+            )
+
+    with Session(lease_engine) as session:
+        next_cycle = acquire_lease(
+            session,
+            _acquire_dto(
+                environment="simulated",
+                scope_key="acct:sim-1:terminal",
+                owner_id="worker-b",
+                plan_id="plan-2",
+                now="2026-01-10T10:02:05Z",
+                event_id="evt-term-acq-2",
+            ),
+        )
+        session.commit()
+    assert next_cycle.fencing_token == 2
+    assert next_cycle.execution_state == "leased"

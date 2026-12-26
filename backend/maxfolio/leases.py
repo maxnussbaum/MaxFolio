@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
-from typing import Literal, Self
+from typing import Final, Literal, Self
 
 from maxfolio_native import Timestamp
 from pydantic import BaseModel, ConfigDict, model_validator
@@ -80,6 +80,10 @@ class UnknownSubmissionBlockedError(LeaseError):
 
 class ReservationConflictError(LeaseError):
     """Raised on reservation uniqueness conflicts or invalid state transitions."""
+
+
+LEASE_EXPIRED_ERROR_TYPE: Final[str] = LeaseExpiredError.__name__
+UNKNOWN_SUBMISSION_ERROR_TYPE: Final[str] = UnknownSubmissionBlockedError.__name__
 
 
 def _require_nonempty(value: str, field_name: str, *, max_len: int) -> str:
@@ -820,7 +824,11 @@ def _handle_existing_lease(
             f"lease for environment={dto.environment!r}, scope={dto.scope_key!r} "
             "is in submitted_unknown state; reconcile before retrying"
         )
-    if existing.execution_state in ("completed", "released", "reconciling"):
+    if existing.execution_state in ("completed", "released"):
+        # New execution cycle on a finished scope (distinct from recover_expired_lease);
+        # strictly increments fencing_token via _perform_takeover.
+        return _perform_takeover(session, existing, dto, now_dt, expires_dt)
+    if existing.execution_state == "reconciling":
         return _perform_takeover(session, existing, dto, now_dt, expires_dt)
     if existing.lease_expires_at <= now_dt:
         return _perform_takeover(session, existing, dto, now_dt, expires_dt)
@@ -960,6 +968,12 @@ def recover_expired_lease(
         raise UnknownSubmissionBlockedError(
             f"cannot recover lease in submitted_unknown state for "
             f"environment={dto.environment!r}, scope={dto.scope_key!r}; reconcile first"
+        )
+    if existing.execution_state in ("completed", "released"):
+        raise LeaseError(
+            f"cannot recover lease in terminal state {existing.execution_state!r} for "
+            f"environment={dto.environment!r}, scope={dto.scope_key!r}; "
+            "use acquire_lease for a new cycle"
         )
     if existing.execution_state == "leased" and existing.lease_expires_at > now_dt:
         raise LeaseHeldError(
