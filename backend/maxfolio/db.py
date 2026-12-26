@@ -4,12 +4,15 @@ from functools import cache
 from uuid import UUID
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     Date,
     DateTime,
     Engine,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
+    Integer,
     String,
     UniqueConstraint,
     create_engine,
@@ -187,6 +190,165 @@ class ObservationSnapshot(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
+
+
+class EffectFence(Base):
+    __tablename__ = "effect_fences"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_effect_fences_environment",
+        ),
+        CheckConstraint("fencing_token >= 1", name="ck_effect_fences_positive_token"),
+    )
+
+    environment: Mapped[str] = mapped_column(String(32), primary_key=True)
+    scope_key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    fencing_token: Mapped[int] = mapped_column(BigInteger(), nullable=False)
+    owner_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class EffectReceipt(Base):
+    __tablename__ = "effect_receipts"
+    __table_args__: tuple[UniqueConstraint | CheckConstraint, ...] = (
+        UniqueConstraint(
+            "environment",
+            "idempotency_key",
+            name="uq_effect_receipts_env_idempotency",
+        ),
+        UniqueConstraint(
+            "receipt_id",
+            "environment",
+            name="uq_effect_receipts_id_env",
+        ),
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_effect_receipts_environment",
+        ),
+        CheckConstraint(
+            "fencing_token >= 1",
+            name="ck_effect_receipts_positive_token",
+        ),
+    )
+
+    receipt_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    environment: Mapped[str] = mapped_column(String(32), nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    scope_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    fencing_token: Mapped[int] = mapped_column(BigInteger(), nullable=False)
+    worker_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    effect_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    payload_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    outcome_payload: Mapped[dict[str, object]] = mapped_column(JSONB(), nullable=False)
+    committed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class EffectAttempt(Base):
+    __tablename__ = "effect_attempts"
+    __table_args__: tuple[ForeignKeyConstraint | CheckConstraint | Index, ...] = (
+        ForeignKeyConstraint(
+            ["receipt_id", "environment"],
+            ["effect_receipts.receipt_id", "effect_receipts.environment"],
+            name="fk_effect_attempts_receipt_id",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_effect_attempts_environment",
+        ),
+        CheckConstraint(
+            "fencing_token >= 1",
+            name="ck_effect_attempts_positive_token",
+        ),
+        CheckConstraint(
+            "outcome_status IN ('committed', 'deduplicated_replay', "
+            "'rejected_stale_fence', 'rejected_conflict')",
+            name="ck_effect_attempts_outcome_status",
+        ),
+        Index(
+            "ix_effect_attempts_env_key_recorded",
+            "environment",
+            "idempotency_key",
+            "recorded_at",
+        ),
+    )
+
+    attempt_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    environment: Mapped[str] = mapped_column(String(32), nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    scope_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    receipt_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    worker_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    fencing_token: Mapped[int] = mapped_column(BigInteger(), nullable=False)
+    outcome_status: Mapped[str] = mapped_column(String(32), nullable=False)
+    payload_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    detail: Mapped[dict[str, object]] = mapped_column(JSONB(), nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class OutboxEntry(Base):
+    __tablename__ = "outbox_entries"
+    __table_args__: tuple[
+        ForeignKeyConstraint | UniqueConstraint | CheckConstraint | Index, ...
+    ] = (
+        ForeignKeyConstraint(
+            ["receipt_id", "environment"],
+            ["effect_receipts.receipt_id", "effect_receipts.environment"],
+            name="fk_outbox_entries_receipt_id",
+            ondelete="RESTRICT",
+        ),
+        UniqueConstraint(
+            "environment",
+            "dedup_key",
+            name="uq_outbox_entries_env_dedup_key",
+        ),
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_outbox_entries_environment",
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'dispatched', 'dead_letter')",
+            name="ck_outbox_entries_status",
+        ),
+        CheckConstraint(
+            "attempt_count >= 0",
+            name="ck_outbox_entries_nonnegative_attempts",
+        ),
+        CheckConstraint(
+            "(status = 'dispatched') = (dispatched_at IS NOT NULL)",
+            name="ck_outbox_entries_dispatched_at",
+        ),
+        Index(
+            "ix_outbox_entries_pending",
+            "status",
+            "environment",
+            "created_at",
+        ),
+    )
+
+    outbox_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    receipt_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    environment: Mapped[str] = mapped_column(String(32), nullable=False)
+    topic: Mapped[str] = mapped_column(String(128), nullable=False)
+    dedup_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    payload: Mapped[dict[str, object]] = mapped_column(JSONB(), nullable=False)
+    payload_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    attempt_count: Mapped[int] = mapped_column(Integer(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    dispatched_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_error: Mapped[str | None] = mapped_column(String(512), nullable=True)
 
 
 @cache

@@ -110,11 +110,13 @@ Evidence migrations/versions/0002_observations_and_corrections.py · migrations/
 
 ### M02c · Commit outcomes and outbox atomically
 
-Persistence · P0 · M · **planned** · Issue #24 · Epics E02
+Persistence · P0 · M · **verified-local** · Issue #24 · Epics E02
 
 Crash before and after commit. Redelivery yields one logical effect, a stable receipt and an auditable retry.
 
 Requires M02b. Decisions 158 161 482.
+
+Evidence migrations/versions/0003_outcomes_and_outbox.py · backend/maxfolio/db.py · backend/maxfolio/outcomes.py · tests/test_outcomes.py · tests/test_migrations.py · docs/VALIDATION.md
 
 ### M03a · Post balanced journal entries
 
