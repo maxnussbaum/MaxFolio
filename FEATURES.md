@@ -20,7 +20,7 @@ See ROADMAP.md for acceptance tests. Dependencies govern eligibility.
 | M03b | Rebuild position and lot projections | P0 | planned | #26 | E02 | M03a |
 | M03c | Allocate virtual ownership | P0 | planned | #27 | E02 | M03b |
 | M03d | Reconcile externally initiated changes | P0 | planned | #28 | E02 | M03b |
-| M04a | Recover execution ownership | P0 | planned | #29 | E05 | M02c |
+| M04a | Recover execution ownership | P0 | verified-local | #29 | E05 | M02c |
 | M04b | Schedule work by policy | P0 | planned | #30 | E05, E14 | M04a |
 | M04c | Handle degraded service | P0 | planned | #31 | E05 | M04a |
 | M04d | Isolate strategy execution modes and compute | P0 | planned | #79 | E05, E14 | M04c, M01d |

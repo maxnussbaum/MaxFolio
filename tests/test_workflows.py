@@ -1,0 +1,399 @@
+"""Temporal workflow replay, time-skipping, and fault-injection tests (M04a, Q522, Q673)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Final
+
+import pytest
+from maxfolio.leases import (
+    ExecutionState,
+    LeaseAcquireInputDTO,
+    LeaseRecordDTO,
+    MarkUnknownInputDTO,
+    OwnershipInputDTO,
+    ReconcileInputDTO,
+    RecoverCommitInputDTO,
+    RecoverCommitResultDTO,
+    ReservationRecordDTO,
+    ReservationSpecDTO,
+)
+from maxfolio.outcomes import (
+    EffectAttemptDTO,
+    EffectReceiptDTO,
+)
+from maxfolio.workflow import RecoverableExecutionWorkflow
+from temporalio import activity
+from temporalio.client import WorkflowHistory
+from temporalio.contrib.pydantic import pydantic_data_converter
+from temporalio.exceptions import ApplicationError
+from temporalio.testing import WorkflowEnvironment
+from temporalio.worker import Replayer, Worker
+
+FIXTURE_PATH: Final[Path] = (
+    Path(__file__).resolve().parent / "fixtures" / "recoverable_execution_history.json"
+)
+
+
+def _sample_input(
+    *,
+    idempotency_key: str = "idem-wf-1",
+    scope_key: str = "acct:sim-1:rebalance",
+) -> OwnershipInputDTO:
+    return OwnershipInputDTO(
+        environment="simulated",
+        scope_key=scope_key,
+        idempotency_key=idempotency_key,
+        initial_worker_id="worker-a",
+        recovery_worker_id="worker-b",
+        initial_plan_id="plan-1",
+        recovery_plan_id="plan-2",
+        effect_type="synthetic_check",
+        outcome_payload={"step": "rebalance", "ok": True},
+        ttl_seconds=10,
+        retry_backoff_seconds=15,
+        reservations=(
+            ReservationSpecDTO(
+                reservation_id="res-1",
+                reservation_key="rk-1",
+                resource_kind="cash",
+                resource_key="USD:sim-1",
+                amount_str="500.00",
+            ),
+        ),
+    )
+
+
+def _make_lease(
+    payload: LeaseAcquireInputDTO,
+    *,
+    token: int,
+    state: ExecutionState = "leased",
+) -> LeaseRecordDTO:
+    return LeaseRecordDTO(
+        environment=payload.environment,
+        scope_key=payload.scope_key,
+        fencing_token=token,
+        owner_id=payload.owner_id,
+        plan_id=payload.plan_id,
+        execution_state=state,
+        lease_acquired_at=payload.now,
+        lease_expires_at=payload.now,
+        heartbeat_at=payload.now,
+        updated_at=payload.now,
+        reservations=(
+            ReservationRecordDTO(
+                reservation_id="res-1",
+                environment=payload.environment,
+                reservation_key="rk-1",
+                scope_key=payload.scope_key,
+                plan_id=payload.plan_id,
+                fencing_token=token,
+                resource_kind="cash",
+                resource_key="USD:sim-1",
+                amount_str="500.00",
+                status="held",
+                receipt_id=None,
+                created_at=payload.now,
+                updated_at=payload.now,
+            ),
+        ),
+    )
+
+
+def _make_commit_result(
+    payload: RecoverCommitInputDTO,
+    *,
+    was_deduplicated: bool = False,
+) -> RecoverCommitResultDTO:
+    receipt = EffectReceiptDTO(
+        receipt_id=payload.receipt_id,
+        environment=payload.environment,
+        idempotency_key=payload.idempotency_key,
+        scope_key=payload.scope_key,
+        fencing_token=payload.fencing_token,
+        worker_id=payload.worker_id,
+        effect_type=payload.effect_type,
+        payload_hash="a" * 64,
+        outcome_payload=payload.outcome_payload,
+        committed_at=payload.now,
+    )
+    attempt = EffectAttemptDTO(
+        attempt_id=payload.attempt_id,
+        environment=payload.environment,
+        idempotency_key=payload.idempotency_key,
+        scope_key=payload.scope_key,
+        receipt_id=payload.receipt_id,
+        worker_id=payload.worker_id,
+        fencing_token=payload.fencing_token,
+        outcome_status="deduplicated_replay" if was_deduplicated else "committed",
+        payload_hash="a" * 64,
+        detail={},
+        recorded_at=payload.now,
+    )
+    lease = LeaseRecordDTO(
+        environment=payload.environment,
+        scope_key=payload.scope_key,
+        fencing_token=payload.fencing_token,
+        owner_id=payload.worker_id,
+        plan_id=payload.plan_id,
+        execution_state="completed",
+        lease_acquired_at=payload.now,
+        lease_expires_at=payload.now,
+        heartbeat_at=payload.now,
+        updated_at=payload.now,
+        reservations=(),
+    )
+    res = ReservationRecordDTO(
+        reservation_id="res-1",
+        environment=payload.environment,
+        reservation_key="rk-1",
+        scope_key=payload.scope_key,
+        plan_id=payload.plan_id,
+        fencing_token=payload.fencing_token,
+        resource_kind="cash",
+        resource_key="USD:sim-1",
+        amount_str="500.00",
+        status="consumed",
+        receipt_id=payload.receipt_id,
+        created_at=payload.now,
+        updated_at=payload.now,
+    )
+    return RecoverCommitResultDTO(
+        receipt=receipt,
+        outbox_entries=(),
+        attempt=attempt,
+        was_deduplicated=was_deduplicated,
+        lease=lease,
+        consumed_reservations=(res,),
+    )
+
+
+@pytest.mark.asyncio
+async def test_workflow_recovers_after_lease_expiry_and_preserves_reservations() -> (
+    None
+):
+    acquire_calls: list[tuple[str, str]] = []
+    commit_calls: list[tuple[str, str, int]] = []
+
+    @activity.defn(name="acquire_execution_lease")
+    async def stub_acquire(payload: LeaseAcquireInputDTO) -> LeaseRecordDTO:
+        acquire_calls.append((payload.owner_id, payload.plan_id))
+        return _make_lease(payload, token=len(acquire_calls))
+
+    @activity.defn(name="mark_execution_unknown")
+    async def stub_mark_unknown(payload: MarkUnknownInputDTO) -> LeaseRecordDTO:
+        raise AssertionError(f"unexpected mark_unknown: {payload}")
+
+    @activity.defn(name="reconcile_execution_lease")
+    async def stub_reconcile(payload: ReconcileInputDTO) -> LeaseRecordDTO:
+        raise AssertionError(f"unexpected reconcile: {payload}")
+
+    @activity.defn(name="commit_execution_outcome")
+    async def stub_commit(payload: RecoverCommitInputDTO) -> RecoverCommitResultDTO:
+        commit_calls.append((payload.worker_id, payload.plan_id, payload.fencing_token))
+        if payload.fencing_token == 1:
+            raise ApplicationError(
+                "lease expired before commit",
+                type="LeaseExpiredError",
+                non_retryable=True,
+            )
+        return _make_commit_result(payload)
+
+    async with await WorkflowEnvironment.start_time_skipping(
+        data_converter=pydantic_data_converter
+    ) as env:
+        async with Worker(
+            env.client,
+            task_queue="m04a-test",
+            workflows=[RecoverableExecutionWorkflow],
+            activities=[stub_acquire, stub_mark_unknown, stub_reconcile, stub_commit],
+        ):
+            outcome = await env.client.execute_workflow(
+                RecoverableExecutionWorkflow.run,
+                _sample_input(),
+                id="wf-recover-1",
+                task_queue="m04a-test",
+            )
+
+    assert acquire_calls == [("worker-a", "plan-1"), ("worker-b", "plan-2")]
+    assert commit_calls == [("worker-a", "plan-1", 1), ("worker-b", "plan-2", 2)]
+    assert outcome.fencing_token == 2
+    assert outcome.owner_id == "worker-b"
+    assert outcome.plan_id == "plan-2"
+    assert outcome.preserved_reservation_ids == ("res-1",)
+    assert outcome.was_recovered is True
+    assert outcome.reconciled_unknown is False
+    assert outcome.was_deduplicated is False
+
+
+@pytest.mark.asyncio
+async def test_workflow_reconciles_unknown_submission_before_recovery() -> None:
+    events: list[str] = []
+
+    @activity.defn(name="acquire_execution_lease")
+    async def stub_acquire(payload: LeaseAcquireInputDTO) -> LeaseRecordDTO:
+        events.append(f"acquire:{payload.owner_id}:{payload.plan_id}")
+        token = 1 if payload.owner_id == "worker-a" else 2
+        return _make_lease(payload, token=token)
+
+    @activity.defn(name="mark_execution_unknown")
+    async def stub_mark_unknown(payload: MarkUnknownInputDTO) -> LeaseRecordDTO:
+        events.append(f"unknown:{payload.owner_id}:{payload.fencing_token}")
+        return LeaseRecordDTO(
+            environment=payload.environment,
+            scope_key=payload.scope_key,
+            fencing_token=payload.fencing_token,
+            owner_id=payload.owner_id,
+            plan_id=payload.plan_id,
+            execution_state="submitted_unknown",
+            lease_acquired_at=payload.now,
+            lease_expires_at=payload.now,
+            heartbeat_at=payload.now,
+            updated_at=payload.now,
+            reservations=(),
+        )
+
+    @activity.defn(name="reconcile_execution_lease")
+    async def stub_reconcile(payload: ReconcileInputDTO) -> LeaseRecordDTO:
+        events.append(f"reconcile:{payload.reconciler_id}")
+        return LeaseRecordDTO(
+            environment=payload.environment,
+            scope_key=payload.scope_key,
+            fencing_token=1,
+            owner_id="worker-a",
+            plan_id="plan-1",
+            execution_state="reconciling",
+            lease_acquired_at=payload.now,
+            lease_expires_at=payload.now,
+            heartbeat_at=payload.now,
+            updated_at=payload.now,
+            reservations=(),
+        )
+
+    @activity.defn(name="commit_execution_outcome")
+    async def stub_commit(payload: RecoverCommitInputDTO) -> RecoverCommitResultDTO:
+        events.append(f"commit:{payload.worker_id}:{payload.fencing_token}")
+        if payload.fencing_token == 1:
+            raise ApplicationError(
+                "dropped ack after send",
+                type="UnknownSubmissionError",
+                non_retryable=True,
+            )
+        return _make_commit_result(payload)
+
+    async with await WorkflowEnvironment.start_time_skipping(
+        data_converter=pydantic_data_converter
+    ) as env:
+        async with Worker(
+            env.client,
+            task_queue="m04a-unknown",
+            workflows=[RecoverableExecutionWorkflow],
+            activities=[stub_acquire, stub_mark_unknown, stub_reconcile, stub_commit],
+        ):
+            outcome = await env.client.execute_workflow(
+                RecoverableExecutionWorkflow.run,
+                _sample_input(idempotency_key="idem-wf-unk"),
+                id="wf-unknown-1",
+                task_queue="m04a-unknown",
+            )
+
+    assert events == [
+        "acquire:worker-a:plan-1",
+        "commit:worker-a:1",
+        "unknown:worker-a:1",
+        "reconcile:worker-b",
+        "acquire:worker-b:plan-2",
+        "commit:worker-b:2",
+    ]
+    assert outcome.was_recovered is True
+    assert outcome.reconciled_unknown is True
+    assert outcome.fencing_token == 2
+
+
+@pytest.mark.asyncio
+async def test_replay_serialized_known_good_workflow_history() -> None:
+    assert FIXTURE_PATH.exists(), f"Missing history fixture: {FIXTURE_PATH}"
+    history = WorkflowHistory.from_json(
+        "wf-recover-fixture",
+        FIXTURE_PATH.read_text(encoding="utf-8"),
+    )
+    replayer = Replayer(
+        workflows=[RecoverableExecutionWorkflow],
+        data_converter=pydantic_data_converter,
+    )
+    await replayer.replay_workflow(history)
+
+
+@pytest.mark.asyncio
+async def test_workflow_truncates_oversized_unknown_submission_reason() -> None:
+    recorded_reasons: list[str] = []
+
+    @activity.defn(name="acquire_execution_lease")
+    async def stub_acquire(payload: LeaseAcquireInputDTO) -> LeaseRecordDTO:
+        token = 1 if payload.owner_id == "worker-a" else 2
+        return _make_lease(payload, token=token)
+
+    @activity.defn(name="mark_execution_unknown")
+    async def stub_mark_unknown(payload: MarkUnknownInputDTO) -> LeaseRecordDTO:
+        recorded_reasons.append(payload.reason)
+        return LeaseRecordDTO(
+            environment=payload.environment,
+            scope_key=payload.scope_key,
+            fencing_token=payload.fencing_token,
+            owner_id=payload.owner_id,
+            plan_id=payload.plan_id,
+            execution_state="submitted_unknown",
+            lease_acquired_at=payload.now,
+            lease_expires_at=payload.now,
+            heartbeat_at=payload.now,
+            updated_at=payload.now,
+            reservations=(),
+        )
+
+    @activity.defn(name="reconcile_execution_lease")
+    async def stub_reconcile(payload: ReconcileInputDTO) -> LeaseRecordDTO:
+        return LeaseRecordDTO(
+            environment=payload.environment,
+            scope_key=payload.scope_key,
+            fencing_token=1,
+            owner_id="worker-a",
+            plan_id="plan-1",
+            execution_state="reconciling",
+            lease_acquired_at=payload.now,
+            lease_expires_at=payload.now,
+            heartbeat_at=payload.now,
+            updated_at=payload.now,
+            reservations=(),
+        )
+
+    @activity.defn(name="commit_execution_outcome")
+    async def stub_commit(payload: RecoverCommitInputDTO) -> RecoverCommitResultDTO:
+        if payload.fencing_token == 1:
+            raise ApplicationError(
+                "x" * 400,
+                type="UnknownSubmissionError",
+                non_retryable=True,
+            )
+        return _make_commit_result(payload)
+
+    async with await WorkflowEnvironment.start_time_skipping(
+        data_converter=pydantic_data_converter
+    ) as env:
+        async with Worker(
+            env.client,
+            task_queue="m04a-unknown-long",
+            workflows=[RecoverableExecutionWorkflow],
+            activities=[stub_acquire, stub_mark_unknown, stub_reconcile, stub_commit],
+        ):
+            outcome = await env.client.execute_workflow(
+                RecoverableExecutionWorkflow.run,
+                _sample_input(idempotency_key="idem-wf-unk-long"),
+                id="wf-unknown-long",
+                task_queue="m04a-unknown-long",
+            )
+
+    assert len(recorded_reasons) == 1
+    assert len(recorded_reasons[0]) == 256
+    assert outcome.reconciled_unknown is True
+    assert outcome.was_recovered is True
