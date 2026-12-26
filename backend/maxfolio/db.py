@@ -361,6 +361,149 @@ class OutboxEntry(Base):
     last_error: Mapped[str | None] = mapped_column(String(512), nullable=True)
 
 
+class ExecutionLease(Base):
+    __tablename__ = "execution_leases"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_execution_leases_environment",
+        ),
+        CheckConstraint(
+            "fencing_token >= 1", name="ck_execution_leases_positive_token"
+        ),
+        CheckConstraint(
+            "execution_state IN ('leased', 'submitted_unknown', 'reconciling', "
+            "'completed', 'released')",
+            name="ck_execution_leases_state",
+        ),
+        CheckConstraint(
+            "lease_expires_at > lease_acquired_at",
+            name="ck_execution_leases_expiry_after_acquire",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(32), primary_key=True)
+    scope_key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    fencing_token: Mapped[int] = mapped_column(BigInteger(), nullable=False)
+    owner_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    plan_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    execution_state: Mapped[str] = mapped_column(String(32), nullable=False)
+    lease_acquired_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    lease_expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    heartbeat_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class ExecutionReservation(Base):
+    __tablename__ = "execution_reservations"
+    __table_args__: tuple[
+        ForeignKeyConstraint | UniqueConstraint | CheckConstraint | Index, ...
+    ] = (
+        UniqueConstraint(
+            "environment",
+            "reservation_key",
+            name="uq_execution_reservations_env_key",
+        ),
+        ForeignKeyConstraint(
+            ["receipt_id", "environment"],
+            ["effect_receipts.receipt_id", "effect_receipts.environment"],
+            name="fk_execution_reservations_receipt_id",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_execution_reservations_environment",
+        ),
+        CheckConstraint(
+            "fencing_token >= 1", name="ck_execution_reservations_positive_token"
+        ),
+        CheckConstraint(
+            "status IN ('held', 'consumed', 'released')",
+            name="ck_execution_reservations_status",
+        ),
+        CheckConstraint(
+            "(status = 'consumed') = (receipt_id IS NOT NULL)",
+            name="ck_execution_reservations_consumed_receipt",
+        ),
+        Index(
+            "ix_execution_reservations_env_scope_status",
+            "environment",
+            "scope_key",
+            "status",
+        ),
+        Index(
+            "ix_execution_reservations_receipt_env",
+            "receipt_id",
+            "environment",
+        ),
+    )
+
+    reservation_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    environment: Mapped[str] = mapped_column(String(32), nullable=False)
+    reservation_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    scope_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    plan_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    fencing_token: Mapped[int] = mapped_column(BigInteger(), nullable=False)
+    resource_kind: Mapped[str] = mapped_column(String(64), nullable=False)
+    resource_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    amount_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    receipt_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class ExecutionLeaseEvent(Base):
+    __tablename__ = "execution_lease_events"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_execution_lease_events_environment",
+        ),
+        CheckConstraint(
+            "fencing_token >= 1", name="ck_execution_lease_events_positive_token"
+        ),
+        CheckConstraint(
+            "event_type IN ('lease_acquired', 'lease_renewed', 'lease_recovered', "
+            "'submission_unknown', 'lease_reconciled', 'lease_completed', "
+            "'lease_released', 'write_rejected')",
+            name="ck_execution_lease_events_event_type",
+        ),
+        Index(
+            "ix_execution_lease_events_env_scope_recorded",
+            "environment",
+            "scope_key",
+            "recorded_at",
+        ),
+    )
+
+    event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    environment: Mapped[str] = mapped_column(String(32), nullable=False)
+    scope_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    event_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    fencing_token: Mapped[int] = mapped_column(BigInteger(), nullable=False)
+    worker_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    plan_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    prior_owner_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    prior_fencing_token: Mapped[int | None] = mapped_column(BigInteger(), nullable=True)
+    detail: Mapped[dict[str, object]] = mapped_column(JSONB(), nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)

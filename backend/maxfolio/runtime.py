@@ -6,17 +6,29 @@ from uuid import UUID
 
 from temporalio.client import Client
 from temporalio.common import WorkflowIDReusePolicy
+from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.exceptions import WorkflowAlreadyStartedError
 from temporalio.worker import Worker
 
-from .activities import record_check
-from .workflow import SystemCheck
+from .activities import (
+    acquire_execution_lease,
+    commit_execution_outcome,
+    mark_execution_unknown,
+    reconcile_execution_lease,
+    record_check,
+    renew_execution_lease,
+)
+from .leases import OwnershipInputDTO, OwnershipOutcomeDTO
+from .workflow import RecoverableExecutionWorkflow, SystemCheck
 
 QUEUE: str = "maxfolio-system-v1"
 
 
 async def connect() -> Client:
-    return await Client.connect(os.getenv("MAXFOLIO_TEMPORAL", "127.0.0.1:7233"))
+    return await Client.connect(
+        os.getenv("MAXFOLIO_TEMPORAL", "127.0.0.1:7233"),
+        data_converter=pydantic_data_converter,
+    )
 
 
 async def run_check(key: str) -> str:
@@ -35,13 +47,37 @@ async def run_check(key: str) -> str:
         return await client.get_workflow_handle_for(SystemCheck.run, ident).result()
 
 
+async def run_recoverable_execution(payload: OwnershipInputDTO) -> OwnershipOutcomeDTO:
+    client = await connect()
+    ident = f"recover-{payload.environment}-{payload.idempotency_key}"
+    try:
+        return await client.execute_workflow(
+            RecoverableExecutionWorkflow.run,
+            payload,
+            id=ident,
+            task_queue=QUEUE,
+            id_reuse_policy=WorkflowIDReusePolicy.ALLOW_DUPLICATE_FAILED_ONLY,
+        )
+    except WorkflowAlreadyStartedError:
+        return await client.get_workflow_handle_for(
+            RecoverableExecutionWorkflow.run, ident
+        ).result()
+
+
 async def serve() -> None:
     with ThreadPoolExecutor(max_workers=2) as pool:
         await Worker(
             await connect(),
             task_queue=QUEUE,
-            workflows=[SystemCheck],
-            activities=[record_check],
+            workflows=[SystemCheck, RecoverableExecutionWorkflow],
+            activities=[
+                record_check,
+                acquire_execution_lease,
+                renew_execution_lease,
+                mark_execution_unknown,
+                reconcile_execution_lease,
+                commit_execution_outcome,
+            ],
             activity_executor=pool,
         ).run()
 

@@ -69,5 +69,16 @@ Verified locally:
 - Disposable PostgreSQL 17 (`postgres:17-bookworm`): `make db-migrate db-check` -> `alembic upgrade head`, `sha256sum -c` OK (`0001`, `0002`, `0003`), `migration guard ok (head=0003)`, `alembic check` (`No new upgrade operations detected.`); `MAXFOLIO_INTEGRATION=1 pytest tests/test_outcomes.py tests/test_migrations.py tests/test_observations.py -q` passed.
 - Independent fresh-context PR review (`pr-review` skill): **APPROVE** (zero remaining `HIGH`/`MEDIUM` findings).
 
+## M04a Recover execution ownership verification
 
+Implemented linear Alembic migration `migrations/versions/0004_execution_leases.py` (`revision = "0004"`, `down_revision = "0003"`, appended to `migrations/checksums.sha256` without modifying `0001`–`0003`) creating `execution_leases`, `execution_reservations` (minimal columns: `resource_kind`, `resource_key`, `amount_str`, composite FK `(receipt_id, environment)` -> `effect_receipts`), and append-only `execution_lease_events` (with PostgreSQL `BEFORE UPDATE OR DELETE` trigger `trg_execution_lease_events_immutable`). Added matching SQLAlchemy ORM models to `backend/maxfolio/db.py`, exposed `record_rejection_audit` in `backend/maxfolio/outcomes.py`, implemented `backend/maxfolio/leases.py` (strict versioned Pydantic v2 DTOs, explicit injected clocks, M02c fencing sync, `submitted_unknown` blind-retry block, reservation preservation across recovery), and added deterministic `RecoverableExecutionWorkflow`, idempotent activities, and `pydantic_data_converter` wiring in `backend/maxfolio/workflow.py`, `backend/maxfolio/activities.py`, and `backend/maxfolio/runtime.py`.
 
+Added formal verification & replay artifacts:
+- Quint protocol specification: `formal/lease_recovery.qnt` (`Q668`, not executed locally because `quint` / `apalache` are not installed in this VM).
+- Serialized known-good Temporal workflow history fixture: `tests/fixtures/recoverable_execution_history.json` (`Q673`), replayed in CI via `temporalio.worker.Replayer` in `tests/test_workflows.py` without requiring a running Temporal server.
+- Seeded deterministic simulation tests (DST) and strict DTO validation tests in `tests/test_leases.py`; deterministic time-skipping tests in `tests/test_workflows.py`.
+
+Verified locally:
+- `make roadmap` and `make verify build` passed.
+- PostgreSQL integration tests in `tests/test_leases.py` and `tests/test_migrations.py` are skipped locally when `MAXFOLIO_INTEGRATION` / disposable PostgreSQL is not configured (covered by CI `Integration Tests`).
+- `quint` / `apalache` formal model checker is not installed in this VM, so `formal/lease_recovery.qnt` is committed for review and CI execution once tooling is installed.

@@ -712,6 +712,26 @@ def _record_rejection_audit(
         )
 
 
+def record_rejection_audit(
+    engine: Engine,
+    dto: CommitEffectInputDTO,
+    *,
+    payload_hash: str,
+    outcome_status: EffectOutcomeStatus,
+    receipt_id: str | None,
+    reason: str,
+) -> None:
+    """Persist an auditable rejection attempt in a separate transaction."""
+    _record_rejection_audit(
+        engine,
+        dto,
+        payload_hash=payload_hash,
+        outcome_status=outcome_status,
+        receipt_id=receipt_id,
+        reason=reason,
+    )
+
+
 def commit_effect_atomically(
     engine: Engine,
     dto: CommitEffectInputDTO,

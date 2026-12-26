@@ -29,10 +29,11 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 ### 3. Error Translation & Driver Fragility
 - Flag raw substring matching on DB/driver error messages when structured error metadata exists (e.g., `psycopg` `diag.constraint_name` or SQLSTATE codes). Fall back to message matching only when structured metadata is `None`.
 - Check that unexpected exceptions are re-raised rather than swallowed or misclassified — except secondary best-effort audit/cleanup writes inside an `except` handler, which must roll back, log, and never mask the primary domain error.
+- Verify cross-boundary error-type strings (e.g., Temporal `ApplicationError.type`, RPC/HTTP error codes) share a single constant between emitters, handlers, and test stubs so mismatched literals cannot hide broken recovery paths, and ensure code state-transition guards match any companion formal spec (TLA+/Quint).
 
 ### 4. Migrations, Schema Parity & Append-Only Guarantees
 - Applied migrations are untouched; `migrations/checksums.sha256` matches every file in `migrations/versions/`.
-- New migration DDL matches ORM models exactly: column types/lengths, nullability, PK/FK names, `ON DELETE`, CHECK/UNIQUE constraints, partial indexes, triggers, and clean reverse `downgrade()`.
+- New migration DDL matches ORM models exactly: column types/lengths, nullability, PK/FK names, `ON DELETE`, CHECK/UNIQUE constraints, partial indexes, supporting indexes on FK child columns (including composite FKs), triggers, and clean reverse `downgrade()`.
 - Verify append-only tables enforce immutability at the database layer (triggers/constraints).
 
 ### 5. Clocks, Precision, Typing & Boundaries

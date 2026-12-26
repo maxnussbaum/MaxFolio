@@ -152,11 +152,13 @@ Requires M03b. Decisions 119-125 197-199.
 
 ### M04a · Recover execution ownership
 
-Workflows · P0 · M · **planned** · Issue #29 · Epics E05
+Workflows · P0 · M · **verified-local** · Issue #29 · Epics E05
 
 Expire a lease during a retry, reject stale writes, preserve reservations and replay a prior workflow history.
 
 Requires M02c. Decisions 12 16 158-161 369-377 522 668 673.
+
+Evidence migrations/versions/0004_execution_leases.py · backend/maxfolio/leases.py · backend/maxfolio/workflow.py · backend/maxfolio/activities.py · backend/maxfolio/runtime.py · formal/lease_recovery.qnt · tests/fixtures/recoverable_execution_history.json · tests/test_leases.py · tests/test_workflows.py · docs/VALIDATION.md
 
 ### M04b · Schedule work by policy
 
