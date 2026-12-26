@@ -14,7 +14,7 @@ See ROADMAP.md for acceptance tests. Dependencies govern eligibility.
 | M01c | Model immutable portfolio snapshots | P0 | complete | #21 | E01 | M01a |
 | M01d | Model strategy sleeves, capabilities and decisions | P0 | planned | #78 | E01 | M01c |
 | M02a | Protect migration history | P0 | complete | #22 | E02 | M00a |
-| M02b | Version observations and corrections | P0 | planned | #23 | E02 | M02a, M01b |
+| M02b | Version observations and corrections | P0 | complete | #23 | E02 | M02a, M01b |
 | M02c | Commit outcomes and outbox atomically | P0 | planned | #24 | E02 | M02b |
 | M03a | Post balanced journal entries | P0 | planned | #25 | E02 | M02b, M01c |
 | M03b | Rebuild position and lot projections | P0 | planned | #26 | E02 | M03a |

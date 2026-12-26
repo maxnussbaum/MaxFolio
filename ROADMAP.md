@@ -100,11 +100,13 @@ Evidence backend/maxfolio/migration_guard.py · migrations/env.py · Makefile ·
 
 ### M02b · Version observations and corrections
 
-Persistence · P0 · M · **planned** · Issue #23 · Epics E02
+Persistence · P0 · M · **complete** · Issue #23 · Epics E02
 
 A correction recorded in March changes the corrected January view while preserving the original January view.
 
 Requires M02a, M01b. Decisions 181-186 192 205.
+
+Evidence migrations/versions/0002_observations_and_corrections.py · migrations/checksums.sha256 · backend/maxfolio/db.py · backend/maxfolio/observations.py · tests/test_observations.py · tests/test_migrations.py · docs/VALIDATION.md
 
 ### M02c · Commit outcomes and outbox atomically
 

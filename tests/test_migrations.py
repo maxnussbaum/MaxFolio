@@ -386,7 +386,7 @@ def test_concurrent_upgrades_succeed_cleanly(disposable_db_url: str) -> None:
 
     current = _run_alembic(disposable_db_url, "current")
     assert current.returncode == 0, current.stderr
-    assert "0001" in current.stdout
+    assert "0002" in current.stdout
 
     check = _run_alembic(disposable_db_url, "check")
     assert check.returncode == 0, check.stderr
