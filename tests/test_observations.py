@@ -226,6 +226,41 @@ def test_equal_known_at_multihop_chain_selects_topological_head() -> None:
     assert resolved[0].payload["amount"] == "15.00"
 
 
+def test_select_chain_heads_rejects_forked_chain() -> None:
+    obs_root = _make_record(
+        observation_id="obs-fork-root",
+        event_id="evt-fork-root",
+        external_event_id="ext-fork-root",
+        effective_at="2026-01-10T00:00:00Z",
+        known_at="2026-01-10T01:00:00Z",
+        payload={"amount": "10.00"},
+    )
+    fork_a = _make_record(
+        observation_id="obs-fork-a",
+        event_id="evt-fork-a",
+        external_event_id="ext-fork-a",
+        effective_at="2026-01-10T00:00:00Z",
+        known_at="2026-02-01T00:00:00Z",
+        payload={"amount": "11.00"},
+        corrects_observation_id="obs-fork-root",
+    )
+    fork_b = _make_record(
+        observation_id="obs-fork-b",
+        event_id="evt-fork-b",
+        external_event_id="ext-fork-b",
+        effective_at="2026-01-10T00:00:00Z",
+        known_at="2026-02-02T00:00:00Z",
+        payload={"amount": "12.00"},
+        corrects_observation_id="obs-fork-root",
+    )
+
+    with pytest.raises(ProjectionIntegrityError, match="forked correction chain"):
+        resolve_view_records(
+            [obs_root, fork_a, fork_b],
+            as_of_known_at="2026-03-01T00:00:00Z",
+        )
+
+
 def test_event_class_separation_filters_cleanly() -> None:
     obs_income = _make_record(
         observation_id="obs-inc",

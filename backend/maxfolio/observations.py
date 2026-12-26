@@ -244,7 +244,12 @@ def _select_chain_heads(
             item.observation_id,
         ),
     ):
-        roots[root_by_id[rec.observation_id]] = rec
+        root_id = root_by_id[rec.observation_id]
+        if root_id in roots:
+            raise ProjectionIntegrityError(
+                f"forked correction chain detected for root {root_id!r}"
+            )
+        roots[root_id] = rec
     return roots
 
 
@@ -515,6 +520,13 @@ def _upsert_projection_row(
     session.execute(stmt)
 
 
+def _constraint_name(exc: IntegrityError) -> str | None:
+    orig: object = exc.orig
+    diag: object = getattr(orig, "diag", None)
+    name: object = getattr(diag, "constraint_name", None)
+    return name if isinstance(name, str) else None
+
+
 def append_observation(
     session: Session,
     dto: ObservationInputDTO,
@@ -622,15 +634,21 @@ def append_observation(
             session.add(row)
             session.flush()
     except IntegrityError as exc:
+        constraint = _constraint_name(exc)
         detail = str(exc.orig)
-        if "uq_observations_single_correction" in detail:
+        if constraint == "uq_observations_single_correction" or (
+            constraint is None and "uq_observations_single_correction" in detail
+        ):
             raise CorrectionTargetError(
                 f"target {dto.corrects_observation_id!r} already has a correction"
             ) from exc
-        if (
-            "uq_observations_event_id" in detail
-            or "uq_observations_source_event" in detail
-            or "observations_pkey" in detail
+        identity_constraints = {
+            "uq_observations_event_id",
+            "uq_observations_source_event",
+            "observations_pkey",
+        }
+        if constraint in identity_constraints or (
+            constraint is None and any(name in detail for name in identity_constraints)
         ):
             raise DuplicateConflictError(
                 f"conflicting observation identity for event_id={dto.event_id!r}"
@@ -811,8 +829,11 @@ def capture_observation_snapshot(
             session.add(row)
             session.flush()
     except IntegrityError as exc:
+        constraint = _constraint_name(exc)
         detail = str(exc.orig)
-        if "uq_observation_snapshots_content_hash" in detail:
+        if constraint == "uq_observation_snapshots_content_hash" or (
+            constraint is None and "uq_observation_snapshots_content_hash" in detail
+        ):
             concurrent = session.scalars(
                 select(ObservationSnapshot).where(
                     ObservationSnapshot.content_hash == content_hash
@@ -820,7 +841,9 @@ def capture_observation_snapshot(
             ).first()
             if concurrent is not None:
                 return _snapshot_to_dto(concurrent)
-        if "observation_snapshots_pkey" in detail:
+        if constraint == "observation_snapshots_pkey" or (
+            constraint is None and "observation_snapshots_pkey" in detail
+        ):
             raise DuplicateConflictError(
                 f"snapshot_id {canonical_snapshot_id!r} already exists with different content"
             ) from exc
