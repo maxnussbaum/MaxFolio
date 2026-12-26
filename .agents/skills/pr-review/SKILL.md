@@ -28,7 +28,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 
 ### 3. Error Translation & Driver Fragility
 - Flag raw substring matching on DB/driver error messages when structured error metadata exists (e.g., `psycopg` `diag.constraint_name` or SQLSTATE codes). Fall back to message matching only when structured metadata is `None`.
-- Check that unexpected exceptions are re-raised rather than swallowed or misclassified.
+- Check that unexpected exceptions are re-raised rather than swallowed or misclassified — except secondary best-effort audit/cleanup writes inside an `except` handler, which must roll back, log, and never mask the primary domain error.
 
 ### 4. Migrations, Schema Parity & Append-Only Guarantees
 - Applied migrations are untouched; `migrations/checksums.sha256` matches every file in `migrations/versions/`.

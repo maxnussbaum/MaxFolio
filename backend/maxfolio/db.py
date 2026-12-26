@@ -276,6 +276,11 @@ class EffectAttempt(Base):
             "idempotency_key",
             "recorded_at",
         ),
+        Index(
+            "ix_effect_attempts_receipt_env",
+            "receipt_id",
+            "environment",
+        ),
     )
 
     attempt_id: Mapped[str] = mapped_column(String(128), primary_key=True)
@@ -330,6 +335,11 @@ class OutboxEntry(Base):
             "status",
             "environment",
             "created_at",
+        ),
+        Index(
+            "ix_outbox_entries_receipt_env",
+            "receipt_id",
+            "environment",
         ),
     )
 

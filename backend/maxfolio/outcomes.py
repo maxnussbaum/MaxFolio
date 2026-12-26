@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from typing import Final, Literal, Self
@@ -25,6 +26,7 @@ EffectOutcomeStatus = Literal[
 OutboxStatus = Literal["pending", "dispatched", "dead_letter"]
 
 _MAX_LAST_ERROR_LEN: Final[int] = 512
+_logger: Final[logging.Logger] = logging.getLogger(__name__)
 
 
 class OutcomeError(ValueError):
@@ -73,7 +75,11 @@ def _format_utc(value: datetime) -> str:
 
 
 def constraint_name(exc: IntegrityError) -> str | None:
-    """Extract the PostgreSQL constraint name from a psycopg IntegrityError if present."""
+    """Extract the PostgreSQL constraint name from psycopg's structured diag metadata.
+
+    Intentionally avoids fragile error-message regex parsing; MaxFolio targets
+    PostgreSQL via psycopg 3 (`pyproject.toml`).
+    """
     orig: object = exc.orig
     diag: object = getattr(orig, "diag", None)
     name: object = getattr(diag, "constraint_name", None)
@@ -678,20 +684,29 @@ def _record_rejection_audit(
     receipt_id: str | None,
     reason: str,
 ) -> None:
-    with Session(engine) as audit_session:
-        try:
-            _record_attempt_row(
-                audit_session,
-                dto,
-                payload_hash=payload_hash,
-                outcome_status=outcome_status,
-                receipt_id=receipt_id,
-                detail={"reason": reason},
-            )
-            audit_session.commit()
-        except IdempotencyConflictError:
-            # Preserve the original immutable attempt row and let caller see the primary error.
-            audit_session.rollback()
+    try:
+        with Session(engine) as audit_session:
+            try:
+                _record_attempt_row(
+                    audit_session,
+                    dto,
+                    payload_hash=payload_hash,
+                    outcome_status=outcome_status,
+                    receipt_id=receipt_id,
+                    detail={"reason": reason},
+                )
+                audit_session.commit()
+            except IdempotencyConflictError:
+                # Preserve the original immutable attempt row and let caller see the primary error.
+                audit_session.rollback()
+    except Exception:
+        # Never mask the primary StaleFenceError / IdempotencyConflictError / OutboxConflictError.
+        _logger.exception(
+            "failed to record rejection audit for environment=%s idempotency_key=%s attempt_id=%s",
+            dto.environment,
+            dto.idempotency_key,
+            dto.attempt_id,
+        )
 
 
 def commit_effect_atomically(
@@ -826,8 +841,10 @@ def mark_outbox_failed(
         raise OutboxConflictError(
             f"outbox entry {outbox_id!r} is in dead_letter status"
         )
+    if len(error_message) > _MAX_LAST_ERROR_LEN:
+        raise ValueError(f"error_message exceeds max length {_MAX_LAST_ERROR_LEN}")
     entry.attempt_count += 1
-    entry.last_error = error_message[:_MAX_LAST_ERROR_LEN]
+    entry.last_error = error_message
     if entry.attempt_count >= max_attempts:
         entry.status = "dead_letter"
     session.flush()

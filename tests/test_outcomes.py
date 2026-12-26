@@ -1015,3 +1015,62 @@ def test_receipt_id_collision_across_distinct_idempotency_keys_fails_closed(
                     "'{}'::jsonb, repeat('0', 64), 'pending', 0, '2026-01-10T12:00:07Z')"
                 )
             )
+
+
+def test_audit_failure_does_not_mask_primary_rejection_error(
+    outcome_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken_audit(*_args: object, **_kwargs: object) -> object:
+        raise RuntimeError("audit database unavailable")
+
+    monkeypatch.setattr("maxfolio.outcomes._record_attempt_row", broken_audit)
+
+    # Missing fence triggers StaleFenceError; broken audit must not mask it.
+    with pytest.raises(StaleFenceError, match="fence not found"):
+        commit_effect_atomically(
+            outcome_engine,
+            _base_commit(attempt_id="att-audit-fail"),
+        )
+
+
+def test_mark_outbox_failed_rejects_oversized_error_message(
+    outcome_engine: Engine,
+) -> None:
+    with Session(outcome_engine) as session:
+        acquire_fence(session, _base_fence())
+        session.commit()
+
+    commit_effect_atomically(
+        outcome_engine,
+        _base_commit(
+            outbox_messages=(
+                OutboxMessageDTO(
+                    outbox_id="obx-err-len",
+                    topic="orders.intent",
+                    dedup_key="dk-err-len",
+                    payload={"seq": 1},
+                ),
+            )
+        ),
+    )
+
+    with Session(outcome_engine) as session:
+        with pytest.raises(ValueError, match="exceeds max length 512"):
+            mark_outbox_failed(
+                session,
+                outbox_id="obx-err-len",
+                environment="simulated",
+                error_message="x" * 513,
+            )
+
+    with Session(outcome_engine) as session:
+        exact = mark_outbox_failed(
+            session,
+            outbox_id="obx-err-len",
+            environment="simulated",
+            error_message="x" * 512,
+        )
+        session.commit()
+    assert exact.last_error == "x" * 512
+    assert exact.attempt_count == 1

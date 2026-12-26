@@ -119,6 +119,11 @@ def upgrade() -> None:
         "effect_attempts",
         ["environment", "idempotency_key", "recorded_at"],
     )
+    op.create_index(
+        "ix_effect_attempts_receipt_env",
+        "effect_attempts",
+        ["receipt_id", "environment"],
+    )
 
     op.execute(
         """
@@ -185,15 +190,22 @@ def upgrade() -> None:
         "outbox_entries",
         ["status", "environment", "created_at"],
     )
+    op.create_index(
+        "ix_outbox_entries_receipt_env",
+        "outbox_entries",
+        ["receipt_id", "environment"],
+    )
 
 
 def downgrade() -> None:
+    op.drop_index("ix_outbox_entries_receipt_env", table_name="outbox_entries")
     op.drop_index("ix_outbox_entries_pending", table_name="outbox_entries")
     op.drop_table("outbox_entries")
     op.execute(
         "DROP TRIGGER IF EXISTS trg_effect_attempts_immutable ON effect_attempts"
     )
     op.execute("DROP FUNCTION IF EXISTS prevent_effect_attempt_mutation()")
+    op.drop_index("ix_effect_attempts_receipt_env", table_name="effect_attempts")
     op.drop_index("ix_effect_attempts_env_key_recorded", table_name="effect_attempts")
     op.drop_table("effect_attempts")
     op.execute(
