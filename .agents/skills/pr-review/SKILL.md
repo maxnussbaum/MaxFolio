@@ -1,0 +1,79 @@
+---
+name: pr-review
+description: Independent, clean-context code review procedure for MaxFolio PRs and diffs, with a living self-improvement loop fed by missed findings from Robin, humans, or regressions. Use whenever launching a fresh reviewer subagent after implementing a change or updating review lessons after a PR review.
+---
+
+# Independent PR Review (MaxFolio)
+
+Use this skill when running a **fresh, clean-context reviewer subagent** after implementing a change, or when updating the checklist after an external review catches a miss.
+
+## Operating Rules
+
+1. **Clean context, full diff:** Assume no prior implementation history. Always inspect the full branch diff against `origin/main` (not just the latest fix commit) so cross-file and cross-function interactions remain visible.
+2. **Read-only inspection:** Read files directly and run read-only verification commands when helpful. Do not edit code during a review pass.
+3. **Evidence first:** Cite exact `path:line` locations and give a concrete reproduction scenario for every bug or edge case.
+4. **No rubber-stamping:** MaxFolio favors correctness, security, recovery, and reproducibility over speed. Cheap fail-closed or contract fixes should be fixed now, not deferred.
+
+## Review Checklist
+
+### 1. Correctness & Fail-Closed Domain Logic
+- Do pure/in-memory helpers reject invalid, forked, cyclic, dangling, or ambiguous inputs with typed errors instead of silently overwriting, truncating, or picking an arbitrary winner? Never excuse an unguarded pure helper because a DB constraint protects persistence.
+- Do ordering/head-selection algorithms depend on topology/semantics rather than brittle tie-breakers like equal timestamps + lexicographic ID sort?
+- Are boundary conditions (empty sets, `None`, window edges, equal timestamps, precision limits) handled explicitly?
+
+### 2. Concurrency, Atomicity & Idempotency
+- Check every check-then-insert / check-then-update path for races. Require row locks (`SELECT ... FOR UPDATE`), advisory locks, or nested savepoints (`session.begin_nested()`) plus `IntegrityError` handling where appropriate.
+- Does every idempotency check compare **all** semantic and optional metadata fields (not just primary IDs or payload hash)?
+- Do concurrent duplicate writes honor the documented retry contract (returning idempotently vs. raising a domain conflict error) without leaking raw DB errors?
+
+### 3. Error Translation & Driver Fragility
+- Flag raw substring matching on DB/driver error messages when structured error metadata exists (e.g., `psycopg` `diag.constraint_name` or SQLSTATE codes). Fall back to message matching only when structured metadata is `None`.
+- Check that unexpected exceptions are re-raised rather than swallowed or misclassified.
+
+### 4. Migrations, Schema Parity & Append-Only Guarantees
+- Applied migrations are untouched; `migrations/checksums.sha256` matches every file in `migrations/versions/`.
+- New migration DDL matches ORM models exactly: column types/lengths, nullability, PK/FK names, `ON DELETE`, CHECK/UNIQUE constraints, partial indexes, triggers, and clean reverse `downgrade()`.
+- Verify append-only tables enforce immutability at the database layer (triggers/constraints).
+
+### 5. Clocks, Precision, Typing & Boundaries
+- No ambient wall-clock access (`datetime.now`, `utcnow`, `date.today`, `time.time`, `std::time`, `Utc::now`) inside core/domain logic.
+- Exact fixed-point decimal precision preserved across Rust, Python, SQL, and TypeScript (no floats for money/quantities).
+- Strict typing with no `Any`, `cast`, or `# type: ignore` escapes unless narrowly justified and documented.
+- API schema edits regenerated via `make api-generate` (never hand-edit generated files).
+
+### 6. Tests & Documentation Accuracy
+- Do regression tests actually reproduce the defect (fail before fix, pass after) rather than only asserting happy paths?
+- Are doc claims (`docs/DATA_MODEL.md`, `docs/VALIDATION.md`, docstrings, roadmap status) accurate, including exact test counts and edge-case contracts?
+
+## Severity & Verdict
+
+- **`HIGH`**: Correctness bug, data loss/corruption, security/auth bypass, migration rewrite, ambient wall clock in core, or broken invariant.
+- **`MEDIUM`**: Fail-closed gap, concurrency race, missing savepoint/error translation, incomplete idempotency check, or stale/inaccurate docs or test counts.
+- **`LOW`**: Maintainability/clarity issue with low runtime risk or missing unit test for a secondary error branch.
+- **`NIT`**: Minor naming or style suggestion.
+
+**Verdict rules:**
+- Return **`REQUEST_CHANGES`** for any valid `HIGH` or `MEDIUM` finding, or any cheap (≤10 line) fail-closed/correctness fix.
+- Return **`APPROVE`** only when zero blocking findings remain.
+
+## Output Format
+
+Return:
+1. Brief checklist summary (what passed).
+2. Severity-tagged findings with `path:line` and concrete reproduction scenarios.
+3. Explicit verdict: **`APPROVE`** or **`REQUEST_CHANGES`**.
+
+## Self-Improvement Protocol
+
+This skill is a **living checklist**. After any PR review where **Robin** (`.github/workflows/robin.yml`), another reviewer, a human operator, or a subsequent regression catches a valid finding that a fresh reviewer subagent missed or under-rated:
+
+1. Distill the gap into **one concise, generalized rule** under the matching checklist section above (avoid PR-specific trivia).
+2. Append a one-line row to the **Learned Lessons Log** below.
+3. Keep the skill compact (target ≤150 lines) by merging overlapping bullets and pruning obsolete ones.
+4. Never weaken security, fail-closed checks, typing, or test requirements.
+
+### Learned Lessons Log
+
+| Date | Source | Miss / Under-rating | Rule Added |
+|---|---|---|---|
+| 2026-12-26 | PR #112 (Robin + Fresh R1/R2) | Equal-`known_at` multi-hop chain selected stale parent; forked chain in pure helper under-rated as `LOW`; `published_at`/`local_trade_date` missed in idempotency; `str(exc.orig)` used instead of `diag.constraint_name`. | Added fail-closed pure-helper, topological ordering, full-field idempotency, and structured `diag.constraint_name` checks. |
