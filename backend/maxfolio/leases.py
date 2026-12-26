@@ -694,10 +694,12 @@ def _upsert_reservations(
 ) -> list[ExecutionReservation]:
     for spec in specs:
         existing = session.scalars(
-            select(ExecutionReservation).where(
+            select(ExecutionReservation)
+            .where(
                 ExecutionReservation.environment == environment,
                 ExecutionReservation.reservation_key == spec.reservation_key,
             )
+            .with_for_update()
         ).first()
         if existing is not None:
             if (
@@ -1127,7 +1129,10 @@ def reconcile_lease(session: Session, dto: ReconcileInputDTO) -> LeaseRecordDTO:
 
 
 def release_lease(session: Session, dto: LeaseRenewInputDTO) -> LeaseRecordDTO:
-    """Explicitly release an active lease and all its held reservations."""
+    """Explicitly release an active lease and all its held reservations.
+
+    Direct/administrative helper; not currently exposed as a Temporal activity.
+    """
     now_dt = _parse_utc(dto.now)
     lease = session.scalars(
         select(ExecutionLease)
