@@ -548,6 +548,8 @@ def commit_effect_with_outbox(
 
     On exact `(environment, idempotency_key)` redelivery, the originally committed
     `receipt_id`, `committed_at`, and `outbox_id` values are preserved and returned.
+    Existing-receipt lookup intentionally precedes fencing so failover redelivery
+    can confirm an already-committed receipt without re-applying the effect.
     """
     payload_hash = canonical_fingerprint(dto.outcome_payload)
 
@@ -586,93 +588,94 @@ def commit_effect_with_outbox(
         )
 
     recorded_dt = _parse_utc(dto.recorded_at)
-    try:
-        with session.begin_nested():
-            receipt = EffectReceipt(
-                receipt_id=dto.receipt_id,
-                environment=dto.environment,
-                idempotency_key=dto.idempotency_key,
-                scope_key=dto.scope_key,
-                fencing_token=dto.fencing_token,
-                worker_id=dto.worker_id,
-                effect_type=dto.effect_type,
-                payload_hash=payload_hash,
-                outcome_payload=dict(dto.outcome_payload),
-                committed_at=recorded_dt,
-            )
-            session.add(receipt)
-            session.flush()
-
-            attempt = _record_attempt_row(
-                session,
-                dto,
-                payload_hash=payload_hash,
-                outcome_status="committed",
-                receipt_id=receipt.receipt_id,
-                detail={"outbox_count": len(dto.outbox_messages)},
-            )
-
-            outbox_rows: list[OutboxEntry] = []
-            for msg in dto.outbox_messages:
-                entry = OutboxEntry(
-                    outbox_id=msg.outbox_id,
-                    receipt_id=receipt.receipt_id,
+    with session.begin_nested():
+        try:
+            with session.begin_nested():
+                receipt = EffectReceipt(
+                    receipt_id=dto.receipt_id,
                     environment=dto.environment,
-                    topic=msg.topic,
-                    dedup_key=msg.dedup_key,
-                    payload=dict(msg.payload),
-                    payload_hash=canonical_fingerprint(msg.payload),
-                    status="pending",
-                    attempt_count=0,
-                    created_at=recorded_dt,
-                    dispatched_at=None,
-                    last_error=None,
+                    idempotency_key=dto.idempotency_key,
+                    scope_key=dto.scope_key,
+                    fencing_token=dto.fencing_token,
+                    worker_id=dto.worker_id,
+                    effect_type=dto.effect_type,
+                    payload_hash=payload_hash,
+                    outcome_payload=dict(dto.outcome_payload),
+                    committed_at=recorded_dt,
                 )
-                session.add(entry)
-                outbox_rows.append(entry)
-            session.flush()
+                session.add(receipt)
+                session.flush()
 
-            if on_apply is not None:
-                on_apply(session)
-
-            return CommitEffectResultDTO(
-                receipt=_receipt_to_dto(receipt),
-                outbox_entries=tuple(_outbox_to_dto(row) for row in outbox_rows),
-                attempt=_attempt_to_dto(attempt),
-                was_deduplicated=False,
-            )
-    except IntegrityError as exc:
-        cname = constraint_name(exc)
-        if cname == "uq_effect_receipts_env_idempotency":
-            winner = session.scalars(
-                select(EffectReceipt).where(
-                    EffectReceipt.environment == dto.environment,
-                    EffectReceipt.idempotency_key == dto.idempotency_key,
+                attempt = _record_attempt_row(
+                    session,
+                    dto,
+                    payload_hash=payload_hash,
+                    outcome_status="committed",
+                    receipt_id=receipt.receipt_id,
+                    detail={"outbox_count": len(dto.outbox_messages)},
                 )
-            ).first()
-            if winner is None:
-                raise
-            return _handle_existing_receipt(
-                session, winner, dto, payload_hash=payload_hash
-            )
-        if cname == "effect_receipts_pkey":
-            winner = session.get(EffectReceipt, dto.receipt_id)
-            if winner is not None:
+
+                outbox_rows: list[OutboxEntry] = []
+                for msg in dto.outbox_messages:
+                    entry = OutboxEntry(
+                        outbox_id=msg.outbox_id,
+                        receipt_id=receipt.receipt_id,
+                        environment=dto.environment,
+                        topic=msg.topic,
+                        dedup_key=msg.dedup_key,
+                        payload=dict(msg.payload),
+                        payload_hash=canonical_fingerprint(msg.payload),
+                        status="pending",
+                        attempt_count=0,
+                        created_at=recorded_dt,
+                        dispatched_at=None,
+                        last_error=None,
+                    )
+                    session.add(entry)
+                    outbox_rows.append(entry)
+                session.flush()
+        except IntegrityError as exc:
+            cname = constraint_name(exc)
+            if cname == "uq_effect_receipts_env_idempotency":
+                winner = session.scalars(
+                    select(EffectReceipt).where(
+                        EffectReceipt.environment == dto.environment,
+                        EffectReceipt.idempotency_key == dto.idempotency_key,
+                    )
+                ).first()
+                if winner is None:
+                    raise
                 return _handle_existing_receipt(
                     session, winner, dto, payload_hash=payload_hash
                 )
-            raise IdempotencyConflictError(
-                f"receipt_id collision for {dto.receipt_id!r}"
-            ) from exc
-        if cname == "effect_attempts_pkey":
-            raise IdempotencyConflictError(
-                f"attempt_id collision for {dto.attempt_id!r}"
-            ) from exc
-        if cname in ("uq_outbox_entries_env_dedup_key", "outbox_entries_pkey"):
-            raise OutboxConflictError(
-                f"outbox uniqueness conflict ({cname}) for environment={dto.environment!r}"
-            ) from exc
-        raise
+            if cname == "effect_receipts_pkey":
+                winner = session.get(EffectReceipt, dto.receipt_id)
+                if winner is not None:
+                    return _handle_existing_receipt(
+                        session, winner, dto, payload_hash=payload_hash
+                    )
+                raise IdempotencyConflictError(
+                    f"receipt_id collision for {dto.receipt_id!r}"
+                ) from exc
+            if cname == "effect_attempts_pkey":
+                raise IdempotencyConflictError(
+                    f"attempt_id collision for {dto.attempt_id!r}"
+                ) from exc
+            if cname in ("uq_outbox_entries_env_dedup_key", "outbox_entries_pkey"):
+                raise OutboxConflictError(
+                    f"outbox uniqueness conflict ({cname}) for environment={dto.environment!r}"
+                ) from exc
+            raise
+
+        if on_apply is not None:
+            on_apply(session)
+
+        return CommitEffectResultDTO(
+            receipt=_receipt_to_dto(receipt),
+            outbox_entries=tuple(_outbox_to_dto(row) for row in outbox_rows),
+            attempt=_attempt_to_dto(attempt),
+            was_deduplicated=False,
+        )
 
 
 def _record_rejection_audit(
