@@ -458,7 +458,9 @@ def test_property_concurrent_modes_never_bleed_authority(
     assert p_nl.priority < p_live.priority
 
 
-def test_api_read_only_execution_mode_endpoints() -> None:
+def test_api_read_only_execution_mode_endpoints(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from typing import cast
 
     client = TestClient(app)
@@ -495,7 +497,11 @@ def test_api_read_only_execution_mode_endpoints() -> None:
         == 422
     )
 
+    def _unavailable_engine() -> object:
+        raise KeyError("MAXFOLIO_DATABASE_URL")
+
     # DB-backed read-only endpoints return 503 when persistence is unavailable
+    monkeypatch.setattr("maxfolio.api.engine", _unavailable_engine)
     assert (
         client.get("/api/v1/execution-modes/configs?environment=research").status_code
         == 503

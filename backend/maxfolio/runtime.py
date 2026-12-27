@@ -303,8 +303,13 @@ async def serve() -> None:
                 continue
             exc = t.exception()
             if exc is not None:
-                worker_exc = exc
-                break
+                if worker_exc is None:
+                    worker_exc = exc
+                else:
+                    logging.getLogger(__name__).error(
+                        "additional worker task failed during shutdown",
+                        exc_info=exc,
+                    )
         await asyncio.gather(*(w.shutdown() for w in workers), return_exceptions=True)
         await asyncio.gather(*run_tasks, return_exceptions=True)
         for task in pending:
