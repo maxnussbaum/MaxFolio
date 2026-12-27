@@ -391,12 +391,29 @@ def _event_record_to_response(
     )
 
 
+_ALLOWED_EVENT_KINDS: frozenset[str] = frozenset(
+    {
+        "buy_fill",
+        "sell_fill",
+        "split",
+        "distribution",
+        "transfer_out",
+        "transfer_in",
+        "set_lot_hold",
+    }
+)
+
+
 def _current_replay_hash(
     db: Session,
     environment: LedgerEnvironment,
     policy: ReplayPolicyDTO,
 ) -> str:
-    """Return the latest persisted replay_hash in O(1), falling back to full replay only if empty."""
+    """Read the persisted replay_hash across up to three projection tables (constant-time).
+
+    If populated tables disagree, falls back to a full replay to fail closed against drift.
+    """
+    hashes: set[str] = set()
     for model in (PositionProjectionRecord, TaxLotRecord, ResidualCashBalanceRecord):
         row = (
             db.execute(
@@ -408,7 +425,9 @@ def _current_replay_hash(
             .first()
         )
         if isinstance(row, str):
-            return row
+            hashes.add(row)
+    if len(hashes) == 1:
+        return next(iter(hashes))
     return _replay_from_db(db, environment, policy).content_hash
 
 
@@ -431,6 +450,8 @@ def append_position_event(
     if not isinstance(raw_kind, str) or not raw_kind.strip():
         raise ValueError("payload.kind is required")
     event_kind = raw_kind.strip()
+    if event_kind not in _ALLOWED_EVENT_KINDS:
+        raise ValueError(f"invalid event_kind: {event_kind!r}")
 
     content_hash = native.hash_position_event_json(json.dumps(event_dict))
     effective_dt = _parse_iso_utc(req.effective_at)

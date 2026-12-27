@@ -712,7 +712,10 @@ pub fn allocate_pro_rata_basis(
 
 fn per_unit_basis(lot: &TaxLot) -> Result<Decimal, AccountingError> {
     if lot.quantity_open.value().is_zero() {
-        return Ok(Decimal::ZERO);
+        return Err(AccountingError::InvalidField {
+            field: "quantity_open",
+            reason: "cannot compute per-unit basis for zero-quantity lot",
+        });
     }
     let basis = fixed_to_decimal(lot.cost_basis_remaining.amount())?;
     let qty = fixed_to_decimal(lot.quantity_open.value())?;
@@ -1100,7 +1103,7 @@ struct InFlightTransfer {
     instrument_id: InstrumentId,
     total_qty: Quantity,
     total_basis: Money,
-    selected_lot_ids: BTreeSet<String>,
+    selected_lots: BTreeMap<String, (Quantity, Money)>,
 }
 
 /// Deterministically replays an append-only slice of [`PositionEvent`] records into
@@ -1341,15 +1344,19 @@ pub fn replay_positions(
                         policy.quantity_scale,
                         *fractional_share_policy,
                     )?;
-                    lot.quantity_open = Quantity::from_decimal(new_qty);
-                    lot.adjustment_chain.push(event.event_id.clone());
-                    if lot.quantity_open.value().is_zero() {
+                    if new_qty.is_zero() {
+                        lot.quantity_closed =
+                            lot.quantity_closed.checked_add(&lot.quantity_open)?;
+                        lot.quantity_open = Quantity::from_decimal(new_qty);
                         lot.cost_basis_closed = lot
                             .cost_basis_closed
                             .checked_add(&lot.cost_basis_remaining)?;
                         lot.cost_basis_remaining = money_zero(lot.currency, policy.money_scale)?;
                         lot.status = LotStatus::Closed;
+                    } else {
+                        lot.quantity_open = Quantity::from_decimal(new_qty);
                     }
+                    lot.adjustment_chain.push(event.event_id.clone());
                 }
                 if !cash_in_lieu.amount().is_zero() {
                     add_residual_cash(
@@ -1536,9 +1543,8 @@ pub fn replay_positions(
 
                 let mut moved_qty = quantity_zero(policy.quantity_scale)?;
                 let mut moved_basis = money_zero(event.currency, policy.money_scale)?;
-                let mut selected_lot_ids = BTreeSet::new();
+                let mut selected_lots: BTreeMap<String, (Quantity, Money)> = BTreeMap::new();
                 for (lot_id, take_qty) in selected {
-                    selected_lot_ids.insert(lot_id.clone());
                     let lot = lots
                         .get_mut(&lot_id)
                         .ok_or_else(|| AccountingError::LotNotFound(lot_id.clone()))?;
@@ -1557,6 +1563,7 @@ pub fn replay_positions(
                     if lot.quantity_open.value().is_zero() {
                         lot.status = LotStatus::Closed;
                     }
+                    selected_lots.insert(lot_id, (take_qty, basis_removed));
                     moved_qty = moved_qty.checked_add(&take_qty)?;
                     moved_basis = moved_basis.checked_add(&basis_removed)?;
                 }
@@ -1577,7 +1584,7 @@ pub fn replay_positions(
                         instrument_id: event.instrument_id.clone(),
                         total_qty: moved_qty,
                         total_basis: moved_basis,
-                        selected_lot_ids,
+                        selected_lots,
                     },
                 );
             }
@@ -1614,7 +1621,7 @@ pub fn replay_positions(
                 }
 
                 // Standalone external inbound transfers without a prior local TransferOut are permitted;
-                // paired internal transfers must match account, instrument, quantity, basis, and lot provenance.
+                // paired internal transfers must match account, instrument, quantity, basis, and per-lot provenance.
                 let mut adjustment_prefix: Vec<String> = Vec::new();
                 if let Some(expected) = in_flight.remove(transfer_id) {
                     if expected.from_account_id != *from_account_id
@@ -1634,6 +1641,7 @@ pub fn replay_positions(
                             reason: "quantity or cost basis does not match transfer_out",
                         });
                     }
+                    let mut incoming_by_src: BTreeMap<String, (Quantity, Money)> = BTreeMap::new();
                     for tl in transferred_lots {
                         let Some(src_lot_id) = tl.transferred_from_lot_id.as_deref() else {
                             return Err(AccountingError::TransferMismatch {
@@ -1641,10 +1649,37 @@ pub fn replay_positions(
                                 reason: "transferred_from_lot_id required for paired transfer_in",
                             });
                         };
-                        if !expected.selected_lot_ids.contains(src_lot_id) {
+                        if !expected.selected_lots.contains_key(src_lot_id) {
                             return Err(AccountingError::TransferMismatch {
                                 transfer_id: transfer_id.clone(),
                                 reason: "transferred_from_lot_id not selected by transfer_out",
+                            });
+                        }
+                        let q_norm = Quantity::from_decimal(
+                            tl.quantity.value().rescale(policy.quantity_scale)?,
+                        );
+                        let b_norm = Money::from_parts(
+                            tl.cost_basis.amount().rescale(policy.money_scale)?,
+                            event.currency,
+                        );
+                        let entry = incoming_by_src.entry(src_lot_id.to_owned()).or_insert((
+                            quantity_zero(policy.quantity_scale)?,
+                            money_zero(event.currency, policy.money_scale)?,
+                        ));
+                        entry.0 = entry.0.checked_add(&q_norm)?;
+                        entry.1 = entry.1.checked_add(&b_norm)?;
+                    }
+                    for (src_id, (exp_q, exp_b)) in &expected.selected_lots {
+                        let Some((got_q, got_b)) = incoming_by_src.get(src_id) else {
+                            return Err(AccountingError::TransferMismatch {
+                                transfer_id: transfer_id.clone(),
+                                reason: "selected transfer_out lot missing from transfer_in",
+                            });
+                        };
+                        if got_q.value() != exp_q.value() || got_b != exp_b {
+                            return Err(AccountingError::TransferMismatch {
+                                transfer_id: transfer_id.clone(),
+                                reason: "per-lot quantity or basis does not match transfer_out",
                             });
                         }
                     }
