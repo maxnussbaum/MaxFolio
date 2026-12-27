@@ -323,3 +323,208 @@ async def test_temporal_reconciliation_recovery_workflow_escalates_unhealthy_str
     assert outcome.analytics_stale is True
     assert outcome.ingestion_mode == "recovery_check"
     assert outcome.freshness_ok is True
+
+
+@pytest.mark.asyncio
+async def test_temporal_reconciliation_recovery_workflow_healthy_polling() -> None:
+    @activity.defn(name="evaluate_freshness_activity")
+    async def mock_freshness(
+        _payload: FreshnessActivityInputDTO,
+    ) -> FreshnessActivityResultDTO:
+        return FreshnessActivityResultDTO(
+            is_fresh=True,
+            age_seconds=2,
+            max_age_seconds=60,
+            reason="within freshness limit",
+        )
+
+    @activity.defn(name="isolate_source_outage_activity")
+    async def mock_isolate(_payload: OutageIsolationInputDTO) -> bool:
+        raise AssertionError("should not isolate healthy polling source")
+
+    @activity.defn(name="run_reconciliation_activity")
+    async def mock_run(
+        payload: ReconciliationRecoveryInputDTO,
+    ) -> ReconciliationRunResponse:
+        assert payload.now is not None and payload.now.strip() != ""
+        return ReconciliationRunResponse(
+            environment=payload.environment,
+            run_id=payload.workflow_run_id,
+            mode=payload.reconciliation_mode,
+            source_id=payload.source_id,
+            completeness_flag="complete",
+            analytics_stale=False,
+            blocks_all_execution=False,
+            discrepancy_count=0,
+            resolved_count=0,
+            invariant_failures=0,
+            snapshot_hash="a" * 64,
+            run_hash="b" * 64,
+            resolved_discrepancy_ids=[],
+            still_open_discrepancy_ids=[],
+            new_discrepancies=[],
+            plan_invalidation_ids=[],
+        )
+
+    async with await WorkflowEnvironment.start_time_skipping(
+        data_converter=pydantic_data_converter
+    ) as env:
+        async with Worker(
+            env.client,
+            task_queue="test-recon-poll-q",
+            workflows=[ReconciliationRecoveryWorkflow],
+            activities=[mock_freshness, mock_isolate, mock_run],
+        ):
+            outcome = await env.client.execute_workflow(
+                ReconciliationRecoveryWorkflow.run,
+                ReconciliationRecoveryInputDTO(
+                    environment="simulated",
+                    workflow_run_id="wf-recon-poll-1",
+                    source_id="synth-poll",
+                    ingestion_mode="polling",
+                    reconciliation_mode="daily",
+                    stream_healthy=True,
+                    snapshot=ExternalBrokerSnapshotDTO(
+                        source_id="synth-poll",
+                        environment="simulated",
+                        as_of_at="2026-12-27T11:59:55Z",
+                    ),
+                ),
+                id="test-wf-recon-poll-1",
+                task_queue="test-recon-poll-q",
+            )
+
+    assert outcome.outage_isolated is False
+    assert outcome.recovery_check_triggered is False
+    assert outcome.analytics_stale is False
+    assert outcome.ingestion_mode == "polling"
+
+
+def test_run_reconciliation_activity_rejects_missing_or_blank_now() -> None:
+    from maxfolio.activities import run_reconciliation_activity
+    from temporalio.exceptions import ApplicationError
+
+    for bad_now in (None, "   "):
+        payload = ReconciliationRecoveryInputDTO(
+            environment="simulated",
+            workflow_run_id="wf-bad-now",
+            source_id="synth",
+            ingestion_mode="polling",
+            reconciliation_mode="incremental",
+            now=bad_now,
+            snapshot=ExternalBrokerSnapshotDTO(
+                source_id="synth",
+                environment="simulated",
+                as_of_at="2026-12-27T11:59:55Z",
+            ),
+        )
+        with pytest.raises(ApplicationError, match="deterministic workflow"):
+            run_reconciliation_activity(payload)
+
+
+def test_api_conflict_and_value_error_mappings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from maxfolio.reconciliation import ReconciliationConflictError
+
+    client = TestClient(api_mod.app)
+
+    def _conflict(*_args: object, **_kwargs: object) -> object:
+        raise ReconciliationConflictError("conflict")
+
+    def _bad_val(*_args: object, **_kwargs: object) -> object:
+        raise ValueError("invalid")
+
+    monkeypatch.setattr(api_mod, "run_reconciliation", _conflict)
+    resp = client.post(
+        "/api/v1/reconciliation/simulated/run",
+        json={
+            "run_id": "r1",
+            "idempotency_key": "k1",
+            "mode": "pretrade",
+            "now": "2026-12-27T12:00:00Z",
+            "snapshot": {
+                "source_id": "synth",
+                "environment": "simulated",
+                "as_of_at": "2026-12-27T11:59:00Z",
+            },
+        },
+    )
+    assert resp.status_code == 409
+
+    monkeypatch.setattr(api_mod, "record_discrepancy_evidence", _conflict)
+    resp = client.post(
+        "/api/v1/reconciliation/simulated/discrepancies/disc-1/evidence",
+        json={
+            "actor_id": "operator",
+            "note": "dup",
+            "recorded_at": "2026-12-27T12:00:00Z",
+        },
+    )
+    assert resp.status_code == 409
+
+    monkeypatch.setattr(api_mod, "record_discrepancy_evidence", _bad_val)
+    resp = client.post(
+        "/api/v1/reconciliation/simulated/discrepancies/disc-1/evidence",
+        json={
+            "actor_id": "operator",
+            "note": "bad",
+            "recorded_at": "2026-12-27T12:00:00Z",
+        },
+    )
+    assert resp.status_code == 422
+
+    monkeypatch.setattr(api_mod, "set_position_designation", _conflict)
+    resp = client.post(
+        "/api/v1/reconciliation/simulated/designations",
+        json={
+            "designation_id": "des-1",
+            "ledger_account_id": "acct-1",
+            "instrument_id": "VTI",
+            "designation_kind": "protected",
+            "reason": "core",
+            "set_by": "operator",
+            "effective_at": "2026-12-27T12:00:00Z",
+        },
+    )
+    assert resp.status_code == 409
+
+    monkeypatch.setattr(api_mod, "set_position_designation", _bad_val)
+    resp = client.post(
+        "/api/v1/reconciliation/simulated/designations",
+        json={
+            "designation_id": "des-2",
+            "ledger_account_id": "acct-1",
+            "instrument_id": "VTI",
+            "designation_kind": "protected",
+            "reason": "core",
+            "set_by": "operator",
+            "effective_at": "2026-12-27T12:00:00Z",
+        },
+    )
+    assert resp.status_code == 422
+
+    monkeypatch.setattr(api_mod, "check_operation_gate", _bad_val)
+    resp = client.post(
+        "/api/v1/reconciliation/simulated/gate",
+        json={
+            "scope_key": "position:acct-1:VTI",
+            "decision_type": "order_execution",
+            "snapshot_as_of": "2026-12-27T11:59:00Z",
+            "now": "2026-12-27T12:00:00Z",
+        },
+    )
+    assert resp.status_code == 422
+
+    monkeypatch.setattr(api_mod, "upsert_freshness_policy", _bad_val)
+    resp = client.put(
+        "/api/v1/reconciliation/simulated/freshness-policies",
+        json={"decision_type": "order_execution", "max_age_seconds": 60},
+    )
+    assert resp.status_code == 422
+
+    monkeypatch.setattr(api_mod, "run_continuous_invariants", _bad_val)
+    resp = client.get(
+        "/api/v1/reconciliation/simulated/invariants?now=2026-12-27T12:00:00Z"
+    )
+    assert resp.status_code == 422
