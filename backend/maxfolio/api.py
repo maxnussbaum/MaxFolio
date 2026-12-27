@@ -1,13 +1,28 @@
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Path, Query
 from pydantic import BaseModel, ConfigDict
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .db import lookup
+from .db import engine, lookup
+from .degradation import (
+    CheckpointDTO,
+    Environment,
+    LayeredHealthResponseDTO,
+    ResourceThresholdsDTO,
+    SystemResourceProbe,
+    UnresolvedFailureDTO,
+    build_layered_health,
+    evaluate_resource_pressure,
+    list_unresolved_failures,
+    load_latest_checkpoint,
+    load_persisted_capabilities,
+)
 from .ledger import (
     CashBalanceResponse,
     FxQuoteRequest,
@@ -755,3 +770,79 @@ def check_environment_invariants(
         )
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+@app.get(
+    "/api/v1/health/capabilities",
+    operation_id="getCapabilityHealth",
+)
+def get_capability_health(
+    environment: Annotated[Environment, Query()] = "simulated",
+) -> LayeredHealthResponseDTO:
+    checked_at = datetime.now(tz=UTC).isoformat().replace("+00:00", "Z")
+    thresholds = ResourceThresholdsDTO()
+    extra_caps = ()
+    try:
+        with Session(engine()) as session:
+            snapshot = SystemResourceProbe(session=session).snapshot()
+            extra_caps = load_persisted_capabilities(session, environment=environment)
+    except (KeyError, SQLAlchemyError):
+        raw = SystemResourceProbe(session=None).snapshot()
+        snapshot = raw.model_copy(update={"persistence_writable": False})
+
+    decision = evaluate_resource_pressure(snapshot, thresholds)
+    return build_layered_health(
+        environment=environment,
+        resource_decision=decision,
+        checked_at=checked_at,
+        execution_enabled=False,
+        extra_capabilities=extra_caps,
+    )
+
+
+@app.get(
+    "/api/v1/health/failures",
+    operation_id="listUnresolvedFailures",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_unresolved_failures(
+    environment: Annotated[Environment, Query()] = "simulated",
+    include_resolved: Annotated[bool, Query()] = False,
+) -> list[UnresolvedFailureDTO]:
+    try:
+        with Session(engine()) as session:
+            return list(
+                list_unresolved_failures(
+                    session,
+                    environment=environment,
+                    include_resolved=include_resolved,
+                )
+            )
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/health/checkpoints/{workflow_id}",
+    operation_id="getWorkflowCheckpoint",
+    responses={
+        404: {"description": "Checkpoint not found"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_workflow_checkpoint(
+    workflow_id: Annotated[str, Path(min_length=1, max_length=128)],
+    environment: Annotated[Environment, Query()] = "simulated",
+) -> CheckpointDTO:
+    try:
+        with Session(engine()) as session:
+            cp = load_latest_checkpoint(
+                session,
+                environment=environment,
+                workflow_id=workflow_id,
+            )
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+    if cp is None:
+        raise HTTPException(404, "Checkpoint not found")
+    return cp

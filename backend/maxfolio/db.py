@@ -4,6 +4,7 @@ from functools import cache
 from uuid import UUID
 
 from sqlalchemy import (
+    JSON,
     BigInteger,
     Boolean,
     CheckConstraint,
@@ -1738,6 +1739,158 @@ class ReconciliationFreshnessPolicyRecord(Base):
     max_age_seconds: Mapped[int] = mapped_column(BigInteger(), nullable=False)
     policy_version: Mapped[str] = mapped_column(String(64), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class WorkflowCheckpointRecord(Base):
+    __tablename__ = "workflow_checkpoints"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_wf_checkpoint_env",
+        ),
+        CheckConstraint("step_index >= 0", name="ck_wf_checkpoint_step_nonneg"),
+        CheckConstraint("fencing_token >= 0", name="ck_wf_checkpoint_fence_nonneg"),
+        CheckConstraint(
+            "status IN ('running', 'drained', 'paused', 'completed', 'failed')",
+            name="ck_wf_checkpoint_status",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    workflow_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    step_index: Mapped[int] = mapped_column(BigInteger(), nullable=False)
+    cursor_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    completed_steps: Mapped[list[str]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    drain_requested: Mapped[bool] = mapped_column(
+        Boolean(), nullable=False, server_default="false"
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    fencing_token: Mapped[int] = mapped_column(
+        BigInteger(), nullable=False, server_default="0"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class UnresolvedFailureRecord(Base):
+    __tablename__ = "unresolved_failures"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_unresolved_failure_env",
+        ),
+        CheckConstraint(
+            "operation_kind IN ('read_only', 'idempotent_write', 'checkpoint', "
+            "'side_effect', 'reconciliation', 'research')",
+            name="ck_unresolved_failure_op_kind",
+        ),
+        CheckConstraint(
+            "classification IN ('transient_exhausted', 'persistence_loss', "
+            "'resource_pressure', 'clock_drift', 'unknown_effect', "
+            "'external_dependency', 'policy_blocked', 'manual_intervention')",
+            name="ck_unresolved_failure_class",
+        ),
+        CheckConstraint(
+            "retry_attempts >= 0", name="ck_unresolved_failure_retries_nonneg"
+        ),
+        Index(
+            "ix_unresolved_failures_env_resolved",
+            "environment",
+            "resolved",
+            "occurred_at",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    failure_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    workflow_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    operation_kind: Mapped[str] = mapped_column(String(24), nullable=False)
+    classification: Mapped[str] = mapped_column(String(32), nullable=False)
+    retry_attempts: Mapped[int] = mapped_column(
+        BigInteger(), nullable=False, server_default="0"
+    )
+    sanitized_reason: Mapped[str] = mapped_column(String(256), nullable=False)
+    resolved: Mapped[bool] = mapped_column(
+        Boolean(), nullable=False, server_default="false"
+    )
+    resolution_note: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class CapabilityHealthStateRecord(Base):
+    __tablename__ = "capability_health_states"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_cap_health_env",
+        ),
+        CheckConstraint(
+            "state IN ('healthy', 'degraded', 'unavailable', 'paused')",
+            name="ck_cap_health_state",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    capability_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    state: Mapped[str] = mapped_column(String(16), nullable=False)
+    optional: Mapped[bool] = mapped_column(
+        Boolean(), nullable=False, server_default="false"
+    )
+    blocks_execution: Mapped[bool] = mapped_column(
+        Boolean(), nullable=False, server_default="false"
+    )
+    reason_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    last_checked_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class DegradationEventRecord(Base):
+    __tablename__ = "degradation_events"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_degradation_event_env",
+        ),
+        CheckConstraint(
+            "event_type IN ('checkpoint_saved', 'drain_requested', 'workflow_drained', "
+            "'failure_classified', 'failure_resolved', 'storage_loss_blocked', "
+            "'disk_headroom_blocked', 'memory_pressure_paused', 'clock_drift_blocked', "
+            "'capability_health_changed')",
+            name="ck_degradation_event_type",
+        ),
+        Index(
+            "ix_degradation_events_env_recorded",
+            "environment",
+            "recorded_at",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    event_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    capability_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    workflow_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    detail: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    recorded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 

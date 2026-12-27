@@ -180,11 +180,13 @@ Evidence migrations/versions/0005_scheduled_work_policy.py · migrations/checksu
 
 ### M04c · Handle degraded service
 
-Workflows · P0 · M · **planned** · Issue #31 · Epics E05
+Workflows · P0 · M · **verified-local** · Issue #31 · Epics E05
 
 Inject outage and resource pressure. Stop side effects on storage loss, checkpoint jobs and expose health per capability.
 
 Requires M04a. Decisions 378-385 439.
+
+Evidence backend/maxfolio/degradation.py · backend/maxfolio/workflow.py · backend/maxfolio/activities.py · backend/maxfolio/runtime.py · backend/maxfolio/api.py · migrations/versions/0011_degraded_service.py · tests/test_degradation.py · tests/test_workflows.py
 
 ### M05a · Build shared component primitives
 

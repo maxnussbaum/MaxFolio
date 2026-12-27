@@ -1,11 +1,41 @@
 import logging
 from typing import NoReturn
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from temporalio import activity
 from temporalio.exceptions import ApplicationError
 
 from .db import engine, record
+from .degradation import (
+    CHECKPOINT_CONFLICT_ERROR_TYPE,
+    DISK_HEADROOM_ERROR_TYPE,
+    FAILURE_CLASSIFICATION_ERROR_TYPE,
+    MEMORY_PRESSURE_ERROR_TYPE,
+    STORAGE_UNAVAILABLE_ERROR_TYPE,
+    CheckpointConflictError,
+    CheckpointDTO,
+    CheckpointLookupInputDTO,
+    CheckpointWriteInputDTO,
+    DiskHeadroomExhaustedError,
+    FailureClassificationError,
+    GuardCheckInputDTO,
+    HealthEvalInputDTO,
+    LayeredHealthResponseDTO,
+    MemoryPressureError,
+    ResourceDecisionDTO,
+    StorageUnavailableError,
+    SystemResourceProbe,
+    UnresolvedFailureDTO,
+    UnresolvedFailureInputDTO,
+    build_layered_health,
+    evaluate_resource_pressure,
+    load_latest_checkpoint,
+    load_persisted_capabilities,
+    persist_capability_health,
+    record_unresolved_failure,
+    save_checkpoint,
+)
 from .leases import (
     LEASE_EXPIRED_ERROR_TYPE,
     UNKNOWN_SUBMISSION_ERROR_TYPE,
@@ -88,6 +118,11 @@ _NON_RETRYABLE_ERRORS = (
     StaleDataError,
     DiscrepancyNotFoundError,
     ReconciliationConflictError,
+    StorageUnavailableError,
+    DiskHeadroomExhaustedError,
+    MemoryPressureError,
+    FailureClassificationError,
+    CheckpointConflictError,
 )
 
 _ERROR_TYPE_MAP: dict[type[Exception], str] = {
@@ -98,6 +133,11 @@ _ERROR_TYPE_MAP: dict[type[Exception], str] = {
     SourceOutageError: SOURCE_OUTAGE_ERROR_TYPE,
     ReconciliationBlockedError: RECONCILIATION_BLOCKED_ERROR_TYPE,
     StaleDataError: STALE_DATA_ERROR_TYPE,
+    StorageUnavailableError: STORAGE_UNAVAILABLE_ERROR_TYPE,
+    DiskHeadroomExhaustedError: DISK_HEADROOM_ERROR_TYPE,
+    MemoryPressureError: MEMORY_PRESSURE_ERROR_TYPE,
+    FailureClassificationError: FAILURE_CLASSIFICATION_ERROR_TYPE,
+    CheckpointConflictError: CHECKPOINT_CONFLICT_ERROR_TYPE,
 }
 
 _logger = logging.getLogger(__name__)
@@ -268,6 +308,115 @@ def evaluate_freshness_activity(
             payload.decision_type,
             payload.snapshot_as_of,
             payload.now,
+        )
+    except _NON_RETRYABLE_ERRORS as exc:
+        _raise_typed(exc)
+
+
+@activity.defn
+def check_degradation_guard_activity(
+    payload: GuardCheckInputDTO,
+) -> ResourceDecisionDTO:
+    """Evaluate storage writability, disk headroom, memory pressure, and clock drift."""
+    try:
+        if payload.snapshot_override is not None:
+            snapshot = payload.snapshot_override
+        else:
+            try:
+                with Session(engine()) as session:
+                    snapshot = SystemResourceProbe(session=session).snapshot()
+            except (KeyError, SQLAlchemyError):
+                raw = SystemResourceProbe(session=None).snapshot()
+                snapshot = raw.model_copy(update={"persistence_writable": False})
+        return evaluate_resource_pressure(snapshot, payload.thresholds)
+    except _NON_RETRYABLE_ERRORS as exc:
+        _raise_typed(exc)
+
+
+@activity.defn
+def load_checkpoint_activity(
+    payload: CheckpointLookupInputDTO,
+) -> CheckpointDTO | None:
+    try:
+        with Session(engine()) as session:
+            return load_latest_checkpoint(
+                session,
+                environment=payload.environment,
+                workflow_id=payload.workflow_id,
+            )
+    except _NON_RETRYABLE_ERRORS as exc:
+        _raise_typed(exc)
+
+
+@activity.defn
+def save_checkpoint_activity(
+    payload: CheckpointWriteInputDTO,
+) -> CheckpointDTO:
+    with Session(engine()) as session:
+        try:
+            result = save_checkpoint(session, payload)
+            session.commit()
+            return result
+        except _NON_RETRYABLE_ERRORS as exc:
+            session.rollback()
+            _raise_typed(exc)
+
+
+@activity.defn
+def record_unresolved_failure_activity(
+    payload: UnresolvedFailureInputDTO,
+) -> UnresolvedFailureDTO:
+    with Session(engine()) as session:
+        try:
+            result = record_unresolved_failure(session, payload)
+            session.commit()
+            return result
+        except _NON_RETRYABLE_ERRORS as exc:
+            session.rollback()
+            _raise_typed(exc)
+
+
+@activity.defn
+def evaluate_capability_health_activity(
+    payload: HealthEvalInputDTO,
+) -> LayeredHealthResponseDTO:
+    try:
+        with Session(engine()) as session:
+            snapshot = (
+                payload.snapshot_override
+                if payload.snapshot_override is not None
+                else SystemResourceProbe(session=session).snapshot()
+            )
+            decision = evaluate_resource_pressure(snapshot, payload.thresholds)
+            persisted_extra = (
+                payload.extra_capabilities
+                if payload.extra_capabilities
+                else load_persisted_capabilities(
+                    session, environment=payload.environment
+                )
+            )
+            health = build_layered_health(
+                environment=payload.environment,
+                resource_decision=decision,
+                checked_at=payload.now,
+                extra_capabilities=persisted_extra,
+            )
+            persist_capability_health(session, health)
+            session.commit()
+            return health
+    except (KeyError, SQLAlchemyError):
+        raw = SystemResourceProbe(session=None).snapshot()
+        snapshot = (
+            payload.snapshot_override.model_copy(update={"persistence_writable": False})
+            if payload.snapshot_override is not None
+            else raw.model_copy(update={"persistence_writable": False})
+        )
+        decision = evaluate_resource_pressure(snapshot, payload.thresholds)
+        return build_layered_health(
+            environment=payload.environment,
+            resource_decision=decision,
+            checked_at=payload.now,
+            extra_capabilities=payload.extra_capabilities,
         )
     except _NON_RETRYABLE_ERRORS as exc:
         _raise_typed(exc)

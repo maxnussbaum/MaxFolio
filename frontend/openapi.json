@@ -277,6 +277,57 @@
         "title": "CapabilityCheckResponse",
         "type": "object"
       },
+      "CapabilityHealthDTO": {
+        "properties": {
+          "blocks_execution": {
+            "title": "Blocks Execution",
+            "type": "boolean"
+          },
+          "capability_key": {
+            "title": "Capability Key",
+            "type": "string"
+          },
+          "last_checked_at": {
+            "title": "Last Checked At",
+            "type": "string"
+          },
+          "optional": {
+            "title": "Optional",
+            "type": "boolean"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "state": {
+            "enum": [
+              "healthy",
+              "degraded",
+              "unavailable",
+              "paused"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "capability_key",
+          "state",
+          "optional",
+          "blocks_execution",
+          "reason_code",
+          "last_checked_at"
+        ],
+        "title": "CapabilityHealthDTO",
+        "type": "object"
+      },
       "CashBalanceResponse": {
         "additionalProperties": false,
         "properties": {
@@ -350,6 +401,75 @@
           "created_at"
         ],
         "title": "Check",
+        "type": "object"
+      },
+      "CheckpointDTO": {
+        "properties": {
+          "completed_steps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Completed Steps",
+            "type": "array"
+          },
+          "cursor_key": {
+            "title": "Cursor Key",
+            "type": "string"
+          },
+          "drain_requested": {
+            "title": "Drain Requested",
+            "type": "boolean"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "fencing_token": {
+            "title": "Fencing Token",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "drained",
+              "paused",
+              "completed",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "step_index": {
+            "title": "Step Index",
+            "type": "integer"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "workflow_id",
+          "step_index",
+          "cursor_key",
+          "completed_steps",
+          "drain_requested",
+          "status",
+          "fencing_token",
+          "updated_at"
+        ],
+        "title": "CheckpointDTO",
         "type": "object"
       },
       "CompiledStrategyIrResponse": {
@@ -1258,6 +1378,78 @@
           "scale"
         ],
         "title": "JournalLineDTO",
+        "type": "object"
+      },
+      "LayeredHealthResponseDTO": {
+        "properties": {
+          "capabilities": {
+            "items": {
+              "$ref": "#/components/schemas/CapabilityHealthDTO"
+            },
+            "title": "Capabilities",
+            "type": "array"
+          },
+          "checked_at": {
+            "title": "Checked At",
+            "type": "string"
+          },
+          "core_readiness": {
+            "title": "Core Readiness",
+            "type": "boolean"
+          },
+          "degraded_capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Degraded Capabilities",
+            "type": "array"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "execution_mode": {
+            "enum": [
+              "disabled",
+              "enabled"
+            ],
+            "title": "Execution Mode",
+            "type": "string"
+          },
+          "execution_readiness": {
+            "title": "Execution Readiness",
+            "type": "boolean"
+          },
+          "liveness": {
+            "title": "Liveness",
+            "type": "boolean"
+          },
+          "reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reason Codes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "environment",
+          "liveness",
+          "core_readiness",
+          "execution_readiness",
+          "execution_mode",
+          "degraded_capabilities",
+          "capabilities",
+          "reason_codes",
+          "checked_at"
+        ],
+        "title": "LayeredHealthResponseDTO",
         "type": "object"
       },
       "LedgerAccountDTO": {
@@ -2907,6 +3099,107 @@
         "title": "TaxLotResponse",
         "type": "object"
       },
+      "UnresolvedFailureDTO": {
+        "properties": {
+          "classification": {
+            "enum": [
+              "transient_exhausted",
+              "persistence_loss",
+              "resource_pressure",
+              "clock_drift",
+              "unknown_effect",
+              "external_dependency",
+              "policy_blocked",
+              "manual_intervention"
+            ],
+            "title": "Classification",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "failure_id": {
+            "title": "Failure Id",
+            "type": "string"
+          },
+          "occurred_at": {
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "operation_kind": {
+            "enum": [
+              "read_only",
+              "idempotent_write",
+              "checkpoint",
+              "side_effect",
+              "reconciliation",
+              "research"
+            ],
+            "title": "Operation Kind",
+            "type": "string"
+          },
+          "resolution_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Note"
+          },
+          "resolved": {
+            "title": "Resolved",
+            "type": "boolean"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "retry_attempts": {
+            "title": "Retry Attempts",
+            "type": "integer"
+          },
+          "sanitized_reason": {
+            "title": "Sanitized Reason",
+            "type": "string"
+          },
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "failure_id",
+          "workflow_id",
+          "operation_kind",
+          "classification",
+          "retry_attempts",
+          "sanitized_reason",
+          "resolved",
+          "resolution_note",
+          "occurred_at",
+          "resolved_at"
+        ],
+        "title": "UnresolvedFailureDTO",
+        "type": "object"
+      },
       "UpsertFreshnessPolicyRequest": {
         "additionalProperties": false,
         "properties": {
@@ -3604,6 +3897,178 @@
           }
         },
         "summary": "Fetch Decision Envelope"
+      }
+    },
+    "/api/v1/health/capabilities": {
+      "get": {
+        "operationId": "getCapabilityHealth",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "default": "simulated",
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayeredHealthResponseDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Capability Health"
+      }
+    },
+    "/api/v1/health/checkpoints/{workflow_id}": {
+      "get": {
+        "operationId": "getWorkflowCheckpoint",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "default": "simulated",
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckpointDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Checkpoint not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Workflow Checkpoint"
+      }
+    },
+    "/api/v1/health/failures": {
+      "get": {
+        "operationId": "listUnresolvedFailures",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "default": "simulated",
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_resolved",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Resolved",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UnresolvedFailureDTO"
+                  },
+                  "title": "Response Listunresolvedfailures",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Unresolved Failures"
       }
     },
     "/api/v1/ledger/accounts": {
