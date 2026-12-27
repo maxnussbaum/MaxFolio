@@ -708,6 +708,24 @@ def _require_live_auth_fields(cfg: StrategyExecutionConfigDTO) -> None:
         )
 
 
+def _apply_config_fields(
+    row: StrategyExecutionConfigRecord,
+    cfg: StrategyExecutionConfigDTO,
+    updated_at: datetime,
+) -> None:
+    row.execution_mode = cfg.execution_mode
+    row.config_snapshot_id = cfg.config_snapshot_id
+    row.config_hash = cfg.config_hash
+    row.partition_ref = cfg.partition_ref
+    row.intraday_enabled = cfg.intraday_enabled
+    row.intraday_min_interval_seconds = cfg.intraday_min_interval_seconds
+    row.max_concurrency = cfg.max_concurrency
+    row.memory_budget_mb = cfg.memory_budget_mb
+    row.authorization_ref = cfg.authorization_ref
+    row.promotion_evidence_hash = cfg.promotion_evidence_hash
+    row.updated_at = updated_at
+
+
 def upsert_strategy_execution_config(
     session: Session,
     cfg: StrategyExecutionConfigDTO,
@@ -788,32 +806,12 @@ def upsert_strategy_execution_config(
                         authorization_ref=cfg.authorization_ref,
                         evidence_hash=cfg.promotion_evidence_hash,
                     )
-            existing.execution_mode = cfg.execution_mode
-            existing.config_snapshot_id = cfg.config_snapshot_id
-            existing.config_hash = cfg.config_hash
-            existing.partition_ref = cfg.partition_ref
-            existing.intraday_enabled = cfg.intraday_enabled
-            existing.intraday_min_interval_seconds = cfg.intraday_min_interval_seconds
-            existing.max_concurrency = cfg.max_concurrency
-            existing.memory_budget_mb = cfg.memory_budget_mb
-            existing.authorization_ref = cfg.authorization_ref
-            existing.promotion_evidence_hash = cfg.promotion_evidence_hash
-            existing.updated_at = updated_at
+            _apply_config_fields(existing, cfg, updated_at)
             session.flush()
             row = existing
     else:
         from_mode = cast(ExecutionMode, existing.execution_mode)
-        existing.execution_mode = cfg.execution_mode
-        existing.config_snapshot_id = cfg.config_snapshot_id
-        existing.config_hash = cfg.config_hash
-        existing.partition_ref = cfg.partition_ref
-        existing.intraday_enabled = cfg.intraday_enabled
-        existing.intraday_min_interval_seconds = cfg.intraday_min_interval_seconds
-        existing.max_concurrency = cfg.max_concurrency
-        existing.memory_budget_mb = cfg.memory_budget_mb
-        existing.authorization_ref = cfg.authorization_ref
-        existing.promotion_evidence_hash = cfg.promotion_evidence_hash
-        existing.updated_at = updated_at
+        _apply_config_fields(existing, cfg, updated_at)
         session.flush()
         row = existing
 

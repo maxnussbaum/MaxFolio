@@ -34,6 +34,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - Flag raw substring matching on DB/driver error messages when structured error metadata exists (e.g., `psycopg` `diag.constraint_name` or SQLSTATE codes). Fall back to message matching only when structured metadata is `None`.
 - Check that unexpected exceptions are re-raised rather than swallowed or misclassified — except secondary best-effort audit/cleanup writes inside an `except` handler, which must roll back, log, and never mask the primary domain error.
 - Verify cross-boundary error-type strings (e.g., Temporal `ApplicationError.type`, RPC/HTTP error codes) share a single constant between emitters, handlers, and test stubs so mismatched literals cannot hide broken recovery paths, and ensure code state-transition guards match any companion formal spec (TLA+/Quint).
+- When supervising multiple concurrent tasks with `asyncio.wait(..., return_when=FIRST_COMPLETED)`, always inspect completed non-sentinel tasks via `.exception()`, shut down sibling tasks cleanly, and re-raise unexpected failures rather than silently swallowing them.
 
 ### 4. Migrations, Schema Parity & Append-Only Guarantees
 - Applied migrations are untouched; `migrations/checksums.sha256` matches every file in `migrations/versions/`.

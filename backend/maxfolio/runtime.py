@@ -297,13 +297,20 @@ async def serve() -> None:
         done, pending = await asyncio.wait(
             {*run_tasks, wait_task}, return_when=asyncio.FIRST_COMPLETED
         )
-        if wait_task in done:
-            await asyncio.gather(
-                *(w.shutdown() for w in workers), return_exceptions=True
-            )
-            await asyncio.gather(*run_tasks, return_exceptions=True)
+        worker_exc: BaseException | None = None
+        if wait_task not in done:
+            for t in done:
+                if t is not wait_task:
+                    exc = t.exception()
+                    if exc is not None:
+                        worker_exc = exc
+                        break
+        await asyncio.gather(*(w.shutdown() for w in workers), return_exceptions=True)
+        await asyncio.gather(*run_tasks, return_exceptions=True)
         for task in pending:
             task.cancel()
+        if worker_exc is not None:
+            raise worker_exc
 
 
 if __name__ == "__main__":

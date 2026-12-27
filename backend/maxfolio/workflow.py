@@ -762,23 +762,30 @@ class IsolatedStrategyExecutionWorkflow:
             )
 
         if cache_key is not None and payload.partition_ref and payload.params_hash:
-            await workflow.execute_activity(
-                store_experiment_cache_activity,
-                ExperimentCacheStoreDTO(
-                    environment=payload.environment,
-                    cache_key=cache_key,
-                    strategy_id=payload.strategy_id,
-                    partition_ref=payload.partition_ref,
-                    params_hash=payload.params_hash,
-                    result_payload={
-                        "completed_steps": list(self._completed_steps),
-                        "config_snapshot_id": payload.config_snapshot_id,
-                    },
-                    now=_wf_now_rfc3339(),
-                ),
-                start_to_close_timeout=timedelta(seconds=10),
-                retry_policy=to_temporal_retry_policy("checkpoint"),
-            )
+            try:
+                await workflow.execute_activity(
+                    store_experiment_cache_activity,
+                    ExperimentCacheStoreDTO(
+                        environment=payload.environment,
+                        cache_key=cache_key,
+                        strategy_id=payload.strategy_id,
+                        partition_ref=payload.partition_ref,
+                        params_hash=payload.params_hash,
+                        result_payload={
+                            "completed_steps": list(self._completed_steps),
+                            "config_snapshot_id": payload.config_snapshot_id,
+                        },
+                        now=_wf_now_rfc3339(),
+                    ),
+                    start_to_close_timeout=timedelta(seconds=10),
+                    retry_policy=to_temporal_retry_policy("checkpoint"),
+                )
+            except ActivityError as exc:
+                workflow.logger.warning(
+                    "best-effort experiment cache store failed for %s: %s",
+                    cache_key,
+                    exc,
+                )
 
         await workflow.execute_activity(
             record_mode_audit_event_activity,

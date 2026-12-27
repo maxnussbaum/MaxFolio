@@ -242,12 +242,12 @@ module execution_mode_isolation {
   }
 
   val nonInterference =
-    NON_EXEC_LIVE_MODES.contains(currentMode) implies not(holdsLiveAuthority)
+    (NON_EXEC_LIVE_MODES.contains(currentMode)) implies (not(holdsLiveAuthority))
 
   val promotionRequiresMatchingAuthorization =
-    LIVE_EXECUTION_MODES.contains(currentMode) implies (lastAuthorizedMode == currentMode)
+    (LIVE_EXECUTION_MODES.contains(currentMode)) implies (lastAuthorizedMode == currentMode)
 
-  val liveCapacityPreserved = and(
+  val liveCapacityPreserved = all {
     liveRunning + shadowRunning + simulatedRunning + researchRunning <= MAX_TOTAL_SLOTS,
     researchRunning + simulatedRunning + shadowRunning <= MAX_TOTAL_SLOTS - RESERVED_LIVE_SLOTS,
     liveRunning <= RESERVED_LIVE_SLOTS,
@@ -255,11 +255,11 @@ module execution_mode_isolation {
     simulatedRunning >= 0,
     shadowRunning >= 0,
     liveRunning >= 0,
-  )
+  }
 
-  val safety = and(
+  val safety = all {
     nonInterference,
     promotionRequiresMatchingAuthorization,
     liveCapacityPreserved,
-  )
+  }
 }
