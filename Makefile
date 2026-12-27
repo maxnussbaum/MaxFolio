@@ -198,11 +198,15 @@ kani-check:
 mutate-check:
 	@if command -v cargo-mutants >/dev/null 2>&1; then \
 		set +e; \
-		cargo mutants --workspace --exclude maxfolio-native --config .cargo/mutants.toml --output mutants.out --timeout 120 --jobs 2; \
+		set -- --workspace --exclude maxfolio-native --config .cargo/mutants.toml --output mutants.out --timeout 120 --jobs 2; \
+		if [ -n "$${MUTANTS_SHARD:-}" ]; then \
+			set -- "$$@" --shard "$${MUTANTS_SHARD}"; \
+		fi; \
+		cargo mutants "$$@"; \
 		rc=$$?; \
 		set -e; \
 		if [ "$$rc" -eq 2 ] && [ "$${MUTANTS_ADVISORY:-0}" = "1" ]; then \
-			echo "WARN mutate-check: survived mutants recorded in mutants.out/ (advisory nightly smoke)"; \
+			echo "WARN mutate-check: survived mutants recorded in mutants.out/ (advisory)"; \
 			exit 0; \
 		fi; \
 		exit "$$rc"; \
