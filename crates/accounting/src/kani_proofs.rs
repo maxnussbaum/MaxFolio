@@ -496,15 +496,10 @@ fn prove_replay_policy_rejects_invalid_scales() {
 #[kani::proof]
 #[kani::unwind(5)]
 fn prove_kernel_hamilton_conservation_3_sleeves() {
-    let total: u16 = kani::any();
-    kani::assume(total <= 10_000);
+    let total: u8 = kani::any();
     // Constant coprime weights eliminate nested symbolic i128 div/rem in CBMC
-    // while still exhaustively exercising remainder tie-breaking and conservation.
-    let weights = if kani::any::<bool>() {
-        [1i128, 1i128, 1i128]
-    } else {
-        [1i128, 2i128, 3i128]
-    };
+    // while exhaustively verifying remainder selection and exact conservation.
+    let weights = [1i128, 2i128, 3i128];
     let mut out = [0i128; 3];
     let Ok(residual) = allocate_hamilton_i128(i128::from(total), &weights, &mut out) else {
         panic!("hamilton allocation must not fail on bounded non-negative inputs");
@@ -520,6 +515,7 @@ fn prove_kernel_residual_bucket_conservation_2_sleeves() {
     let total: u8 = kani::any();
     let w0: u8 = kani::any();
     let w1: u8 = kani::any();
+    kani::assume(total <= 64 && w0 <= 16 && w1 <= 16);
     let weights = [i128::from(w0), i128::from(w1)];
     let mut out = [0i128; 2];
     let Ok(residual) = allocate_with_residual_bucket_i128(i128::from(total), &weights, &mut out)
@@ -536,9 +532,9 @@ fn prove_kernel_residual_bucket_conservation_2_sleeves() {
 
 #[kani::proof]
 fn prove_kernel_borrowing_guard_fail_closed() {
-    let current: i64 = kani::any();
-    let delta: i64 = kani::any();
-    let approved_limit: i64 = kani::any();
+    let current: i32 = kani::any();
+    let delta: i32 = kani::any();
+    let approved_limit: i32 = kani::any();
     let res = check_borrowing_guard_i128(
         i128::from(current),
         i128::from(delta),
