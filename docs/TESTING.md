@@ -55,7 +55,7 @@ Treat the following protections as first-class design and review considerations 
 |---|---|---|---|
 | **Local hooks** | `pre-commit` / `pre-push` (`make hooks`) | `privacy-check`, `gitleaks`, `ruff`, `governance-check`, `lint-python`, `cargo fmt --all --check` | Blocking locally |
 | **Fast inner loop** | Developer local run | `make verify-fast` (`roadmap-check lint typecheck test`) | Local |
-| **PR Checks** (`pr.yml`) | Pull request to `main` | `governance`, `rust` + `coverage-rust`, `python` + `coverage-python`, `typescript` + `coverage-web`, `openapi`, `audit`, `formal-quint`, 8-shard `kani` (on Rust/verification changes), 8-shard `mutation` (on Rust/verification changes, advisory), `docker-build`, `integration` | **Blocking** (`mutation` advisory) |
+| **PR Checks** (`pr.yml`) | Pull request to `main` | `governance`, `rust` + `coverage-rust`, `python` + `coverage-python`, `typescript` + `coverage-web`, `openapi`, `audit`, `formal-quint`, 8-shard `kani` (on Rust/verification changes), 8-shard `mutation` (on Rust/verification changes, advisory), `docker-build`, `integration` | **Blocking** (`mutation` results advisory) |
 | **Main & Release** (`main.yml`) | Push/merge to `main`, `workflow_dispatch` | All PR checks + rollback drill (`run_rollback_drill=true`), multi-arch Compose `smoke` + `make browser-smoke` (uploads failure evidence artifact), `performance` wheel build | **Blocking** |
 | **Deep Verification** (`nightly.yml`) | Merge to `main`, weekly Sunday `04:00 UTC`, `workflow_dispatch` | Fresh CVE `audit`, 8-shard `kani` (when harnesses exist), 8-shard `make mutate-check` via `MUTANTS_SHARD` (uploads `mutants-out-shard-*`) | Scheduled / post-merge |
 

@@ -198,7 +198,7 @@ kani-check:
 mutate-check:
 	@if command -v cargo-mutants >/dev/null 2>&1; then \
 		set +e; \
-		set -- --workspace --exclude maxfolio-native --config .cargo/mutants.toml --output mutants.out --timeout 120 --jobs 2; \
+		set -- --workspace --config .cargo/mutants.toml --output mutants.out --timeout 120 --jobs 2; \
 		if [ -n "$${MUTANTS_SHARD:-}" ]; then \
 			set -- "$$@" --shard "$${MUTANTS_SHARD}"; \
 		fi; \
