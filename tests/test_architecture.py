@@ -80,6 +80,8 @@ def test_check_crate_lint_inheritance_rejects_missing_or_false(manifest: str) ->
         "#[expect(clippy::unwrap_used)]\npub fn f() {}",
         "#[cfg_attr(not(test), allow(clippy::unwrap_used))]\npub fn f() {}",
         '#[cfg_attr(feature = "x", expect(unsafe_code))]\npub fn f() {}',
+        '#[cfg_attr(all(feature = "x", feature = "y"), allow(unsafe_code))]\npub fn f() {}',
+        '#[cfg_attr(all(not(test), feature = "x"), allow(clippy::unwrap_used))]\npub fn f() {}',
     ],
 )
 def test_check_forbidden_rust_attributes_flags_allow_overrides(snippet: str) -> None:
@@ -102,3 +104,11 @@ def test_check_forbidden_rust_attributes_allows_comments_strings_and_forbid(
 ) -> None:
     violations = check_forbidden_rust_attributes(snippet, "crates/domain/src/lib.rs")
     assert violations == []
+
+
+def test_check_crate_lint_inheritance_reports_malformed_toml() -> None:
+    violations = check_crate_lint_inheritance(
+        "[package\nname = broken", "crates/bad/Cargo.toml"
+    )
+    assert violations
+    assert "Failed to parse Cargo.toml" in violations[0]

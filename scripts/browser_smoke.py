@@ -68,7 +68,7 @@ def run_browser_smoke(url: str, artifacts_dir: Path | None) -> None:
         artifacts_dir.mkdir(parents=True, exist_ok=True)
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = p.chromium.launch(headless=True, timeout=30000)
         context = browser.new_context()
         page = context.new_page()
         page.on(
@@ -80,7 +80,7 @@ def run_browser_smoke(url: str, artifacts_dir: Path | None) -> None:
         page.on("pageerror", lambda err: page_errors.append(str(err)))
 
         try:
-            page.goto(url, wait_until="networkidle")
+            page.goto(url, wait_until="networkidle", timeout=30000)
 
             heading = page.get_by_role(
                 "heading", name="Workspace ready for development"

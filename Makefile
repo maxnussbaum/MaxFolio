@@ -169,7 +169,7 @@ kani-check:
 	fi
 mutate-check:
 	@if command -v cargo-mutants >/dev/null 2>&1; then \
-		cargo mutants --workspace --timeout 120 --jobs 2; \
+		cargo mutants --workspace --output mutants.out --timeout 120 --jobs 2; \
 	elif [ "$${CI_REQUIRE_TOOLS:-0}" = "1" ]; then \
 		echo "ERROR: cargo-mutants is required when CI_REQUIRE_TOOLS=1" >&2; exit 1; \
 	else \

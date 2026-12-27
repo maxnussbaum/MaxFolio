@@ -21,25 +21,25 @@ _FORBIDDEN_ALLOW_ATTR_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "allow/expect(unsafe_code)",
         re.compile(
-            r"#!?\[(?:\s*cfg_attr\([^,]+,\s*)?\s*(?:allow|expect)\s*\([^]]*\bunsafe_code\b"
+            r"#!?\[(?:\s*cfg_attr\([^]]*,\s*)?\s*(?:allow|expect)\s*\([^]]*\bunsafe_code\b"
         ),
     ),
     (
         "allow/expect(clippy::unwrap_used)",
         re.compile(
-            r"#!?\[(?:\s*cfg_attr\([^,]+,\s*)?\s*(?:allow|expect)\s*\([^]]*\bclippy::unwrap_used\b"
+            r"#!?\[(?:\s*cfg_attr\([^]]*,\s*)?\s*(?:allow|expect)\s*\([^]]*\bclippy::unwrap_used\b"
         ),
     ),
     (
         "allow/expect(clippy::expect_used)",
         re.compile(
-            r"#!?\[(?:\s*cfg_attr\([^,]+,\s*)?\s*(?:allow|expect)\s*\([^]]*\bclippy::expect_used\b"
+            r"#!?\[(?:\s*cfg_attr\([^]]*,\s*)?\s*(?:allow|expect)\s*\([^]]*\bclippy::expect_used\b"
         ),
     ),
     (
         "allow/expect(clippy::panic)",
         re.compile(
-            r"#!?\[(?:\s*cfg_attr\([^,]+,\s*)?\s*(?:allow|expect)\s*\([^]]*\bclippy::panic\b"
+            r"#!?\[(?:\s*cfg_attr\([^]]*,\s*)?\s*(?:allow|expect)\s*\([^]]*\bclippy::panic\b"
         ),
     ),
 )
@@ -78,17 +78,30 @@ def check_wall_clock_in_rust(source: str, path: str) -> list[str]:
     return violations
 
 
-def check_crate_lint_inheritance(manifest_text: str, path: str) -> list[str]:
-    """Ensure every financial crate inherits [lints] workspace = true."""
-    manifest = tomllib.loads(manifest_text)
+def _parse_manifest_and_check_lints(
+    manifest_text: str, path: str
+) -> tuple[dict[str, object] | None, list[str]]:
+    """Parse a Cargo.toml once and validate [lints] workspace = true."""
+    try:
+        manifest = tomllib.loads(manifest_text)
+    except tomllib.TOMLDecodeError as exc:
+        return None, [f"Failed to parse Cargo.toml {path}: {exc}"]
     lints = manifest.get("lints")
     if isinstance(lints, dict) and lints.get("workspace") is True:
-        return []
-    return [f"Financial crate must declare '[lints] workspace = true': {path}"]
+        return manifest, []
+    return manifest, [
+        f"Financial crate must declare '[lints] workspace = true': {path}"
+    ]
+
+
+def check_crate_lint_inheritance(manifest_text: str, path: str) -> list[str]:
+    """Ensure every financial crate inherits [lints] workspace = true."""
+    _, violations = _parse_manifest_and_check_lints(manifest_text, path)
+    return violations
 
 
 def check_forbidden_rust_attributes(source: str, path: str) -> list[str]:
-    """Reject allow(...) overrides that weaken unsafe/panic/unwrap workspace lints."""
+    """Reject allow/expect(...) overrides that weaken unsafe/panic/unwrap workspace lints."""
     stripped = _strip_rust_comments_and_strings(source)
     violations: list[str] = []
     for label, pattern in _FORBIDDEN_ALLOW_ATTR_PATTERNS:
@@ -114,11 +127,14 @@ def main() -> None:
                 raise SystemExit(f"Provider dependency outside adapter: {p}")
 
     for p in Path("crates").glob("*/Cargo.toml"):
-        manifest_text = p.read_text()
-        lint_violations = check_crate_lint_inheritance(manifest_text, str(p))
-        if lint_violations:
+        manifest, lint_violations = _parse_manifest_and_check_lints(
+            p.read_text(), str(p)
+        )
+        if lint_violations or manifest is None:
             raise SystemExit("\n".join(lint_violations))
-        deps = tomllib.loads(manifest_text).get("dependencies", {})
+        deps = manifest.get("dependencies", {})
+        if not isinstance(deps, dict):
+            raise SystemExit(f"Invalid [dependencies] table in financial crate: {p}")
         if set(deps) & {"sqlx", "reqwest", "pyo3", "tokio-postgres", "postgres"}:
             raise SystemExit(f"External dependency in financial crate: {p}")
         if "chrono" in deps:
