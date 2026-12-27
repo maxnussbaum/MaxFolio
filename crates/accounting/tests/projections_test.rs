@@ -928,12 +928,93 @@ fn review_findings_regression_guards() -> TestResult {
     );
 
     // #6: verify_replay_conservation rejects orphaned open lots with dropped position
-    let mut tampered = replay_positions(&[base_buy], &policy)?;
+    let mut tampered = replay_positions(std::slice::from_ref(&base_buy), &policy)?;
     tampered.positions.clear();
     assert!(matches!(
         verify_replay_conservation(&tampered),
         Err(AccountingError::InvalidField { .. })
     ));
+
+    // Robin #3: Paired TransferIn with forged transferred_from_lot_id is rejected
+    let tx_out = PositionEvent {
+        event_id: "rf-txo".to_owned(),
+        environment: LedgerEnvironment::Research,
+        sequence_no: 2,
+        effective_at: ts("2026-01-02T10:00:00Z")?,
+        settlement_at: None,
+        recorded_at: ts("2026-01-02T10:00:00Z")?,
+        linked_journal_entry_id: None,
+        account_id: acct("acct-a")?,
+        instrument_id: inst("ETF-A")?,
+        currency: usd_code()?,
+        payload: PositionEventPayload::TransferOut {
+            transfer_id: "prov-xfer".to_owned(),
+            to_account_id: acct("acct-b")?,
+            quantity: qty("1.000000")?,
+            method: LotSelectionMethod::Fifo,
+            specific_lot_ids: vec![],
+        },
+    };
+    let tx_in_forged = PositionEvent {
+        event_id: "rf-txi-bad".to_owned(),
+        environment: LedgerEnvironment::Research,
+        sequence_no: 3,
+        effective_at: ts("2026-01-02T10:05:00Z")?,
+        settlement_at: None,
+        recorded_at: ts("2026-01-02T10:05:00Z")?,
+        linked_journal_entry_id: None,
+        account_id: acct("acct-b")?,
+        instrument_id: inst("ETF-A")?,
+        currency: usd_code()?,
+        payload: PositionEventPayload::TransferIn {
+            transfer_id: "prov-xfer".to_owned(),
+            from_account_id: acct("acct-a")?,
+            transferred_lots: vec![TransferredLot {
+                lot_id: "lot-b-bad".to_owned(),
+                transferred_from_lot_id: Some("forged-lot-id".to_owned()),
+                acquired_at: ts("2026-01-01T10:00:00Z")?,
+                quantity: qty("1.000000")?,
+                cost_basis: usd("100.00")?,
+                hold_flag: LotHoldFlag::None,
+            }],
+        },
+    };
+    assert!(matches!(
+        replay_positions(&[base_buy.clone(), tx_out.clone(), tx_in_forged], &policy),
+        Err(AccountingError::TransferMismatch { .. })
+    ));
+
+    let tx_in_ok = PositionEvent {
+        event_id: "rf-txi-ok".to_owned(),
+        environment: LedgerEnvironment::Research,
+        sequence_no: 3,
+        effective_at: ts("2026-01-02T10:05:00Z")?,
+        settlement_at: None,
+        recorded_at: ts("2026-01-02T10:05:00Z")?,
+        linked_journal_entry_id: None,
+        account_id: acct("acct-b")?,
+        instrument_id: inst("ETF-A")?,
+        currency: usd_code()?,
+        payload: PositionEventPayload::TransferIn {
+            transfer_id: "prov-xfer".to_owned(),
+            from_account_id: acct("acct-a")?,
+            transferred_lots: vec![TransferredLot {
+                lot_id: "lot-b-ok".to_owned(),
+                transferred_from_lot_id: Some("rf-lot-a".to_owned()),
+                acquired_at: ts("2026-01-01T10:00:00Z")?,
+                quantity: qty("1.000000")?,
+                cost_basis: usd("100.00")?,
+                hold_flag: LotHoldFlag::None,
+            }],
+        },
+    };
+    let ok_tx = replay_positions(&[base_buy, tx_out, tx_in_ok], &policy)?;
+    let dst_lot = ok_tx
+        .lots
+        .iter()
+        .find(|l| l.lot_id == "lot-b-ok")
+        .ok_or("missing lot-b-ok")?;
+    assert_eq!(dst_lot.adjustment_chain, vec!["rf-txo", "rf-txi-ok"]);
 
     Ok(())
 }

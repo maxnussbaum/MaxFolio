@@ -391,11 +391,40 @@ def _event_record_to_response(
     )
 
 
+def _current_replay_hash(
+    db: Session,
+    environment: LedgerEnvironment,
+    policy: ReplayPolicyDTO,
+) -> str:
+    """Return the latest persisted replay_hash in O(1), falling back to full replay only if empty."""
+    for model in (PositionProjectionRecord, TaxLotRecord, ResidualCashBalanceRecord):
+        row = (
+            db.execute(
+                select(model.replay_hash)
+                .where(model.environment == environment)
+                .limit(1)
+            )
+            .scalars()
+            .first()
+        )
+        if isinstance(row, str):
+            return row
+    return _replay_from_db(db, environment, policy).content_hash
+
+
 def append_position_event(
     req: AppendPositionEventRequest,
     *,
     session: Session | None = None,
 ) -> PositionEventResponse:
+    """Append an immutable position event and rebuild projections for the environment.
+
+    Uses full O(n) replay under an exclusive per-environment advisory lock so
+    projections remain guaranteed identical to a cold rebuild (`Q200`). Incremental
+    projection deltas can be introduced later behind the same contract.
+
+    When `session` is supplied, the caller owns transaction commit/rollback.
+    """
     native = _native()
     event_dict = _canonical_event_dict(req)
     raw_kind = req.payload.get("kind")
@@ -425,8 +454,8 @@ def append_position_event(
                 raise ProjectionConflictError(
                     "idempotency_key already exists with a different payload"
                 )
-            replay_result = _replay_from_db(db, req.environment, req.policy)
-            return _event_record_to_response(existing_idem, replay_result.content_hash)
+            replay_hash = _current_replay_hash(db, req.environment, req.policy)
+            return _event_record_to_response(existing_idem, replay_hash)
 
         record = PositionEventRecord(
             environment=req.environment,
@@ -466,8 +495,8 @@ def append_position_event(
                 .first()
             )
             if existing is not None and existing.content_hash == content_hash:
-                replay_result = _replay_from_db(db, req.environment, req.policy)
-                return _event_record_to_response(existing, replay_result.content_hash)
+                replay_hash = _current_replay_hash(db, req.environment, req.policy)
+                return _event_record_to_response(existing, replay_hash)
             raise ProjectionConflictError(
                 "position event conflicts with an existing event_id or idempotency_key"
             ) from exc
@@ -490,6 +519,10 @@ def rebuild_position_projections(
     *,
     session: Session | None = None,
 ) -> RebuildProjectionsResponse:
+    """Rebuild all position, tax-lot, and residual-cash projections from `position_events`.
+
+    When `session` is supplied, the caller owns transaction commit/rollback.
+    """
     policy = req.policy if req is not None else ReplayPolicyDTO()
 
     def _run(db: Session) -> RebuildProjectionsResponse:

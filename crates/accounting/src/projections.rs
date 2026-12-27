@@ -710,17 +710,13 @@ pub fn allocate_pro_rata_basis(
     Ok(allocated)
 }
 
-fn per_unit_basis(lot: &TaxLot) -> Decimal {
+fn per_unit_basis(lot: &TaxLot) -> Result<Decimal, AccountingError> {
     if lot.quantity_open.value().is_zero() {
-        return Decimal::ZERO;
+        return Ok(Decimal::ZERO);
     }
-    let Ok(basis) = fixed_to_decimal(lot.cost_basis_remaining.amount()) else {
-        return Decimal::ZERO;
-    };
-    let Ok(qty) = fixed_to_decimal(lot.quantity_open.value()) else {
-        return Decimal::ZERO;
-    };
-    basis.checked_div(qty).unwrap_or(Decimal::ZERO)
+    let basis = fixed_to_decimal(lot.cost_basis_remaining.amount())?;
+    let qty = fixed_to_decimal(lot.quantity_open.value())?;
+    basis.checked_div(qty).ok_or(AccountingError::Overflow)
 }
 
 fn select_lots_for_removal(
@@ -811,12 +807,16 @@ fn select_lots_for_removal(
             });
         }
         LotSelectionMethod::Hifo => {
-            open_lots.sort_by(|a, b| {
-                per_unit_basis(b)
-                    .cmp(&per_unit_basis(a))
+            let mut keyed: Vec<(Decimal, &TaxLot)> = Vec::with_capacity(open_lots.len());
+            for lot in open_lots {
+                keyed.push((per_unit_basis(lot)?, lot));
+            }
+            keyed.sort_by(|(ba, a), (bb, b)| {
+                bb.cmp(ba)
                     .then_with(|| a.acquired_at.cmp(&b.acquired_at))
                     .then_with(|| a.lot_id.cmp(&b.lot_id))
             });
+            open_lots = keyed.into_iter().map(|(_, lot)| lot).collect();
         }
         LotSelectionMethod::SpecificId => {}
     }
@@ -1094,11 +1094,13 @@ struct ReplayHashPayload<'a> {
 
 #[derive(Debug, Clone)]
 struct InFlightTransfer {
+    out_event_id: String,
     from_account_id: LedgerAccountId,
     to_account_id: LedgerAccountId,
     instrument_id: InstrumentId,
     total_qty: Quantity,
     total_basis: Money,
+    selected_lot_ids: BTreeSet<String>,
 }
 
 /// Deterministically replays an append-only slice of [`PositionEvent`] records into
@@ -1534,7 +1536,9 @@ pub fn replay_positions(
 
                 let mut moved_qty = quantity_zero(policy.quantity_scale)?;
                 let mut moved_basis = money_zero(event.currency, policy.money_scale)?;
+                let mut selected_lot_ids = BTreeSet::new();
                 for (lot_id, take_qty) in selected {
+                    selected_lot_ids.insert(lot_id.clone());
                     let lot = lots
                         .get_mut(&lot_id)
                         .ok_or_else(|| AccountingError::LotNotFound(lot_id.clone()))?;
@@ -1567,11 +1571,13 @@ pub fn replay_positions(
                 in_flight.insert(
                     transfer_id.clone(),
                     InFlightTransfer {
+                        out_event_id: event.event_id.clone(),
                         from_account_id: event.account_id.clone(),
                         to_account_id: to_account_id.clone(),
                         instrument_id: event.instrument_id.clone(),
                         total_qty: moved_qty,
                         total_basis: moved_basis,
+                        selected_lot_ids,
                     },
                 );
             }
@@ -1608,7 +1614,8 @@ pub fn replay_positions(
                 }
 
                 // Standalone external inbound transfers without a prior local TransferOut are permitted;
-                // paired internal transfers must match account, instrument, quantity, and basis exactly.
+                // paired internal transfers must match account, instrument, quantity, basis, and lot provenance.
+                let mut adjustment_prefix: Vec<String> = Vec::new();
                 if let Some(expected) = in_flight.remove(transfer_id) {
                     if expected.from_account_id != *from_account_id
                         || expected.to_account_id != event.account_id
@@ -1627,6 +1634,21 @@ pub fn replay_positions(
                             reason: "quantity or cost basis does not match transfer_out",
                         });
                     }
+                    for tl in transferred_lots {
+                        let Some(src_lot_id) = tl.transferred_from_lot_id.as_deref() else {
+                            return Err(AccountingError::TransferMismatch {
+                                transfer_id: transfer_id.clone(),
+                                reason: "transferred_from_lot_id required for paired transfer_in",
+                            });
+                        };
+                        if !expected.selected_lot_ids.contains(src_lot_id) {
+                            return Err(AccountingError::TransferMismatch {
+                                transfer_id: transfer_id.clone(),
+                                reason: "transferred_from_lot_id not selected by transfer_out",
+                            });
+                        }
+                    }
+                    adjustment_prefix.push(expected.out_event_id);
                 }
 
                 for tl in transferred_lots {
@@ -1636,6 +1658,8 @@ pub fn replay_positions(
                         tl.cost_basis.amount().rescale(policy.money_scale)?,
                         event.currency,
                     );
+                    let mut chain = adjustment_prefix.clone();
+                    chain.push(event.event_id.clone());
                     lots.insert(
                         tl.lot_id.clone(),
                         TaxLot {
@@ -1652,7 +1676,7 @@ pub fn replay_positions(
                             status: LotStatus::Open,
                             hold_flag: tl.hold_flag,
                             transferred_from_lot_id: tl.transferred_from_lot_id.clone(),
-                            adjustment_chain: vec![event.event_id.clone()],
+                            adjustment_chain: chain,
                         },
                     );
                 }

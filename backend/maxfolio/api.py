@@ -353,6 +353,7 @@ def compute_fx_quote(req: FxQuoteRequest) -> FxQuoteResponse:
     },
 )
 def submit_position_event(req: AppendPositionEventRequest) -> PositionEventResponse:
+    # Keep specific subclasses before the generic ValueError handler so 404/409 are never demoted to 422.
     try:
         return append_position_event(req)
     except ProjectionNotFoundError as exc:
