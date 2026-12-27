@@ -32,7 +32,6 @@ from maxfolio.scheduler import (
     TaskKind,
     TaskPriority,
     TriggerKind,
-    _validate_approval_for_transition,  # pyright: ignore[reportPrivateUsage]
     allocate_dispatch_batch,
     check_clock_drift,
     generate_due_slots,
@@ -42,6 +41,7 @@ from maxfolio.scheduler import (
     set_source_health,
     transition_scheduled_run,
     upsert_schedule_policy,
+    validate_approval_for_transition,
     validate_dependency_graph,
 )
 from pydantic import ValidationError
@@ -493,7 +493,7 @@ def test_approval_transition_guard_fails_closed_on_missing_or_stale_approval() -
 
     # All bypass combinations fail closed for awaiting_reassessment -> running.
     assert (
-        _validate_approval_for_transition(
+        validate_approval_for_transition(
             current_status="awaiting_reassessment",
             missed_run_policy="reassess_fresh",
             target_status="running",
@@ -503,7 +503,7 @@ def test_approval_transition_guard_fails_closed_on_missing_or_stale_approval() -
         == "fresh_approval_required"
     )
     assert (
-        _validate_approval_for_transition(
+        validate_approval_for_transition(
             current_status="awaiting_reassessment",
             missed_run_policy="reassess_fresh",
             target_status="running",
@@ -513,7 +513,7 @@ def test_approval_transition_guard_fails_closed_on_missing_or_stale_approval() -
         == "fresh_approval_required"
     )
     assert (
-        _validate_approval_for_transition(
+        validate_approval_for_transition(
             current_status="awaiting_reassessment",
             missed_run_policy="reassess_fresh",
             target_status="running",
@@ -523,7 +523,7 @@ def test_approval_transition_guard_fails_closed_on_missing_or_stale_approval() -
         == "fresh_approval_required"
     )
     assert (
-        _validate_approval_for_transition(
+        validate_approval_for_transition(
             current_status="awaiting_reassessment",
             missed_run_policy="reassess_fresh",
             target_status="running",
@@ -534,7 +534,7 @@ def test_approval_transition_guard_fails_closed_on_missing_or_stale_approval() -
     )
     # Matching fresh approval succeeds.
     assert (
-        _validate_approval_for_transition(
+        validate_approval_for_transition(
             current_status="awaiting_reassessment",
             missed_run_policy="reassess_fresh",
             target_status="running",
@@ -545,7 +545,7 @@ def test_approval_transition_guard_fails_closed_on_missing_or_stale_approval() -
     )
     # Unverified approval_hash on non-reassess run is also rejected.
     assert (
-        _validate_approval_for_transition(
+        validate_approval_for_transition(
             current_status="pending",
             missed_run_policy="backfill_all",
             target_status="running",
@@ -968,3 +968,29 @@ def test_activity_wrappers_commit_audit_events_and_map_non_retryable_errors(
     assert trans_exc.value.type == STALE_APPROVAL_ERROR_TYPE
     assert trans_exc.value.non_retryable is True
     assert commits == ["commit"]
+
+    # Failing best-effort audit commit must roll back and never mask ClockDriftError.
+    rollbacks: list[str] = []
+
+    class _FailingCommitSession:
+        def __init__(self, _engine: object) -> None:
+            pass
+
+        def __enter__(self) -> _FailingCommitSession:
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+        def commit(self) -> None:
+            raise RuntimeError("audit commit db blip")
+
+        def rollback(self) -> None:
+            rollbacks.append("rollback")
+
+    monkeypatch.setattr(acts, "Session", _FailingCommitSession)
+    with pytest.raises(ApplicationError) as mask_exc:
+        acts.materialize_scheduled_work(cycle)
+    assert mask_exc.value.type == CLOCK_DRIFT_ERROR_TYPE
+    assert mask_exc.value.non_retryable is True
+    assert rollbacks == ["rollback"]

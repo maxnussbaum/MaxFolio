@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from maxfolio.db import ScheduledRun, ScheduleEvent, SchedulePolicy, SourceHealthState
-from maxfolio.outcomes import ExecutionEnvironment
+from maxfolio.outcomes import ExecutionEnvironment, constraint_name
 
 TaskKind = Literal[
     "data_backfill",
@@ -583,7 +583,8 @@ def generate_due_slots(
         return ()
 
     if policy.trigger_kind == "interval":
-        assert policy.interval_seconds is not None
+        if policy.interval_seconds is None:
+            raise ValueError("interval_seconds must be set for interval trigger")
         step = timedelta(seconds=policy.interval_seconds)
         slots: list[str] = []
         cursor = start_dt
@@ -1421,7 +1422,13 @@ def materialize_schedule_cycle(
                     )
                     session.flush()
                     inserted = True
-            except IntegrityError:
+            except IntegrityError as exc:
+                cname = constraint_name(exc)
+                if cname not in {
+                    "scheduled_runs_pkey",
+                    "uq_scheduled_runs_env_task_slot",
+                }:
+                    raise
                 inserted = False
 
             if inserted:
@@ -1480,7 +1487,7 @@ def materialize_schedule_cycle(
     )
 
 
-def _validate_approval_for_transition(
+def validate_approval_for_transition(
     *,
     current_status: RunStatus,
     missed_run_policy: MissedRunPolicy,
@@ -1531,7 +1538,7 @@ def transition_scheduled_run(
 
     current_status = _narrow_run_status(row.status)
     missed_policy = _narrow_missed_run_policy(row.missed_run_policy)
-    rejection = _validate_approval_for_transition(
+    rejection = validate_approval_for_transition(
         current_status=current_status,
         missed_run_policy=missed_policy,
         target_status=payload.target_status,

@@ -1,3 +1,4 @@
+import logging
 from typing import NoReturn
 
 from sqlalchemy.orm import Session
@@ -71,6 +72,16 @@ _ERROR_TYPE_MAP: dict[type[Exception], str] = {
     StaleApprovalError: STALE_APPROVAL_ERROR_TYPE,
     SourceOutageError: SOURCE_OUTAGE_ERROR_TYPE,
 }
+
+_logger = logging.getLogger(__name__)
+
+
+def _commit_audit_best_effort(session: Session, *, context: str) -> None:
+    try:
+        session.commit()
+    except Exception:
+        session.rollback()
+        _logger.exception("failed to commit best-effort audit event (%s)", context)
 
 
 def _raise_typed(exc: Exception) -> NoReturn:
@@ -152,8 +163,8 @@ def materialize_scheduled_work(
             return result
         except _NON_RETRYABLE_ERRORS as exc:
             if isinstance(exc, ClockDriftError):
-                # Commit the clock_drift_blocked audit event before surfacing error.
-                session.commit()
+                # Best-effort commit of clock_drift_blocked audit event; never mask primary error.
+                _commit_audit_best_effort(session, context="clock_drift_blocked")
             _raise_typed(exc)
 
 
@@ -168,6 +179,6 @@ def transition_scheduled_run_activity(
             return result
         except _NON_RETRYABLE_ERRORS as exc:
             if isinstance(exc, StaleApprovalError):
-                # Commit the approval_rejected audit event before surfacing error.
-                session.commit()
+                # Best-effort commit of approval_rejected audit event; never mask primary error.
+                _commit_audit_best_effort(session, context="approval_rejected")
             _raise_typed(exc)

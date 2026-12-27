@@ -561,6 +561,11 @@ class SchedulePolicy(Base):
             "rate_limit_window_seconds IS NULL OR rate_limit_window_seconds >= 1",
             name="ck_schedule_policies_rate_window_positive",
         ),
+        CheckConstraint(
+            "(rate_limit_bucket IS NULL) = (rate_limit_per_window IS NULL) AND "
+            "(rate_limit_bucket IS NULL) = (rate_limit_window_seconds IS NULL)",
+            name="ck_schedule_policies_rate_limit_symmetric",
+        ),
     )
 
     environment: Mapped[str] = mapped_column(String(32), primary_key=True)

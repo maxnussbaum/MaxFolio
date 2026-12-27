@@ -104,6 +104,11 @@ def upgrade() -> None:
             "rate_limit_window_seconds IS NULL OR rate_limit_window_seconds >= 1",
             name="ck_schedule_policies_rate_window_positive",
         ),
+        sa.CheckConstraint(
+            "(rate_limit_bucket IS NULL) = (rate_limit_per_window IS NULL) AND "
+            "(rate_limit_bucket IS NULL) = (rate_limit_window_seconds IS NULL)",
+            name="ck_schedule_policies_rate_limit_symmetric",
+        ),
     )
 
     op.create_table(
