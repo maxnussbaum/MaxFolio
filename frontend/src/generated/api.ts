@@ -824,6 +824,127 @@ export interface LedgerAccountDTO {
   ledger_account_id: string;
 }
 
+export type ModeAuditEventDTOEnvironment = typeof ModeAuditEventDTOEnvironment[keyof typeof ModeAuditEventDTOEnvironment];
+
+
+export const ModeAuditEventDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type ModeAuditEventDTOEventType = typeof ModeAuditEventDTOEventType[keyof typeof ModeAuditEventDTOEventType];
+
+
+export const ModeAuditEventDTOEventType = {
+  mode_configured: 'mode_configured',
+  mode_transitioned: 'mode_transitioned',
+  transition_denied: 'transition_denied',
+  port_access_denied: 'port_access_denied',
+  admission_accepted: 'admission_accepted',
+  admission_deferred: 'admission_deferred',
+  cache_hit: 'cache_hit',
+  cache_miss: 'cache_miss',
+} as const;
+
+export type ModeAuditEventDTOFromMode = typeof ModeAuditEventDTOFromMode[keyof typeof ModeAuditEventDTOFromMode] | null;
+
+
+export const ModeAuditEventDTOFromMode = {
+  disabled: 'disabled',
+  backtest: 'backtest',
+  replay: 'replay',
+  research: 'research',
+  local_simulation: 'local_simulation',
+  broker_paper: 'broker_paper',
+  live_shadow: 'live_shadow',
+  recommendation_only: 'recommendation_only',
+  approval_live: 'approval_live',
+  automated_live: 'automated_live',
+} as const;
+
+export type ModeAuditEventDTOToMode = typeof ModeAuditEventDTOToMode[keyof typeof ModeAuditEventDTOToMode] | null;
+
+
+export const ModeAuditEventDTOToMode = {
+  disabled: 'disabled',
+  backtest: 'backtest',
+  replay: 'replay',
+  research: 'research',
+  local_simulation: 'local_simulation',
+  broker_paper: 'broker_paper',
+  live_shadow: 'live_shadow',
+  recommendation_only: 'recommendation_only',
+  approval_live: 'approval_live',
+  automated_live: 'automated_live',
+} as const;
+
+export interface ModeAuditEventDTO {
+  config_snapshot_id?: string | null;
+  environment: ModeAuditEventDTOEnvironment;
+  event_id: string;
+  event_type: ModeAuditEventDTOEventType;
+  from_mode?: ModeAuditEventDTOFromMode;
+  instance_id: string;
+  occurred_at?: string | null;
+  reason: string;
+  strategy_id: string;
+  to_mode?: ModeAuditEventDTOToMode;
+}
+
+export type ModePolicyDTOEnvironment = typeof ModePolicyDTOEnvironment[keyof typeof ModePolicyDTOEnvironment] | null;
+
+
+export const ModePolicyDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type ModePolicyDTOExecutionPort = typeof ModePolicyDTOExecutionPort[keyof typeof ModePolicyDTOExecutionPort];
+
+
+export const ModePolicyDTOExecutionPort = {
+  none: 'none',
+  simulated_broker: 'simulated_broker',
+  paper_broker: 'paper_broker',
+  recommendation_only: 'recommendation_only',
+  approval_live: 'approval_live',
+  automated_live: 'automated_live',
+} as const;
+
+export type ModePolicyDTOMode = typeof ModePolicyDTOMode[keyof typeof ModePolicyDTOMode];
+
+
+export const ModePolicyDTOMode = {
+  disabled: 'disabled',
+  backtest: 'backtest',
+  replay: 'replay',
+  research: 'research',
+  local_simulation: 'local_simulation',
+  broker_paper: 'broker_paper',
+  live_shadow: 'live_shadow',
+  recommendation_only: 'recommendation_only',
+  approval_live: 'approval_live',
+  automated_live: 'automated_live',
+} as const;
+
+export interface ModePolicyDTO {
+  allows_experiment_cache: boolean;
+  allows_intraday_schedule: boolean;
+  allows_live_credentials: boolean;
+  allows_live_reservations: boolean;
+  allows_live_state_mutation: boolean;
+  environment: ModePolicyDTOEnvironment;
+  execution_port: ModePolicyDTOExecutionPort;
+  mode: ModePolicyDTOMode;
+  priority: number;
+  requires_immutable_partition_ref: boolean;
+  task_queue: string | null;
+}
+
 export type OperationBlockResponseEnvironment = typeof OperationBlockResponseEnvironment[keyof typeof OperationBlockResponseEnvironment];
 
 
@@ -1413,6 +1534,49 @@ export interface StrategyDslCompileRequest {
   raw: string;
 }
 
+export type StrategyExecutionConfigDTOEnvironment = typeof StrategyExecutionConfigDTOEnvironment[keyof typeof StrategyExecutionConfigDTOEnvironment];
+
+
+export const StrategyExecutionConfigDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type StrategyExecutionConfigDTOExecutionMode = typeof StrategyExecutionConfigDTOExecutionMode[keyof typeof StrategyExecutionConfigDTOExecutionMode];
+
+
+export const StrategyExecutionConfigDTOExecutionMode = {
+  disabled: 'disabled',
+  backtest: 'backtest',
+  replay: 'replay',
+  research: 'research',
+  local_simulation: 'local_simulation',
+  broker_paper: 'broker_paper',
+  live_shadow: 'live_shadow',
+  recommendation_only: 'recommendation_only',
+  approval_live: 'approval_live',
+  automated_live: 'automated_live',
+} as const;
+
+export interface StrategyExecutionConfigDTO {
+  authorization_ref?: string | null;
+  config_hash: string;
+  config_snapshot_id: string;
+  environment: StrategyExecutionConfigDTOEnvironment;
+  execution_mode: StrategyExecutionConfigDTOExecutionMode;
+  instance_id: string;
+  intraday_enabled?: boolean;
+  intraday_min_interval_seconds?: number;
+  max_concurrency?: number;
+  memory_budget_mb?: number;
+  partition_ref?: string | null;
+  promotion_evidence_hash?: string | null;
+  strategy_id: string;
+  updated_at?: string | null;
+}
+
 export type TaxLotResponseEnvironment = typeof TaxLotResponseEnvironment[keyof typeof TaxLotResponseEnvironment];
 
 
@@ -1672,6 +1836,61 @@ export interface VirtualSleevePositionResponse {
   replay_hash: string;
   sleeve_id: string;
 }
+
+export type WorkerPoolBudgetDTOEnvironment = typeof WorkerPoolBudgetDTOEnvironment[keyof typeof WorkerPoolBudgetDTOEnvironment];
+
+
+export const WorkerPoolBudgetDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface WorkerPoolBudgetDTO {
+  cpu_shares: number;
+  environment: WorkerPoolBudgetDTOEnvironment;
+  max_concurrent_activities: number;
+  max_concurrent_workflow_tasks: number;
+  memory_budget_mb: number;
+  pauses_on_memory_pressure: boolean;
+  priority: number;
+  task_queue: string;
+}
+
+export type ListExecutionModeAuditEventsParams = {
+  environment?: ListExecutionModeAuditEventsEnvironment;
+  strategy_id?: string | null;
+  /**
+   * @minimum 1
+   * @maximum 500
+   */
+  limit?: number;
+};
+
+export type ListExecutionModeAuditEventsEnvironment = typeof ListExecutionModeAuditEventsEnvironment[keyof typeof ListExecutionModeAuditEventsEnvironment];
+
+
+export const ListExecutionModeAuditEventsEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type ListStrategyExecutionConfigsParams = {
+  environment?: ListStrategyExecutionConfigsEnvironment;
+};
+
+export type ListStrategyExecutionConfigsEnvironment = typeof ListStrategyExecutionConfigsEnvironment[keyof typeof ListStrategyExecutionConfigsEnvironment];
+
+
+export const ListStrategyExecutionConfigsEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
 
 export type GetCapabilityHealthParams = {
   environment?: GetCapabilityHealthEnvironment;
@@ -2304,6 +2523,528 @@ export function useGetDecisionEnvelope<TData = Awaited<ReturnType<typeof getDeci
   const queryOptions = getGetDecisionEnvelopeQueryOptions(decisionId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDecisionEnvelope>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listExecutionModeAuditEventsResponse200 = {
+  data: ModeAuditEventDTO[]
+  status: 200
+}
+
+export type listExecutionModeAuditEventsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listExecutionModeAuditEventsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listExecutionModeAuditEventsResponseSuccess = (listExecutionModeAuditEventsResponse200) & {
+  headers: Headers;
+};
+export type listExecutionModeAuditEventsResponseError = (listExecutionModeAuditEventsResponse422 | listExecutionModeAuditEventsResponse503) & {
+  headers: Headers;
+};
+
+export type listExecutionModeAuditEventsResponse = (listExecutionModeAuditEventsResponseSuccess | listExecutionModeAuditEventsResponseError)
+
+export const getListExecutionModeAuditEventsUrl = (params?: ListExecutionModeAuditEventsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/execution-modes/audit-events?${stringifiedParams}` : `/api/v1/execution-modes/audit-events`
+}
+
+/**
+ * @summary Get Execution Mode Audit Events
+ */
+export const listExecutionModeAuditEvents = async (params?: ListExecutionModeAuditEventsParams, options?: RequestInit): Promise<listExecutionModeAuditEventsResponse> => {
+
+  const res = await fetch(getListExecutionModeAuditEventsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listExecutionModeAuditEventsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listExecutionModeAuditEventsResponse
+}
+
+
+
+
+
+export const getListExecutionModeAuditEventsQueryKey = (params?: ListExecutionModeAuditEventsParams,) => {
+    const queryKey = [
+    `/api/v1/execution-modes/audit-events`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, HTTPValidationError | void>;
+    }
+
+
+export const getListExecutionModeAuditEventsQueryOptions = <TData = Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, TError = HTTPValidationError | void>(params?: ListExecutionModeAuditEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListExecutionModeAuditEventsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listExecutionModeAuditEvents>>> = ({ signal }) => listExecutionModeAuditEvents(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, TError> }
+}
+
+export type ListExecutionModeAuditEventsQueryResult = NonNullable<Awaited<ReturnType<typeof listExecutionModeAuditEvents>>>
+export type ListExecutionModeAuditEventsQueryError = HTTPValidationError | void
+
+
+/** @summary Get Execution Mode Audit Events */
+export function useListExecutionModeAuditEvents<TData = Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListExecutionModeAuditEventsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExecutionModeAuditEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listExecutionModeAuditEvents>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, TError> }
+/** @summary Get Execution Mode Audit Events */
+export function useListExecutionModeAuditEvents<TData = Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, TError = HTTPValidationError | void>(
+ params?: ListExecutionModeAuditEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExecutionModeAuditEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listExecutionModeAuditEvents>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, TError> }
+/** @summary Get Execution Mode Audit Events */
+export function useListExecutionModeAuditEvents<TData = Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, TError = HTTPValidationError | void>(
+ params?: ListExecutionModeAuditEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, TError> }
+/** @summary Get Execution Mode Audit Events */
+export function useListExecutionModeAuditEvents<TData = Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, TError = HTTPValidationError | void>(
+ params?: ListExecutionModeAuditEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, TError> } {
+
+  const queryOptions = getListExecutionModeAuditEventsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutionModeAuditEvents>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listStrategyExecutionConfigsResponse200 = {
+  data: StrategyExecutionConfigDTO[]
+  status: 200
+}
+
+export type listStrategyExecutionConfigsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listStrategyExecutionConfigsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listStrategyExecutionConfigsResponseSuccess = (listStrategyExecutionConfigsResponse200) & {
+  headers: Headers;
+};
+export type listStrategyExecutionConfigsResponseError = (listStrategyExecutionConfigsResponse422 | listStrategyExecutionConfigsResponse503) & {
+  headers: Headers;
+};
+
+export type listStrategyExecutionConfigsResponse = (listStrategyExecutionConfigsResponseSuccess | listStrategyExecutionConfigsResponseError)
+
+export const getListStrategyExecutionConfigsUrl = (params?: ListStrategyExecutionConfigsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/execution-modes/configs?${stringifiedParams}` : `/api/v1/execution-modes/configs`
+}
+
+/**
+ * @summary Get Strategy Execution Configs
+ */
+export const listStrategyExecutionConfigs = async (params?: ListStrategyExecutionConfigsParams, options?: RequestInit): Promise<listStrategyExecutionConfigsResponse> => {
+
+  const res = await fetch(getListStrategyExecutionConfigsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listStrategyExecutionConfigsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listStrategyExecutionConfigsResponse
+}
+
+
+
+
+
+export const getListStrategyExecutionConfigsQueryKey = (params?: ListStrategyExecutionConfigsParams,) => {
+    const queryKey = [
+    `/api/v1/execution-modes/configs`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, HTTPValidationError | void>;
+    }
+
+
+export const getListStrategyExecutionConfigsQueryOptions = <TData = Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, TError = HTTPValidationError | void>(params?: ListStrategyExecutionConfigsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListStrategyExecutionConfigsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listStrategyExecutionConfigs>>> = ({ signal }) => listStrategyExecutionConfigs(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, TError> }
+}
+
+export type ListStrategyExecutionConfigsQueryResult = NonNullable<Awaited<ReturnType<typeof listStrategyExecutionConfigs>>>
+export type ListStrategyExecutionConfigsQueryError = HTTPValidationError | void
+
+
+/** @summary Get Strategy Execution Configs */
+export function useListStrategyExecutionConfigs<TData = Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListStrategyExecutionConfigsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStrategyExecutionConfigs>>,
+          TError,
+          Awaited<ReturnType<typeof listStrategyExecutionConfigs>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, TError> }
+/** @summary Get Strategy Execution Configs */
+export function useListStrategyExecutionConfigs<TData = Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, TError = HTTPValidationError | void>(
+ params?: ListStrategyExecutionConfigsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStrategyExecutionConfigs>>,
+          TError,
+          Awaited<ReturnType<typeof listStrategyExecutionConfigs>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, TError> }
+/** @summary Get Strategy Execution Configs */
+export function useListStrategyExecutionConfigs<TData = Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, TError = HTTPValidationError | void>(
+ params?: ListStrategyExecutionConfigsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, TError> }
+/** @summary Get Strategy Execution Configs */
+export function useListStrategyExecutionConfigs<TData = Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, TError = HTTPValidationError | void>(
+ params?: ListStrategyExecutionConfigsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, TError> } {
+
+  const queryOptions = getListStrategyExecutionConfigsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStrategyExecutionConfigs>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listExecutionModePoliciesResponse200 = {
+  data: ModePolicyDTO[]
+  status: 200
+}
+
+export type listExecutionModePoliciesResponseSuccess = (listExecutionModePoliciesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listExecutionModePoliciesResponse = (listExecutionModePoliciesResponseSuccess)
+
+export const getListExecutionModePoliciesUrl = () => {
+
+
+
+
+  return `/api/v1/execution-modes/policies`
+}
+
+/**
+ * @summary Get Execution Mode Policies
+ */
+export const listExecutionModePolicies = async ( options?: RequestInit): Promise<listExecutionModePoliciesResponse> => {
+
+  const res = await fetch(getListExecutionModePoliciesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listExecutionModePoliciesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listExecutionModePoliciesResponse
+}
+
+
+
+
+
+export const getListExecutionModePoliciesQueryKey = () => {
+    const queryKey = [
+    `/api/v1/execution-modes/policies`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listExecutionModePolicies>>, unknown>;
+    }
+
+
+export const getListExecutionModePoliciesQueryOptions = <TData = Awaited<ReturnType<typeof listExecutionModePolicies>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExecutionModePolicies>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListExecutionModePoliciesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listExecutionModePolicies>>> = ({ signal }) => listExecutionModePolicies({ ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listExecutionModePolicies>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutionModePolicies>>, TError> }
+}
+
+export type ListExecutionModePoliciesQueryResult = NonNullable<Awaited<ReturnType<typeof listExecutionModePolicies>>>
+export type ListExecutionModePoliciesQueryError = unknown
+
+
+/** @summary Get Execution Mode Policies */
+export function useListExecutionModePolicies<TData = Awaited<ReturnType<typeof listExecutionModePolicies>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExecutionModePolicies>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExecutionModePolicies>>,
+          TError,
+          Awaited<ReturnType<typeof listExecutionModePolicies>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutionModePolicies>>, TError> }
+/** @summary Get Execution Mode Policies */
+export function useListExecutionModePolicies<TData = Awaited<ReturnType<typeof listExecutionModePolicies>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExecutionModePolicies>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExecutionModePolicies>>,
+          TError,
+          Awaited<ReturnType<typeof listExecutionModePolicies>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutionModePolicies>>, TError> }
+/** @summary Get Execution Mode Policies */
+export function useListExecutionModePolicies<TData = Awaited<ReturnType<typeof listExecutionModePolicies>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExecutionModePolicies>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutionModePolicies>>, TError> }
+/** @summary Get Execution Mode Policies */
+export function useListExecutionModePolicies<TData = Awaited<ReturnType<typeof listExecutionModePolicies>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExecutionModePolicies>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutionModePolicies>>, TError> } {
+
+  const queryOptions = getListExecutionModePoliciesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutionModePolicies>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listWorkerQueueBudgetsResponse200 = {
+  data: WorkerPoolBudgetDTO[]
+  status: 200
+}
+
+export type listWorkerQueueBudgetsResponseSuccess = (listWorkerQueueBudgetsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listWorkerQueueBudgetsResponse = (listWorkerQueueBudgetsResponseSuccess)
+
+export const getListWorkerQueueBudgetsUrl = () => {
+
+
+
+
+  return `/api/v1/execution-modes/queues`
+}
+
+/**
+ * @summary Get Worker Queue Budgets
+ */
+export const listWorkerQueueBudgets = async ( options?: RequestInit): Promise<listWorkerQueueBudgetsResponse> => {
+
+  const res = await fetch(getListWorkerQueueBudgetsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listWorkerQueueBudgetsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listWorkerQueueBudgetsResponse
+}
+
+
+
+
+
+export const getListWorkerQueueBudgetsQueryKey = () => {
+    const queryKey = [
+    `/api/v1/execution-modes/queues`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listWorkerQueueBudgets>>, unknown>;
+    }
+
+
+export const getListWorkerQueueBudgetsQueryOptions = <TData = Awaited<ReturnType<typeof listWorkerQueueBudgets>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkerQueueBudgets>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListWorkerQueueBudgetsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listWorkerQueueBudgets>>> = ({ signal }) => listWorkerQueueBudgets({ ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listWorkerQueueBudgets>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkerQueueBudgets>>, TError> }
+}
+
+export type ListWorkerQueueBudgetsQueryResult = NonNullable<Awaited<ReturnType<typeof listWorkerQueueBudgets>>>
+export type ListWorkerQueueBudgetsQueryError = unknown
+
+
+/** @summary Get Worker Queue Budgets */
+export function useListWorkerQueueBudgets<TData = Awaited<ReturnType<typeof listWorkerQueueBudgets>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkerQueueBudgets>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWorkerQueueBudgets>>,
+          TError,
+          Awaited<ReturnType<typeof listWorkerQueueBudgets>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkerQueueBudgets>>, TError> }
+/** @summary Get Worker Queue Budgets */
+export function useListWorkerQueueBudgets<TData = Awaited<ReturnType<typeof listWorkerQueueBudgets>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkerQueueBudgets>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWorkerQueueBudgets>>,
+          TError,
+          Awaited<ReturnType<typeof listWorkerQueueBudgets>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkerQueueBudgets>>, TError> }
+/** @summary Get Worker Queue Budgets */
+export function useListWorkerQueueBudgets<TData = Awaited<ReturnType<typeof listWorkerQueueBudgets>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkerQueueBudgets>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkerQueueBudgets>>, TError> }
+/** @summary Get Worker Queue Budgets */
+export function useListWorkerQueueBudgets<TData = Awaited<ReturnType<typeof listWorkerQueueBudgets>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkerQueueBudgets>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkerQueueBudgets>>, TError> } {
+
+  const queryOptions = getListWorkerQueueBudgetsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkerQueueBudgets>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

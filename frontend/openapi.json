@@ -1506,6 +1506,233 @@
         "title": "LedgerAccountDTO",
         "type": "object"
       },
+      "ModeAuditEventDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "config_snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config Snapshot Id"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_type": {
+            "enum": [
+              "mode_configured",
+              "mode_transitioned",
+              "transition_denied",
+              "port_access_denied",
+              "admission_accepted",
+              "admission_deferred",
+              "cache_hit",
+              "cache_miss"
+            ],
+            "title": "Event Type",
+            "type": "string"
+          },
+          "from_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "disabled",
+                  "backtest",
+                  "replay",
+                  "research",
+                  "local_simulation",
+                  "broker_paper",
+                  "live_shadow",
+                  "recommendation_only",
+                  "approval_live",
+                  "automated_live"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Mode"
+          },
+          "instance_id": {
+            "title": "Instance Id",
+            "type": "string"
+          },
+          "occurred_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred At"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "strategy_id": {
+            "title": "Strategy Id",
+            "type": "string"
+          },
+          "to_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "disabled",
+                  "backtest",
+                  "replay",
+                  "research",
+                  "local_simulation",
+                  "broker_paper",
+                  "live_shadow",
+                  "recommendation_only",
+                  "approval_live",
+                  "automated_live"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Mode"
+          }
+        },
+        "required": [
+          "event_id",
+          "environment",
+          "strategy_id",
+          "instance_id",
+          "event_type",
+          "reason"
+        ],
+        "title": "ModeAuditEventDTO",
+        "type": "object"
+      },
+      "ModePolicyDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "allows_experiment_cache": {
+            "title": "Allows Experiment Cache",
+            "type": "boolean"
+          },
+          "allows_intraday_schedule": {
+            "title": "Allows Intraday Schedule",
+            "type": "boolean"
+          },
+          "allows_live_credentials": {
+            "title": "Allows Live Credentials",
+            "type": "boolean"
+          },
+          "allows_live_reservations": {
+            "title": "Allows Live Reservations",
+            "type": "boolean"
+          },
+          "allows_live_state_mutation": {
+            "title": "Allows Live State Mutation",
+            "type": "boolean"
+          },
+          "environment": {
+            "anyOf": [
+              {
+                "enum": [
+                  "research",
+                  "simulated",
+                  "shadow",
+                  "live"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
+          },
+          "execution_port": {
+            "enum": [
+              "none",
+              "simulated_broker",
+              "paper_broker",
+              "recommendation_only",
+              "approval_live",
+              "automated_live"
+            ],
+            "title": "Execution Port",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "disabled",
+              "backtest",
+              "replay",
+              "research",
+              "local_simulation",
+              "broker_paper",
+              "live_shadow",
+              "recommendation_only",
+              "approval_live",
+              "automated_live"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "requires_immutable_partition_ref": {
+            "title": "Requires Immutable Partition Ref",
+            "type": "boolean"
+          },
+          "task_queue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Queue"
+          }
+        },
+        "required": [
+          "mode",
+          "environment",
+          "task_queue",
+          "priority",
+          "execution_port",
+          "allows_live_credentials",
+          "allows_live_reservations",
+          "allows_live_state_mutation",
+          "requires_immutable_partition_ref",
+          "allows_intraday_schedule",
+          "allows_experiment_cache"
+        ],
+        "title": "ModePolicyDTO",
+        "type": "object"
+      },
       "OperationBlockResponse": {
         "additionalProperties": false,
         "properties": {
@@ -2975,6 +3202,127 @@
         "title": "StrategyDslCompileRequest",
         "type": "object"
       },
+      "StrategyExecutionConfigDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "authorization_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authorization Ref"
+          },
+          "config_hash": {
+            "title": "Config Hash",
+            "type": "string"
+          },
+          "config_snapshot_id": {
+            "title": "Config Snapshot Id",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "execution_mode": {
+            "enum": [
+              "disabled",
+              "backtest",
+              "replay",
+              "research",
+              "local_simulation",
+              "broker_paper",
+              "live_shadow",
+              "recommendation_only",
+              "approval_live",
+              "automated_live"
+            ],
+            "title": "Execution Mode",
+            "type": "string"
+          },
+          "instance_id": {
+            "title": "Instance Id",
+            "type": "string"
+          },
+          "intraday_enabled": {
+            "default": false,
+            "title": "Intraday Enabled",
+            "type": "boolean"
+          },
+          "intraday_min_interval_seconds": {
+            "default": 0,
+            "title": "Intraday Min Interval Seconds",
+            "type": "integer"
+          },
+          "max_concurrency": {
+            "default": 1,
+            "title": "Max Concurrency",
+            "type": "integer"
+          },
+          "memory_budget_mb": {
+            "default": 256,
+            "title": "Memory Budget Mb",
+            "type": "integer"
+          },
+          "partition_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partition Ref"
+          },
+          "promotion_evidence_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promotion Evidence Hash"
+          },
+          "strategy_id": {
+            "title": "Strategy Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "environment",
+          "strategy_id",
+          "instance_id",
+          "execution_mode",
+          "config_snapshot_id",
+          "config_hash"
+        ],
+        "title": "StrategyExecutionConfigDTO",
+        "type": "object"
+      },
       "TaxLotResponse": {
         "additionalProperties": false,
         "properties": {
@@ -3729,6 +4077,61 @@
         ],
         "title": "VirtualSleevePositionResponse",
         "type": "object"
+      },
+      "WorkerPoolBudgetDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "cpu_shares": {
+            "title": "Cpu Shares",
+            "type": "integer"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "max_concurrent_activities": {
+            "title": "Max Concurrent Activities",
+            "type": "integer"
+          },
+          "max_concurrent_workflow_tasks": {
+            "title": "Max Concurrent Workflow Tasks",
+            "type": "integer"
+          },
+          "memory_budget_mb": {
+            "title": "Memory Budget Mb",
+            "type": "integer"
+          },
+          "pauses_on_memory_pressure": {
+            "title": "Pauses On Memory Pressure",
+            "type": "boolean"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "task_queue": {
+            "title": "Task Queue",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "task_queue",
+          "max_concurrent_activities",
+          "max_concurrent_workflow_tasks",
+          "memory_budget_mb",
+          "cpu_shares",
+          "priority",
+          "pauses_on_memory_pressure"
+        ],
+        "title": "WorkerPoolBudgetDTO",
+        "type": "object"
       }
     }
   },
@@ -3897,6 +4300,185 @@
           }
         },
         "summary": "Fetch Decision Envelope"
+      }
+    },
+    "/api/v1/execution-modes/audit-events": {
+      "get": {
+        "operationId": "listExecutionModeAuditEvents",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "default": "research",
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "strategy_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Strategy Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ModeAuditEventDTO"
+                  },
+                  "title": "Response Listexecutionmodeauditevents",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Execution Mode Audit Events"
+      }
+    },
+    "/api/v1/execution-modes/configs": {
+      "get": {
+        "operationId": "listStrategyExecutionConfigs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "default": "research",
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StrategyExecutionConfigDTO"
+                  },
+                  "title": "Response Liststrategyexecutionconfigs",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Strategy Execution Configs"
+      }
+    },
+    "/api/v1/execution-modes/policies": {
+      "get": {
+        "operationId": "listExecutionModePolicies",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ModePolicyDTO"
+                  },
+                  "title": "Response Listexecutionmodepolicies",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Execution Mode Policies"
+      }
+    },
+    "/api/v1/execution-modes/queues": {
+      "get": {
+        "operationId": "listWorkerQueueBudgets",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkerPoolBudgetDTO"
+                  },
+                  "title": "Response Listworkerqueuebudgets",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Worker Queue Budgets"
       }
     },
     "/api/v1/health/capabilities": {

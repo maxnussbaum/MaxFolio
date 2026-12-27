@@ -23,6 +23,16 @@ from .degradation import (
     load_latest_checkpoint,
     load_persisted_capabilities,
 )
+from .execution_modes import (
+    DEFAULT_WORKER_POOL_BUDGETS,
+    ModeAuditEventDTO,
+    ModePolicyDTO,
+    StrategyExecutionConfigDTO,
+    WorkerPoolBudgetDTO,
+    list_execution_mode_audit_events,
+    list_mode_policies,
+    list_strategy_execution_configs,
+)
 from .ledger import (
     CashBalanceResponse,
     FxQuoteRequest,
@@ -846,3 +856,59 @@ def get_workflow_checkpoint(
     if cp is None:
         raise HTTPException(404, "Checkpoint not found")
     return cp
+
+
+@app.get(
+    "/api/v1/execution-modes/policies",
+    operation_id="listExecutionModePolicies",
+)
+def get_execution_mode_policies() -> list[ModePolicyDTO]:
+    return list_mode_policies()
+
+
+@app.get(
+    "/api/v1/execution-modes/queues",
+    operation_id="listWorkerQueueBudgets",
+)
+def get_worker_queue_budgets() -> list[WorkerPoolBudgetDTO]:
+    return [
+        DEFAULT_WORKER_POOL_BUDGETS[env]
+        for env in ("live", "shadow", "simulated", "research")
+    ]
+
+
+@app.get(
+    "/api/v1/execution-modes/configs",
+    operation_id="listStrategyExecutionConfigs",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_strategy_execution_configs(
+    environment: Annotated[Environment, Query()] = "research",
+) -> list[StrategyExecutionConfigDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_strategy_execution_configs(session, environment=environment)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/execution-modes/audit-events",
+    operation_id="listExecutionModeAuditEvents",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_execution_mode_audit_events(
+    environment: Annotated[Environment, Query()] = "research",
+    strategy_id: Annotated[str | None, Query(max_length=128)] = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+) -> list[ModeAuditEventDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_execution_mode_audit_events(
+                session,
+                environment=environment,
+                strategy_id=strategy_id,
+                limit=limit,
+            )
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc

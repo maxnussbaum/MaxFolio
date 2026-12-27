@@ -588,11 +588,13 @@ Evidence crates/domain/src/capability.rs · crates/domain/src/sleeve.rs · crate
 
 ### M04d · Isolate strategy execution modes and compute
 
-Workflows · P0 · M · **planned** · Issue #79 · Epics E05, E14
+Workflows · P0 · M · **verified-local** · Issue #79 · Epics E05, E14
 
 Run strategies concurrently across 10 independent execution modes. Prove research and simulation cannot touch live state, reservations or permissions and cannot starve live operational workloads.
 
 Requires M04c, M01d. Decisions 603 624-625 653 668.
+
+Evidence crates/domain/src/execution_mode.rs · crates/domain/tests/execution_mode_test.rs · formal/execution_mode_isolation.qnt · migrations/versions/0012_execution_mode_isolation.py · backend/maxfolio/execution_modes.py · tests/test_execution_modes.py · docs/ARCHITECTURE.md · docs/OPERATIONS.md
 
 ### M28a · Enforce capability-driven instrument and compliance gates
 

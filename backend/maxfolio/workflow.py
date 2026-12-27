@@ -9,16 +9,21 @@ with workflow.unsafe.imports_passed_through():
         acquire_execution_lease,
         check_degradation_guard_activity,
         commit_execution_outcome,
+        enforce_port_isolation_activity,
         evaluate_freshness_activity,
+        evaluate_mode_admission_activity,
         isolate_source_outage_activity,
         load_checkpoint_activity,
         mark_execution_unknown,
         materialize_scheduled_work,
         reconcile_execution_lease,
         record_check,
+        record_mode_audit_event_activity,
         record_unresolved_failure_activity,
+        resolve_experiment_cache_activity,
         run_reconciliation_activity,
         save_checkpoint_activity,
+        store_experiment_cache_activity,
     )
     from .degradation import (
         CheckpointLookupInputDTO,
@@ -31,6 +36,16 @@ with workflow.unsafe.imports_passed_through():
         ResourceDecisionDTO,
         UnresolvedFailureInputDTO,
         to_temporal_retry_policy,
+    )
+    from .execution_modes import (
+        ExecutionModeDispatchInputDTO,
+        ExecutionModeDispatchOutcomeDTO,
+        ExperimentCacheKeyInputDTO,
+        ExperimentCacheLookupDTO,
+        ExperimentCacheStoreDTO,
+        ModeAuditEventInputDTO,
+        PortCheckInputDTO,
+        compute_experiment_cache_key,
     )
     from .leases import (
         LEASE_EXPIRED_ERROR_TYPE,
@@ -543,4 +558,260 @@ class CheckpointableResilientWorkflow:
             completed_steps=tuple(self._completed_steps),
             drain_requested=self._drain_requested,
             blocked_reason=None,
+        )
+
+
+@workflow.defn
+class IsolatedStrategyExecutionWorkflow:
+    """Deterministic mode-isolated strategy execution workflow (M04d).
+
+    Enforces admission control, capability-scoped execution port isolation,
+    non-live experiment caching, M04c checkpoints, and graceful drain signals.
+    """
+
+    def __init__(self) -> None:
+        self._drain_requested: bool = False
+        self._drain_reason: str | None = None
+        self._last_step_index: int = 0
+        self._completed_steps: list[str] = []
+
+    @workflow.signal
+    def request_drain(self, reason: str = "operator_drain") -> None:
+        self._drain_requested = True
+        self._drain_reason = reason[:256]
+
+    @workflow.query
+    def get_progress(self) -> dict[str, object]:
+        return {
+            "drain_requested": self._drain_requested,
+            "drain_reason": self._drain_reason,
+            "last_step_index": self._last_step_index,
+            "completed_steps": list(self._completed_steps),
+        }
+
+    @workflow.run
+    async def run(
+        self, payload: ExecutionModeDispatchInputDTO
+    ) -> ExecutionModeDispatchOutcomeDTO:
+        queue_name = workflow.info().task_queue
+        admission = await workflow.execute_activity(
+            evaluate_mode_admission_activity,
+            payload,
+            start_to_close_timeout=timedelta(seconds=10),
+            retry_policy=to_temporal_retry_policy("read_only"),
+        )
+        if not admission.admitted:
+            await workflow.execute_activity(
+                record_mode_audit_event_activity,
+                ModeAuditEventInputDTO(
+                    event_id=f"{payload.workflow_id}-defer",
+                    environment=payload.environment,
+                    strategy_id=payload.strategy_id,
+                    instance_id=payload.instance_id,
+                    event_type="admission_deferred",
+                    to_mode=payload.execution_mode,
+                    reason=admission.reason,
+                    config_snapshot_id=payload.config_snapshot_id,
+                    occurred_at=_wf_now_rfc3339(),
+                ),
+                start_to_close_timeout=timedelta(seconds=10),
+                retry_policy=to_temporal_retry_policy("checkpoint"),
+            )
+            return ExecutionModeDispatchOutcomeDTO(
+                workflow_id=payload.workflow_id,
+                environment=payload.environment,
+                execution_mode=payload.execution_mode,
+                queue_name=admission.queue_name or queue_name,
+                status="deferred"
+                if admission.deferred_for_live_priority
+                else "blocked",
+                config_snapshot_id=payload.config_snapshot_id,
+                partition_ref=payload.partition_ref,
+                blocked_reason=admission.reason,
+            )
+
+        await workflow.execute_activity(
+            enforce_port_isolation_activity,
+            PortCheckInputDTO(
+                environment=payload.environment,
+                execution_mode=payload.execution_mode,
+                requested_port=payload.requested_port,
+            ),
+            start_to_close_timeout=timedelta(seconds=10),
+            retry_policy=to_temporal_retry_policy("read_only"),
+        )
+
+        cache_key: str | None = None
+        if (
+            payload.environment in ("research", "simulated")
+            and payload.partition_ref
+            and payload.params_hash
+            and payload.strategy_dsl_hash
+        ):
+            cache_key = compute_experiment_cache_key(
+                ExperimentCacheKeyInputDTO(
+                    strategy_dsl_hash=payload.strategy_dsl_hash,
+                    partition_ref=payload.partition_ref,
+                    params_hash=payload.params_hash,
+                )
+            )
+            cached = await workflow.execute_activity(
+                resolve_experiment_cache_activity,
+                ExperimentCacheLookupDTO(
+                    environment=payload.environment,
+                    cache_key=cache_key,
+                    now=_wf_now_rfc3339(),
+                ),
+                start_to_close_timeout=timedelta(seconds=10),
+                retry_policy=to_temporal_retry_policy("read_only"),
+            )
+            if cached is not None:
+                await workflow.execute_activity(
+                    record_mode_audit_event_activity,
+                    ModeAuditEventInputDTO(
+                        event_id=f"{payload.workflow_id}-cache-hit",
+                        environment=payload.environment,
+                        strategy_id=payload.strategy_id,
+                        instance_id=payload.instance_id,
+                        event_type="cache_hit",
+                        to_mode=payload.execution_mode,
+                        reason=f"cache_key={cache_key[:16]}",
+                        config_snapshot_id=payload.config_snapshot_id,
+                        occurred_at=_wf_now_rfc3339(),
+                    ),
+                    start_to_close_timeout=timedelta(seconds=10),
+                    retry_policy=to_temporal_retry_policy("checkpoint"),
+                )
+                return ExecutionModeDispatchOutcomeDTO(
+                    workflow_id=payload.workflow_id,
+                    environment=payload.environment,
+                    execution_mode=payload.execution_mode,
+                    queue_name=admission.queue_name or queue_name,
+                    status="cache_hit",
+                    cache_hit=True,
+                    completed_steps=payload.steps,
+                    last_step_index=len(payload.steps),
+                    config_snapshot_id=payload.config_snapshot_id,
+                    partition_ref=payload.partition_ref,
+                )
+
+        prior = await workflow.execute_activity(
+            load_checkpoint_activity,
+            CheckpointLookupInputDTO(
+                environment=payload.environment,
+                workflow_id=payload.workflow_id,
+            ),
+            start_to_close_timeout=timedelta(seconds=10),
+            retry_policy=to_temporal_retry_policy("read_only"),
+        )
+        if prior is not None:
+            self._last_step_index = prior.step_index
+            self._completed_steps = list(prior.completed_steps)
+
+        start_idx = prior.step_index if prior is not None else 0
+        for step_num, step_key in enumerate(payload.steps, start=1):
+            if step_num <= start_idx or step_key in self._completed_steps:
+                continue
+            if self._drain_requested:
+                await workflow.execute_activity(
+                    save_checkpoint_activity,
+                    CheckpointWriteInputDTO(
+                        environment=payload.environment,
+                        workflow_id=payload.workflow_id,
+                        step_index=self._last_step_index,
+                        cursor_key=step_key,
+                        completed_steps=tuple(self._completed_steps),
+                        drain_requested=True,
+                        status="drained",
+                        fencing_token=payload.fencing_token,
+                        now=_wf_now_rfc3339(),
+                    ),
+                    start_to_close_timeout=timedelta(seconds=10),
+                    retry_policy=to_temporal_retry_policy("checkpoint"),
+                )
+                return ExecutionModeDispatchOutcomeDTO(
+                    workflow_id=payload.workflow_id,
+                    environment=payload.environment,
+                    execution_mode=payload.execution_mode,
+                    queue_name=admission.queue_name or queue_name,
+                    status="drained",
+                    completed_steps=tuple(self._completed_steps),
+                    last_step_index=self._last_step_index,
+                    config_snapshot_id=payload.config_snapshot_id,
+                    partition_ref=payload.partition_ref,
+                    blocked_reason=self._drain_reason or "drain_requested",
+                )
+
+            self._completed_steps.append(step_key)
+            self._last_step_index = step_num
+            await workflow.execute_activity(
+                save_checkpoint_activity,
+                CheckpointWriteInputDTO(
+                    environment=payload.environment,
+                    workflow_id=payload.workflow_id,
+                    step_index=self._last_step_index,
+                    cursor_key=step_key,
+                    completed_steps=tuple(self._completed_steps),
+                    drain_requested=self._drain_requested,
+                    status="running" if step_num < len(payload.steps) else "completed",
+                    fencing_token=payload.fencing_token,
+                    now=_wf_now_rfc3339(),
+                ),
+                start_to_close_timeout=timedelta(seconds=10),
+                retry_policy=to_temporal_retry_policy("checkpoint"),
+            )
+
+        if cache_key is not None and payload.partition_ref and payload.params_hash:
+            try:
+                await workflow.execute_activity(
+                    store_experiment_cache_activity,
+                    ExperimentCacheStoreDTO(
+                        environment=payload.environment,
+                        cache_key=cache_key,
+                        strategy_id=payload.strategy_id,
+                        partition_ref=payload.partition_ref,
+                        params_hash=payload.params_hash,
+                        result_payload={
+                            "completed_steps": list(self._completed_steps),
+                            "config_snapshot_id": payload.config_snapshot_id,
+                        },
+                        now=_wf_now_rfc3339(),
+                    ),
+                    start_to_close_timeout=timedelta(seconds=10),
+                    retry_policy=to_temporal_retry_policy("checkpoint"),
+                )
+            except ActivityError as exc:
+                workflow.logger.warning(
+                    "best-effort experiment cache store failed for %s: %s",
+                    cache_key,
+                    exc,
+                )
+
+        await workflow.execute_activity(
+            record_mode_audit_event_activity,
+            ModeAuditEventInputDTO(
+                event_id=f"{payload.workflow_id}-admitted",
+                environment=payload.environment,
+                strategy_id=payload.strategy_id,
+                instance_id=payload.instance_id,
+                event_type="admission_accepted",
+                to_mode=payload.execution_mode,
+                reason="completed",
+                config_snapshot_id=payload.config_snapshot_id,
+                occurred_at=_wf_now_rfc3339(),
+            ),
+            start_to_close_timeout=timedelta(seconds=10),
+            retry_policy=to_temporal_retry_policy("checkpoint"),
+        )
+
+        return ExecutionModeDispatchOutcomeDTO(
+            workflow_id=payload.workflow_id,
+            environment=payload.environment,
+            execution_mode=payload.execution_mode,
+            queue_name=admission.queue_name or queue_name,
+            status="completed",
+            completed_steps=tuple(self._completed_steps),
+            last_step_index=self._last_step_index,
+            config_snapshot_id=payload.config_snapshot_id,
+            partition_ref=payload.partition_ref,
         )

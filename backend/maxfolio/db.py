@@ -1895,6 +1895,173 @@ class DegradationEventRecord(Base):
     )
 
 
+class StrategyExecutionConfigRecord(Base):
+    __tablename__ = "strategy_execution_configs"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_strat_exec_cfg_env",
+        ),
+        CheckConstraint(
+            "execution_mode IN ('disabled', 'backtest', 'replay', 'research', "
+            "'local_simulation', 'broker_paper', 'live_shadow', "
+            "'recommendation_only', 'approval_live', 'automated_live')",
+            name="ck_strat_exec_cfg_mode",
+        ),
+        CheckConstraint(
+            "(execution_mode = 'disabled') OR "
+            "(environment = 'research' AND execution_mode IN ('backtest', 'replay', 'research')) OR "
+            "(environment = 'simulated' AND execution_mode IN ('local_simulation', 'broker_paper')) OR "
+            "(environment = 'shadow' AND execution_mode = 'live_shadow') OR "
+            "(environment = 'live' AND execution_mode IN ('recommendation_only', 'approval_live', 'automated_live'))",
+            name="ck_strat_exec_cfg_env_mode_align",
+        ),
+        CheckConstraint(
+            "(execution_mode NOT IN ('backtest', 'replay', 'research', 'local_simulation')) OR "
+            "(partition_ref IS NOT NULL AND length(trim(partition_ref)) > 0)",
+            name="ck_strat_exec_cfg_partition_req",
+        ),
+        CheckConstraint(
+            "(execution_mode NOT IN ('approval_live', 'automated_live')) OR "
+            "(authorization_ref IS NOT NULL AND length(trim(authorization_ref)) > 0 "
+            "AND promotion_evidence_hash IS NOT NULL AND length(promotion_evidence_hash) = 64)",
+            name="ck_strat_exec_cfg_live_auth_req",
+        ),
+        CheckConstraint(
+            "length(config_hash) = 64",
+            name="ck_strat_exec_cfg_hash_len",
+        ),
+        CheckConstraint(
+            "promotion_evidence_hash IS NULL OR length(promotion_evidence_hash) = 64",
+            name="ck_strat_exec_cfg_evidence_hash_len",
+        ),
+        CheckConstraint(
+            "NOT intraday_enabled OR intraday_min_interval_seconds >= 60",
+            name="ck_strat_exec_cfg_intraday_floor",
+        ),
+        CheckConstraint(
+            "max_concurrency >= 1 AND memory_budget_mb >= 64",
+            name="ck_strat_exec_cfg_budget_bounds",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    strategy_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    instance_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    execution_mode: Mapped[str] = mapped_column(String(32), nullable=False)
+    config_snapshot_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    config_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    partition_ref: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    intraday_enabled: Mapped[bool] = mapped_column(
+        Boolean(), nullable=False, server_default="false"
+    )
+    intraday_min_interval_seconds: Mapped[int] = mapped_column(
+        Integer(), nullable=False, server_default="0"
+    )
+    max_concurrency: Mapped[int] = mapped_column(
+        Integer(), nullable=False, server_default="1"
+    )
+    memory_budget_mb: Mapped[int] = mapped_column(
+        Integer(), nullable=False, server_default="256"
+    )
+    authorization_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    promotion_evidence_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class ExecutionModeAuditEventRecord(Base):
+    __tablename__ = "execution_mode_audit_events"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_exec_mode_audit_env",
+        ),
+        CheckConstraint(
+            "event_type IN ('mode_configured', 'mode_transitioned', 'transition_denied', "
+            "'port_access_denied', 'admission_accepted', 'admission_deferred', "
+            "'cache_hit', 'cache_miss')",
+            name="ck_exec_mode_audit_event_type",
+        ),
+        CheckConstraint(
+            "from_mode IS NULL OR from_mode IN ('disabled', 'backtest', 'replay', 'research', "
+            "'local_simulation', 'broker_paper', 'live_shadow', "
+            "'recommendation_only', 'approval_live', 'automated_live')",
+            name="ck_exec_mode_audit_from_mode",
+        ),
+        CheckConstraint(
+            "to_mode IS NULL OR to_mode IN ('disabled', 'backtest', 'replay', 'research', "
+            "'local_simulation', 'broker_paper', 'live_shadow', "
+            "'recommendation_only', 'approval_live', 'automated_live')",
+            name="ck_exec_mode_audit_to_mode",
+        ),
+        Index(
+            "ix_exec_mode_audit_env_strat_time",
+            "environment",
+            "strategy_id",
+            "occurred_at",
+        ),
+    )
+
+    event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    strategy_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    instance_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    event_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    from_mode: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    to_mode: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    reason: Mapped[str] = mapped_column(String(256), nullable=False)
+    config_snapshot_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class ExperimentCacheEntryRecord(Base):
+    __tablename__ = "experiment_cache_entries"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated')",
+            name="ck_exp_cache_env_nonlive",
+        ),
+        CheckConstraint(
+            "length(cache_key) = 64 AND length(params_hash) = 64 AND length(result_hash) = 64",
+            name="ck_exp_cache_hash_lens",
+        ),
+        CheckConstraint(
+            "hit_count >= 0",
+            name="ck_exp_cache_hits_nonneg",
+        ),
+        Index(
+            "ix_exp_cache_env_strategy",
+            "environment",
+            "strategy_id",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    cache_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    strategy_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    partition_ref: Mapped[str] = mapped_column(String(256), nullable=False)
+    params_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    result_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    result_payload: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    hit_count: Mapped[int] = mapped_column(
+        BigInteger(), nullable=False, server_default="0"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    last_accessed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)
