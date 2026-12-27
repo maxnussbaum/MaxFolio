@@ -296,14 +296,33 @@ def test_mode_transitions_and_audit_persistence() -> None:
                 now="2026-12-27T00:01:50Z",
             )
 
-        # Authorized promotion
+        # Authorized promotion fails if caller supplies false from_mode vs persisted config
+        with pytest.raises(ModeTransitionDeniedError):
+            transition_strategy_mode(
+                session,
+                ModeTransitionRequestDTO(
+                    environment="live",
+                    strategy_id="s1",
+                    instance_id="i1",
+                    from_mode="research",
+                    to_mode="approval_live",
+                    config_snapshot_id="snap-3",
+                    authorization_ref="op-auth-1",
+                    evidence_hash=VALID_HASH,
+                    approved_target_mode="approval_live",
+                    event_id="evt-false-from-1",
+                    now="2026-12-27T00:02:00Z",
+                ),
+            )
+
+        # Transition matching persisted automated_live succeeds and replays idempotently
         res = transition_strategy_mode(
             session,
             ModeTransitionRequestDTO(
                 environment="live",
                 strategy_id="s1",
                 instance_id="i1",
-                from_mode="research",
+                from_mode="automated_live",
                 to_mode="approval_live",
                 config_snapshot_id="snap-3",
                 authorization_ref="op-auth-1",
@@ -322,7 +341,7 @@ def test_mode_transitions_and_audit_persistence() -> None:
                 environment="live",
                 strategy_id="s1",
                 instance_id="i1",
-                from_mode="research",
+                from_mode="automated_live",
                 to_mode="approval_live",
                 config_snapshot_id="snap-3",
                 authorization_ref="op-auth-1",

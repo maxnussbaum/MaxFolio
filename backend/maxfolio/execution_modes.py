@@ -879,6 +879,32 @@ def transition_strategy_mode(
     hash_payload = req.model_dump(exclude={"now", "event_id"})
     event_id = req.event_id or f"trans-{compute_sha256_json(hash_payload)[:24]}"
     validate_environment_mode_alignment(req.environment, req.to_mode)
+    existing = session.get(
+        StrategyExecutionConfigRecord,
+        (req.environment, req.strategy_id, req.instance_id),
+    )
+    if existing is not None:
+        current_mode = cast(ExecutionMode, existing.execution_mode)
+        if current_mode != req.from_mode and req.to_mode != "disabled":
+            reason = _bounded_reason(
+                f"current mode is {current_mode!r}, not {req.from_mode!r}"
+            )
+            record_mode_audit_event(
+                session,
+                ModeAuditEventInputDTO(
+                    event_id=event_id,
+                    environment=req.environment,
+                    strategy_id=req.strategy_id,
+                    instance_id=req.instance_id,
+                    event_type="transition_denied",
+                    from_mode=current_mode,
+                    to_mode=req.to_mode,
+                    reason=reason,
+                    config_snapshot_id=req.config_snapshot_id,
+                    occurred_at=req.now,
+                ),
+            )
+            raise ModeTransitionDeniedError(reason)
     native_req = {
         "from_mode": req.from_mode,
         "to_mode": req.to_mode,

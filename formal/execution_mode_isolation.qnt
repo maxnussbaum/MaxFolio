@@ -57,7 +57,7 @@ module execution_mode_isolation {
   }
 
   action dispatchResearch = all {
-    researchRunning < MAX_TOTAL_SLOTS - RESERVED_LIVE_SLOTS,
+    researchRunning + simulatedRunning + shadowRunning < MAX_TOTAL_SLOTS - RESERVED_LIVE_SLOTS,
     liveRunning + shadowRunning + simulatedRunning + researchRunning < MAX_TOTAL_SLOTS,
     researchRunning' = researchRunning + 1,
     currentMode' = currentMode,
