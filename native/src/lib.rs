@@ -1927,6 +1927,75 @@ fn evaluate_decision_freshness_json(
         .map_err(|err| PyValueError::new_err(format!("failed to serialize freshness JSON: {err}")))
 }
 
+#[pyfunction]
+fn get_execution_mode_policy_json(mode: &str) -> PyResult<String> {
+    let parsed: maxfolio_domain::ExecutionMode =
+        serde_json::from_value(serde_json::Value::String(mode.to_owned()))
+            .map_err(|err| PyValueError::new_err(format!("invalid execution_mode: {err}")))?;
+    let policy = maxfolio_domain::policy_for_mode(parsed);
+    serde_json::to_string(&policy)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize mode policy: {err}")))
+}
+
+#[pyfunction]
+fn list_execution_mode_policies_json() -> PyResult<String> {
+    let policies = maxfolio_domain::list_mode_policies();
+    serde_json::to_string(&policies)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize mode policies: {err}")))
+}
+
+#[pyfunction]
+fn validate_mode_transition_json(request_json: &str) -> PyResult<String> {
+    let req: maxfolio_domain::ModeTransitionRequest = serde_json::from_str(request_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid transition request JSON: {err}")))?;
+    maxfolio_domain::validate_mode_transition(&req)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    let payload = serde_json::json!({
+        "allowed": true,
+        "from_mode": req.from_mode,
+        "to_mode": req.to_mode,
+    });
+    serde_json::to_string(&payload).map_err(|err| {
+        PyValueError::new_err(format!("failed to serialize transition result: {err}"))
+    })
+}
+
+#[pyfunction]
+fn check_execution_port_access_json(mode: &str, requested_port: &str) -> PyResult<String> {
+    let parsed_mode: maxfolio_domain::ExecutionMode =
+        serde_json::from_value(serde_json::Value::String(mode.to_owned()))
+            .map_err(|err| PyValueError::new_err(format!("invalid execution_mode: {err}")))?;
+    let parsed_port: maxfolio_domain::ExecutionPortKind =
+        serde_json::from_value(serde_json::Value::String(requested_port.to_owned()))
+            .map_err(|err| PyValueError::new_err(format!("invalid execution_port: {err}")))?;
+    maxfolio_domain::assert_port_access(parsed_mode, parsed_port)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    let payload = serde_json::json!({
+        "allowed": true,
+        "mode": parsed_mode,
+        "requested_port": parsed_port,
+    });
+    serde_json::to_string(&payload)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize port check: {err}")))
+}
+
+#[pyfunction]
+fn validate_intraday_schedule_json(policy_json: &str, mode: &str) -> PyResult<String> {
+    let policy: maxfolio_domain::IntradaySchedulePolicy = serde_json::from_str(policy_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid intraday schedule JSON: {err}")))?;
+    let parsed_mode: maxfolio_domain::ExecutionMode =
+        serde_json::from_value(serde_json::Value::String(mode.to_owned()))
+            .map_err(|err| PyValueError::new_err(format!("invalid execution_mode: {err}")))?;
+    maxfolio_domain::validate_intraday_schedule(&policy, parsed_mode)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    let payload = serde_json::json!({
+        "valid": true,
+        "mode": parsed_mode,
+    });
+    serde_json::to_string(&payload)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize schedule check: {err}")))
+}
+
 #[pymodule]
 fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("VERSION", maxfolio_domain::VERSION)?;
@@ -1978,5 +2047,10 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(check_financial_invariants_json, m)?)?;
     m.add_function(wrap_pyfunction!(evaluate_operation_block_json, m)?)?;
     m.add_function(wrap_pyfunction!(evaluate_decision_freshness_json, m)?)?;
+    m.add_function(wrap_pyfunction!(get_execution_mode_policy_json, m)?)?;
+    m.add_function(wrap_pyfunction!(list_execution_mode_policies_json, m)?)?;
+    m.add_function(wrap_pyfunction!(validate_mode_transition_json, m)?)?;
+    m.add_function(wrap_pyfunction!(check_execution_port_access_json, m)?)?;
+    m.add_function(wrap_pyfunction!(validate_intraday_schedule_json, m)?)?;
     Ok(())
 }

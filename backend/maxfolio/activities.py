@@ -38,6 +38,33 @@ from .degradation import (
     record_unresolved_failure,
     save_checkpoint,
 )
+from .execution_modes import (
+    CACHE_ISOLATION_ERROR_TYPE,
+    ENV_MODE_MISMATCH_ERROR_TYPE,
+    EXECUTION_PORT_DENIED_ERROR_TYPE,
+    INTRADAY_REJECTED_ERROR_TYPE,
+    MODE_CONFLICT_ERROR_TYPE,
+    MODE_TRANSITION_DENIED_ERROR_TYPE,
+    AdmissionDecisionDTO,
+    EnvironmentModeMismatchError,
+    ExecutionModeDispatchInputDTO,
+    ExecutionModeIsolationError,
+    ExecutionPortDeniedError,
+    ExperimentCacheEntryDTO,
+    ExperimentCacheIsolationError,
+    ExperimentCacheLookupDTO,
+    ExperimentCacheStoreDTO,
+    IntradayScheduleRejectedError,
+    ModeAuditEventInputDTO,
+    ModeConflictError,
+    ModeTransitionDeniedError,
+    PortCheckInputDTO,
+    build_scoped_execution_port,
+    evaluate_mode_admission,
+    lookup_experiment_cache,
+    record_mode_audit_event,
+    store_experiment_cache,
+)
 from .leases import (
     LEASE_EXPIRED_ERROR_TYPE,
     UNKNOWN_SUBMISSION_ERROR_TYPE,
@@ -126,6 +153,13 @@ _NON_RETRYABLE_ERRORS = (
     MemoryPressureError,
     FailureClassificationError,
     CheckpointConflictError,
+    ExecutionModeIsolationError,
+    ExecutionPortDeniedError,
+    ModeTransitionDeniedError,
+    EnvironmentModeMismatchError,
+    IntradayScheduleRejectedError,
+    ExperimentCacheIsolationError,
+    ModeConflictError,
 )
 
 _ERROR_TYPE_MAP: dict[type[Exception], str] = {
@@ -141,6 +175,12 @@ _ERROR_TYPE_MAP: dict[type[Exception], str] = {
     MemoryPressureError: MEMORY_PRESSURE_ERROR_TYPE,
     FailureClassificationError: FAILURE_CLASSIFICATION_ERROR_TYPE,
     CheckpointConflictError: CHECKPOINT_CONFLICT_ERROR_TYPE,
+    ExecutionPortDeniedError: EXECUTION_PORT_DENIED_ERROR_TYPE,
+    ModeTransitionDeniedError: MODE_TRANSITION_DENIED_ERROR_TYPE,
+    EnvironmentModeMismatchError: ENV_MODE_MISMATCH_ERROR_TYPE,
+    IntradayScheduleRejectedError: INTRADAY_REJECTED_ERROR_TYPE,
+    ExperimentCacheIsolationError: CACHE_ISOLATION_ERROR_TYPE,
+    ModeConflictError: MODE_CONFLICT_ERROR_TYPE,
 }
 
 _logger = logging.getLogger(__name__)
@@ -426,3 +466,66 @@ def evaluate_capability_health_activity(
             checked_at=payload.now,
             extra_capabilities=payload.extra_capabilities,
         )
+
+
+@activity.defn
+def evaluate_mode_admission_activity(
+    payload: ExecutionModeDispatchInputDTO,
+) -> AdmissionDecisionDTO:
+    try:
+        return evaluate_mode_admission(payload)
+    except _NON_RETRYABLE_ERRORS as exc:
+        _raise_typed(exc)
+
+
+@activity.defn
+def enforce_port_isolation_activity(payload: PortCheckInputDTO) -> bool:
+    try:
+        build_scoped_execution_port(
+            mode=payload.execution_mode,
+            environment=payload.environment,
+            requested_port=payload.requested_port,
+        )
+        return True
+    except _NON_RETRYABLE_ERRORS as exc:
+        _raise_typed(exc)
+
+
+@activity.defn
+def resolve_experiment_cache_activity(
+    payload: ExperimentCacheLookupDTO,
+) -> ExperimentCacheEntryDTO | None:
+    with Session(engine()) as session:
+        try:
+            entry = lookup_experiment_cache(session, payload)
+            session.commit()
+            return entry
+        except _NON_RETRYABLE_ERRORS as exc:
+            session.rollback()
+            _raise_typed(exc)
+
+
+@activity.defn
+def store_experiment_cache_activity(
+    payload: ExperimentCacheStoreDTO,
+) -> ExperimentCacheEntryDTO:
+    with Session(engine()) as session:
+        try:
+            entry = store_experiment_cache(session, payload)
+            session.commit()
+            return entry
+        except _NON_RETRYABLE_ERRORS as exc:
+            session.rollback()
+            _raise_typed(exc)
+
+
+@activity.defn
+def record_mode_audit_event_activity(payload: ModeAuditEventInputDTO) -> bool:
+    with Session(engine()) as session:
+        try:
+            record_mode_audit_event(session, payload)
+            session.commit()
+            return True
+        except _NON_RETRYABLE_ERRORS as exc:
+            session.rollback()
+            _raise_typed(exc)

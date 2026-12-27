@@ -965,11 +965,20 @@ epic = "Workflows"
 title = "Isolate strategy execution modes and compute"
 priority = "P0"
 size = "M"
-status = "planned"
+status = "verified-local"
 dependencies = ["M04c","M01d"]
 requirements = "603 624-625 653 668"
 acceptance = "Run strategies concurrently across 10 independent execution modes. Prove research and simulation cannot touch live state, reservations or permissions and cannot starve live operational workloads."
-evidence = []
+evidence = [
+  "crates/domain/src/execution_mode.rs",
+  "crates/domain/tests/execution_mode_test.rs",
+  "formal/execution_mode_isolation.qnt",
+  "migrations/versions/0012_execution_mode_isolation.py",
+  "backend/maxfolio/execution_modes.py",
+  "tests/test_execution_modes.py",
+  "docs/ARCHITECTURE.md",
+  "docs/OPERATIONS.md",
+]
 github_issue = 79
 
 [[feature]]

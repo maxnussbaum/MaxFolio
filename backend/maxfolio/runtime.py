@@ -3,7 +3,9 @@ import logging
 import os
 import signal
 import sys
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from typing import Literal
 from uuid import UUID
 
 from temporalio.client import Client
@@ -16,21 +18,32 @@ from .activities import (
     acquire_execution_lease,
     check_degradation_guard_activity,
     commit_execution_outcome,
+    enforce_port_isolation_activity,
     evaluate_capability_health_activity,
     evaluate_freshness_activity,
+    evaluate_mode_admission_activity,
     isolate_source_outage_activity,
     load_checkpoint_activity,
     mark_execution_unknown,
     materialize_scheduled_work,
     reconcile_execution_lease,
     record_check,
+    record_mode_audit_event_activity,
     record_unresolved_failure_activity,
     renew_execution_lease,
+    resolve_experiment_cache_activity,
     run_reconciliation_activity,
     save_checkpoint_activity,
+    store_experiment_cache_activity,
     transition_scheduled_run_activity,
 )
 from .degradation import ResilientWorkflowInputDTO, ResilientWorkflowOutcomeDTO
+from .execution_modes import (
+    DEFAULT_WORKER_POOL_BUDGETS,
+    ExecutionModeDispatchInputDTO,
+    ExecutionModeDispatchOutcomeDTO,
+    get_mode_policy,
+)
 from .leases import OwnershipInputDTO, OwnershipOutcomeDTO
 from .reconciliation import (
     ReconciliationRecoveryInputDTO,
@@ -39,6 +52,7 @@ from .reconciliation import (
 from .scheduler import ScheduleCycleInputDTO, ScheduleCycleOutcomeDTO
 from .workflow import (
     CheckpointableResilientWorkflow,
+    IsolatedStrategyExecutionWorkflow,
     ReconciliationRecoveryWorkflow,
     RecoverableExecutionWorkflow,
     ScheduledPolicyWorkflow,
@@ -145,6 +159,35 @@ async def run_resilient_workflow(
         ).result()
 
 
+async def run_isolated_strategy(
+    payload: ExecutionModeDispatchInputDTO,
+) -> ExecutionModeDispatchOutcomeDTO:
+    policy = get_mode_policy(payload.execution_mode)
+    if policy.task_queue is None:
+        raise ValueError(
+            f"cannot dispatch strategy in mode {payload.execution_mode!r} (no task queue)"
+        )
+    if policy.environment != payload.environment:
+        raise ValueError(
+            f"mode {payload.execution_mode!r} belongs to environment "
+            f"{policy.environment!r}, not {payload.environment!r}"
+        )
+    client = await connect()
+    ident = f"iso-{payload.environment}-{payload.execution_mode}-{payload.workflow_id}"
+    try:
+        return await client.execute_workflow(
+            IsolatedStrategyExecutionWorkflow.run,
+            payload,
+            id=ident,
+            task_queue=policy.task_queue,
+            id_reuse_policy=WorkflowIDReusePolicy.ALLOW_DUPLICATE_FAILED_ONLY,
+        )
+    except WorkflowAlreadyStartedError:
+        return await client.get_workflow_handle_for(
+            IsolatedStrategyExecutionWorkflow.run, ident
+        ).result()
+
+
 async def serve() -> None:
     stop_event = asyncio.Event()
     loop = asyncio.get_running_loop()
@@ -156,45 +199,109 @@ async def serve() -> None:
                 "signal handler registration unsupported for %s", sig
             )
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        worker = Worker(
-            await connect(),
-            task_queue=QUEUE,
-            workflows=[
-                SystemCheck,
-                RecoverableExecutionWorkflow,
-                ScheduledPolicyWorkflow,
-                ReconciliationRecoveryWorkflow,
-                CheckpointableResilientWorkflow,
-            ],
-            activities=[
-                record_check,
-                acquire_execution_lease,
-                renew_execution_lease,
-                mark_execution_unknown,
-                reconcile_execution_lease,
-                commit_execution_outcome,
-                materialize_scheduled_work,
-                transition_scheduled_run_activity,
-                run_reconciliation_activity,
-                isolate_source_outage_activity,
-                evaluate_freshness_activity,
-                check_degradation_guard_activity,
-                load_checkpoint_activity,
-                save_checkpoint_activity,
-                record_unresolved_failure_activity,
-                evaluate_capability_health_activity,
-            ],
-            activity_executor=pool,
-        )
-        run_task = asyncio.create_task(worker.run())
+    client = await connect()
+    base_isolated_activities = [
+        evaluate_mode_admission_activity,
+        enforce_port_isolation_activity,
+        load_checkpoint_activity,
+        save_checkpoint_activity,
+        record_mode_audit_event_activity,
+    ]
+    non_live_cache_activities = [
+        resolve_experiment_cache_activity,
+        store_experiment_cache_activity,
+    ]
+
+    with (
+        ThreadPoolExecutor(max_workers=2) as sys_pool,
+        ThreadPoolExecutor(
+            max_workers=DEFAULT_WORKER_POOL_BUDGETS["live"].max_concurrent_activities
+        ) as live_pool,
+        ThreadPoolExecutor(
+            max_workers=DEFAULT_WORKER_POOL_BUDGETS["shadow"].max_concurrent_activities
+        ) as shadow_pool,
+        ThreadPoolExecutor(
+            max_workers=DEFAULT_WORKER_POOL_BUDGETS[
+                "simulated"
+            ].max_concurrent_activities
+        ) as sim_pool,
+        ThreadPoolExecutor(
+            max_workers=DEFAULT_WORKER_POOL_BUDGETS[
+                "research"
+            ].max_concurrent_activities
+        ) as res_pool,
+    ):
+        pools: dict[
+            Literal["live", "shadow", "simulated", "research"],
+            tuple[ThreadPoolExecutor, Sequence[Callable[..., object]]],
+        ] = {
+            "live": (live_pool, base_isolated_activities),
+            "shadow": (shadow_pool, base_isolated_activities),
+            "simulated": (
+                sim_pool,
+                base_isolated_activities + non_live_cache_activities,
+            ),
+            "research": (
+                res_pool,
+                base_isolated_activities + non_live_cache_activities,
+            ),
+        }
+        workers = [
+            Worker(
+                client,
+                task_queue=QUEUE,
+                workflows=[
+                    SystemCheck,
+                    RecoverableExecutionWorkflow,
+                    ScheduledPolicyWorkflow,
+                    ReconciliationRecoveryWorkflow,
+                    CheckpointableResilientWorkflow,
+                ],
+                activities=[
+                    record_check,
+                    acquire_execution_lease,
+                    renew_execution_lease,
+                    mark_execution_unknown,
+                    reconcile_execution_lease,
+                    commit_execution_outcome,
+                    materialize_scheduled_work,
+                    transition_scheduled_run_activity,
+                    run_reconciliation_activity,
+                    isolate_source_outage_activity,
+                    evaluate_freshness_activity,
+                    check_degradation_guard_activity,
+                    load_checkpoint_activity,
+                    save_checkpoint_activity,
+                    record_unresolved_failure_activity,
+                    evaluate_capability_health_activity,
+                ],
+                activity_executor=sys_pool,
+            )
+        ]
+        for env_name, (pool, acts) in pools.items():
+            budget = DEFAULT_WORKER_POOL_BUDGETS[env_name]
+            workers.append(
+                Worker(
+                    client,
+                    task_queue=budget.task_queue,
+                    workflows=[IsolatedStrategyExecutionWorkflow],
+                    activities=acts,
+                    activity_executor=pool,
+                    max_concurrent_activities=budget.max_concurrent_activities,
+                    max_concurrent_workflow_tasks=budget.max_concurrent_workflow_tasks,
+                )
+            )
+
+        run_tasks = [asyncio.create_task(w.run()) for w in workers]
         wait_task = asyncio.create_task(stop_event.wait())
         done, pending = await asyncio.wait(
-            {run_task, wait_task}, return_when=asyncio.FIRST_COMPLETED
+            {*run_tasks, wait_task}, return_when=asyncio.FIRST_COMPLETED
         )
-        if wait_task in done and not run_task.done():
-            await worker.shutdown()
-            await run_task
+        if wait_task in done:
+            await asyncio.gather(
+                *(w.shutdown() for w in workers), return_exceptions=True
+            )
+            await asyncio.gather(*run_tasks, return_exceptions=True)
         for task in pending:
             task.cancel()
 

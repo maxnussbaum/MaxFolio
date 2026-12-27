@@ -4,6 +4,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub mod capability;
 pub mod clock;
 pub mod decision;
+pub mod execution_mode;
 pub mod identity;
 pub mod rule_pack;
 pub mod sleeve;
@@ -22,6 +23,12 @@ pub use clock::{
 pub use decision::{
     DECISION_SCHEMA_VERSION, DecisionError, DecisionKind, DoNothingReason,
     ProposedDecisionEnvelope, TargetAllocation,
+};
+pub use execution_mode::{
+    EnvironmentTier, ExecutionModeError, ExecutionPortKind, IntradaySchedulePolicy,
+    MIN_INTRADAY_INTERVAL_SECONDS, ModePolicy, ModeTransitionRequest, QUEUE_LIVE, QUEUE_RESEARCH,
+    QUEUE_SHADOW, QUEUE_SIMULATED, assert_port_access, list_mode_policies, policy_for_mode,
+    validate_intraday_schedule, validate_mode_transition,
 };
 pub use identity::{
     AccountId, AllocationNodeId, ContentHash, DecisionId, EventId, IdentityError, InstrumentId,
