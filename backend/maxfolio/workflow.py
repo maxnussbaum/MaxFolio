@@ -300,8 +300,10 @@ class ReconciliationRecoveryWorkflow:
             if payload.retry_backoff_seconds > 0:
                 await workflow.sleep(timedelta(seconds=payload.retry_backoff_seconds))
             effective_payload = payload.model_copy(
-                update={"ingestion_mode": "recovery_check"}
+                update={"ingestion_mode": "recovery_check", "now": now_rfc3339}
             )
+        else:
+            effective_payload = payload.model_copy(update={"now": now_rfc3339})
 
         run_result = await workflow.execute_activity(
             run_reconciliation_activity,

@@ -342,6 +342,7 @@ class ReconciliationRecoveryInputDTO(BaseModel):
     decision_type: DecisionType = "order_execution"
     stream_healthy: bool = True
     retry_backoff_seconds: int = Field(default=1, ge=0, le=300)
+    now: str | None = None
     snapshot: ExternalBrokerSnapshotDTO
     policy: ReconciliationPolicyDTO = Field(default_factory=ReconciliationPolicyDTO)
     ledger_balanced: bool = True
@@ -1035,11 +1036,19 @@ def check_operation_gate(
 ) -> OperationGateResponse:
     with Session(engine()) as sess:
         import maxfolio_native
+        from sqlalchemy import or_
 
         unresolved = sess.scalars(
             select(ReconciliationDiscrepancyRecord).where(
                 ReconciliationDiscrepancyRecord.environment == environment,
                 ReconciliationDiscrepancyRecord.status != "verified_resolved",
+                ReconciliationDiscrepancyRecord.blocks_operations.is_(True),
+                or_(
+                    ReconciliationDiscrepancyRecord.scope_key == req.scope_key,
+                    ReconciliationDiscrepancyRecord.impact_scope.in_(
+                        ("account", "environment")
+                    ),
+                ),
             )
         ).all()
         disc_payload = [

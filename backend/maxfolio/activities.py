@@ -225,7 +225,7 @@ def run_reconciliation_activity(
         run_id=payload.workflow_run_id,
         idempotency_key=f"wf-{payload.workflow_run_id}",
         mode=payload.reconciliation_mode,
-        now=payload.snapshot.as_of_at,
+        now=payload.now or payload.snapshot.as_of_at,
         snapshot=payload.snapshot,
         policy=payload.policy,
         known_external_trade_ids=payload.known_external_trade_ids,
