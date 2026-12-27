@@ -27,6 +27,23 @@ from .ledger import (
     rebuild_cash_balances,
     reverse_journal_entry,
 )
+from .projections import (
+    AppendPositionEventRequest,
+    LotStatus,
+    PositionEventResponse,
+    PositionProjectionResponse,
+    ProjectionConflictError,
+    ProjectionNotFoundError,
+    RebuildProjectionsRequest,
+    RebuildProjectionsResponse,
+    ResidualCashResponse,
+    TaxLotResponse,
+    append_position_event,
+    list_positions,
+    list_residual_cash,
+    list_tax_lots,
+    rebuild_position_projections,
+)
 from .sleeve_store import (
     ConflictError,
     get_decision_envelope,
@@ -323,5 +340,83 @@ def rebuild_environment_cash_balances(
 def compute_fx_quote(req: FxQuoteRequest) -> FxQuoteResponse:
     try:
         return quote_fx(req)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post(
+    "/api/v1/ledger/events",
+    operation_id="appendPositionEvent",
+    responses={
+        404: {"description": "Referenced record not found"},
+        409: {"description": "Event id or idempotency conflict"},
+    },
+)
+def submit_position_event(req: AppendPositionEventRequest) -> PositionEventResponse:
+    try:
+        return append_position_event(req)
+    except ProjectionNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ProjectionConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get(
+    "/api/v1/ledger/positions/{environment}",
+    operation_id="listPositions",
+)
+def fetch_positions(
+    environment: LedgerEnvironment,
+    ledger_account_id: str | None = None,
+    instrument_id: str | None = None,
+) -> list[PositionProjectionResponse]:
+    return list_positions(
+        environment,
+        ledger_account_id=ledger_account_id,
+        instrument_id=instrument_id,
+    )
+
+
+@app.get(
+    "/api/v1/ledger/lots/{environment}",
+    operation_id="listTaxLots",
+)
+def fetch_tax_lots(
+    environment: LedgerEnvironment,
+    ledger_account_id: str | None = None,
+    instrument_id: str | None = None,
+    status: LotStatus | None = None,
+) -> list[TaxLotResponse]:
+    return list_tax_lots(
+        environment,
+        ledger_account_id=ledger_account_id,
+        instrument_id=instrument_id,
+        status=status,
+    )
+
+
+@app.get(
+    "/api/v1/ledger/residual-cash/{environment}",
+    operation_id="listResidualCash",
+)
+def fetch_residual_cash(
+    environment: LedgerEnvironment,
+    ledger_account_id: str | None = None,
+) -> list[ResidualCashResponse]:
+    return list_residual_cash(environment, ledger_account_id=ledger_account_id)
+
+
+@app.post(
+    "/api/v1/ledger/projections/{environment}/rebuild",
+    operation_id="rebuildPositionProjections",
+)
+def rebuild_environment_position_projections(
+    environment: LedgerEnvironment,
+    req: RebuildProjectionsRequest | None = None,
+) -> RebuildProjectionsResponse:
+    try:
+        return rebuild_position_projections(environment, req)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc

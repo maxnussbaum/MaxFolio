@@ -17,6 +17,96 @@ import type {
   UseQueryResult
 } from '@tanstack/react-query';
 
+export type AppendPositionEventRequestEnvironment = typeof AppendPositionEventRequestEnvironment[keyof typeof AppendPositionEventRequestEnvironment];
+
+
+export const AppendPositionEventRequestEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type AppendPositionEventRequestPayload = { [key: string]: unknown };
+
+export type ReplayPolicyDTODefaultLotMethod = typeof ReplayPolicyDTODefaultLotMethod[keyof typeof ReplayPolicyDTODefaultLotMethod];
+
+
+export const ReplayPolicyDTODefaultLotMethod = {
+  fifo: 'fifo',
+  lifo: 'lifo',
+  hifo: 'hifo',
+  specific_id: 'specific_id',
+} as const;
+
+export type ReplayPolicyDTORoundingMode = typeof ReplayPolicyDTORoundingMode[keyof typeof ReplayPolicyDTORoundingMode];
+
+
+export const ReplayPolicyDTORoundingMode = {
+  half_even: 'half_even',
+  half_up: 'half_up',
+  toward_zero: 'toward_zero',
+  floor: 'floor',
+  ceil: 'ceil',
+} as const;
+
+export interface ReplayPolicyDTO {
+  default_lot_method?: ReplayPolicyDTODefaultLotMethod;
+  /**
+     * @minimum 0
+     * @maximum 12
+     */
+  money_scale?: number;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  policy_version?: string;
+  /**
+     * @minimum 0
+     * @maximum 12
+     */
+  quantity_scale?: number;
+  rounding_mode?: ReplayPolicyDTORoundingMode;
+}
+
+export interface AppendPositionEventRequest {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  account_id: string;
+  /**
+     * @minLength 3
+     * @maxLength 3
+     */
+  currency: string;
+  effective_at: string;
+  environment: AppendPositionEventRequestEnvironment;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  event_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  idempotency_key: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  instrument_id: string;
+  linked_journal_entry_id?: string | null;
+  payload: AppendPositionEventRequestPayload;
+  policy?: ReplayPolicyDTO;
+  recorded_at: string;
+  /** @minimum 0 */
+  sequence_no: number;
+  settlement_at?: string | null;
+}
+
 export interface CanonicalPortfolioResponse {
   canonical_json: string;
   content_hash: string;
@@ -341,6 +431,60 @@ export interface PortfolioValidateRequest {
   config: PortfolioValidateRequestConfig;
 }
 
+export type PositionEventResponseEnvironment = typeof PositionEventResponseEnvironment[keyof typeof PositionEventResponseEnvironment];
+
+
+export const PositionEventResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface PositionEventResponse {
+  account_id: string;
+  content_hash: string;
+  currency: string;
+  effective_at: string;
+  environment: PositionEventResponseEnvironment;
+  event_id: string;
+  event_kind: string;
+  idempotency_key: string;
+  instrument_id: string;
+  linked_journal_entry_id: string | null;
+  recorded_at: string;
+  replay_hash: string;
+  sequence_no: number;
+  settlement_at: string | null;
+}
+
+export type PositionProjectionResponseEnvironment = typeof PositionProjectionResponseEnvironment[keyof typeof PositionProjectionResponseEnvironment];
+
+
+export const PositionProjectionResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface PositionProjectionResponse {
+  account_id: string;
+  closed_lot_count: number;
+  currency: string;
+  environment: PositionProjectionResponseEnvironment;
+  has_discrepancy_hold: boolean;
+  has_unknown_basis: boolean;
+  instrument_id: string;
+  money_scale: number;
+  open_lot_count: number;
+  policy_version: string;
+  quantity: string;
+  quantity_scale: number;
+  replay_hash: string;
+  total_cost_basis: string;
+}
+
 export type PostJournalRequestEnvironment = typeof PostJournalRequestEnvironment[keyof typeof PostJournalRequestEnvironment];
 
 
@@ -392,6 +536,51 @@ export interface PostJournalRequest {
   lines: JournalLineDTO[];
   quantities?: QuantityMovementDTO[];
   recorded_at: string;
+}
+
+export interface RebuildProjectionsRequest {
+  policy?: ReplayPolicyDTO;
+}
+
+export type RebuildProjectionsResponseEnvironment = typeof RebuildProjectionsResponseEnvironment[keyof typeof RebuildProjectionsResponseEnvironment];
+
+
+export const RebuildProjectionsResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface RebuildProjectionsResponse {
+  conservation_verified: boolean;
+  environment: RebuildProjectionsResponseEnvironment;
+  event_count: number;
+  lot_count: number;
+  policy_version: string;
+  position_count: number;
+  replay_hash: string;
+  residual_cash_count: number;
+}
+
+export type ResidualCashResponseEnvironment = typeof ResidualCashResponseEnvironment[keyof typeof ResidualCashResponseEnvironment];
+
+
+export const ResidualCashResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface ResidualCashResponse {
+  account_id: string;
+  balance: string;
+  currency: string;
+  environment: ResidualCashResponseEnvironment;
+  money_scale: number;
+  policy_version: string;
+  replay_hash: string;
 }
 
 export interface ReverseJournalRequest {
@@ -465,6 +654,54 @@ export interface StrategyDslCompileRequest {
   raw: string;
 }
 
+export type TaxLotResponseEnvironment = typeof TaxLotResponseEnvironment[keyof typeof TaxLotResponseEnvironment];
+
+
+export const TaxLotResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type TaxLotResponseHoldFlag = typeof TaxLotResponseHoldFlag[keyof typeof TaxLotResponseHoldFlag];
+
+
+export const TaxLotResponseHoldFlag = {
+  none: 'none',
+  unknown_basis: 'unknown_basis',
+  discrepancy_hold: 'discrepancy_hold',
+} as const;
+
+export type TaxLotResponseStatus = typeof TaxLotResponseStatus[keyof typeof TaxLotResponseStatus];
+
+
+export const TaxLotResponseStatus = {
+  open: 'open',
+  closed: 'closed',
+} as const;
+
+export interface TaxLotResponse {
+  account_id: string;
+  acquired_at: string;
+  adjustment_chain: string[];
+  cost_basis_closed: string;
+  cost_basis_remaining: string;
+  currency: string;
+  environment: TaxLotResponseEnvironment;
+  hold_flag: TaxLotResponseHoldFlag;
+  instrument_id: string;
+  lot_id: string;
+  money_scale: number;
+  quantity_closed: string;
+  quantity_open: string;
+  quantity_scale: number;
+  replay_hash: string;
+  source_event_id: string;
+  status: TaxLotResponseStatus;
+  transferred_from_lot_id: string | null;
+}
+
 export type ValidatedRulePackResponsePack = { [key: string]: unknown };
 
 export interface ValidatedRulePackResponse {
@@ -479,6 +716,29 @@ export interface ValidatedRulePackResponse {
 }
 
 export type ListCashBalancesParams = {
+  ledger_account_id?: string | null;
+};
+
+export type ListTaxLotsParams = {
+  ledger_account_id?: string | null;
+  instrument_id?: string | null;
+  status?: ListTaxLotsStatus;
+};
+
+export type ListTaxLotsStatus = typeof ListTaxLotsStatus[keyof typeof ListTaxLotsStatus] | null;
+
+
+export const ListTaxLotsStatus = {
+  open: 'open',
+  closed: 'closed',
+} as const;
+
+export type ListPositionsParams = {
+  ledger_account_id?: string | null;
+  instrument_id?: string | null;
+};
+
+export type ListResidualCashParams = {
   ledger_account_id?: string | null;
 };
 
@@ -1324,6 +1584,114 @@ export const useRebuildCashBalances = <TError = HTTPValidationError,
       return useMutation(getRebuildCashBalancesMutationOptions(options), queryClient);
     }
 
+export type appendPositionEventResponse200 = {
+  data: PositionEventResponse
+  status: 200
+}
+
+export type appendPositionEventResponse404 = {
+  data: void
+  status: 404
+}
+
+export type appendPositionEventResponse409 = {
+  data: void
+  status: 409
+}
+
+export type appendPositionEventResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type appendPositionEventResponseSuccess = (appendPositionEventResponse200) & {
+  headers: Headers;
+};
+export type appendPositionEventResponseError = (appendPositionEventResponse404 | appendPositionEventResponse409 | appendPositionEventResponse422) & {
+  headers: Headers;
+};
+
+export type appendPositionEventResponse = (appendPositionEventResponseSuccess | appendPositionEventResponseError)
+
+export const getAppendPositionEventUrl = () => {
+
+
+
+
+  return `/api/v1/ledger/events`
+}
+
+/**
+ * @summary Submit Position Event
+ */
+export const appendPositionEvent = async (appendPositionEventRequest: AppendPositionEventRequest, options?: RequestInit): Promise<appendPositionEventResponse> => {
+
+  const res = await fetch(getAppendPositionEventUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(appendPositionEventRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: appendPositionEventResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as appendPositionEventResponse
+}
+
+
+
+
+
+export const getAppendPositionEventMutationKey = () => ['appendPositionEvent'] as const;
+
+export const getAppendPositionEventMutationOptions = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appendPositionEvent>>, TError,AppendPositionEventMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof appendPositionEvent>>, TError,AppendPositionEventMutationVariables, TContext> => {
+
+const mutationKey = getAppendPositionEventMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof appendPositionEvent>>, AppendPositionEventMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  appendPositionEvent(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AppendPositionEventMutationResult = NonNullable<Awaited<ReturnType<typeof appendPositionEvent>>>
+    export type AppendPositionEventMutationBody = AppendPositionEventRequest
+    export type AppendPositionEventMutationError = void | HTTPValidationError
+    export type AppendPositionEventMutationVariables = {data: AppendPositionEventRequest}
+
+    /** @summary Submit Position Event */
+export const useAppendPositionEvent = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appendPositionEvent>>, TError,AppendPositionEventMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof appendPositionEvent>>,
+        TError,
+        AppendPositionEventMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAppendPositionEventMutationOptions(options), queryClient);
+    }
+
 export type quoteFxConversionResponse200 = {
   data: FxQuoteResponse
   status: 200
@@ -1781,6 +2149,534 @@ export const useReverseJournalEntry = <TError = void | HTTPValidationError,
       > => {
       return useMutation(getReverseJournalEntryMutationOptions(options), queryClient);
     }
+
+export type listTaxLotsResponse200 = {
+  data: TaxLotResponse[]
+  status: 200
+}
+
+export type listTaxLotsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listTaxLotsResponseSuccess = (listTaxLotsResponse200) & {
+  headers: Headers;
+};
+export type listTaxLotsResponseError = (listTaxLotsResponse422) & {
+  headers: Headers;
+};
+
+export type listTaxLotsResponse = (listTaxLotsResponseSuccess | listTaxLotsResponseError)
+
+export const getListTaxLotsUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListTaxLotsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/ledger/lots/${environment}?${stringifiedParams}` : `/api/v1/ledger/lots/${environment}`
+}
+
+/**
+ * @summary Fetch Tax Lots
+ */
+export const listTaxLots = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListTaxLotsParams, options?: RequestInit): Promise<listTaxLotsResponse> => {
+
+  const res = await fetch(getListTaxLotsUrl(environment,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listTaxLotsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listTaxLotsResponse
+}
+
+
+
+
+
+export const getListTaxLotsQueryKey = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListTaxLotsParams,) => {
+    const queryKey = [
+    `/api/v1/ledger/lots/${environment}`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listTaxLots>>, HTTPValidationError>;
+    }
+
+
+export const getListTaxLotsQueryOptions = <TData = Awaited<ReturnType<typeof listTaxLots>>, TError = HTTPValidationError>(environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListTaxLotsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaxLots>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTaxLotsQueryKey(environment,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTaxLots>>> = ({ signal }) => listTaxLots(environment,params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: environment !== null && environment !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTaxLots>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaxLots>>, TError> }
+}
+
+export type ListTaxLotsQueryResult = NonNullable<Awaited<ReturnType<typeof listTaxLots>>>
+export type ListTaxLotsQueryError = HTTPValidationError
+
+
+/** @summary Fetch Tax Lots */
+export function useListTaxLots<TData = Awaited<ReturnType<typeof listTaxLots>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params: undefined |  ListTaxLotsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaxLots>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTaxLots>>,
+          TError,
+          Awaited<ReturnType<typeof listTaxLots>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaxLots>>, TError> }
+/** @summary Fetch Tax Lots */
+export function useListTaxLots<TData = Awaited<ReturnType<typeof listTaxLots>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListTaxLotsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaxLots>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTaxLots>>,
+          TError,
+          Awaited<ReturnType<typeof listTaxLots>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaxLots>>, TError> }
+/** @summary Fetch Tax Lots */
+export function useListTaxLots<TData = Awaited<ReturnType<typeof listTaxLots>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListTaxLotsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaxLots>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaxLots>>, TError> }
+/** @summary Fetch Tax Lots */
+export function useListTaxLots<TData = Awaited<ReturnType<typeof listTaxLots>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListTaxLotsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaxLots>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaxLots>>, TError> } {
+
+  const queryOptions = getListTaxLotsQueryOptions(environment,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaxLots>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listPositionsResponse200 = {
+  data: PositionProjectionResponse[]
+  status: 200
+}
+
+export type listPositionsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listPositionsResponseSuccess = (listPositionsResponse200) & {
+  headers: Headers;
+};
+export type listPositionsResponseError = (listPositionsResponse422) & {
+  headers: Headers;
+};
+
+export type listPositionsResponse = (listPositionsResponseSuccess | listPositionsResponseError)
+
+export const getListPositionsUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListPositionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/ledger/positions/${environment}?${stringifiedParams}` : `/api/v1/ledger/positions/${environment}`
+}
+
+/**
+ * @summary Fetch Positions
+ */
+export const listPositions = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListPositionsParams, options?: RequestInit): Promise<listPositionsResponse> => {
+
+  const res = await fetch(getListPositionsUrl(environment,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listPositionsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listPositionsResponse
+}
+
+
+
+
+
+export const getListPositionsQueryKey = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListPositionsParams,) => {
+    const queryKey = [
+    `/api/v1/ledger/positions/${environment}`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listPositions>>, HTTPValidationError>;
+    }
+
+
+export const getListPositionsQueryOptions = <TData = Awaited<ReturnType<typeof listPositions>>, TError = HTTPValidationError>(environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListPositionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPositions>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPositionsQueryKey(environment,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPositions>>> = ({ signal }) => listPositions(environment,params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: environment !== null && environment !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPositions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPositions>>, TError> }
+}
+
+export type ListPositionsQueryResult = NonNullable<Awaited<ReturnType<typeof listPositions>>>
+export type ListPositionsQueryError = HTTPValidationError
+
+
+/** @summary Fetch Positions */
+export function useListPositions<TData = Awaited<ReturnType<typeof listPositions>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params: undefined |  ListPositionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPositions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPositions>>,
+          TError,
+          Awaited<ReturnType<typeof listPositions>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPositions>>, TError> }
+/** @summary Fetch Positions */
+export function useListPositions<TData = Awaited<ReturnType<typeof listPositions>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListPositionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPositions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPositions>>,
+          TError,
+          Awaited<ReturnType<typeof listPositions>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPositions>>, TError> }
+/** @summary Fetch Positions */
+export function useListPositions<TData = Awaited<ReturnType<typeof listPositions>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListPositionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPositions>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPositions>>, TError> }
+/** @summary Fetch Positions */
+export function useListPositions<TData = Awaited<ReturnType<typeof listPositions>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListPositionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPositions>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPositions>>, TError> } {
+
+  const queryOptions = getListPositionsQueryOptions(environment,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPositions>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type rebuildPositionProjectionsResponse200 = {
+  data: RebuildProjectionsResponse
+  status: 200
+}
+
+export type rebuildPositionProjectionsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type rebuildPositionProjectionsResponseSuccess = (rebuildPositionProjectionsResponse200) & {
+  headers: Headers;
+};
+export type rebuildPositionProjectionsResponseError = (rebuildPositionProjectionsResponse422) & {
+  headers: Headers;
+};
+
+export type rebuildPositionProjectionsResponse = (rebuildPositionProjectionsResponseSuccess | rebuildPositionProjectionsResponseError)
+
+export const getRebuildPositionProjectionsUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',) => {
+
+
+
+
+  return `/api/v1/ledger/projections/${environment}/rebuild`
+}
+
+/**
+ * @summary Rebuild Environment Position Projections
+ */
+export const rebuildPositionProjections = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    rebuildProjectionsRequestNull?: RebuildProjectionsRequest | null, options?: RequestInit): Promise<rebuildPositionProjectionsResponse> => {
+
+  const res = await fetch(getRebuildPositionProjectionsUrl(environment),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(rebuildProjectionsRequestNull)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: rebuildPositionProjectionsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as rebuildPositionProjectionsResponse
+}
+
+
+
+
+
+export const getRebuildPositionProjectionsMutationKey = () => ['rebuildPositionProjections'] as const;
+
+export const getRebuildPositionProjectionsMutationOptions = <TError = HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rebuildPositionProjections>>, TError,RebuildPositionProjectionsMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof rebuildPositionProjections>>, TError,RebuildPositionProjectionsMutationVariables, TContext> => {
+
+const mutationKey = getRebuildPositionProjectionsMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rebuildPositionProjections>>, RebuildPositionProjectionsMutationVariables> = (props) => {
+          const {environment,data} = props ?? {};
+
+          return  rebuildPositionProjections(environment,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RebuildPositionProjectionsMutationResult = NonNullable<Awaited<ReturnType<typeof rebuildPositionProjections>>>
+    export type RebuildPositionProjectionsMutationBody = RebuildProjectionsRequest | null | undefined
+    export type RebuildPositionProjectionsMutationError = HTTPValidationError
+    export type RebuildPositionProjectionsMutationVariables = {environment: 'research' | 'simulated' | 'shadow' | 'live';data?: RebuildProjectionsRequest | null}
+
+    /** @summary Rebuild Environment Position Projections */
+export const useRebuildPositionProjections = <TError = HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rebuildPositionProjections>>, TError,RebuildPositionProjectionsMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rebuildPositionProjections>>,
+        TError,
+        RebuildPositionProjectionsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRebuildPositionProjectionsMutationOptions(options), queryClient);
+    }
+
+export type listResidualCashResponse200 = {
+  data: ResidualCashResponse[]
+  status: 200
+}
+
+export type listResidualCashResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listResidualCashResponseSuccess = (listResidualCashResponse200) & {
+  headers: Headers;
+};
+export type listResidualCashResponseError = (listResidualCashResponse422) & {
+  headers: Headers;
+};
+
+export type listResidualCashResponse = (listResidualCashResponseSuccess | listResidualCashResponseError)
+
+export const getListResidualCashUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListResidualCashParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/ledger/residual-cash/${environment}?${stringifiedParams}` : `/api/v1/ledger/residual-cash/${environment}`
+}
+
+/**
+ * @summary Fetch Residual Cash
+ */
+export const listResidualCash = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListResidualCashParams, options?: RequestInit): Promise<listResidualCashResponse> => {
+
+  const res = await fetch(getListResidualCashUrl(environment,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listResidualCashResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listResidualCashResponse
+}
+
+
+
+
+
+export const getListResidualCashQueryKey = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListResidualCashParams,) => {
+    const queryKey = [
+    `/api/v1/ledger/residual-cash/${environment}`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listResidualCash>>, HTTPValidationError>;
+    }
+
+
+export const getListResidualCashQueryOptions = <TData = Awaited<ReturnType<typeof listResidualCash>>, TError = HTTPValidationError>(environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListResidualCashParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listResidualCash>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListResidualCashQueryKey(environment,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listResidualCash>>> = ({ signal }) => listResidualCash(environment,params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: environment !== null && environment !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listResidualCash>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listResidualCash>>, TError> }
+}
+
+export type ListResidualCashQueryResult = NonNullable<Awaited<ReturnType<typeof listResidualCash>>>
+export type ListResidualCashQueryError = HTTPValidationError
+
+
+/** @summary Fetch Residual Cash */
+export function useListResidualCash<TData = Awaited<ReturnType<typeof listResidualCash>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params: undefined |  ListResidualCashParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listResidualCash>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listResidualCash>>,
+          TError,
+          Awaited<ReturnType<typeof listResidualCash>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listResidualCash>>, TError> }
+/** @summary Fetch Residual Cash */
+export function useListResidualCash<TData = Awaited<ReturnType<typeof listResidualCash>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListResidualCashParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listResidualCash>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listResidualCash>>,
+          TError,
+          Awaited<ReturnType<typeof listResidualCash>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listResidualCash>>, TError> }
+/** @summary Fetch Residual Cash */
+export function useListResidualCash<TData = Awaited<ReturnType<typeof listResidualCash>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListResidualCashParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listResidualCash>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listResidualCash>>, TError> }
+/** @summary Fetch Residual Cash */
+export function useListResidualCash<TData = Awaited<ReturnType<typeof listResidualCash>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListResidualCashParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listResidualCash>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listResidualCash>>, TError> } {
+
+  const queryOptions = getListResidualCashQueryOptions(environment,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listResidualCash>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type registerRulePackResponse200 = {
   data: ValidatedRulePackResponse

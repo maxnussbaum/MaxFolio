@@ -1053,6 +1053,198 @@ class CashBalanceProjectionRecord(Base):
     )
 
 
+class PositionEventRecord(Base):
+    __tablename__ = "position_events"
+    __table_args__: tuple[
+        UniqueConstraint | ForeignKeyConstraint | CheckConstraint | Index, ...
+    ] = (
+        UniqueConstraint(
+            "environment", "idempotency_key", name="uq_position_events_idempotency"
+        ),
+        ForeignKeyConstraint(
+            ["environment", "linked_journal_entry_id"],
+            ["journal_entries.environment", "journal_entries.entry_id"],
+            name="fk_position_events_journal_entry",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_position_events_environment",
+        ),
+        CheckConstraint(
+            "event_kind IN ('buy_fill', 'sell_fill', 'split', 'distribution', "
+            "'transfer_out', 'transfer_in', 'set_lot_hold')",
+            name="ck_position_events_kind",
+        ),
+        CheckConstraint("sequence_no >= 0", name="ck_position_events_seq_nonneg"),
+        CheckConstraint("length(currency) = 3", name="ck_position_events_currency_len"),
+        CheckConstraint(
+            "length(content_hash) = 64", name="ck_position_events_hash_len"
+        ),
+        Index(
+            "ix_position_events_replay_order",
+            "environment",
+            "effective_at",
+            "recorded_at",
+            "sequence_no",
+            "event_id",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    sequence_no: Mapped[int] = mapped_column(BigInteger(), nullable=False)
+    event_kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    ledger_account_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    instrument_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    settlement_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    linked_journal_entry_id: Mapped[str | None] = mapped_column(
+        String(128), nullable=True
+    )
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    event_json: Mapped[dict[str, object]] = mapped_column(JSONB(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class PositionProjectionRecord(Base):
+    __tablename__ = "position_projections"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_position_projections_env",
+        ),
+        CheckConstraint(
+            "length(currency) = 3", name="ck_position_projections_currency_len"
+        ),
+        CheckConstraint(
+            "quantity_scale >= 0 AND quantity_scale <= 12",
+            name="ck_position_projections_qty_scale",
+        ),
+        CheckConstraint(
+            "money_scale >= 0 AND money_scale <= 12",
+            name="ck_position_projections_money_scale",
+        ),
+        CheckConstraint(
+            "length(replay_hash) = 64", name="ck_position_projections_hash_len"
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    ledger_account_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    instrument_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    quantity_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    quantity_scale: Mapped[int] = mapped_column(Integer(), nullable=False)
+    cost_basis_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    money_scale: Mapped[int] = mapped_column(Integer(), nullable=False)
+    has_unknown_basis: Mapped[bool] = mapped_column(Boolean(), nullable=False)
+    has_discrepancy_hold: Mapped[bool] = mapped_column(Boolean(), nullable=False)
+    open_lot_count: Mapped[int] = mapped_column(BigInteger(), nullable=False)
+    closed_lot_count: Mapped[int] = mapped_column(BigInteger(), nullable=False)
+    replay_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    policy_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class TaxLotRecord(Base):
+    __tablename__ = "tax_lots"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_tax_lots_env",
+        ),
+        CheckConstraint("status IN ('open', 'closed')", name="ck_tax_lots_status"),
+        CheckConstraint(
+            "hold_flag IN ('none', 'unknown_basis', 'discrepancy_hold')",
+            name="ck_tax_lots_hold_flag",
+        ),
+        CheckConstraint("length(currency) = 3", name="ck_tax_lots_currency_len"),
+        CheckConstraint(
+            "quantity_scale >= 0 AND quantity_scale <= 12",
+            name="ck_tax_lots_qty_scale",
+        ),
+        CheckConstraint(
+            "money_scale >= 0 AND money_scale <= 12",
+            name="ck_tax_lots_money_scale",
+        ),
+        CheckConstraint("length(replay_hash) = 64", name="ck_tax_lots_hash_len"),
+        Index(
+            "ix_tax_lots_account_instrument_status",
+            "environment",
+            "ledger_account_id",
+            "instrument_id",
+            "status",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    lot_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    ledger_account_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    instrument_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    source_event_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    acquired_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    quantity_open_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    quantity_closed_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    quantity_scale: Mapped[int] = mapped_column(Integer(), nullable=False)
+    cost_basis_remaining_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    cost_basis_closed_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    money_scale: Mapped[int] = mapped_column(Integer(), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    hold_flag: Mapped[str] = mapped_column(String(32), nullable=False)
+    transferred_from_lot_id: Mapped[str | None] = mapped_column(
+        String(128), nullable=True
+    )
+    adjustment_chain_json: Mapped[list[str]] = mapped_column(JSONB(), nullable=False)
+    replay_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class ResidualCashBalanceRecord(Base):
+    __tablename__ = "residual_cash_balances"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_residual_cash_env",
+        ),
+        CheckConstraint("length(currency) = 3", name="ck_residual_cash_currency_len"),
+        CheckConstraint(
+            "money_scale >= 0 AND money_scale <= 12",
+            name="ck_residual_cash_money_scale",
+        ),
+        CheckConstraint("length(replay_hash) = 64", name="ck_residual_cash_hash_len"),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    ledger_account_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    currency: Mapped[str] = mapped_column(String(3), primary_key=True)
+    balance_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    money_scale: Mapped[int] = mapped_column(Integer(), nullable=False)
+    replay_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    policy_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)

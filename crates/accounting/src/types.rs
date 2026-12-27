@@ -41,6 +41,26 @@ pub enum AccountingError {
     ZeroFxRate,
     SameFxCurrency,
     SelfReversal,
+    InsufficientPosition {
+        account_id: String,
+        instrument_id: String,
+        available: String,
+        requested: String,
+    },
+    LotNotFound(String),
+    LotHeld {
+        lot_id: String,
+        reason: &'static str,
+    },
+    InvalidSplitRatio,
+    NegativeBasis,
+    DuplicateEventId(String),
+    DuplicateLotId(String),
+    TransferMismatch {
+        transfer_id: String,
+        reason: &'static str,
+    },
+    UnsupportedEventKind(String),
     Domain(DomainError),
     Identity(IdentityError),
     Overflow,
@@ -82,6 +102,30 @@ impl fmt::Display for AccountingError {
             Self::ZeroFxRate => write!(f, "FX rate must not be zero"),
             Self::SameFxCurrency => write!(f, "FX base and quote currencies must differ"),
             Self::SelfReversal => write!(f, "a journal entry cannot reverse itself"),
+            Self::InsufficientPosition {
+                account_id,
+                instrument_id,
+                available,
+                requested,
+            } => write!(
+                f,
+                "insufficient position for {account_id}/{instrument_id}: available={available}, requested={requested}"
+            ),
+            Self::LotNotFound(lot_id) => write!(f, "tax lot not found: {lot_id}"),
+            Self::LotHeld { lot_id, reason } => write!(f, "tax lot {lot_id} is held: {reason}"),
+            Self::InvalidSplitRatio => {
+                write!(f, "split numerator and denominator must both be positive")
+            }
+            Self::NegativeBasis => write!(f, "cost basis must not be negative"),
+            Self::DuplicateEventId(event_id) => {
+                write!(f, "duplicate position event id: {event_id}")
+            }
+            Self::DuplicateLotId(lot_id) => write!(f, "duplicate tax lot id: {lot_id}"),
+            Self::TransferMismatch {
+                transfer_id,
+                reason,
+            } => write!(f, "transfer {transfer_id} mismatch: {reason}"),
+            Self::UnsupportedEventKind(kind) => write!(f, "unsupported event kind: {kind:?}"),
             Self::Domain(err) => write!(f, "{err}"),
             Self::Identity(err) => write!(f, "{err}"),
             Self::Overflow => write!(f, "accounting arithmetic overflow"),
