@@ -153,7 +153,9 @@ jobs:
             exit 0
           fi
           echo "has_harnesses=true" >> "$GITHUB_OUTPUT"
-          echo "harnesses=${selected[*]}" >> "$GITHUB_OUTPUT"
+          harnesses_file="$RUNNER_TEMP/harnesses_${{ matrix.shard }}.txt"
+          printf '%s\n' "${selected[@]}" > "$harnesses_file"
+          echo "harnesses_file=$harnesses_file" >> "$GITHUB_OUTPUT"
           echo "Shard ${{ matrix.shard }} harnesses (${#selected[@]}/${#harnesses[@]}): ${selected[*]}"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.detect.outputs.has_harnesses == 'true'
@@ -181,11 +183,12 @@ jobs:
         shell: bash
         env:
           CI_REQUIRE_TOOLS: "1"
-          SHARD_HARNESSES: ${{ steps.detect.outputs.harnesses }}
+          HARNESSES_FILE: ${{ steps.detect.outputs.harnesses_file }}
         run: |
           set -euo pipefail
+          mapfile -t harnesses < "$HARNESSES_FILE"
           args=()
-          for h in ${SHARD_HARNESSES}; do
+          for h in "${harnesses[@]}"; do
             args+=(--harness "$h")
           done
           cargo kani --workspace --output-format terse -j "${args[@]}"
