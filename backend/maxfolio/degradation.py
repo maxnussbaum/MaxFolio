@@ -35,7 +35,10 @@ from .db import (
     UnresolvedFailureRecord,
     WorkflowCheckpointRecord,
 )
-from .scheduler import ClockDriftError, check_clock_drift
+
+# Matches maxfolio.scheduler.CLOCK_DRIFT_ERROR_TYPE without importing maxfolio_native
+# at module load time so scripts/openapi.py remains runnable without compiling Rust.
+_CLOCK_DRIFT_ERROR_NAME: Final[str] = "ClockDriftError"
 
 Environment = Literal["research", "simulated", "shadow", "live"]
 OperationKind = Literal[
@@ -116,7 +119,7 @@ _COMMON_NON_RETRYABLE_TYPES: Final[tuple[str, ...]] = (
     MEMORY_PRESSURE_ERROR_TYPE,
     FAILURE_CLASSIFICATION_ERROR_TYPE,
     CHECKPOINT_CONFLICT_ERROR_TYPE,
-    ClockDriftError.__name__,
+    _CLOCK_DRIFT_ERROR_NAME,
 )
 
 
@@ -245,7 +248,7 @@ def classify_failure(
         return "persistence_loss"
     if isinstance(exc, (DiskHeadroomExhaustedError, MemoryPressureError)):
         return "resource_pressure"
-    if isinstance(exc, ClockDriftError):
+    if type(exc).__name__ == _CLOCK_DRIFT_ERROR_NAME:
         return "clock_drift"
     if isinstance(exc, CheckpointConflictError):
         return "policy_blocked"
@@ -435,6 +438,8 @@ def evaluate_resource_pressure(
         reasons.append("memory_pressure")
 
     clock_state: CapabilityState = "healthy"
+    from .scheduler import ClockDriftError, check_clock_drift
+
     try:
         check_clock_drift(
             snapshot.clock_processing_time,
