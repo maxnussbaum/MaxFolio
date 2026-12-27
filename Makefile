@@ -155,6 +155,34 @@ formal-check:
 	else \
 		echo "SKIP formal-check: install @informalsystems/quint"; \
 	fi
+kani-check-fast:
+	@if grep -rn 'kani::proof' crates/ >/dev/null 2>&1; then \
+		if command -v cargo-kani >/dev/null 2>&1; then \
+			cargo kani --workspace --output-format terse -j \
+				--harness prove_entry_side_opposite_involution \
+				--harness prove_fixed_decimal_invalid_scale_rejected \
+				--harness prove_fixed_decimal_zero_not_negative \
+				--harness prove_currency_code_rejects_non_uppercase_byte \
+				--harness prove_currency_code_accepts_uppercase_triples \
+				--harness prove_insufficient_lines_rejected \
+				--harness prove_replay_policy_rejects_invalid_scales \
+				--harness prove_fx_same_currency_rejected \
+				--harness prove_fx_non_positive_rate_rejected \
+				--harness prove_fx_positive_rate_accepted \
+				--harness prove_kernel_held_lot_sale_rejected \
+				--harness prove_kernel_non_positive_amount_rejected \
+				--harness prove_kernel_reservation_guard_no_over_reservation \
+				--harness prove_kernel_borrowing_guard_fail_closed \
+				--harness prove_kernel_balanced_pair_net_zero \
+				--harness prove_kernel_unbalanced_pair_nonzero; \
+		elif [ "$${CI_REQUIRE_TOOLS:-0}" = "1" ]; then \
+			echo "ERROR: cargo-kani is required when CI_REQUIRE_TOOLS=1 and harnesses exist" >&2; exit 1; \
+		else \
+			echo "SKIP kani-check-fast: install kani-verifier"; \
+		fi; \
+	else \
+		echo "SKIP kani-check-fast: no #[kani::proof] harnesses found in crates/"; \
+	fi
 kani-check:
 	@if grep -rn 'kani::proof' crates/ >/dev/null 2>&1; then \
 		if command -v cargo-kani >/dev/null 2>&1; then \
