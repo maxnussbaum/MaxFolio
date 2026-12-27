@@ -82,6 +82,19 @@ pub enum AccountingError {
         reason: &'static str,
     },
     UnknownSleeve(String),
+    ReconciliationBlocked {
+        scope: &'static str,
+        key: String,
+        reason: String,
+    },
+    DiscrepancyNotFound(String),
+    DiscrepancyNotVerified(String),
+    StaleSnapshot {
+        decision_type: String,
+        age_seconds: i64,
+        max_age_seconds: i64,
+    },
+    InvalidDesignation(String),
     Domain(DomainError),
     Identity(IdentityError),
     Overflow,
@@ -179,6 +192,25 @@ impl fmt::Display for AccountingError {
                 write!(f, "invalid allocation weights: {reason}")
             }
             Self::UnknownSleeve(sleeve_id) => write!(f, "unknown sleeve: {sleeve_id}"),
+            Self::ReconciliationBlocked { scope, key, reason } => {
+                write!(f, "reconciliation blocked ({scope}) for {key}: {reason}")
+            }
+            Self::DiscrepancyNotFound(id) => write!(f, "discrepancy not found: {id}"),
+            Self::DiscrepancyNotVerified(id) => {
+                write!(
+                    f,
+                    "discrepancy {id} cannot be resolved without verified clean reconciliation"
+                )
+            }
+            Self::StaleSnapshot {
+                decision_type,
+                age_seconds,
+                max_age_seconds,
+            } => write!(
+                f,
+                "stale snapshot for {decision_type}: age={age_seconds}s > max={max_age_seconds}s"
+            ),
+            Self::InvalidDesignation(reason) => write!(f, "invalid position designation: {reason}"),
             Self::Domain(err) => write!(f, "{err}"),
             Self::Identity(err) => write!(f, "{err}"),
             Self::Overflow => write!(f, "accounting arithmetic overflow"),

@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Path, Query
 from pydantic import BaseModel, ConfigDict
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -43,6 +43,36 @@ from .projections import (
     list_residual_cash,
     list_tax_lots,
     rebuild_position_projections,
+)
+from .reconciliation import (
+    DiscrepancyNotFoundError,
+    DiscrepancyResponse,
+    DiscrepancyStatus,
+    FreshnessPolicyResponse,
+    InvariantCheckResponse,
+    OperationBlockResponse,
+    OperationGateRequest,
+    OperationGateResponse,
+    PlanInvalidationResponse,
+    PositionDesignationResponse,
+    ReconciliationConflictError,
+    ReconciliationError,
+    ReconciliationRunResponse,
+    RecordEvidenceRequest,
+    RunReconciliationRequest,
+    SetPositionDesignationRequest,
+    UpsertFreshnessPolicyRequest,
+    check_operation_gate,
+    list_discrepancies,
+    list_operation_blocks,
+    list_plan_invalidations,
+    list_position_designations,
+    list_reconciliation_runs,
+    record_discrepancy_evidence,
+    run_continuous_invariants,
+    run_reconciliation,
+    set_position_designation,
+    upsert_freshness_policy,
 )
 from .sleeve_store import (
     ConflictError,
@@ -568,6 +598,160 @@ def reconcile_environment_virtual_ownership(
             environment,
             ledger_account_id=ledger_account_id,
             policy=policy,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post(
+    "/api/v1/reconciliation/{environment}/run",
+    operation_id="runReconciliation",
+    responses={409: {"description": "Idempotency key conflict"}},
+)
+def run_environment_reconciliation(
+    environment: LedgerEnvironment,
+    req: RunReconciliationRequest,
+) -> ReconciliationRunResponse:
+    try:
+        return run_reconciliation(environment, req)
+    except ReconciliationConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (ReconciliationError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get(
+    "/api/v1/reconciliation/{environment}/runs",
+    operation_id="listReconciliationRuns",
+)
+def fetch_reconciliation_runs(
+    environment: LedgerEnvironment,
+) -> list[ReconciliationRunResponse]:
+    return list_reconciliation_runs(environment)
+
+
+@app.get(
+    "/api/v1/reconciliation/{environment}/discrepancies",
+    operation_id="listDiscrepancies",
+)
+def fetch_discrepancies(
+    environment: LedgerEnvironment,
+    status: Annotated[DiscrepancyStatus | None, Query()] = None,
+    scope_key: Annotated[str | None, Query(min_length=1, max_length=256)] = None,
+) -> list[DiscrepancyResponse]:
+    return list_discrepancies(environment, status=status, scope_key=scope_key)
+
+
+@app.post(
+    "/api/v1/reconciliation/{environment}/discrepancies/{discrepancy_id}/evidence",
+    operation_id="recordDiscrepancyEvidence",
+    responses={
+        404: {"description": "Discrepancy not found"},
+        409: {"description": "Conflicting evidence event"},
+    },
+)
+def record_environment_discrepancy_evidence(
+    environment: LedgerEnvironment,
+    discrepancy_id: Annotated[str, Path(min_length=1, max_length=128)],
+    req: RecordEvidenceRequest,
+) -> DiscrepancyResponse:
+    try:
+        return record_discrepancy_evidence(environment, discrepancy_id, req)
+    except DiscrepancyNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ReconciliationConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get(
+    "/api/v1/reconciliation/{environment}/blocks",
+    operation_id="listOperationBlocks",
+)
+def fetch_operation_blocks(
+    environment: LedgerEnvironment,
+) -> list[OperationBlockResponse]:
+    return list_operation_blocks(environment)
+
+
+@app.post(
+    "/api/v1/reconciliation/{environment}/gate",
+    operation_id="checkOperationGate",
+)
+def check_environment_operation_gate(
+    environment: LedgerEnvironment,
+    req: OperationGateRequest,
+) -> OperationGateResponse:
+    try:
+        return check_operation_gate(environment, req)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post(
+    "/api/v1/reconciliation/{environment}/designations",
+    operation_id="setPositionDesignation",
+    responses={409: {"description": "Designation already exists"}},
+)
+def set_environment_position_designation(
+    environment: LedgerEnvironment,
+    req: SetPositionDesignationRequest,
+) -> PositionDesignationResponse:
+    try:
+        return set_position_designation(environment, req)
+    except ReconciliationConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get(
+    "/api/v1/reconciliation/{environment}/designations",
+    operation_id="listPositionDesignations",
+)
+def fetch_position_designations(
+    environment: LedgerEnvironment,
+) -> list[PositionDesignationResponse]:
+    return list_position_designations(environment)
+
+
+@app.get(
+    "/api/v1/reconciliation/{environment}/invalidations",
+    operation_id="listPlanInvalidations",
+)
+def fetch_plan_invalidations(
+    environment: LedgerEnvironment,
+) -> list[PlanInvalidationResponse]:
+    return list_plan_invalidations(environment)
+
+
+@app.put(
+    "/api/v1/reconciliation/{environment}/freshness-policies",
+    operation_id="upsertFreshnessPolicy",
+)
+def upsert_environment_freshness_policy(
+    environment: LedgerEnvironment,
+    req: UpsertFreshnessPolicyRequest,
+) -> FreshnessPolicyResponse:
+    try:
+        return upsert_freshness_policy(environment, req)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get(
+    "/api/v1/reconciliation/{environment}/invariants",
+    operation_id="checkFinancialInvariants",
+)
+def check_environment_invariants(
+    environment: LedgerEnvironment,
+    now: Annotated[str, Query(min_length=1, max_length=64)],
+    ledger_balanced: Annotated[bool, Query()] = True,
+) -> list[InvariantCheckResponse]:
+    try:
+        return run_continuous_invariants(
+            environment, now, ledger_balanced=ledger_balanced
         )
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc

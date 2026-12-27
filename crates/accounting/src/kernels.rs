@@ -454,3 +454,51 @@ pub fn check_reservation_guard_i128(
     }
     Ok(next_reserved)
 }
+
+/// Returns `true` when `|expected - actual| <= tolerance` using overflow-safe
+/// `i128::abs_diff` (`M03d`). Rejects negative tolerance fail-closed.
+pub fn delta_within_tolerance_i128(
+    expected: i128,
+    actual: i128,
+    tolerance: i128,
+) -> Result<bool, AccountingError> {
+    if tolerance < 0 {
+        return Err(AccountingError::InvalidField {
+            field: "tolerance",
+            reason: "must be non-negative",
+        });
+    }
+    Ok(expected.abs_diff(actual) <= tolerance.unsigned_abs())
+}
+
+/// Returns the non-negative shortfall below `protected_qty` (`max(0, protected - current)`).
+///
+/// Rejects negative quantities fail-closed (`Q125`).
+pub fn protected_shortfall_i128(
+    current_qty: i128,
+    protected_qty: i128,
+) -> Result<i128, AccountingError> {
+    if current_qty < 0 || protected_qty < 0 {
+        return Err(AccountingError::NegativeBasis);
+    }
+    if current_qty >= protected_qty {
+        return Ok(0);
+    }
+    protected_qty
+        .checked_sub(current_qty)
+        .ok_or(AccountingError::Overflow)
+}
+
+/// Returns `true` iff `0 <= now_epoch_s - as_of_epoch_s <= max_age_s` and `max_age_s >= 0` (`Q123`).
+///
+/// Fails closed on future timestamps (`as_of_epoch_s > now_epoch_s`), negative
+/// `max_age_s`, or integer subtraction overflow.
+pub fn is_fresh_i64(as_of_epoch_s: i64, now_epoch_s: i64, max_age_s: i64) -> bool {
+    if max_age_s < 0 {
+        return false;
+    }
+    match now_epoch_s.checked_sub(as_of_epoch_s) {
+        Some(age) => age >= 0 && age <= max_age_s,
+        None => false,
+    }
+}

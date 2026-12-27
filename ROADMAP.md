@@ -150,11 +150,13 @@ Evidence crates/accounting/src/virtual_ownership.rs · crates/accounting/src/ker
 
 ### M03d · Reconcile externally initiated changes
 
-Accounting · P0 · M · **planned** · Issue #28 · Epics E02
+Accounting · P0 · M · **verified-local** · Issue #28 · Epics E02
 
 Retain discrepancies and their severity, block affected operations and resume after verified correction.
 
 Requires M03b. Decisions 119-125 197-199.
+
+Evidence crates/accounting/src/reconciliation.rs · crates/accounting/src/kernels.rs · crates/accounting/src/kani_proofs.rs · crates/accounting/tests/reconciliation_test.rs · native/src/lib.rs · native/maxfolio_native.pyi · migrations/versions/0010_reconciliation.py · backend/maxfolio/reconciliation.py · backend/maxfolio/api.py · backend/maxfolio/workflow.py · backend/maxfolio/activities.py · backend/maxfolio/runtime.py · tests/test_reconciliation.py · tests/test_migrations.py · docs/DATA_MODEL.md
 
 ### M04a · Recover execution ownership
 

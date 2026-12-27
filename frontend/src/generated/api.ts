@@ -327,6 +327,219 @@ export interface DecisionSubmitRequest {
   envelope: DecisionSubmitRequestEnvelope;
 }
 
+export type DiscrepancyResponseEnvironment = typeof DiscrepancyResponseEnvironment[keyof typeof DiscrepancyResponseEnvironment];
+
+
+export const DiscrepancyResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type DiscrepancyResponseImpactScope = typeof DiscrepancyResponseImpactScope[keyof typeof DiscrepancyResponseImpactScope];
+
+
+export const DiscrepancyResponseImpactScope = {
+  position: 'position',
+  cash: 'cash',
+  lot: 'lot',
+  sleeve: 'sleeve',
+  account: 'account',
+  environment: 'environment',
+} as const;
+
+export type DiscrepancyResponseSeverity = typeof DiscrepancyResponseSeverity[keyof typeof DiscrepancyResponseSeverity];
+
+
+export const DiscrepancyResponseSeverity = {
+  info: 'info',
+  warning: 'warning',
+  high: 'high',
+  critical: 'critical',
+} as const;
+
+export type DiscrepancyResponseStatus = typeof DiscrepancyResponseStatus[keyof typeof DiscrepancyResponseStatus];
+
+
+export const DiscrepancyResponseStatus = {
+  open: 'open',
+  evidence_recorded: 'evidence_recorded',
+  acknowledged: 'acknowledged',
+  verified_resolved: 'verified_resolved',
+} as const;
+
+export interface DiscrepancyResponse {
+  actual_value: string;
+  blocks_operations: boolean;
+  content_hash: string;
+  currency: string | null;
+  delta_value: string;
+  detected_at: string;
+  detected_run_id: string;
+  discrepancy_id: string;
+  environment: DiscrepancyResponseEnvironment;
+  expected_value: string;
+  impact_scope: DiscrepancyResponseImpactScope;
+  instrument_id: string | null;
+  kind: string;
+  ledger_account_id: string | null;
+  lot_id: string | null;
+  scope_key: string;
+  severity: DiscrepancyResponseSeverity;
+  sleeve_id: string | null;
+  status: DiscrepancyResponseStatus;
+  verified_run_id: string | null;
+}
+
+export type ExternalBrokerSnapshotDTOCompletenessFlag = typeof ExternalBrokerSnapshotDTOCompletenessFlag[keyof typeof ExternalBrokerSnapshotDTOCompletenessFlag];
+
+
+export const ExternalBrokerSnapshotDTOCompletenessFlag = {
+  complete: 'complete',
+  partial: 'partial',
+  missing_gap: 'missing_gap',
+  unverified: 'unverified',
+} as const;
+
+export type ExternalBrokerSnapshotDTOEnvironment = typeof ExternalBrokerSnapshotDTOEnvironment[keyof typeof ExternalBrokerSnapshotDTOEnvironment];
+
+
+export const ExternalBrokerSnapshotDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface ExternalCashDTO {
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  balance: string;
+  /**
+     * @minLength 3
+     * @maxLength 3
+     */
+  currency: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  ledger_account_id: string;
+}
+
+export interface ExternalLotDTO {
+  has_unknown_basis?: boolean;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  instrument_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  ledger_account_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  lot_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  quantity: string;
+}
+
+export interface ExternalPositionDTO {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  instrument_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  ledger_account_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  quantity: string;
+}
+
+export interface ExternalTradeDTO {
+  executed_at: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  external_trade_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  instrument_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  ledger_account_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  quantity_delta: string;
+}
+
+export interface ExternalBrokerSnapshotDTO {
+  as_of_at: string;
+  cash?: ExternalCashDTO[];
+  completeness_flag?: ExternalBrokerSnapshotDTOCompletenessFlag;
+  covered_scopes?: string[];
+  environment: ExternalBrokerSnapshotDTOEnvironment;
+  lots?: ExternalLotDTO[];
+  positions?: ExternalPositionDTO[];
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  source_id: string;
+  trades?: ExternalTradeDTO[];
+}
+
+export type FreshnessPolicyResponseDecisionType = typeof FreshnessPolicyResponseDecisionType[keyof typeof FreshnessPolicyResponseDecisionType];
+
+
+export const FreshnessPolicyResponseDecisionType = {
+  order_execution: 'order_execution',
+  rebalance: 'rebalance',
+  risk_report: 'risk_report',
+  analytics: 'analytics',
+  research: 'research',
+} as const;
+
+export type FreshnessPolicyResponseEnvironment = typeof FreshnessPolicyResponseEnvironment[keyof typeof FreshnessPolicyResponseEnvironment];
+
+
+export const FreshnessPolicyResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface FreshnessPolicyResponse {
+  decision_type: FreshnessPolicyResponseDecisionType;
+  environment: FreshnessPolicyResponseEnvironment;
+  max_age_seconds: number;
+  policy_version: string;
+}
+
 export type FxQuoteRequestRoundingMode = typeof FxQuoteRequestRoundingMode[keyof typeof FxQuoteRequestRoundingMode];
 
 
@@ -399,6 +612,26 @@ export interface ValidationError {
 
 export interface HTTPValidationError {
   detail?: ValidationError[];
+}
+
+export type InvariantCheckResponseScope = typeof InvariantCheckResponseScope[keyof typeof InvariantCheckResponseScope];
+
+
+export const InvariantCheckResponseScope = {
+  position: 'position',
+  cash: 'cash',
+  lot: 'lot',
+  sleeve: 'sleeve',
+  account: 'account',
+  environment: 'environment',
+} as const;
+
+export interface InvariantCheckResponse {
+  detail: string;
+  invariant_name: string;
+  key: string;
+  passed: boolean;
+  scope: InvariantCheckResponseScope;
 }
 
 export type JournalEntryResponseEnvironment = typeof JournalEntryResponseEnvironment[keyof typeof JournalEntryResponseEnvironment];
@@ -509,6 +742,79 @@ export interface LedgerAccountDTO {
   ledger_account_id: string;
 }
 
+export type OperationBlockResponseEnvironment = typeof OperationBlockResponseEnvironment[keyof typeof OperationBlockResponseEnvironment];
+
+
+export const OperationBlockResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type OperationBlockResponseImpactScope = typeof OperationBlockResponseImpactScope[keyof typeof OperationBlockResponseImpactScope];
+
+
+export const OperationBlockResponseImpactScope = {
+  position: 'position',
+  cash: 'cash',
+  lot: 'lot',
+  sleeve: 'sleeve',
+  account: 'account',
+  environment: 'environment',
+} as const;
+
+export type OperationBlockResponseSeverity = typeof OperationBlockResponseSeverity[keyof typeof OperationBlockResponseSeverity];
+
+
+export const OperationBlockResponseSeverity = {
+  info: 'info',
+  warning: 'warning',
+  high: 'high',
+  critical: 'critical',
+} as const;
+
+export interface OperationBlockResponse {
+  blocked_since_at: string;
+  discrepancy_id: string;
+  environment: OperationBlockResponseEnvironment;
+  impact_scope: OperationBlockResponseImpactScope;
+  reason: string;
+  scope_key: string;
+  severity: OperationBlockResponseSeverity;
+}
+
+export type OperationGateRequestDecisionType = typeof OperationGateRequestDecisionType[keyof typeof OperationGateRequestDecisionType];
+
+
+export const OperationGateRequestDecisionType = {
+  order_execution: 'order_execution',
+  rebalance: 'rebalance',
+  risk_report: 'risk_report',
+  analytics: 'analytics',
+  research: 'research',
+} as const;
+
+export interface OperationGateRequest {
+  decision_type: OperationGateRequestDecisionType;
+  now: string;
+  /**
+     * @minLength 1
+     * @maxLength 256
+     */
+  scope_key: string;
+  snapshot_as_of: string;
+}
+
+export interface OperationGateResponse {
+  age_seconds: number;
+  allowed: boolean;
+  blocked_by_discrepancies: string[];
+  freshness_ok: boolean;
+  max_age_seconds: number;
+  reason: string;
+}
+
 export interface PassiveDefaultRequest {
   base_currency?: string;
   dsl_hash?: string;
@@ -519,10 +825,79 @@ export interface PassiveDefaultRequest {
   strategy_id?: string;
 }
 
+export interface PendingPlanRefDTO {
+  created_at: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  decision_id: string;
+  instrument_ids?: string[];
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  ledger_account_id: string;
+}
+
+export type PlanInvalidationResponseEnvironment = typeof PlanInvalidationResponseEnvironment[keyof typeof PlanInvalidationResponseEnvironment];
+
+
+export const PlanInvalidationResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface PlanInvalidationResponse {
+  content_hash: string;
+  decision_id: string;
+  environment: PlanInvalidationResponseEnvironment;
+  external_trade_id: string | null;
+  invalidated_at: string;
+  invalidation_id: string;
+  reason: string;
+  triggering_discrepancy_id: string;
+}
+
 export type PortfolioValidateRequestConfig = { [key: string]: unknown };
 
 export interface PortfolioValidateRequest {
   config: PortfolioValidateRequestConfig;
+}
+
+export type PositionDesignationResponseDesignationKind = typeof PositionDesignationResponseDesignationKind[keyof typeof PositionDesignationResponseDesignationKind];
+
+
+export const PositionDesignationResponseDesignationKind = {
+  managed: 'managed',
+  protected: 'protected',
+  unmanaged: 'unmanaged',
+} as const;
+
+export type PositionDesignationResponseEnvironment = typeof PositionDesignationResponseEnvironment[keyof typeof PositionDesignationResponseEnvironment];
+
+
+export const PositionDesignationResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface PositionDesignationResponse {
+  content_hash: string;
+  designation_id: string;
+  designation_kind: PositionDesignationResponseDesignationKind;
+  effective_at: string;
+  environment: PositionDesignationResponseEnvironment;
+  instrument_id: string;
+  ledger_account_id: string;
+  lot_id: string | null;
+  protected_quantity: string | null;
+  reason: string;
+  set_by: string;
 }
 
 export type PositionEventResponseEnvironment = typeof PositionEventResponseEnvironment[keyof typeof PositionEventResponseEnvironment];
@@ -710,6 +1085,90 @@ export interface ReconcileVirtualOwnershipResponse {
   replay_hash: string;
 }
 
+export interface ReconciliationPolicyDTO {
+  /**
+     * @minLength 1
+     * @maxLength 32
+     */
+  cash_tolerance?: string;
+  freshness_limits?: Partial<Record<'order_execution' | 'rebalance' | 'risk_report' | 'analytics' | 'research', number>> | null;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  policy_version?: string;
+  /**
+     * @minLength 1
+     * @maxLength 32
+     */
+  quantity_tolerance?: string;
+}
+
+export type ReconciliationRunResponseCompletenessFlag = typeof ReconciliationRunResponseCompletenessFlag[keyof typeof ReconciliationRunResponseCompletenessFlag];
+
+
+export const ReconciliationRunResponseCompletenessFlag = {
+  complete: 'complete',
+  partial: 'partial',
+  missing_gap: 'missing_gap',
+  unverified: 'unverified',
+} as const;
+
+export type ReconciliationRunResponseEnvironment = typeof ReconciliationRunResponseEnvironment[keyof typeof ReconciliationRunResponseEnvironment];
+
+
+export const ReconciliationRunResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type ReconciliationRunResponseMode = typeof ReconciliationRunResponseMode[keyof typeof ReconciliationRunResponseMode];
+
+
+export const ReconciliationRunResponseMode = {
+  incremental: 'incremental',
+  daily: 'daily',
+  startup: 'startup',
+  pretrade: 'pretrade',
+} as const;
+
+export interface ReconciliationRunResponse {
+  analytics_stale: boolean;
+  blocks_all_execution: boolean;
+  completeness_flag: ReconciliationRunResponseCompletenessFlag;
+  discrepancy_count: number;
+  environment: ReconciliationRunResponseEnvironment;
+  invariant_failures: number;
+  mode: ReconciliationRunResponseMode;
+  new_discrepancies: DiscrepancyResponse[];
+  plan_invalidation_ids: string[];
+  resolved_count: number;
+  resolved_discrepancy_ids: string[];
+  run_hash: string;
+  run_id: string;
+  snapshot_hash: string;
+  source_id: string;
+  still_open_discrepancy_ids: string[];
+}
+
+export interface RecordEvidenceRequest {
+  acknowledge?: boolean;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  actor_id: string;
+  evidence_hash?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 512
+     */
+  note: string;
+  recorded_at: string;
+}
+
 export type ResidualCashResponseEnvironment = typeof ResidualCashResponseEnvironment[keyof typeof ResidualCashResponseEnvironment];
 
 
@@ -761,6 +1220,77 @@ export const RulePackSubmitRequestFormat = {
 export interface RulePackSubmitRequest {
   format?: RulePackSubmitRequestFormat;
   raw: string;
+}
+
+export type RunReconciliationRequestMode = typeof RunReconciliationRequestMode[keyof typeof RunReconciliationRequestMode];
+
+
+export const RunReconciliationRequestMode = {
+  incremental: 'incremental',
+  daily: 'daily',
+  startup: 'startup',
+  pretrade: 'pretrade',
+} as const;
+
+export interface RunReconciliationRequest {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  idempotency_key: string;
+  known_external_trade_ids?: string[];
+  ledger_balanced?: boolean;
+  mode: RunReconciliationRequestMode;
+  now: string;
+  pending_plans?: PendingPlanRefDTO[];
+  policy?: ReconciliationPolicyDTO;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  run_id: string;
+  snapshot: ExternalBrokerSnapshotDTO;
+}
+
+export type SetPositionDesignationRequestDesignationKind = typeof SetPositionDesignationRequestDesignationKind[keyof typeof SetPositionDesignationRequestDesignationKind];
+
+
+export const SetPositionDesignationRequestDesignationKind = {
+  managed: 'managed',
+  protected: 'protected',
+  unmanaged: 'unmanaged',
+} as const;
+
+export interface SetPositionDesignationRequest {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  designation_id: string;
+  designation_kind: SetPositionDesignationRequestDesignationKind;
+  effective_at: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  instrument_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  ledger_account_id: string;
+  lot_id?: string | null;
+  protected_quantity?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 256
+     */
+  reason: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  set_by: string;
 }
 
 export interface Status {
@@ -847,6 +1377,31 @@ export interface TaxLotResponse {
   source_event_id: string;
   status: TaxLotResponseStatus;
   transferred_from_lot_id: string | null;
+}
+
+export type UpsertFreshnessPolicyRequestDecisionType = typeof UpsertFreshnessPolicyRequestDecisionType[keyof typeof UpsertFreshnessPolicyRequestDecisionType];
+
+
+export const UpsertFreshnessPolicyRequestDecisionType = {
+  order_execution: 'order_execution',
+  rebalance: 'rebalance',
+  risk_report: 'risk_report',
+  analytics: 'analytics',
+  research: 'research',
+} as const;
+
+export interface UpsertFreshnessPolicyRequest {
+  decision_type: UpsertFreshnessPolicyRequestDecisionType;
+  /**
+     * @maximum 31536000
+     * @exclusiveMinimum 0
+     */
+  max_age_seconds: number;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  policy_version?: string;
 }
 
 export type ValidatedRulePackResponsePack = { [key: string]: unknown };
@@ -1061,6 +1616,30 @@ export const ReconcileVirtualOwnershipResidualMode = {
   last_sleeve: 'last_sleeve',
   residual_bucket: 'residual_bucket',
 } as const;
+
+export type ListDiscrepanciesParams = {
+  status?: ListDiscrepanciesStatus;
+  scope_key?: string | null;
+};
+
+export type ListDiscrepanciesStatus = typeof ListDiscrepanciesStatus[keyof typeof ListDiscrepanciesStatus] | null;
+
+
+export const ListDiscrepanciesStatus = {
+  open: 'open',
+  evidence_recorded: 'evidence_recorded',
+  acknowledged: 'acknowledged',
+  verified_resolved: 'verified_resolved',
+} as const;
+
+export type CheckFinancialInvariantsParams = {
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  now: string;
+  ledger_balanced?: boolean;
+};
 
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
@@ -3910,6 +4489,1321 @@ export function useReconcileVirtualOwnership<TData = Awaited<ReturnType<typeof r
   const queryOptions = getReconcileVirtualOwnershipQueryOptions(environment,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listOperationBlocksResponse200 = {
+  data: OperationBlockResponse[]
+  status: 200
+}
+
+export type listOperationBlocksResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listOperationBlocksResponseSuccess = (listOperationBlocksResponse200) & {
+  headers: Headers;
+};
+export type listOperationBlocksResponseError = (listOperationBlocksResponse422) & {
+  headers: Headers;
+};
+
+export type listOperationBlocksResponse = (listOperationBlocksResponseSuccess | listOperationBlocksResponseError)
+
+export const getListOperationBlocksUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',) => {
+
+
+
+
+  return `/api/v1/reconciliation/${environment}/blocks`
+}
+
+/**
+ * @summary Fetch Operation Blocks
+ */
+export const listOperationBlocks = async (environment: 'research' | 'simulated' | 'shadow' | 'live', options?: RequestInit): Promise<listOperationBlocksResponse> => {
+
+  const res = await fetch(getListOperationBlocksUrl(environment),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listOperationBlocksResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listOperationBlocksResponse
+}
+
+
+
+
+
+export const getListOperationBlocksQueryKey = (environment: 'research' | 'simulated' | 'shadow' | 'live',) => {
+    const queryKey = [
+    `/api/v1/reconciliation/${environment}/blocks`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listOperationBlocks>>, HTTPValidationError>;
+    }
+
+
+export const getListOperationBlocksQueryOptions = <TData = Awaited<ReturnType<typeof listOperationBlocks>>, TError = HTTPValidationError>(environment: 'research' | 'simulated' | 'shadow' | 'live', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOperationBlocks>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOperationBlocksQueryKey(environment);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOperationBlocks>>> = ({ signal }) => listOperationBlocks(environment, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: environment !== null && environment !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOperationBlocks>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOperationBlocks>>, TError> }
+}
+
+export type ListOperationBlocksQueryResult = NonNullable<Awaited<ReturnType<typeof listOperationBlocks>>>
+export type ListOperationBlocksQueryError = HTTPValidationError
+
+
+/** @summary Fetch Operation Blocks */
+export function useListOperationBlocks<TData = Awaited<ReturnType<typeof listOperationBlocks>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live', options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOperationBlocks>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOperationBlocks>>,
+          TError,
+          Awaited<ReturnType<typeof listOperationBlocks>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOperationBlocks>>, TError> }
+/** @summary Fetch Operation Blocks */
+export function useListOperationBlocks<TData = Awaited<ReturnType<typeof listOperationBlocks>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOperationBlocks>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOperationBlocks>>,
+          TError,
+          Awaited<ReturnType<typeof listOperationBlocks>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOperationBlocks>>, TError> }
+/** @summary Fetch Operation Blocks */
+export function useListOperationBlocks<TData = Awaited<ReturnType<typeof listOperationBlocks>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOperationBlocks>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOperationBlocks>>, TError> }
+/** @summary Fetch Operation Blocks */
+export function useListOperationBlocks<TData = Awaited<ReturnType<typeof listOperationBlocks>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOperationBlocks>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOperationBlocks>>, TError> } {
+
+  const queryOptions = getListOperationBlocksQueryOptions(environment,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOperationBlocks>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listPositionDesignationsResponse200 = {
+  data: PositionDesignationResponse[]
+  status: 200
+}
+
+export type listPositionDesignationsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listPositionDesignationsResponseSuccess = (listPositionDesignationsResponse200) & {
+  headers: Headers;
+};
+export type listPositionDesignationsResponseError = (listPositionDesignationsResponse422) & {
+  headers: Headers;
+};
+
+export type listPositionDesignationsResponse = (listPositionDesignationsResponseSuccess | listPositionDesignationsResponseError)
+
+export const getListPositionDesignationsUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',) => {
+
+
+
+
+  return `/api/v1/reconciliation/${environment}/designations`
+}
+
+/**
+ * @summary Fetch Position Designations
+ */
+export const listPositionDesignations = async (environment: 'research' | 'simulated' | 'shadow' | 'live', options?: RequestInit): Promise<listPositionDesignationsResponse> => {
+
+  const res = await fetch(getListPositionDesignationsUrl(environment),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listPositionDesignationsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listPositionDesignationsResponse
+}
+
+
+
+
+
+export const getListPositionDesignationsQueryKey = (environment: 'research' | 'simulated' | 'shadow' | 'live',) => {
+    const queryKey = [
+    `/api/v1/reconciliation/${environment}/designations`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listPositionDesignations>>, HTTPValidationError>;
+    }
+
+
+export const getListPositionDesignationsQueryOptions = <TData = Awaited<ReturnType<typeof listPositionDesignations>>, TError = HTTPValidationError>(environment: 'research' | 'simulated' | 'shadow' | 'live', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPositionDesignations>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPositionDesignationsQueryKey(environment);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPositionDesignations>>> = ({ signal }) => listPositionDesignations(environment, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: environment !== null && environment !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPositionDesignations>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPositionDesignations>>, TError> }
+}
+
+export type ListPositionDesignationsQueryResult = NonNullable<Awaited<ReturnType<typeof listPositionDesignations>>>
+export type ListPositionDesignationsQueryError = HTTPValidationError
+
+
+/** @summary Fetch Position Designations */
+export function useListPositionDesignations<TData = Awaited<ReturnType<typeof listPositionDesignations>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live', options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPositionDesignations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPositionDesignations>>,
+          TError,
+          Awaited<ReturnType<typeof listPositionDesignations>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPositionDesignations>>, TError> }
+/** @summary Fetch Position Designations */
+export function useListPositionDesignations<TData = Awaited<ReturnType<typeof listPositionDesignations>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPositionDesignations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPositionDesignations>>,
+          TError,
+          Awaited<ReturnType<typeof listPositionDesignations>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPositionDesignations>>, TError> }
+/** @summary Fetch Position Designations */
+export function useListPositionDesignations<TData = Awaited<ReturnType<typeof listPositionDesignations>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPositionDesignations>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPositionDesignations>>, TError> }
+/** @summary Fetch Position Designations */
+export function useListPositionDesignations<TData = Awaited<ReturnType<typeof listPositionDesignations>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPositionDesignations>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPositionDesignations>>, TError> } {
+
+  const queryOptions = getListPositionDesignationsQueryOptions(environment,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPositionDesignations>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type setPositionDesignationResponse200 = {
+  data: PositionDesignationResponse
+  status: 200
+}
+
+export type setPositionDesignationResponse409 = {
+  data: void
+  status: 409
+}
+
+export type setPositionDesignationResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type setPositionDesignationResponseSuccess = (setPositionDesignationResponse200) & {
+  headers: Headers;
+};
+export type setPositionDesignationResponseError = (setPositionDesignationResponse409 | setPositionDesignationResponse422) & {
+  headers: Headers;
+};
+
+export type setPositionDesignationResponse = (setPositionDesignationResponseSuccess | setPositionDesignationResponseError)
+
+export const getSetPositionDesignationUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',) => {
+
+
+
+
+  return `/api/v1/reconciliation/${environment}/designations`
+}
+
+/**
+ * @summary Set Environment Position Designation
+ */
+export const setPositionDesignation = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    setPositionDesignationRequest: SetPositionDesignationRequest, options?: RequestInit): Promise<setPositionDesignationResponse> => {
+
+  const res = await fetch(getSetPositionDesignationUrl(environment),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(setPositionDesignationRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setPositionDesignationResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as setPositionDesignationResponse
+}
+
+
+
+
+
+export const getSetPositionDesignationMutationKey = () => ['setPositionDesignation'] as const;
+
+export const getSetPositionDesignationMutationOptions = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPositionDesignation>>, TError,SetPositionDesignationMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof setPositionDesignation>>, TError,SetPositionDesignationMutationVariables, TContext> => {
+
+const mutationKey = getSetPositionDesignationMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setPositionDesignation>>, SetPositionDesignationMutationVariables> = (props) => {
+          const {environment,data} = props ?? {};
+
+          return  setPositionDesignation(environment,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetPositionDesignationMutationResult = NonNullable<Awaited<ReturnType<typeof setPositionDesignation>>>
+    export type SetPositionDesignationMutationBody = SetPositionDesignationRequest
+    export type SetPositionDesignationMutationError = void | HTTPValidationError
+    export type SetPositionDesignationMutationVariables = {environment: 'research' | 'simulated' | 'shadow' | 'live';data: SetPositionDesignationRequest}
+
+    /** @summary Set Environment Position Designation */
+export const useSetPositionDesignation = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPositionDesignation>>, TError,SetPositionDesignationMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setPositionDesignation>>,
+        TError,
+        SetPositionDesignationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetPositionDesignationMutationOptions(options), queryClient);
+    }
+
+export type listDiscrepanciesResponse200 = {
+  data: DiscrepancyResponse[]
+  status: 200
+}
+
+export type listDiscrepanciesResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listDiscrepanciesResponseSuccess = (listDiscrepanciesResponse200) & {
+  headers: Headers;
+};
+export type listDiscrepanciesResponseError = (listDiscrepanciesResponse422) & {
+  headers: Headers;
+};
+
+export type listDiscrepanciesResponse = (listDiscrepanciesResponseSuccess | listDiscrepanciesResponseError)
+
+export const getListDiscrepanciesUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListDiscrepanciesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/reconciliation/${environment}/discrepancies?${stringifiedParams}` : `/api/v1/reconciliation/${environment}/discrepancies`
+}
+
+/**
+ * @summary Fetch Discrepancies
+ */
+export const listDiscrepancies = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListDiscrepanciesParams, options?: RequestInit): Promise<listDiscrepanciesResponse> => {
+
+  const res = await fetch(getListDiscrepanciesUrl(environment,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listDiscrepanciesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listDiscrepanciesResponse
+}
+
+
+
+
+
+export const getListDiscrepanciesQueryKey = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListDiscrepanciesParams,) => {
+    const queryKey = [
+    `/api/v1/reconciliation/${environment}/discrepancies`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listDiscrepancies>>, HTTPValidationError>;
+    }
+
+
+export const getListDiscrepanciesQueryOptions = <TData = Awaited<ReturnType<typeof listDiscrepancies>>, TError = HTTPValidationError>(environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListDiscrepanciesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiscrepancies>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDiscrepanciesQueryKey(environment,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDiscrepancies>>> = ({ signal }) => listDiscrepancies(environment,params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: environment !== null && environment !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDiscrepancies>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDiscrepancies>>, TError> }
+}
+
+export type ListDiscrepanciesQueryResult = NonNullable<Awaited<ReturnType<typeof listDiscrepancies>>>
+export type ListDiscrepanciesQueryError = HTTPValidationError
+
+
+/** @summary Fetch Discrepancies */
+export function useListDiscrepancies<TData = Awaited<ReturnType<typeof listDiscrepancies>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params: undefined |  ListDiscrepanciesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiscrepancies>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDiscrepancies>>,
+          TError,
+          Awaited<ReturnType<typeof listDiscrepancies>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDiscrepancies>>, TError> }
+/** @summary Fetch Discrepancies */
+export function useListDiscrepancies<TData = Awaited<ReturnType<typeof listDiscrepancies>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListDiscrepanciesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiscrepancies>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDiscrepancies>>,
+          TError,
+          Awaited<ReturnType<typeof listDiscrepancies>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDiscrepancies>>, TError> }
+/** @summary Fetch Discrepancies */
+export function useListDiscrepancies<TData = Awaited<ReturnType<typeof listDiscrepancies>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListDiscrepanciesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiscrepancies>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDiscrepancies>>, TError> }
+/** @summary Fetch Discrepancies */
+export function useListDiscrepancies<TData = Awaited<ReturnType<typeof listDiscrepancies>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListDiscrepanciesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiscrepancies>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDiscrepancies>>, TError> } {
+
+  const queryOptions = getListDiscrepanciesQueryOptions(environment,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDiscrepancies>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type recordDiscrepancyEvidenceResponse200 = {
+  data: DiscrepancyResponse
+  status: 200
+}
+
+export type recordDiscrepancyEvidenceResponse404 = {
+  data: void
+  status: 404
+}
+
+export type recordDiscrepancyEvidenceResponse409 = {
+  data: void
+  status: 409
+}
+
+export type recordDiscrepancyEvidenceResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type recordDiscrepancyEvidenceResponseSuccess = (recordDiscrepancyEvidenceResponse200) & {
+  headers: Headers;
+};
+export type recordDiscrepancyEvidenceResponseError = (recordDiscrepancyEvidenceResponse404 | recordDiscrepancyEvidenceResponse409 | recordDiscrepancyEvidenceResponse422) & {
+  headers: Headers;
+};
+
+export type recordDiscrepancyEvidenceResponse = (recordDiscrepancyEvidenceResponseSuccess | recordDiscrepancyEvidenceResponseError)
+
+export const getRecordDiscrepancyEvidenceUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    discrepancyId: string,) => {
+
+
+
+
+  return `/api/v1/reconciliation/${environment}/discrepancies/${discrepancyId}/evidence`
+}
+
+/**
+ * @summary Record Environment Discrepancy Evidence
+ */
+export const recordDiscrepancyEvidence = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    discrepancyId: string,
+    recordEvidenceRequest: RecordEvidenceRequest, options?: RequestInit): Promise<recordDiscrepancyEvidenceResponse> => {
+
+  const res = await fetch(getRecordDiscrepancyEvidenceUrl(environment,discrepancyId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(recordEvidenceRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: recordDiscrepancyEvidenceResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as recordDiscrepancyEvidenceResponse
+}
+
+
+
+
+
+export const getRecordDiscrepancyEvidenceMutationKey = () => ['recordDiscrepancyEvidence'] as const;
+
+export const getRecordDiscrepancyEvidenceMutationOptions = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordDiscrepancyEvidence>>, TError,RecordDiscrepancyEvidenceMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof recordDiscrepancyEvidence>>, TError,RecordDiscrepancyEvidenceMutationVariables, TContext> => {
+
+const mutationKey = getRecordDiscrepancyEvidenceMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordDiscrepancyEvidence>>, RecordDiscrepancyEvidenceMutationVariables> = (props) => {
+          const {environment,discrepancyId,data} = props ?? {};
+
+          return  recordDiscrepancyEvidence(environment,discrepancyId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordDiscrepancyEvidenceMutationResult = NonNullable<Awaited<ReturnType<typeof recordDiscrepancyEvidence>>>
+    export type RecordDiscrepancyEvidenceMutationBody = RecordEvidenceRequest
+    export type RecordDiscrepancyEvidenceMutationError = void | HTTPValidationError
+    export type RecordDiscrepancyEvidenceMutationVariables = {environment: 'research' | 'simulated' | 'shadow' | 'live';discrepancyId: string;data: RecordEvidenceRequest}
+
+    /** @summary Record Environment Discrepancy Evidence */
+export const useRecordDiscrepancyEvidence = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordDiscrepancyEvidence>>, TError,RecordDiscrepancyEvidenceMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordDiscrepancyEvidence>>,
+        TError,
+        RecordDiscrepancyEvidenceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordDiscrepancyEvidenceMutationOptions(options), queryClient);
+    }
+
+export type upsertFreshnessPolicyResponse200 = {
+  data: FreshnessPolicyResponse
+  status: 200
+}
+
+export type upsertFreshnessPolicyResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type upsertFreshnessPolicyResponseSuccess = (upsertFreshnessPolicyResponse200) & {
+  headers: Headers;
+};
+export type upsertFreshnessPolicyResponseError = (upsertFreshnessPolicyResponse422) & {
+  headers: Headers;
+};
+
+export type upsertFreshnessPolicyResponse = (upsertFreshnessPolicyResponseSuccess | upsertFreshnessPolicyResponseError)
+
+export const getUpsertFreshnessPolicyUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',) => {
+
+
+
+
+  return `/api/v1/reconciliation/${environment}/freshness-policies`
+}
+
+/**
+ * @summary Upsert Environment Freshness Policy
+ */
+export const upsertFreshnessPolicy = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    upsertFreshnessPolicyRequest: UpsertFreshnessPolicyRequest, options?: RequestInit): Promise<upsertFreshnessPolicyResponse> => {
+
+  const res = await fetch(getUpsertFreshnessPolicyUrl(environment),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(upsertFreshnessPolicyRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: upsertFreshnessPolicyResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as upsertFreshnessPolicyResponse
+}
+
+
+
+
+
+export const getUpsertFreshnessPolicyMutationKey = () => ['upsertFreshnessPolicy'] as const;
+
+export const getUpsertFreshnessPolicyMutationOptions = <TError = HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertFreshnessPolicy>>, TError,UpsertFreshnessPolicyMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof upsertFreshnessPolicy>>, TError,UpsertFreshnessPolicyMutationVariables, TContext> => {
+
+const mutationKey = getUpsertFreshnessPolicyMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsertFreshnessPolicy>>, UpsertFreshnessPolicyMutationVariables> = (props) => {
+          const {environment,data} = props ?? {};
+
+          return  upsertFreshnessPolicy(environment,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpsertFreshnessPolicyMutationResult = NonNullable<Awaited<ReturnType<typeof upsertFreshnessPolicy>>>
+    export type UpsertFreshnessPolicyMutationBody = UpsertFreshnessPolicyRequest
+    export type UpsertFreshnessPolicyMutationError = HTTPValidationError
+    export type UpsertFreshnessPolicyMutationVariables = {environment: 'research' | 'simulated' | 'shadow' | 'live';data: UpsertFreshnessPolicyRequest}
+
+    /** @summary Upsert Environment Freshness Policy */
+export const useUpsertFreshnessPolicy = <TError = HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertFreshnessPolicy>>, TError,UpsertFreshnessPolicyMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof upsertFreshnessPolicy>>,
+        TError,
+        UpsertFreshnessPolicyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpsertFreshnessPolicyMutationOptions(options), queryClient);
+    }
+
+export type checkOperationGateResponse200 = {
+  data: OperationGateResponse
+  status: 200
+}
+
+export type checkOperationGateResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type checkOperationGateResponseSuccess = (checkOperationGateResponse200) & {
+  headers: Headers;
+};
+export type checkOperationGateResponseError = (checkOperationGateResponse422) & {
+  headers: Headers;
+};
+
+export type checkOperationGateResponse = (checkOperationGateResponseSuccess | checkOperationGateResponseError)
+
+export const getCheckOperationGateUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',) => {
+
+
+
+
+  return `/api/v1/reconciliation/${environment}/gate`
+}
+
+/**
+ * @summary Check Environment Operation Gate
+ */
+export const checkOperationGate = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    operationGateRequest: OperationGateRequest, options?: RequestInit): Promise<checkOperationGateResponse> => {
+
+  const res = await fetch(getCheckOperationGateUrl(environment),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(operationGateRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: checkOperationGateResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as checkOperationGateResponse
+}
+
+
+
+
+
+export const getCheckOperationGateMutationKey = () => ['checkOperationGate'] as const;
+
+export const getCheckOperationGateMutationOptions = <TError = HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkOperationGate>>, TError,CheckOperationGateMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof checkOperationGate>>, TError,CheckOperationGateMutationVariables, TContext> => {
+
+const mutationKey = getCheckOperationGateMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkOperationGate>>, CheckOperationGateMutationVariables> = (props) => {
+          const {environment,data} = props ?? {};
+
+          return  checkOperationGate(environment,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckOperationGateMutationResult = NonNullable<Awaited<ReturnType<typeof checkOperationGate>>>
+    export type CheckOperationGateMutationBody = OperationGateRequest
+    export type CheckOperationGateMutationError = HTTPValidationError
+    export type CheckOperationGateMutationVariables = {environment: 'research' | 'simulated' | 'shadow' | 'live';data: OperationGateRequest}
+
+    /** @summary Check Environment Operation Gate */
+export const useCheckOperationGate = <TError = HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkOperationGate>>, TError,CheckOperationGateMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof checkOperationGate>>,
+        TError,
+        CheckOperationGateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCheckOperationGateMutationOptions(options), queryClient);
+    }
+
+export type listPlanInvalidationsResponse200 = {
+  data: PlanInvalidationResponse[]
+  status: 200
+}
+
+export type listPlanInvalidationsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listPlanInvalidationsResponseSuccess = (listPlanInvalidationsResponse200) & {
+  headers: Headers;
+};
+export type listPlanInvalidationsResponseError = (listPlanInvalidationsResponse422) & {
+  headers: Headers;
+};
+
+export type listPlanInvalidationsResponse = (listPlanInvalidationsResponseSuccess | listPlanInvalidationsResponseError)
+
+export const getListPlanInvalidationsUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',) => {
+
+
+
+
+  return `/api/v1/reconciliation/${environment}/invalidations`
+}
+
+/**
+ * @summary Fetch Plan Invalidations
+ */
+export const listPlanInvalidations = async (environment: 'research' | 'simulated' | 'shadow' | 'live', options?: RequestInit): Promise<listPlanInvalidationsResponse> => {
+
+  const res = await fetch(getListPlanInvalidationsUrl(environment),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listPlanInvalidationsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listPlanInvalidationsResponse
+}
+
+
+
+
+
+export const getListPlanInvalidationsQueryKey = (environment: 'research' | 'simulated' | 'shadow' | 'live',) => {
+    const queryKey = [
+    `/api/v1/reconciliation/${environment}/invalidations`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listPlanInvalidations>>, HTTPValidationError>;
+    }
+
+
+export const getListPlanInvalidationsQueryOptions = <TData = Awaited<ReturnType<typeof listPlanInvalidations>>, TError = HTTPValidationError>(environment: 'research' | 'simulated' | 'shadow' | 'live', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlanInvalidations>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPlanInvalidationsQueryKey(environment);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPlanInvalidations>>> = ({ signal }) => listPlanInvalidations(environment, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: environment !== null && environment !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPlanInvalidations>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanInvalidations>>, TError> }
+}
+
+export type ListPlanInvalidationsQueryResult = NonNullable<Awaited<ReturnType<typeof listPlanInvalidations>>>
+export type ListPlanInvalidationsQueryError = HTTPValidationError
+
+
+/** @summary Fetch Plan Invalidations */
+export function useListPlanInvalidations<TData = Awaited<ReturnType<typeof listPlanInvalidations>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live', options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlanInvalidations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlanInvalidations>>,
+          TError,
+          Awaited<ReturnType<typeof listPlanInvalidations>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanInvalidations>>, TError> }
+/** @summary Fetch Plan Invalidations */
+export function useListPlanInvalidations<TData = Awaited<ReturnType<typeof listPlanInvalidations>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlanInvalidations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlanInvalidations>>,
+          TError,
+          Awaited<ReturnType<typeof listPlanInvalidations>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanInvalidations>>, TError> }
+/** @summary Fetch Plan Invalidations */
+export function useListPlanInvalidations<TData = Awaited<ReturnType<typeof listPlanInvalidations>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlanInvalidations>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanInvalidations>>, TError> }
+/** @summary Fetch Plan Invalidations */
+export function useListPlanInvalidations<TData = Awaited<ReturnType<typeof listPlanInvalidations>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlanInvalidations>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanInvalidations>>, TError> } {
+
+  const queryOptions = getListPlanInvalidationsQueryOptions(environment,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanInvalidations>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type checkFinancialInvariantsResponse200 = {
+  data: InvariantCheckResponse[]
+  status: 200
+}
+
+export type checkFinancialInvariantsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type checkFinancialInvariantsResponseSuccess = (checkFinancialInvariantsResponse200) & {
+  headers: Headers;
+};
+export type checkFinancialInvariantsResponseError = (checkFinancialInvariantsResponse422) & {
+  headers: Headers;
+};
+
+export type checkFinancialInvariantsResponse = (checkFinancialInvariantsResponseSuccess | checkFinancialInvariantsResponseError)
+
+export const getCheckFinancialInvariantsUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params: CheckFinancialInvariantsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/reconciliation/${environment}/invariants?${stringifiedParams}` : `/api/v1/reconciliation/${environment}/invariants`
+}
+
+/**
+ * @summary Check Environment Invariants
+ */
+export const checkFinancialInvariants = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params: CheckFinancialInvariantsParams, options?: RequestInit): Promise<checkFinancialInvariantsResponse> => {
+
+  const res = await fetch(getCheckFinancialInvariantsUrl(environment,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: checkFinancialInvariantsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as checkFinancialInvariantsResponse
+}
+
+
+
+
+
+export const getCheckFinancialInvariantsQueryKey = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: CheckFinancialInvariantsParams,) => {
+    const queryKey = [
+    `/api/v1/reconciliation/${environment}/invariants`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof checkFinancialInvariants>>, HTTPValidationError>;
+    }
+
+
+export const getCheckFinancialInvariantsQueryOptions = <TData = Awaited<ReturnType<typeof checkFinancialInvariants>>, TError = HTTPValidationError>(environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params: CheckFinancialInvariantsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkFinancialInvariants>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCheckFinancialInvariantsQueryKey(environment,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof checkFinancialInvariants>>> = ({ signal }) => checkFinancialInvariants(environment,params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: environment !== null && environment !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof checkFinancialInvariants>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof checkFinancialInvariants>>, TError> }
+}
+
+export type CheckFinancialInvariantsQueryResult = NonNullable<Awaited<ReturnType<typeof checkFinancialInvariants>>>
+export type CheckFinancialInvariantsQueryError = HTTPValidationError
+
+
+/** @summary Check Environment Invariants */
+export function useCheckFinancialInvariants<TData = Awaited<ReturnType<typeof checkFinancialInvariants>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params: CheckFinancialInvariantsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkFinancialInvariants>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof checkFinancialInvariants>>,
+          TError,
+          Awaited<ReturnType<typeof checkFinancialInvariants>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof checkFinancialInvariants>>, TError> }
+/** @summary Check Environment Invariants */
+export function useCheckFinancialInvariants<TData = Awaited<ReturnType<typeof checkFinancialInvariants>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params: CheckFinancialInvariantsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkFinancialInvariants>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof checkFinancialInvariants>>,
+          TError,
+          Awaited<ReturnType<typeof checkFinancialInvariants>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof checkFinancialInvariants>>, TError> }
+/** @summary Check Environment Invariants */
+export function useCheckFinancialInvariants<TData = Awaited<ReturnType<typeof checkFinancialInvariants>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params: CheckFinancialInvariantsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkFinancialInvariants>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof checkFinancialInvariants>>, TError> }
+/** @summary Check Environment Invariants */
+export function useCheckFinancialInvariants<TData = Awaited<ReturnType<typeof checkFinancialInvariants>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params: CheckFinancialInvariantsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkFinancialInvariants>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof checkFinancialInvariants>>, TError> } {
+
+  const queryOptions = getCheckFinancialInvariantsQueryOptions(environment,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof checkFinancialInvariants>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type runReconciliationResponse200 = {
+  data: ReconciliationRunResponse
+  status: 200
+}
+
+export type runReconciliationResponse409 = {
+  data: void
+  status: 409
+}
+
+export type runReconciliationResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type runReconciliationResponseSuccess = (runReconciliationResponse200) & {
+  headers: Headers;
+};
+export type runReconciliationResponseError = (runReconciliationResponse409 | runReconciliationResponse422) & {
+  headers: Headers;
+};
+
+export type runReconciliationResponse = (runReconciliationResponseSuccess | runReconciliationResponseError)
+
+export const getRunReconciliationUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',) => {
+
+
+
+
+  return `/api/v1/reconciliation/${environment}/run`
+}
+
+/**
+ * @summary Run Environment Reconciliation
+ */
+export const runReconciliation = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    runReconciliationRequest: RunReconciliationRequest, options?: RequestInit): Promise<runReconciliationResponse> => {
+
+  const res = await fetch(getRunReconciliationUrl(environment),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(runReconciliationRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: runReconciliationResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as runReconciliationResponse
+}
+
+
+
+
+
+export const getRunReconciliationMutationKey = () => ['runReconciliation'] as const;
+
+export const getRunReconciliationMutationOptions = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runReconciliation>>, TError,RunReconciliationMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof runReconciliation>>, TError,RunReconciliationMutationVariables, TContext> => {
+
+const mutationKey = getRunReconciliationMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runReconciliation>>, RunReconciliationMutationVariables> = (props) => {
+          const {environment,data} = props ?? {};
+
+          return  runReconciliation(environment,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RunReconciliationMutationResult = NonNullable<Awaited<ReturnType<typeof runReconciliation>>>
+    export type RunReconciliationMutationBody = RunReconciliationRequest
+    export type RunReconciliationMutationError = void | HTTPValidationError
+    export type RunReconciliationMutationVariables = {environment: 'research' | 'simulated' | 'shadow' | 'live';data: RunReconciliationRequest}
+
+    /** @summary Run Environment Reconciliation */
+export const useRunReconciliation = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runReconciliation>>, TError,RunReconciliationMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof runReconciliation>>,
+        TError,
+        RunReconciliationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRunReconciliationMutationOptions(options), queryClient);
+    }
+
+export type listReconciliationRunsResponse200 = {
+  data: ReconciliationRunResponse[]
+  status: 200
+}
+
+export type listReconciliationRunsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listReconciliationRunsResponseSuccess = (listReconciliationRunsResponse200) & {
+  headers: Headers;
+};
+export type listReconciliationRunsResponseError = (listReconciliationRunsResponse422) & {
+  headers: Headers;
+};
+
+export type listReconciliationRunsResponse = (listReconciliationRunsResponseSuccess | listReconciliationRunsResponseError)
+
+export const getListReconciliationRunsUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',) => {
+
+
+
+
+  return `/api/v1/reconciliation/${environment}/runs`
+}
+
+/**
+ * @summary Fetch Reconciliation Runs
+ */
+export const listReconciliationRuns = async (environment: 'research' | 'simulated' | 'shadow' | 'live', options?: RequestInit): Promise<listReconciliationRunsResponse> => {
+
+  const res = await fetch(getListReconciliationRunsUrl(environment),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listReconciliationRunsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listReconciliationRunsResponse
+}
+
+
+
+
+
+export const getListReconciliationRunsQueryKey = (environment: 'research' | 'simulated' | 'shadow' | 'live',) => {
+    const queryKey = [
+    `/api/v1/reconciliation/${environment}/runs`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listReconciliationRuns>>, HTTPValidationError>;
+    }
+
+
+export const getListReconciliationRunsQueryOptions = <TData = Awaited<ReturnType<typeof listReconciliationRuns>>, TError = HTTPValidationError>(environment: 'research' | 'simulated' | 'shadow' | 'live', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReconciliationRuns>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListReconciliationRunsQueryKey(environment);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReconciliationRuns>>> = ({ signal }) => listReconciliationRuns(environment, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: environment !== null && environment !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReconciliationRuns>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReconciliationRuns>>, TError> }
+}
+
+export type ListReconciliationRunsQueryResult = NonNullable<Awaited<ReturnType<typeof listReconciliationRuns>>>
+export type ListReconciliationRunsQueryError = HTTPValidationError
+
+
+/** @summary Fetch Reconciliation Runs */
+export function useListReconciliationRuns<TData = Awaited<ReturnType<typeof listReconciliationRuns>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live', options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReconciliationRuns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReconciliationRuns>>,
+          TError,
+          Awaited<ReturnType<typeof listReconciliationRuns>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReconciliationRuns>>, TError> }
+/** @summary Fetch Reconciliation Runs */
+export function useListReconciliationRuns<TData = Awaited<ReturnType<typeof listReconciliationRuns>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReconciliationRuns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReconciliationRuns>>,
+          TError,
+          Awaited<ReturnType<typeof listReconciliationRuns>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReconciliationRuns>>, TError> }
+/** @summary Fetch Reconciliation Runs */
+export function useListReconciliationRuns<TData = Awaited<ReturnType<typeof listReconciliationRuns>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReconciliationRuns>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReconciliationRuns>>, TError> }
+/** @summary Fetch Reconciliation Runs */
+export function useListReconciliationRuns<TData = Awaited<ReturnType<typeof listReconciliationRuns>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReconciliationRuns>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReconciliationRuns>>, TError> } {
+
+  const queryOptions = getListReconciliationRunsQueryOptions(environment,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReconciliationRuns>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

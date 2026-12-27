@@ -1463,6 +1463,285 @@ class VirtualRoundingResidualRecord(Base):
     )
 
 
+class ReconciliationRunRecord(Base):
+    __tablename__ = "reconciliation_runs"
+    __table_args__: tuple[CheckConstraint | UniqueConstraint, ...] = (
+        UniqueConstraint(
+            "environment", "idempotency_key", name="uq_reconciliation_runs_idempotency"
+        ),
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_reconciliation_runs_env",
+        ),
+        CheckConstraint(
+            "mode IN ('incremental', 'daily', 'startup', 'pretrade')",
+            name="ck_reconciliation_runs_mode",
+        ),
+        CheckConstraint(
+            "completeness_flag IN ('complete', 'partial', 'missing_gap', 'unverified')",
+            name="ck_reconciliation_runs_completeness",
+        ),
+        CheckConstraint(
+            "length(snapshot_hash) = 64", name="ck_reconciliation_runs_snap_hash_len"
+        ),
+        CheckConstraint(
+            "length(run_hash) = 64", name="ck_reconciliation_runs_run_hash_len"
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    mode: Mapped[str] = mapped_column(String(24), nullable=False)
+    source_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    completeness_flag: Mapped[str] = mapped_column(String(24), nullable=False)
+    analytics_stale: Mapped[bool] = mapped_column(Boolean(), nullable=False)
+    blocks_all_execution: Mapped[bool] = mapped_column(Boolean(), nullable=False)
+    as_of_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    completed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    discrepancy_count: Mapped[int] = mapped_column(BigInteger(), nullable=False)
+    resolved_count: Mapped[int] = mapped_column(BigInteger(), nullable=False)
+    invariant_failures: Mapped[int] = mapped_column(BigInteger(), nullable=False)
+    snapshot_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    run_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    policy_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    request_json: Mapped[dict[str, object]] = mapped_column(JSONB(), nullable=False)
+    result_json: Mapped[dict[str, object]] = mapped_column(JSONB(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class ReconciliationDiscrepancyRecord(Base):
+    __tablename__ = "reconciliation_discrepancies"
+    __table_args__: tuple[CheckConstraint | ForeignKeyConstraint | Index, ...] = (
+        ForeignKeyConstraint(
+            ["environment", "detected_run_id"],
+            ["reconciliation_runs.environment", "reconciliation_runs.run_id"],
+            name="fk_recon_disc_detected_run",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["environment", "verified_run_id"],
+            ["reconciliation_runs.environment", "reconciliation_runs.run_id"],
+            name="fk_recon_disc_verified_run",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_recon_disc_env",
+        ),
+        CheckConstraint(
+            "severity IN ('info', 'warning', 'high', 'critical')",
+            name="ck_recon_disc_severity",
+        ),
+        CheckConstraint(
+            "impact_scope IN ('position', 'cash', 'lot', 'sleeve', 'account', 'environment')",
+            name="ck_recon_disc_impact_scope",
+        ),
+        CheckConstraint(
+            "status IN ('open', 'evidence_recorded', 'acknowledged', 'verified_resolved')",
+            name="ck_recon_disc_status",
+        ),
+        CheckConstraint("length(content_hash) = 64", name="ck_recon_disc_hash_len"),
+        Index("ix_recon_disc_scope_status", "environment", "scope_key", "status"),
+        Index("ix_recon_disc_detected_run", "environment", "detected_run_id"),
+        Index("ix_recon_disc_verified_run", "environment", "verified_run_id"),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    discrepancy_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    scope_key: Mapped[str] = mapped_column(String(256), nullable=False)
+    ledger_account_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    instrument_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    lot_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    sleeve_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    currency: Mapped[str | None] = mapped_column(String(3), nullable=True)
+    kind: Mapped[str] = mapped_column(String(48), nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), nullable=False)
+    impact_scope: Mapped[str] = mapped_column(String(24), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    blocks_operations: Mapped[bool] = mapped_column(Boolean(), nullable=False)
+    expected_value_str: Mapped[str] = mapped_column(String(128), nullable=False)
+    actual_value_str: Mapped[str] = mapped_column(String(128), nullable=False)
+    delta_value_str: Mapped[str] = mapped_column(String(256), nullable=False)
+    detected_run_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    verified_run_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    detected_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class ReconciliationEventRecord(Base):
+    __tablename__ = "reconciliation_events"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_recon_events_env",
+        ),
+        CheckConstraint(
+            "event_type IN ('run_started', 'run_completed', 'discrepancy_opened', "
+            "'evidence_recorded', 'discrepancy_acknowledged', 'discrepancy_verified_resolved', "
+            "'plan_invalidated', 'designation_set', 'outage_isolated', "
+            "'analytics_marked_stale', 'freshness_blocked')",
+            name="ck_recon_events_type",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    discrepancy_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    run_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    actor_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    note: Mapped[str] = mapped_column(String(512), nullable=False)
+    evidence_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    event_json: Mapped[dict[str, object]] = mapped_column(JSONB(), nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class PositionDesignationRecord(Base):
+    __tablename__ = "position_designations"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_pos_designations_env",
+        ),
+        CheckConstraint(
+            "designation_kind IN ('managed', 'protected', 'unmanaged')",
+            name="ck_pos_designations_kind",
+        ),
+        CheckConstraint(
+            "length(content_hash) = 64", name="ck_pos_designations_hash_len"
+        ),
+        Index(
+            "ix_pos_designations_lookup",
+            "environment",
+            "ledger_account_id",
+            "instrument_id",
+            "effective_at",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    designation_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    ledger_account_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    instrument_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    lot_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    designation_kind: Mapped[str] = mapped_column(String(24), nullable=False)
+    protected_quantity_str: Mapped[str | None] = mapped_column(
+        String(64), nullable=True
+    )
+    reason: Mapped[str] = mapped_column(String(256), nullable=False)
+    set_by: Mapped[str] = mapped_column(String(128), nullable=False)
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class PlanInvalidationRecord(Base):
+    __tablename__ = "plan_invalidations"
+    __table_args__: tuple[CheckConstraint | ForeignKeyConstraint | Index, ...] = (
+        ForeignKeyConstraint(
+            ["decision_id"],
+            ["decision_envelopes.decision_id"],
+            name="fk_plan_invalidations_decision",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_plan_invalidations_env",
+        ),
+        CheckConstraint(
+            "length(content_hash) = 64", name="ck_plan_invalidations_hash_len"
+        ),
+        Index("ix_plan_invalidations_decision", "decision_id"),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    invalidation_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    decision_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    triggering_discrepancy_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    external_trade_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    reason: Mapped[str] = mapped_column(String(512), nullable=False)
+    invalidated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class OperationBlockRecord(Base):
+    __tablename__ = "operation_blocks"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_operation_blocks_env",
+        ),
+        CheckConstraint(
+            "severity IN ('info', 'warning', 'high', 'critical')",
+            name="ck_operation_blocks_severity",
+        ),
+        CheckConstraint(
+            "impact_scope IN ('position', 'cash', 'lot', 'sleeve', 'account', 'environment')",
+            name="ck_operation_blocks_scope",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    scope_key: Mapped[str] = mapped_column(String(256), primary_key=True)
+    discrepancy_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), nullable=False)
+    impact_scope: Mapped[str] = mapped_column(String(24), nullable=False)
+    reason: Mapped[str] = mapped_column(String(512), nullable=False)
+    blocked_since_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class ReconciliationFreshnessPolicyRecord(Base):
+    __tablename__ = "reconciliation_freshness_policies"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_recon_freshness_env",
+        ),
+        CheckConstraint(
+            "decision_type IN ('order_execution', 'rebalance', 'risk_report', 'analytics', 'research')",
+            name="ck_recon_freshness_decision_type",
+        ),
+        CheckConstraint("max_age_seconds > 0", name="ck_recon_freshness_max_age_pos"),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    decision_type: Mapped[str] = mapped_column(String(32), primary_key=True)
+    max_age_seconds: Mapped[int] = mapped_column(BigInteger(), nullable=False)
+    policy_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)
