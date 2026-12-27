@@ -386,7 +386,7 @@ def test_concurrent_upgrades_succeed_cleanly(disposable_db_url: str) -> None:
 
     current = _run_alembic(disposable_db_url, "current")
     assert current.returncode == 0, current.stderr
-    assert "0006" in current.stdout
+    assert "0007" in current.stdout
 
     check = _run_alembic(disposable_db_url, "check")
     assert check.returncode == 0, check.stderr
@@ -400,6 +400,11 @@ def test_concurrent_upgrades_succeed_cleanly(disposable_db_url: str) -> None:
             "rule_packs",
             "strategy_dsl_documents",
             "decision_envelopes",
+            "ledger_accounts",
+            "journal_entries",
+            "journal_lines",
+            "journal_quantities",
+            "cash_balances",
         }.issubset(tables)
     finally:
         db_engine.dispose()
