@@ -883,8 +883,11 @@ evidence = [
   "crates/domain/src/units.rs",
   "crates/domain/tests/units_test.rs",
   "crates/accounting/src/journal.rs",
+  "crates/accounting/src/kernels.rs",
+  "crates/accounting/tests/kernels_test.rs",
   "crates/accounting/src/kani_proofs.rs",
   "Makefile",
+  ".github/workflows/pr.yml",
 ]
 github_issue = 121
 

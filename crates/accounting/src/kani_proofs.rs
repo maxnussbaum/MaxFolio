@@ -2,25 +2,36 @@
 //!
 //! Only compiled when running under `cargo kani` (`#[cfg(kani)]`).
 //!
-//! ## Scope and CBMC Tractability Note (`M00h` / #121)
+//! ## Scope and Coverage (`M00h` / #121)
 //!
-//! Harnesses verify pure, CBMC-tractable accounting and domain invariants
-//! directly using [`FixedDecimal::from_i128_with_scale`] (avoiding `format!`,
-//! string parsing, `serde_json`, SHA-256, and unbounded `rust_decimal` loops
-//! inside the symbolic solver).
+//! Harnesses verify two complementary layers directly in CBMC (avoiding
+//! `format!`, string parsing, `serde_json`, SHA-256, and unbounded
+//! `rust_decimal` string loops inside the symbolic solver):
 //!
-//! The original 9 end-to-end `M03a`/`M03b` harnesses (`post_journal`,
-//! `build_reversal`, and `replay_positions` covering balanced/unbalanced
-//! postings, reversals, non-positive amounts, partial fills, splits, transfers,
-//! held lots, and replay determinism) exceeded the 30-minute `nightly.yml`
-//! timeout because CBMC unwound `core::fmt::builders::PadAdapter::write_str`,
-//! `Decimal::normalize_assign`, `core::str::validations::run_utf8_validation`,
-//! and `rust_decimal::ops::add::unaligned_add`. Those full end-to-end
-//! conservation invariants remain exercised by property and unit tests in
+//! 1. **Pure accounting conservation kernels (`crate::kernels`)**:
+//!    - Double-entry debit/credit balance, unbalanced rejection, multi-line
+//!      reversal restoring exact zero, and non-positive amount rejection
+//!    - Rounding + residual exact conservation across all 5 `RoundingMode`
+//!      variants (`quotient * divisor + residual == numerator`)
+//!    - Pro-rata / split cost-basis conservation (2-lot, 3-lot, zero-weight,
+//!      and negative-input fail-closed checks)
+//!    - Partial-fill lot reduction conservation and held-lot fail-closed guard
+//!    - Transfer quantity and cost-basis conservation with zero realization
+//! 2. **Domain & accounting fail-closed guards**:
+//!    - `EntrySide::opposite` involution
+//!    - `CurrencyCode::parse` acceptance/rejection across all ASCII triples
+//!    - `FixedDecimal::from_i128_with_scale` zero and invalid-scale bounds
+//!    - `validate_lines_balanced` empty and insufficient-line guards
+//!    - `FxRate::new` same-currency, zero, negative, and positive rate guards
+//!      across symbolic distinct currency pairs
+//!    - `ReplayPolicy::new` invalid-scale rejection
+//!
+//! End-to-end string-serialized `post_journal` / `build_reversal` /
+//! `replay_positions` paths remain covered by property and unit tests in
 //! `crates/accounting/tests/ledger_test.rs` and
-//! `crates/accounting/tests/projections_test.rs`; pure integer-kernel
-//! conservation harnesses (and `M03c`/`M09b`/`M10a`/`M28a` harnesses) remain
-//! tracked under `M00h`.
+//! `crates/accounting/tests/projections_test.rs`, while
+//! `crates/accounting/tests/kernels_test.rs` differentially verifies the pure
+//! kernels against `rust_decimal` and `allocate_pro_rata_basis`.
 
 use maxfolio_domain::{
     CurrencyCode, DomainError, FixedDecimal, LedgerAccountId, MAX_SCALE, Money, RoundingMode,
@@ -29,6 +40,10 @@ use maxfolio_domain::{
 use crate::{
     AccountType, AccountingError, EntrySide, FxRate, JournalLine, LotSelectionMethod, ReplayPolicy,
     journal::validate_lines_balanced,
+    kernels::{
+        accumulate_side_i128, allocate_pro_rata_i128, balance_net_i128, divide_with_residual_i128,
+        reduce_lot_i128, transfer_lot_i128,
+    },
 };
 
 fn usd(cents: i32) -> Option<Money> {
@@ -65,6 +80,244 @@ fn symbolic_currency() -> CurrencyCode {
     };
     ccy
 }
+
+fn symbolic_rounding_mode() -> RoundingMode {
+    match kani::any::<u8>() % 5 {
+        0 => RoundingMode::HalfEven,
+        1 => RoundingMode::HalfUp,
+        2 => RoundingMode::TowardZero,
+        3 => RoundingMode::Floor,
+        _ => RoundingMode::Ceil,
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 1. Pure integer-mantissa accounting conservation kernels
+// ---------------------------------------------------------------------------
+
+#[kani::proof]
+fn prove_kernel_balanced_pair_net_zero() {
+    let amount: i64 = kani::any();
+    kani::assume(amount > 0);
+    let Ok((d, c)) = accumulate_side_i128(0, 0, EntrySide::Debit, i128::from(amount)) else {
+        panic!("debit accumulation must succeed");
+    };
+    let Ok((d, c)) = accumulate_side_i128(d, c, EntrySide::Credit, i128::from(amount)) else {
+        panic!("credit accumulation must succeed");
+    };
+    assert_eq!(balance_net_i128(d, c), Ok(0));
+}
+
+#[kani::proof]
+fn prove_kernel_unbalanced_pair_nonzero() {
+    let a: i64 = kani::any();
+    let b: i64 = kani::any();
+    kani::assume(a > 0 && b > 0 && a != b);
+    let Ok((d, c)) = accumulate_side_i128(0, 0, EntrySide::Debit, i128::from(a)) else {
+        panic!("debit accumulation must succeed");
+    };
+    let Ok((d, c)) = accumulate_side_i128(d, c, EntrySide::Credit, i128::from(b)) else {
+        panic!("credit accumulation must succeed");
+    };
+    let Ok(net) = balance_net_i128(d, c) else {
+        panic!("balance_net_i128 must succeed");
+    };
+    assert_ne!(net, 0);
+}
+
+#[kani::proof]
+fn prove_kernel_non_positive_amount_rejected() {
+    let amount: i64 = kani::any();
+    kani::assume(amount <= 0);
+    let side = if kani::any() {
+        EntrySide::Debit
+    } else {
+        EntrySide::Credit
+    };
+    assert!(matches!(
+        accumulate_side_i128(0, 0, side, i128::from(amount)),
+        Err(AccountingError::NonPositiveAmount)
+    ));
+}
+
+#[kani::proof]
+fn prove_kernel_multiline_reversal_restores_zero() {
+    let c1: i32 = kani::any();
+    let c2: i32 = kani::any();
+    kani::assume(c1 > 0 && c2 > 0);
+    let d_amt = i128::from(c1) + i128::from(c2);
+    let c1_amt = i128::from(c1);
+    let c2_amt = i128::from(c2);
+
+    // Original 3-line balanced entry: Debit (c1 + c2), Credit c1, Credit c2.
+    let Ok((d, c)) = accumulate_side_i128(0, 0, EntrySide::Debit, d_amt) else {
+        panic!("orig debit");
+    };
+    let Ok((d, c)) = accumulate_side_i128(d, c, EntrySide::Credit, c1_amt) else {
+        panic!("orig credit 1");
+    };
+    let Ok((d, c)) = accumulate_side_i128(d, c, EntrySide::Credit, c2_amt) else {
+        panic!("orig credit 2");
+    };
+    assert_eq!(balance_net_i128(d, c), Ok(0));
+
+    // Reversal entry flips every side.
+    let Ok((d, c)) = accumulate_side_i128(d, c, EntrySide::Debit.opposite(), d_amt) else {
+        panic!("rev debit");
+    };
+    let Ok((d, c)) = accumulate_side_i128(d, c, EntrySide::Credit.opposite(), c1_amt) else {
+        panic!("rev credit 1");
+    };
+    let Ok((d, c)) = accumulate_side_i128(d, c, EntrySide::Credit.opposite(), c2_amt) else {
+        panic!("rev credit 2");
+    };
+    assert_eq!(balance_net_i128(d, c), Ok(0));
+}
+
+#[kani::proof]
+fn prove_kernel_rounding_residual_conservation_all_modes() {
+    let numer: i16 = kani::any();
+    let divisor: u8 = kani::any();
+    kani::assume(divisor > 0);
+    let mode = symbolic_rounding_mode();
+    let Ok((q, r)) = divide_with_residual_i128(i128::from(numer), i128::from(divisor), mode) else {
+        panic!("bounded divide_with_residual_i128 must succeed");
+    };
+    assert_eq!(q * i128::from(divisor) + r, i128::from(numer));
+}
+
+#[kani::proof]
+#[kani::unwind(4)]
+fn prove_kernel_pro_rata_two_way_conservation() {
+    let total: u16 = kani::any();
+    let w1: u8 = kani::any();
+    let w2: u8 = kani::any();
+    kani::assume(w1 > 0 || w2 > 0);
+    let mode = symbolic_rounding_mode();
+    let mut out = [0i128; 2];
+    let res = allocate_pro_rata_i128(
+        i128::from(total),
+        &[i128::from(w1), i128::from(w2)],
+        &mut out,
+        mode,
+    );
+    assert!(res.is_ok());
+    assert!(out[0] >= 0 && out[1] >= 0);
+    assert_eq!(out[0] + out[1], i128::from(total));
+}
+
+#[kani::proof]
+#[kani::unwind(5)]
+fn prove_kernel_pro_rata_three_way_conservation() {
+    let total: u16 = kani::any();
+    let w1: u8 = kani::any();
+    let w2: u8 = kani::any();
+    let w3: u8 = kani::any();
+    kani::assume(w1 > 0 || w2 > 0 || w3 > 0);
+    let mode = symbolic_rounding_mode();
+    let mut out = [0i128; 3];
+    let res = allocate_pro_rata_i128(
+        i128::from(total),
+        &[i128::from(w1), i128::from(w2), i128::from(w3)],
+        &mut out,
+        mode,
+    );
+    assert!(res.is_ok());
+    assert!(out[0] >= 0 && out[1] >= 0 && out[2] >= 0);
+    assert_eq!(out[0] + out[1] + out[2], i128::from(total));
+}
+
+#[kani::proof]
+#[kani::unwind(4)]
+fn prove_kernel_pro_rata_zero_weights_and_negative_rejected() {
+    let total: i16 = kani::any();
+    let mut out = [1i128; 2];
+    if total >= 0 {
+        let res =
+            allocate_pro_rata_i128(i128::from(total), &[0, 0], &mut out, RoundingMode::HalfEven);
+        assert!(res.is_ok());
+        assert_eq!(out[0], 0);
+        assert_eq!(out[1], 0);
+    } else {
+        let res =
+            allocate_pro_rata_i128(i128::from(total), &[1, 1], &mut out, RoundingMode::HalfEven);
+        assert!(matches!(res, Err(AccountingError::NegativeBasis)));
+    }
+}
+
+#[kani::proof]
+#[kani::unwind(4)]
+fn prove_kernel_partial_fill_lot_conservation() {
+    let open_qty: u8 = kani::any();
+    let sell_qty: u8 = kani::any();
+    let open_basis: u16 = kani::any();
+    kani::assume(open_qty > 0 && sell_qty > 0 && sell_qty <= open_qty);
+    let mode = symbolic_rounding_mode();
+    let Ok((rem_qty, removed_basis, rem_basis)) = reduce_lot_i128(
+        i128::from(open_qty),
+        i128::from(open_basis),
+        i128::from(sell_qty),
+        false,
+        mode,
+    ) else {
+        panic!("bounded reduce_lot_i128 must succeed");
+    };
+    assert_eq!(rem_qty + i128::from(sell_qty), i128::from(open_qty));
+    assert_eq!(removed_basis + rem_basis, i128::from(open_basis));
+    assert!(removed_basis >= 0 && rem_basis >= 0);
+}
+
+#[kani::proof]
+fn prove_kernel_held_lot_sale_rejected() {
+    let open_qty: u8 = kani::any();
+    let sell_qty: u8 = kani::any();
+    let open_basis: u16 = kani::any();
+    kani::assume(open_qty > 0 && sell_qty > 0 && sell_qty <= open_qty);
+    assert!(matches!(
+        reduce_lot_i128(
+            i128::from(open_qty),
+            i128::from(open_basis),
+            i128::from(sell_qty),
+            true,
+            RoundingMode::HalfEven,
+        ),
+        Err(AccountingError::LotHeld { .. })
+    ));
+}
+
+#[kani::proof]
+#[kani::unwind(4)]
+fn prove_kernel_transfer_preserves_total_qty_and_basis() {
+    let src_qty: u8 = kani::any();
+    let src_basis: u16 = kani::any();
+    let dst_qty: u8 = kani::any();
+    let dst_basis: u16 = kani::any();
+    let xfer_qty: u8 = kani::any();
+    kani::assume(src_qty > 0 && xfer_qty > 0 && xfer_qty <= src_qty);
+    let mode = symbolic_rounding_mode();
+
+    let Ok((ns_qty, ns_basis, nd_qty, nd_basis)) = transfer_lot_i128(
+        i128::from(src_qty),
+        i128::from(src_basis),
+        i128::from(dst_qty),
+        i128::from(dst_basis),
+        i128::from(xfer_qty),
+        false,
+        mode,
+    ) else {
+        panic!("bounded transfer_lot_i128 must succeed");
+    };
+    assert_eq!(ns_qty + nd_qty, i128::from(src_qty) + i128::from(dst_qty));
+    assert_eq!(
+        ns_basis + nd_basis,
+        i128::from(src_basis) + i128::from(dst_basis)
+    );
+    assert!(ns_qty >= 0 && ns_basis >= 0 && nd_qty >= 0 && nd_basis >= 0);
+}
+
+// ---------------------------------------------------------------------------
+// 2. Domain & accounting fail-closed guards
+// ---------------------------------------------------------------------------
 
 #[kani::proof]
 fn prove_entry_side_opposite_involution() {

@@ -568,7 +568,7 @@ Confirm nightly.yml cargo kani passes on M03a harnesses with zero timeouts, tune
 
 Requires M00d, M03a. Decisions 667.
 
-Evidence crates/domain/src/units.rs · crates/domain/tests/units_test.rs · crates/accounting/src/journal.rs · crates/accounting/src/kani_proofs.rs · Makefile
+Evidence crates/domain/src/units.rs · crates/domain/tests/units_test.rs · crates/accounting/src/journal.rs · crates/accounting/src/kernels.rs · crates/accounting/tests/kernels_test.rs · crates/accounting/src/kani_proofs.rs · Makefile · .github/workflows/pr.yml
 
 ### M01d · Model strategy sleeves, capabilities and decisions
 

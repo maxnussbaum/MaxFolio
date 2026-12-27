@@ -4,6 +4,7 @@ pub mod fx;
 pub mod journal;
 #[cfg(kani)]
 pub mod kani_proofs;
+pub mod kernels;
 pub mod projections;
 pub mod types;
 
