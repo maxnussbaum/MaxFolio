@@ -342,7 +342,7 @@ class ReconciliationRecoveryInputDTO(BaseModel):
     decision_type: DecisionType = "order_execution"
     stream_healthy: bool = True
     retry_backoff_seconds: int = Field(default=1, ge=0, le=300)
-    now: str | None = None
+    now: str | None = Field(default=None, min_length=1, max_length=64)
     snapshot: ExternalBrokerSnapshotDTO
     policy: ReconciliationPolicyDTO = Field(default_factory=ReconciliationPolicyDTO)
     ledger_balanced: bool = True
@@ -733,7 +733,7 @@ def run_reconciliation(
                 content_hash=str(d["content_hash"]),
                 detected_at=completed_dt,
             )
-            sess.merge(d_row)
+            sess.add(d_row)
             disc_responses.append(_row_to_disc(d_row))
             sess.add(
                 ReconciliationEventRecord(
@@ -851,7 +851,13 @@ def run_reconciliation(
             own_session.commit()
             return result
     except IntegrityError as exc:
-        raise ReconciliationConflictError(f"reconciliation conflict: {exc}") from exc
+        from .outcomes import constraint_name
+
+        if constraint_name(exc) == "uq_reconciliation_runs_idempotency":
+            raise ReconciliationConflictError(
+                f"reconciliation idempotency conflict: {exc}"
+            ) from exc
+        raise
 
 
 def record_discrepancy_evidence(

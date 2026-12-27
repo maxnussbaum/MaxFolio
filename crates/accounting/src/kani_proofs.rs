@@ -653,4 +653,12 @@ fn prove_discrepancy_severity_blocks_matrix_fail_closed() {
             assert!(!blocks);
         }
     }
+    assert!(matches!(
+        DiscrepancyKind::IncompleteHistoryPartial.classification(),
+        (DiscrepancySeverity::Warning, true)
+    ));
+    assert!(matches!(
+        DiscrepancyKind::UnmanagedPositionDrift.classification(),
+        (DiscrepancySeverity::Warning, false)
+    ));
 }

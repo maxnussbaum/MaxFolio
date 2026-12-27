@@ -221,11 +221,17 @@ def transition_scheduled_run_activity(
 def run_reconciliation_activity(
     payload: ReconciliationRecoveryInputDTO,
 ) -> ReconciliationRunResponse:
+    if payload.now is None or not payload.now.strip():
+        _raise_typed(
+            ReconciliationError(
+                "run_reconciliation_activity requires deterministic workflow payload.now"
+            )
+        )
     req = RunReconciliationRequest(
         run_id=payload.workflow_run_id,
         idempotency_key=f"wf-{payload.workflow_run_id}",
         mode=payload.reconciliation_mode,
-        now=payload.now or payload.snapshot.as_of_at,
+        now=payload.now,
         snapshot=payload.snapshot,
         policy=payload.policy,
         known_external_trade_ids=payload.known_external_trade_ids,
