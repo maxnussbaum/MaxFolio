@@ -91,20 +91,25 @@ def _parse_rust(path: Path) -> tuple[float, float]:
     items = data.get("data")
     if not isinstance(items, list) or not items:
         raise ValueError(f"Expected non-empty 'data' array in {path}")
-    first = _expect_dict(items[0], f"{path}.data[0]")
-    totals = _expect_dict(first.get("totals"), f"{path}.data[0].totals")
-    lines_obj = _expect_dict(totals.get("lines"), f"{path}.lines")
-    branches_obj = _expect_dict(totals.get("branches"), f"{path}.branches")
-    line_count = _expect_float(lines_obj, "count", "rust.lines")
-    if line_count <= 0.0:
+    lines_covered = 0.0
+    lines_count = 0.0
+    branches_covered = 0.0
+    branches_count = 0.0
+    for idx, item in enumerate(items):
+        entry = _expect_dict(item, f"{path}.data[{idx}]")
+        totals = _expect_dict(entry.get("totals"), f"{path}.data[{idx}].totals")
+        lines_obj = _expect_dict(totals.get("lines"), f"{path}.data[{idx}].lines")
+        lines_covered += _expect_float(lines_obj, "covered", "rust.lines")
+        lines_count += _expect_float(lines_obj, "count", "rust.lines")
+        raw_branches = totals.get("branches")
+        if raw_branches is not None:
+            branches_obj = _expect_dict(raw_branches, f"{path}.data[{idx}].branches")
+            branches_covered += _expect_float(branches_obj, "covered", "rust.branches")
+            branches_count += _expect_float(branches_obj, "count", "rust.branches")
+    if lines_count <= 0.0:
         raise ValueError(f"Rust coverage report has no measured lines: {path}")
-    lines = _pct(_expect_float(lines_obj, "covered", "rust.lines"), line_count)
-    branch_count = _expect_float(branches_obj, "count", "rust.branches")
-    branches = (
-        _pct(_expect_float(branches_obj, "covered", "rust.branches"), branch_count)
-        if branch_count > 0.0
-        else 0.0
-    )
+    lines = _pct(lines_covered, lines_count)
+    branches = _pct(branches_covered, branches_count) if branches_count > 0.0 else 0.0
     return lines, branches
 
 

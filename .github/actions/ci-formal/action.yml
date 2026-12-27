@@ -9,7 +9,7 @@ runs:
         node-version: "24"
     - name: Install pinned Quint CLI
       shell: bash
-      run: npm install -g @informalsystems/quint@0.24.0
+      run: npm install -g @informalsystems/quint@0.35.1
     - name: Run Quint formal spec checks
       shell: bash
       env:

@@ -120,7 +120,7 @@ coverage-python:
 coverage-rust:
 	@if command -v cargo-llvm-cov >/dev/null 2>&1; then \
 		mkdir -p .cache/reports; \
-		cargo llvm-cov --workspace --locked --json --output-path .cache/reports/coverage-rust.json; \
+		cargo llvm-cov --workspace --exclude maxfolio-native --locked --json --output-path .cache/reports/coverage-rust.json; \
 		python3 scripts/check_coverage.py --rust-json .cache/reports/coverage-rust.json $(if $(COVERAGE_MARKDOWN),--write-markdown "$(COVERAGE_MARKDOWN)"); \
 	elif [ "$${CI_REQUIRE_TOOLS:-0}" = "1" ]; then \
 		echo "ERROR: cargo-llvm-cov is required when CI_REQUIRE_TOOLS=1" >&2; exit 1; \

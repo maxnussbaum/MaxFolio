@@ -208,3 +208,33 @@ def test_empty_rust_report_fails_closed(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="no measured"):
         check_coverage.evaluate_reports(cfg, rust_json=rs_report)
+
+
+def test_rust_coverage_aggregates_all_data_entries_and_handles_missing_branches(
+    tmp_path: Path,
+) -> None:
+    cfg = _write_config(tmp_path)
+    rs_report = tmp_path / "rs_multi.json"
+    rs_report.write_text(
+        json.dumps(
+            {
+                "data": [
+                    {
+                        "totals": {
+                            "lines": {"covered": 90, "count": 100, "percent": 90.0},
+                        }
+                    },
+                    {
+                        "totals": {
+                            "lines": {"covered": 10, "count": 100, "percent": 10.0},
+                        }
+                    },
+                ]
+            }
+        )
+    )
+    results = check_coverage.evaluate_reports(cfg, rust_json=rs_report)
+    assert len(results) == 1
+    assert results[0].lines_pct == pytest.approx(50.0)
+    assert results[0].branches_pct == pytest.approx(0.0)
+    assert not results[0].passed
