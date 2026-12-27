@@ -661,6 +661,10 @@ pub fn hash_virtual_event(event: &VirtualOwnershipEvent) -> Result<ContentHash, 
 /// Deterministically replays append-only virtual ownership events into rebuilt
 /// sleeve cash, sleeve positions, shared reservations, rounding residuals, and
 /// explicit economic/taxable audit classifications.
+///
+/// Empty slices return `Err(AccountingError::InvalidField)` because the event
+/// envelope carries the `environment` tag; callers must handle empty streams
+/// beforehand (as `backend/maxfolio/virtual_ownership.py` does).
 pub fn replay_virtual_ownership(
     events: &[VirtualOwnershipEvent],
     policy: &VirtualAllocationPolicy,

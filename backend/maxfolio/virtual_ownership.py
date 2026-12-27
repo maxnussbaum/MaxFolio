@@ -7,7 +7,7 @@ import json
 from datetime import UTC, datetime
 from typing import Literal, Protocol, cast
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -65,6 +65,14 @@ class AppendVirtualOwnershipEventRequest(BaseModel):
     policy: VirtualAllocationPolicyDTO = Field(
         default_factory=VirtualAllocationPolicyDTO
     )
+
+    @field_validator("currency")
+    @classmethod
+    def _normalize_currency(cls, value: str) -> str:
+        normalized = value.upper()
+        if not normalized.isascii() or not normalized.isalpha():
+            raise ValueError("currency must be 3 ASCII letters")
+        return normalized
 
 
 class VirtualOwnershipEventResponse(BaseModel):
@@ -387,6 +395,22 @@ def _replay_and_replace_projections(
     )
 
 
+_VIRTUAL_EVENT_KINDS: frozenset[str] = frozenset(
+    {
+        "external_cash_flow",
+        "capital_transfer",
+        "position_transfer",
+        "netted_fill_allocation",
+        "fee_allocation",
+        "distribution_attribution",
+        "interest_margin_attribution",
+        "corporate_action_attribution",
+        "reserve_funds",
+        "release_reservation",
+    }
+)
+
+
 def append_virtual_ownership_event(
     req: AppendVirtualOwnershipEventRequest,
     *,
@@ -394,8 +418,8 @@ def append_virtual_ownership_event(
 ) -> VirtualOwnershipEventResponse:
     event_dict = _event_dict_from_req(req)
     event_kind = str(req.payload.get("kind", ""))
-    if not event_kind:
-        raise ValueError("payload.kind is required")
+    if event_kind not in _VIRTUAL_EVENT_KINDS:
+        raise ValueError(f"invalid payload.kind: {event_kind!r}")
 
     content_hash = _native().hash_virtual_event_json(json.dumps(event_dict))
     effective_dt = _parse_rfc3339(req.effective_at)

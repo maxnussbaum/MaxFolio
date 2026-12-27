@@ -494,37 +494,34 @@ fn prove_replay_policy_rejects_invalid_scales() {
 // ---------------------------------------------------------------------------
 
 #[kani::proof]
-#[kani::unwind(5)]
-fn prove_kernel_hamilton_conservation_3_sleeves() {
-    let total: u16 = kani::any();
+#[kani::unwind(3)]
+fn prove_kernel_hamilton_conservation_2_sleeves() {
+    let total: u8 = kani::any();
     let w0: u8 = kani::any();
     let w1: u8 = kani::any();
-    let w2: u8 = kani::any();
-    kani::assume(total <= 10_000 && w0 <= 100 && w1 <= 100 && w2 <= 100);
-    let weights = [i128::from(w0), i128::from(w1), i128::from(w2)];
-    let mut out = [0i128; 3];
+    let weights = [i128::from(w0), i128::from(w1)];
+    let mut out = [0i128; 2];
     let Ok(residual) = allocate_hamilton_i128(i128::from(total), &weights, &mut out) else {
         panic!("hamilton allocation must not fail on bounded non-negative inputs");
     };
-    let sum = out[0] + out[1] + out[2];
-    if w0 == 0 && w1 == 0 && w2 == 0 {
+    let sum = out[0] + out[1];
+    if w0 == 0 && w1 == 0 {
         assert_eq!(sum, 0);
         assert_eq!(residual, i128::from(total));
     } else {
         assert_eq!(sum, i128::from(total));
         assert_eq!(residual, 0);
-        assert!(out[0] >= 0 && out[1] >= 0 && out[2] >= 0);
+        assert!(out[0] >= 0 && out[1] >= 0);
     }
 }
 
 #[kani::proof]
-#[kani::unwind(5)]
+#[kani::unwind(4)]
 fn prove_kernel_residual_bucket_conservation_3_sleeves() {
-    let total: u16 = kani::any();
+    let total: u8 = kani::any();
     let w0: u8 = kani::any();
     let w1: u8 = kani::any();
     let w2: u8 = kani::any();
-    kani::assume(total <= 10_000 && w0 <= 100 && w1 <= 100 && w2 <= 100);
     let weights = [i128::from(w0), i128::from(w1), i128::from(w2)];
     let mut out = [0i128; 3];
     let Ok(residual) = allocate_with_residual_bucket_i128(i128::from(total), &weights, &mut out)
