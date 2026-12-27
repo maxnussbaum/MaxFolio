@@ -63,9 +63,29 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/ci-openapi
 
+  audit:
+    name: Supply-Chain Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-audit
+
+  formal-quint:
+    name: Formal Verification (Quint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-formal
+
   docker-build:
     name: Docker Build
-    needs: [governance, rust, python, typescript, openapi]
+    needs: [governance, rust, python, typescript, openapi, audit, formal-quint]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -78,7 +98,7 @@ jobs:
 
   integration:
     name: Integration Tests
-    needs: [governance, rust, python, typescript, openapi]
+    needs: [governance, rust, python, typescript, openapi, audit, formal-quint]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

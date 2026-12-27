@@ -524,11 +524,13 @@ Requires M08b. Decisions 118.
 
 ### M00d · Enforce engineering gates
 
-Foundation · P0 · M · **planned** · Issue #17
+Foundation · P0 · M · **verified-local** · Issue #17
 
 Run contract, privacy, financial, architecture, browser and recovery jobs by tier. Require evidence for finished work.
 
 Requires M00a. Decisions 8 20 501-545 558-564 569-573 579 667-674.
+
+Evidence Makefile · deny.toml · config/coverage_targets.toml · scripts/architecture.py · scripts/check_coverage.py · scripts/browser_smoke.py · tests/test_architecture.py · tests/test_coverage_gate.py · tests/test_browser_smoke.py · tests/test_roadmap.py · .github/actions/ci-audit/action.yml · .github/actions/ci-formal/action.yml · .github/actions/ci-rust/action.yml · .github/actions/ci-python/action.yml · .github/actions/ci-typescript/action.yml · .github/workflows/pr.yml · .github/workflows/main.yml · .github/workflows/nightly.yml · docs/TESTING.md · docs/OPERATIONS.md · docs/VALIDATION.md
 
 ### M00e · Maintain contributor-facing documentation
 

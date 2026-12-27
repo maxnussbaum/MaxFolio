@@ -11,8 +11,8 @@
 // `quint verify formal/scheduler_policy.qnt` (bounded SMT via Apalache).
 
 module scheduler_policy {
-  const MAX_TOTAL: int = 3
-  const RESERVED_CRITICAL: int = 1
+  pure val MAX_TOTAL: int = 3
+  pure val RESERVED_CRITICAL: int = 1
 
   var runningCritical: int
   var runningNonCritical: int

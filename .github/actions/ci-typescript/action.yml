@@ -18,5 +18,17 @@ runs:
       run: npm install -g pnpm@11.25.0
     - shell: bash
       run: pnpm --dir frontend install --frozen-lockfile --store-dir ~/.local/share/pnpm/store
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.12"
     - shell: bash
-      run: make lint-web typecheck-web web-test web-build
+      env:
+        COVERAGE_MARKDOWN: ${{ runner.temp }}/web-coverage.md
+      run: make lint-web typecheck-web coverage-web web-build
+    - name: Publish Web coverage summary
+      if: always()
+      shell: bash
+      run: |
+        if [ -f "${{ runner.temp }}/web-coverage.md" ]; then
+          cat "${{ runner.temp }}/web-coverage.md" >> "$GITHUB_STEP_SUMMARY"
+        fi

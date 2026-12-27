@@ -15,10 +15,10 @@ module lease_recovery {
   type ExecState = str // "none" | "leased" | "submitted_unknown" | "reconciling" | "completed"
   type ResStatus = str // "held" | "consumed"
 
-  const WORKERS: Set[Worker] = Set("w1", "w2", "w3")
-  const RES_KEYS: Set[str] = Set("r1", "r2")
-  const MAX_TIME: int = 100
-  const TTL: int = 10
+  pure val WORKERS: Set[Worker] = Set("w1", "w2", "w3")
+  pure val RES_KEYS: Set[str] = Set("r1", "r2")
+  pure val MAX_TIME: int = 100
+  pure val TTL: int = 10
 
   var now: int
   var state: ExecState

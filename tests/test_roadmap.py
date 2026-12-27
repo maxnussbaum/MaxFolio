@@ -115,3 +115,59 @@ def test_rejects_requirement_numbering_gap(tmp_path: Path) -> None:
     root = _write_minimal_registry(tmp_path, extra_req='Q601 = "Skipped Q600"\n')
     with pytest.raises(ValueError, match="contiguous"):
         roadmap.validate_registry(root)
+
+
+@pytest.mark.parametrize("status", ["verified-local", "complete"])
+def test_rejects_finished_feature_without_evidence(tmp_path: Path, status: str) -> None:
+    root = _write_minimal_registry(
+        tmp_path,
+        features_toml=(
+            '[[feature]]\nid = "M00a"\nepic = "Foundation"\ntitle = "Base"\n'
+            f'priority = "P0"\nsize = "S"\nstatus = "{status}"\ndependencies = []\n'
+            'requirements = "1-598"\nacceptance = "Base works"\nevidence = []\n'
+            "github_issue = 14\n\n"
+            '[[feature]]\nid = "M01a"\nepic = "Domain"\ntitle = "Core"\n'
+            'priority = "P0"\nsize = "S"\nstatus = "planned"\ndependencies = ["M00a"]\n'
+            'requirements = "599"\nacceptance = "Core works"\nevidence = []\n'
+            "github_issue = 19\n"
+        ),
+    )
+    with pytest.raises(ValueError, match="Missing evidence or dependency"):
+        roadmap.validate_registry(root)
+
+
+def test_rejects_finished_feature_with_missing_evidence_file(tmp_path: Path) -> None:
+    root = _write_minimal_registry(
+        tmp_path,
+        features_toml=(
+            '[[feature]]\nid = "M00a"\nepic = "Foundation"\ntitle = "Base"\n'
+            'priority = "P0"\nsize = "S"\nstatus = "complete"\ndependencies = []\n'
+            'requirements = "1-598"\nacceptance = "Base works"\n'
+            'evidence = ["does/not/exist.py"]\ngithub_issue = 14\n\n'
+            '[[feature]]\nid = "M01a"\nepic = "Domain"\ntitle = "Core"\n'
+            'priority = "P0"\nsize = "S"\nstatus = "planned"\ndependencies = ["M00a"]\n'
+            'requirements = "599"\nacceptance = "Core works"\nevidence = []\n'
+            "github_issue = 19\n"
+        ),
+    )
+    with pytest.raises(ValueError, match="Missing evidence or dependency"):
+        roadmap.validate_registry(root)
+
+
+def test_rejects_finished_feature_with_unsatisfied_dependency(tmp_path: Path) -> None:
+    root = _write_minimal_registry(
+        tmp_path,
+        features_toml=(
+            '[[feature]]\nid = "M00a"\nepic = "Foundation"\ntitle = "Base"\n'
+            'priority = "P0"\nsize = "S"\nstatus = "planned"\ndependencies = []\n'
+            'requirements = "1-598"\nacceptance = "Base works"\nevidence = []\n'
+            "github_issue = 14\n\n"
+            '[[feature]]\nid = "M01a"\nepic = "Domain"\ntitle = "Core"\n'
+            'priority = "P0"\nsize = "S"\nstatus = "complete"\ndependencies = ["M00a"]\n'
+            'requirements = "599"\nacceptance = "Core works"\n'
+            'evidence = ["proof.txt"]\ngithub_issue = 19\n'
+        ),
+    )
+    (root / "proof.txt").write_text("ok")
+    with pytest.raises(ValueError, match="Missing evidence or dependency"):
+        roadmap.validate_registry(root)

@@ -10,12 +10,27 @@ runs:
           ~/.cargo/registry/index/
           ~/.cargo/registry/cache/
           ~/.cargo/git/db/
+          ~/.cargo/bin/cargo-llvm-cov
           target/
         key: ${{ runner.os }}-cargo-dev-${{ hashFiles('**/Cargo.lock') }}
         restore-keys: |
           ${{ runner.os }}-cargo-dev-
-    - name: Install pinned Rust toolchain
+    - name: Install pinned Rust toolchain and cargo-llvm-cov
       shell: bash
-      run: rustup toolchain install 1.90.0 --profile minimal --component clippy,rustfmt
+      run: |
+        rustup toolchain install 1.90.0 --profile minimal --component clippy,rustfmt,llvm-tools-preview
+        if ! command -v cargo-llvm-cov >/dev/null 2>&1; then
+          cargo install --locked cargo-llvm-cov --version 0.6.16
+        fi
     - shell: bash
-      run: make lint-rust test-native
+      env:
+        CI_REQUIRE_TOOLS: "1"
+        COVERAGE_MARKDOWN: ${{ runner.temp }}/rust-coverage.md
+      run: make lint-rust coverage-rust
+    - name: Publish Rust coverage summary
+      if: always()
+      shell: bash
+      run: |
+        if [ -f "${{ runner.temp }}/rust-coverage.md" ]; then
+          cat "${{ runner.temp }}/rust-coverage.md" >> "$GITHUB_STEP_SUMMARY"
+        fi
