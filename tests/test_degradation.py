@@ -158,8 +158,32 @@ def test_sanitize_failure_reason_strips_controls_and_bounds_length() -> None:
     assert "\x00" not in cleaned
     assert len(cleaned) == 256
     assert sanitize_failure_reason("   ") == "unspecified_failure"
+
+
+def test_error_type_constants_match_exception_names() -> None:
+    from maxfolio.scheduler import CLOCK_DRIFT_ERROR_TYPE
+
     assert CHECKPOINT_CONFLICT_ERROR_TYPE == "CheckpointConflictError"
     assert MEMORY_PRESSURE_ERROR_TYPE == "MemoryPressureError"
+    assert (
+        CLOCK_DRIFT_ERROR_TYPE
+        in get_retry_policy_spec("read_only").non_retryable_error_types
+    )
+
+
+def test_system_resource_probe_fails_closed_without_session_or_disk() -> None:
+    from maxfolio.degradation import SystemResourceProbe
+
+    snap = SystemResourceProbe(
+        disk_path="/nonexistent/maxfolio/path", session=None
+    ).snapshot()
+    assert snap.persistence_writable is False
+    assert snap.disk_free_bytes == 0
+    decision = evaluate_resource_pressure(snap, ResourceThresholdsDTO())
+    assert decision.allow_effects is False
+    assert decision.allow_writes is False
+    assert decision.persistence_state == "unavailable"
+    assert decision.disk_state == "unavailable"
 
 
 # ---------------------------------------------------------------------------

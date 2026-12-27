@@ -25,8 +25,10 @@ with workflow.unsafe.imports_passed_through():
         CheckpointWriteInputDTO,
         FailureClassification,
         GuardCheckInputDTO,
+        OperationKind,
         ResilientWorkflowInputDTO,
         ResilientWorkflowOutcomeDTO,
+        ResourceDecisionDTO,
         UnresolvedFailureInputDTO,
         to_temporal_retry_policy,
     )
@@ -342,6 +344,41 @@ class ReconciliationRecoveryWorkflow:
         )
 
 
+def _classify_step_block(
+    decision: ResourceDecisionDTO,
+    operation_kind: OperationKind,
+) -> tuple[str | None, FailureClassification]:
+    """Return (blocked_reason, classification) for a step under a resource decision."""
+    if not decision.allow_effects and operation_kind in (
+        "side_effect",
+        "reconciliation",
+    ):
+        reason = ",".join(decision.reason_codes) or "effects_blocked"
+        classification: FailureClassification = (
+            "persistence_loss"
+            if decision.persistence_state != "healthy"
+            else "clock_drift"
+            if decision.clock_state != "healthy"
+            else "resource_pressure"
+        )
+        return reason, classification
+    if not decision.allow_writes and operation_kind in (
+        "idempotent_write",
+        "checkpoint",
+        "side_effect",
+    ):
+        reason = ",".join(decision.reason_codes) or "writes_blocked"
+        classification = (
+            "persistence_loss"
+            if decision.persistence_state != "healthy"
+            else "resource_pressure"
+        )
+        return reason, classification
+    if decision.pause_research and operation_kind == "research":
+        return "memory_pressure", "resource_pressure"
+    return None, "resource_pressure"
+
+
 @workflow.defn
 class CheckpointableResilientWorkflow:
     """Deterministic checkpointable workflow with graceful drain & degradation guards (M04c).
@@ -434,35 +471,9 @@ class CheckpointableResilientWorkflow:
                 retry_policy=to_temporal_retry_policy(step.operation_kind),
             )
 
-            blocked_reason: str | None = None
-            classification: FailureClassification = "resource_pressure"
-
-            if not decision.allow_effects and step.operation_kind in (
-                "side_effect",
-                "reconciliation",
-            ):
-                blocked_reason = ",".join(decision.reason_codes) or "effects_blocked"
-                classification = (
-                    "persistence_loss"
-                    if decision.persistence_state != "healthy"
-                    else "clock_drift"
-                    if decision.clock_state != "healthy"
-                    else "resource_pressure"
-                )
-            elif not decision.allow_writes and step.operation_kind in (
-                "idempotent_write",
-                "checkpoint",
-                "side_effect",
-            ):
-                blocked_reason = ",".join(decision.reason_codes) or "writes_blocked"
-                classification = (
-                    "persistence_loss"
-                    if decision.persistence_state != "healthy"
-                    else "resource_pressure"
-                )
-            elif decision.pause_research and step.operation_kind == "research":
-                blocked_reason = "memory_pressure"
-                classification = "resource_pressure"
+            blocked_reason, classification = _classify_step_block(
+                decision, step.operation_kind
+            )
 
             if blocked_reason is not None:
                 if decision.persistence_state == "healthy":

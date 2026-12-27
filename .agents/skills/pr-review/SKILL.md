@@ -23,6 +23,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - For coupled configuration fields (e.g., `bucket` + `limit` + `window`), verify validation is symmetric (setting any one requires the whole group so no field is silently ignored).
 - When parsing external tool/report JSON arrays (e.g., `cargo-llvm-cov` `data[]`), aggregate across all entries instead of reading only `items[0]` and default optional sections safely while failing closed on zero measured totals.
 - For paired outflow/inflow events (e.g., transfers, allocations, settlements), verify item-level provenance IDs (not just aggregate quantity/amount conservation) and chain the source event ID into the destination provenance log.
+- Verify health/resource probes fail closed when a dependency/session is omitted (`None` -> unhealthy/False) or when host OS calls (`shutil.disk_usage`, `/proc`) raise `OSError`.
 
 ### 2. Concurrency, Atomicity & Idempotency
 - Check every check-then-insert / check-then-update path for races. Require row locks (`SELECT ... FOR UPDATE`), advisory locks, or nested savepoints (`session.begin_nested()`) plus `IntegrityError` handling where appropriate.

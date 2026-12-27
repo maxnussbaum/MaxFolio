@@ -382,7 +382,7 @@ class SystemResourceProbe:
 
     def _probe_persistence(self) -> bool:
         if self._session is None:
-            return True
+            return False
         try:
             self._session.execute(text("SELECT 1"))
             return True
@@ -390,11 +390,17 @@ class SystemResourceProbe:
             return False
 
     def snapshot(self) -> ResourceSnapshotDTO:
-        usage = shutil.disk_usage(self._disk_path)
+        try:
+            usage = shutil.disk_usage(self._disk_path)
+            disk_free = usage.free
+            disk_total = max(usage.total, 1)
+        except OSError:
+            disk_free = 0
+            disk_total = 1
         now = _now_rfc3339()
         return ResourceSnapshotDTO(
-            disk_free_bytes=usage.free,
-            disk_total_bytes=max(usage.total, 1),
+            disk_free_bytes=disk_free,
+            disk_total_bytes=disk_total,
             memory_used_ratio=_read_memory_used_ratio(),
             persistence_writable=self._probe_persistence(),
             clock_processing_time=now,
