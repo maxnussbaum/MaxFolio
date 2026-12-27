@@ -24,7 +24,12 @@ from maxfolio.outcomes import (
     EffectAttemptDTO,
     EffectReceiptDTO,
 )
-from maxfolio.workflow import RecoverableExecutionWorkflow
+from maxfolio.scheduler import (
+    CLOCK_DRIFT_ERROR_TYPE,
+    ScheduleCycleInputDTO,
+    ScheduleCycleOutcomeDTO,
+)
+from maxfolio.workflow import RecoverableExecutionWorkflow, ScheduledPolicyWorkflow
 from temporalio import activity
 from temporalio.client import WorkflowHistory
 from temporalio.contrib.pydantic import pydantic_data_converter
@@ -34,6 +39,9 @@ from temporalio.worker import Replayer, Worker
 
 FIXTURE_PATH: Final[Path] = (
     Path(__file__).resolve().parent / "fixtures" / "recoverable_execution_history.json"
+)
+SCHEDULE_FIXTURE_PATH: Final[Path] = (
+    Path(__file__).resolve().parent / "fixtures" / "scheduled_work_history.json"
 )
 
 
@@ -401,3 +409,67 @@ async def test_workflow_truncates_oversized_unknown_submission_reason() -> None:
     assert len(recorded_reasons[0]) == 256
     assert outcome.reconciled_unknown is True
     assert outcome.was_recovered is True
+
+
+@pytest.mark.asyncio
+async def test_scheduled_policy_workflow_handles_clock_drift_without_retry() -> None:
+    calls = 0
+
+    @activity.defn(name="materialize_scheduled_work")
+    async def stub_materialize(
+        payload: ScheduleCycleInputDTO,
+    ) -> ScheduleCycleOutcomeDTO:
+        nonlocal calls
+        calls += 1
+        raise ApplicationError(
+            "clock drift exceeded",
+            type=CLOCK_DRIFT_ERROR_TYPE,
+            non_retryable=True,
+        )
+
+    payload = ScheduleCycleInputDTO(
+        environment="simulated",
+        window_start="2026-01-02T10:00:00Z",
+        window_end="2026-01-02T11:00:00Z",
+        processing_time="2026-01-02T11:00:30Z",
+        reference_time="2026-01-02T11:00:00Z",
+        max_clock_drift_seconds=5,
+        cycle_id="wf-drift-1",
+    )
+    async with await WorkflowEnvironment.start_time_skipping(
+        data_converter=pydantic_data_converter
+    ) as env:
+        async with Worker(
+            env.client,
+            task_queue="m04b-drift",
+            workflows=[ScheduledPolicyWorkflow],
+            activities=[stub_materialize],
+        ):
+            outcome = await env.client.execute_workflow(
+                ScheduledPolicyWorkflow.run,
+                payload,
+                id="wf-schedule-drift",
+                task_queue="m04b-drift",
+            )
+
+    assert calls == 1
+    assert outcome.clock_drift_blocked is True
+    assert outcome.materialized_run_ids == ()
+
+
+@pytest.mark.asyncio
+async def test_replay_serialized_scheduled_work_workflow_history() -> None:
+    assert SCHEDULE_FIXTURE_PATH.exists(), (
+        f"Missing history fixture: {SCHEDULE_FIXTURE_PATH}"
+    )
+    history = WorkflowHistory.from_json(
+        "wf-schedule-fixture",
+        SCHEDULE_FIXTURE_PATH.read_text(encoding="utf-8"),
+    )
+    assert len(history.events) > 0
+    assert history.events[-1].HasField("workflow_execution_completed_event_attributes")
+    replayer = Replayer(
+        workflows=[ScheduledPolicyWorkflow],
+        data_converter=pydantic_data_converter,
+    )
+    await replayer.replay_workflow(history)

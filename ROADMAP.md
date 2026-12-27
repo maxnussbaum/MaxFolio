@@ -162,11 +162,13 @@ Evidence migrations/versions/0004_execution_leases.py · backend/maxfolio/leases
 
 ### M04b · Schedule work by policy
 
-Workflows · P0 · M · **planned** · Issue #30 · Epics E05, E14
+Workflows · P0 · M · **verified-local** · Issue #30 · Epics E05, E14
 
 Backfill data after downtime, coalesce redundant research and reassess missed orders without replaying stale approvals.
 
 Requires M04a. Decisions 120-123 370-377 385.
+
+Evidence migrations/versions/0005_scheduled_work_policy.py · migrations/checksums.sha256 · backend/maxfolio/db.py · backend/maxfolio/scheduler.py · backend/maxfolio/activities.py · backend/maxfolio/workflow.py · backend/maxfolio/runtime.py · formal/scheduler_policy.qnt · tests/fixtures/scheduled_work_history.json · tests/test_scheduler.py · tests/test_workflows.py · tests/test_migrations.py · docs/VALIDATION.md
 
 ### M04c · Handle degraded service
 
