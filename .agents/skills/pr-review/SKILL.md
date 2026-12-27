@@ -43,12 +43,12 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - No ambient wall-clock access (`datetime.now`, `utcnow`, `date.today`, `time.time`, `std::time`, `Utc::now`) inside core/domain logic.
 - Exact fixed-point decimal precision preserved across Rust, Python, SQL, and TypeScript (no floats for money/quantities).
 - Strict typing with no `Any`, `cast`, or `# type: ignore` escapes unless narrowly justified and documented.
-- API schema edits regenerated via `make api-generate` (never hand-edit generated files), document all explicit HTTP error responses (e.g., `409`/`404`), and keep `scripts/openapi.py` importable without compiling `maxfolio_native`.
+- API schema edits regenerated via `make api-generate` (never hand-edit generated files), apply explicit `Query()`/`Path()` constraints consistently on endpoint parameters, document all explicit HTTP error responses (e.g., `409`/`404`), and keep `scripts/openapi.py` importable without compiling `maxfolio_native`.
 
 ### 6. Tests & Documentation Accuracy
 - Do regression tests actually reproduce the defect (fail before fix, pass after) rather than only asserting happy paths?
 - Are doc claims (`docs/DATA_MODEL.md`, `docs/VALIDATION.md`, docstrings, roadmap status) accurate, including exact test counts and edge-case contracts?
-- For critical arithmetic, accounting, risk, compliance, parsing, or state-machine changes, were the applicable verification and robustness methods from `docs/TESTING.md` considered (property tests, Kani, TLA+/Quint, optional future Verus, mutation testing, differential `Decimal` oracle, fuzzing, seeded DST, Temporal replay, metamorphic tests, and dependency audits)?
+- For critical arithmetic, accounting, risk, compliance, parsing, or state-machine changes, were the applicable verification and robustness methods from `docs/TESTING.md` considered (property tests, Kani, TLA+/Quint, optional future Verus, mutation testing, differential `Decimal` oracle, fuzzing, seeded DST, Temporal replay, metamorphic tests, and dependency audits)? Verify `#[cfg(kani)]` harness imports compile and avoid `PartialEq` (`assert_eq!`) on error enums containing `String` fields in CBMC proofs.
 
 ## Severity & Verdict
 
