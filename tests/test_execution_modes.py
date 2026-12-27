@@ -482,3 +482,27 @@ def test_api_read_only_execution_mode_endpoints() -> None:
         "maxfolio-simulated-v1",
         "maxfolio-research-v1",
     }
+
+    # Query validation rejects invalid environment and out-of-range limit
+    assert (
+        client.get("/api/v1/execution-modes/configs?environment=invalid").status_code
+        == 422
+    )
+    assert (
+        client.get(
+            "/api/v1/execution-modes/audit-events?environment=research&limit=0"
+        ).status_code
+        == 422
+    )
+
+    # DB-backed read-only endpoints return 503 when persistence is unavailable
+    assert (
+        client.get("/api/v1/execution-modes/configs?environment=research").status_code
+        == 503
+    )
+    assert (
+        client.get(
+            "/api/v1/execution-modes/audit-events?environment=research"
+        ).status_code
+        == 503
+    )
