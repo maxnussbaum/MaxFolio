@@ -1,0 +1,13 @@
+# Configuration for cargo-mutants (`Q670`).
+# Focus mutation testing on pure Rust domain, accounting, engine, risk, and simulation logic.
+# PyO3 binding glue (`native/`) is exercised via Python tests, and Kani harnesses are proof-only.
+exclude_globs = [
+  "native/**",
+  "crates/*/src/kani_proofs.rs",
+]
+
+# Skip Display formatting boilerplate; behavioral errors are asserted by typed enum variants.
+exclude_re = [
+  "impl .*Display.*::fmt",
+  "<impl fmt::Display for",
+]

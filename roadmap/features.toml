@@ -833,6 +833,45 @@ evidence = []
 github_issue = 18
 
 [[feature]]
+id = "M00f"
+epic = "Foundation"
+title = "Wire cargo-fuzz and mutmut verification gates"
+priority = "P1"
+size = "M"
+status = "planned"
+dependencies = ["M00d","M01d"]
+requirements = "670 672"
+acceptance = "Add bounded cargo-fuzz targets for declarative rule-pack and Strategy DSL parsers plus Hypothesis boundary fuzzing, and wire mutmut alongside cargo-mutants in nightly.yml with uploaded survivor artifacts."
+evidence = []
+github_issue = 119
+
+[[feature]]
+id = "M00g"
+epic = "Foundation"
+title = "Prove critical Rust invariants with Verus"
+priority = "P2"
+size = "L"
+status = "planned"
+dependencies = ["M03a","M03c","M10a","M28a"]
+requirements = "669"
+acceptance = "After stabilization, prove double-entry conservation, virtual-to-physical sleeve allocation conservation, and fail-closed authorization/capability gates over arbitrary lengths using pinned Verus in CI."
+evidence = []
+github_issue = 120
+
+[[feature]]
+id = "M00h"
+epic = "Foundation"
+title = "Verify Kani nightly proofs and expand harnesses"
+priority = "P1"
+size = "M"
+status = "planned"
+dependencies = ["M00d","M03a"]
+requirements = "667"
+acceptance = "Confirm nightly.yml cargo kani passes on M03a harnesses with zero timeouts, tune bounds if needed, and expand #[kani::proof] harnesses across M03b, M03c, M09b, M10a, and M28a."
+evidence = []
+github_issue = 121
+
+[[feature]]
 id = "M01d"
 epic = "Domain"
 title = "Model strategy sleeves, capabilities and decisions"

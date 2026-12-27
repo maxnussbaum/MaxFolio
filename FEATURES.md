@@ -9,6 +9,9 @@ See ROADMAP.md for acceptance tests. Dependencies govern eligibility.
 | M00c | Verify clean Compose startup | P0 | complete | #16 | — | — |
 | M00d | Enforce engineering gates | P0 | verified-local | #17 | — | M00a |
 | M00e | Maintain contributor-facing documentation | P0 | planned | #18 | — | M00a |
+| M00f | Wire cargo-fuzz and mutmut verification gates | P1 | planned | #119 | — | M00d, M01d |
+| M00g | Prove critical Rust invariants with Verus | P2 | planned | #120 | — | M03a, M03c, M10a, M28a |
+| M00h | Verify Kani nightly proofs and expand harnesses | P1 | planned | #121 | — | M00d, M03a |
 | M01a | Enforce units and precision | P0 | complete | #19 | E01 | M00a |
 | M01b | Version clocks and identities | P0 | complete | #20 | E01 | M01a |
 | M01c | Model immutable portfolio snapshots | P0 | complete | #21 | E01 | M01a |
