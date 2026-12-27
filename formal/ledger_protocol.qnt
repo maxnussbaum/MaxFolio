@@ -166,7 +166,7 @@ module ledger_protocol {
     seenIdemKeys' = seenIdemKeys,
   }
 
-  // Reversal of a reversal restores +100 as a linked audit chain.
+  // Reversal of a reversal restores +100 as a linked audit chain (REVS size 2 bounds depth to 2).
   action reverseReversal(revId: str, restoreId: str): bool = all {
     writersActive > 0,
     not(rebuildActive),
@@ -253,6 +253,14 @@ module ledger_protocol {
   // No entry ever reverses itself.
   val NoSelfReversal = REVS.forall(r => revTarget.get(r) != r)
 
+  // No two distinct active reversals may target the same entry (double-reversal blocked).
+  val NoDoubleReversal = REVS.forall(r1 =>
+    REVS.forall(r2 =>
+      (revActive.contains(r1) and revActive.contains(r2) and r1 != r2) implies
+        (revTarget.get(r1) != revTarget.get(r2))
+    )
+  )
+
   // Reversal links remain bounded to entries that actually exist.
   val ReversalsLinkToExistingEntries = ENTRIES.forall(e =>
     (reversedBy.get(e) != "") implies postedResearch.contains(e)
@@ -262,6 +270,7 @@ module ledger_protocol {
     AdvisoryLockExclusion,
     ProjectionMatchesLedger,
     NoSelfReversal,
+    NoDoubleReversal,
     ReversalsLinkToExistingEntries,
   }
 }
