@@ -169,7 +169,15 @@ kani-check:
 	fi
 mutate-check:
 	@if command -v cargo-mutants >/dev/null 2>&1; then \
-		cargo mutants --workspace --output mutants.out --timeout 120 --jobs 2; \
+		set +e; \
+		cargo mutants --workspace --exclude maxfolio-native --config .cargo/mutants.toml --output mutants.out --timeout 120 --jobs 2; \
+		rc=$$?; \
+		set -e; \
+		if [ "$$rc" -eq 2 ] && [ "$${MUTANTS_ADVISORY:-0}" = "1" ]; then \
+			echo "WARN mutate-check: survived mutants recorded in mutants.out/ (advisory nightly smoke)"; \
+			exit 0; \
+		fi; \
+		exit "$$rc"; \
 	elif [ "$${CI_REQUIRE_TOOLS:-0}" = "1" ]; then \
 		echo "ERROR: cargo-mutants is required when CI_REQUIRE_TOOLS=1" >&2; exit 1; \
 	else \

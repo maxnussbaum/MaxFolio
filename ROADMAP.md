@@ -540,6 +540,30 @@ Refresh generated references, verify clean exports and test entry commands again
 
 Requires M00a. Decisions 574-599.
 
+### M00f · Wire cargo-fuzz and mutmut verification gates
+
+Foundation · P1 · M · **planned** · Issue #119
+
+Add bounded cargo-fuzz targets for declarative rule-pack and Strategy DSL parsers plus Hypothesis boundary fuzzing, and wire mutmut alongside cargo-mutants in nightly.yml with uploaded survivor artifacts.
+
+Requires M00d, M01d. Decisions 670 672.
+
+### M00g · Prove critical Rust invariants with Verus
+
+Foundation · P2 · L · **planned** · Issue #120
+
+After stabilization, prove double-entry conservation, virtual-to-physical sleeve allocation conservation, and fail-closed authorization/capability gates over arbitrary lengths using pinned Verus in CI.
+
+Requires M03a, M03c, M10a, M28a. Decisions 669.
+
+### M00h · Verify Kani nightly proofs and expand harnesses
+
+Foundation · P1 · M · **planned** · Issue #121
+
+Confirm nightly.yml cargo kani passes on M03a harnesses with zero timeouts, tune bounds if needed, and expand #[kani::proof] harnesses across M03b, M03c, M09b, M10a, and M28a.
+
+Requires M00d, M03a. Decisions 667.
+
 ### M01d · Model strategy sleeves, capabilities and decisions
 
 Domain · P0 · M · **verified-local** · Issue #78 · Epics E01

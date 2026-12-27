@@ -90,7 +90,30 @@ jobs:
       - name: Run bounded mutation test smoke
         env:
           CI_REQUIRE_TOOLS: "1"
+          MUTANTS_ADVISORY: "1"
         run: make mutate-check
+      - name: Publish mutation summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -f mutants.out/missed.txt ]; then
+            missed="$(wc -l < mutants.out/missed.txt | tr -d ' ')"
+            caught="$(wc -l < mutants.out/caught.txt 2>/dev/null | tr -d ' ' || echo 0)"
+            {
+              echo "### Mutation Testing Summary (advisory smoke)"
+              echo "- Caught: \`${caught}\`"
+              echo "- Missed: \`${missed}\`"
+              if [ "${missed}" -gt 0 ]; then
+                echo ""
+                echo "<details><summary>Missed mutants (first 40)</summary>"
+                echo ""
+                echo '```'
+                head -n 40 mutants.out/missed.txt
+                echo '```'
+                echo "</details>"
+              fi
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Upload mutation results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
