@@ -392,6 +392,47 @@ def test_outage_isolates_affected_source_and_marks_stale_analytics() -> None:
     assert by_task["analytics-ok"].status == "pending"
     assert by_task["analytics-ok"].stale_analytics is False
 
+    # Multi-slot outage precedence: skip reports blocked_outage; reassess_fresh keeps awaiting_reassessment.
+    skip_outage = _policy(
+        task_key="skip-down",
+        task_kind="recovery_check",
+        missed_run_policy="skip",
+        source_key="src-down",
+    )
+    reassess_outage = _policy(
+        task_key="reassess-down",
+        task_kind="order_execution",
+        missed_run_policy="reassess_fresh",
+        priority="critical",
+        source_key="src-down",
+    )
+    outage_plan = preview_schedule_runs(
+        [skip_outage, reassess_outage],
+        last_completed_by_task={},
+        window_start=_ts(10),
+        window_end=_ts(12),
+        source_health={
+            "src-down": SourceHealthDTO(
+                environment="simulated",
+                source_key="src-down",
+                health_state="outage",
+                last_error="timeout",
+                stale_analytics_marked=True,
+            ),
+        },
+        now=_ts(12),
+        data_known_at_by_source={},
+        input_fingerprints={},
+        prior_fingerprints={},
+        prior_approval_hashes={"reassess-down": "a" * 64},
+    )
+    outage_by_task = {r.task_key: r for r in outage_plan}
+    assert outage_by_task["skip-down"].status == "blocked_outage"
+    assert outage_by_task["skip-down"].stale_analytics is True
+    assert outage_by_task["reassess-down"].status == "awaiting_reassessment"
+    assert outage_by_task["reassess-down"].stale_analytics is True
+    assert outage_by_task["reassess-down"].stale_approval_rejected is True
+
 
 def test_freshness_sla_forces_reassessment_for_stale_order_data() -> None:
     order = _policy(
