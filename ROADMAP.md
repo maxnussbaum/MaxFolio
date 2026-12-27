@@ -562,11 +562,13 @@ Requires M03a, M03c, M10a, M28a. Decisions 669.
 
 ### M00h · Verify Kani nightly proofs and expand harnesses
 
-Foundation · P1 · M · **planned** · Issue #121
+Foundation · P1 · M · **active** · Issue #121
 
 Confirm nightly.yml cargo kani passes on M03a harnesses with zero timeouts, tune bounds if needed, and expand #[kani::proof] harnesses across M03b, M03c, M09b, M10a, and M28a.
 
 Requires M00d, M03a. Decisions 667.
+
+Evidence crates/domain/src/units.rs · crates/domain/tests/units_test.rs · crates/accounting/src/journal.rs · crates/accounting/src/kernels.rs · crates/accounting/tests/kernels_test.rs · crates/accounting/src/kani_proofs.rs · Makefile · .github/workflows/pr.yml
 
 ### M01d · Model strategy sleeves, capabilities and decisions
 

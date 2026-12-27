@@ -34,7 +34,7 @@ fn checked_negate_quantity(qty: &Quantity) -> Result<Quantity, AccountingError> 
     Ok(Quantity::from_decimal(negated))
 }
 
-fn validate_lines_balanced(lines: &[JournalLine]) -> Result<(), AccountingError> {
+pub(crate) fn validate_lines_balanced(lines: &[JournalLine]) -> Result<(), AccountingError> {
     if lines.is_empty() {
         return Err(AccountingError::EmptyJournal);
     }
@@ -42,7 +42,7 @@ fn validate_lines_balanced(lines: &[JournalLine]) -> Result<(), AccountingError>
         return Err(AccountingError::InsufficientLines);
     }
 
-    let mut totals: BTreeMap<String, (CurrencyCode, u8, Money, Money)> = BTreeMap::new();
+    let mut totals: BTreeMap<CurrencyCode, (u8, Money, Money)> = BTreeMap::new();
 
     for line in lines {
         if let Some(memo) = line.memo.as_deref()
@@ -58,24 +58,23 @@ fn validate_lines_balanced(lines: &[JournalLine]) -> Result<(), AccountingError>
         }
         let currency = line.amount.currency();
         let scale = line.amount.scale();
-        let key = currency.as_str().to_owned();
 
-        let entry = match totals.get_mut(&key) {
+        let entry = match totals.get_mut(&currency) {
             Some(existing) => existing,
             None => {
                 let zero = Money::from_parts(FixedDecimal::zero(scale)?, currency);
-                totals.insert(key.clone(), (currency, scale, zero, zero));
-                match totals.get_mut(&key) {
+                totals.insert(currency, (scale, zero, zero));
+                match totals.get_mut(&currency) {
                     Some(inserted) => inserted,
                     None => return Err(AccountingError::Overflow),
                 }
             }
         };
 
-        if entry.1 != scale {
+        if entry.0 != scale {
             return Err(AccountingError::Domain(
                 maxfolio_domain::DomainError::ScaleMismatch {
-                    left: entry.1,
+                    left: entry.0,
                     right: scale,
                 },
             ));
@@ -83,15 +82,15 @@ fn validate_lines_balanced(lines: &[JournalLine]) -> Result<(), AccountingError>
 
         match line.side {
             EntrySide::Debit => {
-                entry.2 = entry.2.checked_add(&line.amount)?;
+                entry.1 = entry.1.checked_add(&line.amount)?;
             }
             EntrySide::Credit => {
-                entry.3 = entry.3.checked_add(&line.amount)?;
+                entry.2 = entry.2.checked_add(&line.amount)?;
             }
         }
     }
 
-    for (currency, _scale, debits, credits) in totals.values() {
+    for (currency, (_scale, debits, credits)) in &totals {
         if debits != credits {
             return Err(AccountingError::UnbalancedCurrency {
                 currency: *currency,

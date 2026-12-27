@@ -471,4 +471,68 @@ proptest! {
             prop_assert_eq!(reconstructed.to_decimal_string(), orig.to_decimal_string());
         }
     }
+
+    #[test]
+    fn prop_from_i128_with_scale_matches_parse(
+        unscaled in -1_000_000_000i64..=1_000_000_000i64,
+        scale in 0u8..=MAX_SCALE,
+    ) {
+        let raw = format_scaled(unscaled, scale);
+        let parsed = FixedDecimal::parse(&raw, scale)
+            .map_err(|e| TestCaseError::fail(format!("parse failed: {e:?}")))?;
+        let direct = FixedDecimal::from_i128_with_scale(i128::from(unscaled), scale)
+            .map_err(|e| TestCaseError::fail(format!("from_i128_with_scale failed: {e:?}")))?;
+        prop_assert_eq!(direct, parsed);
+        prop_assert_eq!(direct.scale(), scale);
+        prop_assert_eq!(direct.to_decimal_string(), parsed.to_decimal_string());
+    }
+}
+
+#[test]
+fn from_i128_with_scale_boundaries() -> Result<(), DomainError> {
+    let pos = FixedDecimal::from_i128_with_scale(1234, 2)?;
+    assert_eq!(pos.to_decimal_string(), "12.34");
+    assert_eq!(pos.scale(), 2);
+
+    let neg = FixedDecimal::from_i128_with_scale(-1234, 2)?;
+    assert_eq!(neg.to_decimal_string(), "-12.34");
+    assert!(neg.is_negative());
+
+    let zero = FixedDecimal::from_i128_with_scale(0, 6)?;
+    assert_eq!(zero.to_decimal_string(), "0.000000");
+    assert!(zero.is_zero());
+    assert!(!zero.is_negative());
+
+    let max_scale = FixedDecimal::from_i128_with_scale(42, MAX_SCALE)?;
+    assert_eq!(max_scale.scale(), MAX_SCALE);
+    assert_eq!(max_scale.to_decimal_string(), "0.000000000042");
+
+    assert_eq!(
+        FixedDecimal::from_i128_with_scale(1, MAX_SCALE + 1),
+        Err(DomainError::InvalidScale {
+            scale: MAX_SCALE + 1,
+            max_scale: MAX_SCALE,
+        })
+    );
+
+    let max_mantissa: i128 = 79_228_162_514_264_337_593_543_950_335;
+    assert!(FixedDecimal::from_i128_with_scale(max_mantissa, 0).is_ok());
+    assert_eq!(
+        FixedDecimal::from_i128_with_scale(max_mantissa + 1, 0),
+        Err(DomainError::Overflow)
+    );
+    assert!(FixedDecimal::from_i128_with_scale(-max_mantissa, 0).is_ok());
+    assert_eq!(
+        FixedDecimal::from_i128_with_scale(-max_mantissa - 1, 0),
+        Err(DomainError::Overflow)
+    );
+    assert_eq!(
+        FixedDecimal::from_i128_with_scale(i128::MAX, 2),
+        Err(DomainError::Overflow)
+    );
+    assert_eq!(
+        FixedDecimal::from_i128_with_scale(i128::MIN, 2),
+        Err(DomainError::Overflow)
+    );
+    Ok(())
 }
