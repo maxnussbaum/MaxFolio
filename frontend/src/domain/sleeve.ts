@@ -138,6 +138,9 @@ export function validateDecisionEnvelopeSummary(
       return { ok: false, error: `invalid ${field}` };
     }
   }
+  if (typeof obj.schema_version !== "string" || obj.schema_version !== "1.0.0") {
+    return { ok: false, error: "unsupported schema_version" };
+  }
   if (typeof obj.execution_mode !== "string" || !isExecutionMode(obj.execution_mode)) {
     return { ok: false, error: "invalid execution_mode" };
   }

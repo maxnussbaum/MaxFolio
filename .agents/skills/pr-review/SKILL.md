@@ -42,7 +42,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - No ambient wall-clock access (`datetime.now`, `utcnow`, `date.today`, `time.time`, `std::time`, `Utc::now`) inside core/domain logic.
 - Exact fixed-point decimal precision preserved across Rust, Python, SQL, and TypeScript (no floats for money/quantities).
 - Strict typing with no `Any`, `cast`, or `# type: ignore` escapes unless narrowly justified and documented.
-- API schema edits regenerated via `make api-generate` (never hand-edit generated files).
+- API schema edits regenerated via `make api-generate` (never hand-edit generated files), document all explicit HTTP error responses (e.g., `409`/`404`), and keep `scripts/openapi.py` importable without compiling `maxfolio_native`.
 
 ### 6. Tests & Documentation Accuracy
 - Do regression tests actually reproduce the defect (fail before fix, pass after) rather than only asserting happy paths?

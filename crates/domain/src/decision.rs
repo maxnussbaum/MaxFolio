@@ -59,6 +59,9 @@ pub enum DecisionError {
     EmptyField {
         field: &'static str,
     },
+    UnsupportedSchemaVersion {
+        version: String,
+    },
     InvalidTarget {
         reason: String,
     },
@@ -73,6 +76,12 @@ impl fmt::Display for DecisionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::EmptyField { field } => write!(f, "decision field {field} must not be empty"),
+            Self::UnsupportedSchemaVersion { version } => {
+                write!(
+                    f,
+                    "unsupported decision schema_version {version:?}: expected {DECISION_SCHEMA_VERSION:?}"
+                )
+            }
             Self::InvalidTarget { reason } => write!(f, "invalid decision target: {reason}"),
             Self::ContentHashMismatch { declared, computed } => write!(
                 f,
@@ -326,11 +335,8 @@ impl ProposedDecisionEnvelope {
     /// Recomputes the canonical hash and fails closed if the envelope was mutated.
     pub fn verify_hash(&self) -> Result<(), DecisionError> {
         if self.schema_version != DECISION_SCHEMA_VERSION {
-            return Err(DecisionError::InvalidTarget {
-                reason: format!(
-                    "unsupported schema_version {:?}: expected {:?}",
-                    self.schema_version, DECISION_SCHEMA_VERSION
-                ),
+            return Err(DecisionError::UnsupportedSchemaVersion {
+                version: self.schema_version.clone(),
             });
         }
         if self.model_version.trim().is_empty() {

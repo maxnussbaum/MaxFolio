@@ -62,5 +62,11 @@ describe("M01d sleeve and decision domain validators", () => {
       },
     });
     expect(dupTargets.ok).toBe(false);
+
+    const badSchema = validateDecisionEnvelopeSummary({
+      ...fixture.do_nothing_envelope,
+      schema_version: "2.0.0",
+    });
+    expect(badSchema.ok).toBe(false);
   });
 });

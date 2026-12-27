@@ -663,6 +663,30 @@ fn regression_review_findings_fail_closed() -> TestResult {
         },
     );
     assert!(dup_target.is_err());
+
+    // 5. Unsupported schema_version returns DecisionError::UnsupportedSchemaVersion
+    let mut bad_schema = ProposedDecisionEnvelope::do_nothing(
+        DecisionId::parse("dec-ver")?,
+        ExecutionMode::LocalSimulation,
+        OwnerId::parse("owner-1")?,
+        PortfolioId::parse("pf-1")?,
+        SleeveId::parse("slv-default")?,
+        StrategyInstanceId::parse("inst-1")?,
+        StrategyId::parse("strat-1")?,
+        "0.1.0",
+        SnapshotId::parse("snap-1")?,
+        sample_hash("snap"),
+        sample_hash("dsl"),
+        BTreeMap::new(),
+        sample_clocks()?,
+        DoNothingReason::ExplicitHold,
+        "hold",
+    )?;
+    bad_schema.schema_version = "2.0.0".to_string();
+    assert!(matches!(
+        bad_schema.verify_hash(),
+        Err(maxfolio_domain::DecisionError::UnsupportedSchemaVersion { .. })
+    ));
     Ok(())
 }
 

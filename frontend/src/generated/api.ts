@@ -483,6 +483,11 @@ export type recordDecisionEnvelopeResponse200 = {
   status: 200
 }
 
+export type recordDecisionEnvelopeResponse409 = {
+  data: void
+  status: 409
+}
+
 export type recordDecisionEnvelopeResponse422 = {
   data: HTTPValidationError
   status: 422
@@ -491,7 +496,7 @@ export type recordDecisionEnvelopeResponse422 = {
 export type recordDecisionEnvelopeResponseSuccess = (recordDecisionEnvelopeResponse200) & {
   headers: Headers;
 };
-export type recordDecisionEnvelopeResponseError = (recordDecisionEnvelopeResponse422) & {
+export type recordDecisionEnvelopeResponseError = (recordDecisionEnvelopeResponse409 | recordDecisionEnvelopeResponse422) & {
   headers: Headers;
 };
 
@@ -532,7 +537,7 @@ export const recordDecisionEnvelope = async (decisionSubmitRequest: DecisionSubm
 
 export const getRecordDecisionEnvelopeMutationKey = () => ['recordDecisionEnvelope'] as const;
 
-export const getRecordDecisionEnvelopeMutationOptions = <TError = HTTPValidationError,
+export const getRecordDecisionEnvelopeMutationOptions = <TError = void | HTTPValidationError,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordDecisionEnvelope>>, TError,RecordDecisionEnvelopeMutationVariables, TContext>, fetch?: RequestInit}
 ): UseMutationOptions<Awaited<ReturnType<typeof recordDecisionEnvelope>>, TError,RecordDecisionEnvelopeMutationVariables, TContext> => {
 
@@ -561,11 +566,11 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
     export type RecordDecisionEnvelopeMutationResult = NonNullable<Awaited<ReturnType<typeof recordDecisionEnvelope>>>
     export type RecordDecisionEnvelopeMutationBody = DecisionSubmitRequest
-    export type RecordDecisionEnvelopeMutationError = HTTPValidationError
+    export type RecordDecisionEnvelopeMutationError = void | HTTPValidationError
     export type RecordDecisionEnvelopeMutationVariables = {data: DecisionSubmitRequest}
 
     /** @summary Record Decision Envelope */
-export const useRecordDecisionEnvelope = <TError = HTTPValidationError,
+export const useRecordDecisionEnvelope = <TError = void | HTTPValidationError,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordDecisionEnvelope>>, TError,RecordDecisionEnvelopeMutationVariables, TContext>, fetch?: RequestInit}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof recordDecisionEnvelope>>,
@@ -581,6 +586,11 @@ export type getDecisionEnvelopeResponse200 = {
   status: 200
 }
 
+export type getDecisionEnvelopeResponse404 = {
+  data: void
+  status: 404
+}
+
 export type getDecisionEnvelopeResponse422 = {
   data: HTTPValidationError
   status: 422
@@ -589,7 +599,7 @@ export type getDecisionEnvelopeResponse422 = {
 export type getDecisionEnvelopeResponseSuccess = (getDecisionEnvelopeResponse200) & {
   headers: Headers;
 };
-export type getDecisionEnvelopeResponseError = (getDecisionEnvelopeResponse422) & {
+export type getDecisionEnvelopeResponseError = (getDecisionEnvelopeResponse404 | getDecisionEnvelopeResponse422) & {
   headers: Headers;
 };
 
@@ -632,11 +642,11 @@ export const getGetDecisionEnvelopeQueryKey = (decisionId: string,) => {
     const queryKey = [
     `/api/v1/decisions/${decisionId}`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getDecisionEnvelope>>, HTTPValidationError>;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getDecisionEnvelope>>, void | HTTPValidationError>;
     }
 
 
-export const getGetDecisionEnvelopeQueryOptions = <TData = Awaited<ReturnType<typeof getDecisionEnvelope>>, TError = HTTPValidationError>(decisionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDecisionEnvelope>>, TError, TData>>, fetch?: RequestInit}
+export const getGetDecisionEnvelopeQueryOptions = <TData = Awaited<ReturnType<typeof getDecisionEnvelope>>, TError = void | HTTPValidationError>(decisionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDecisionEnvelope>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
@@ -655,11 +665,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type GetDecisionEnvelopeQueryResult = NonNullable<Awaited<ReturnType<typeof getDecisionEnvelope>>>
-export type GetDecisionEnvelopeQueryError = HTTPValidationError
+export type GetDecisionEnvelopeQueryError = void | HTTPValidationError
 
 
 /** @summary Fetch Decision Envelope */
-export function useGetDecisionEnvelope<TData = Awaited<ReturnType<typeof getDecisionEnvelope>>, TError = HTTPValidationError>(
+export function useGetDecisionEnvelope<TData = Awaited<ReturnType<typeof getDecisionEnvelope>>, TError = void | HTTPValidationError>(
  decisionId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDecisionEnvelope>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getDecisionEnvelope>>,
@@ -670,7 +680,7 @@ export function useGetDecisionEnvelope<TData = Awaited<ReturnType<typeof getDeci
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDecisionEnvelope>>, TError> }
 /** @summary Fetch Decision Envelope */
-export function useGetDecisionEnvelope<TData = Awaited<ReturnType<typeof getDecisionEnvelope>>, TError = HTTPValidationError>(
+export function useGetDecisionEnvelope<TData = Awaited<ReturnType<typeof getDecisionEnvelope>>, TError = void | HTTPValidationError>(
  decisionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDecisionEnvelope>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getDecisionEnvelope>>,
@@ -681,12 +691,12 @@ export function useGetDecisionEnvelope<TData = Awaited<ReturnType<typeof getDeci
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDecisionEnvelope>>, TError> }
 /** @summary Fetch Decision Envelope */
-export function useGetDecisionEnvelope<TData = Awaited<ReturnType<typeof getDecisionEnvelope>>, TError = HTTPValidationError>(
+export function useGetDecisionEnvelope<TData = Awaited<ReturnType<typeof getDecisionEnvelope>>, TError = void | HTTPValidationError>(
  decisionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDecisionEnvelope>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDecisionEnvelope>>, TError> }
 /** @summary Fetch Decision Envelope */
-export function useGetDecisionEnvelope<TData = Awaited<ReturnType<typeof getDecisionEnvelope>>, TError = HTTPValidationError>(
+export function useGetDecisionEnvelope<TData = Awaited<ReturnType<typeof getDecisionEnvelope>>, TError = void | HTTPValidationError>(
  decisionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDecisionEnvelope>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDecisionEnvelope>>, TError> } {
@@ -709,6 +719,11 @@ export type registerRulePackResponse200 = {
   status: 200
 }
 
+export type registerRulePackResponse409 = {
+  data: void
+  status: 409
+}
+
 export type registerRulePackResponse422 = {
   data: HTTPValidationError
   status: 422
@@ -717,7 +732,7 @@ export type registerRulePackResponse422 = {
 export type registerRulePackResponseSuccess = (registerRulePackResponse200) & {
   headers: Headers;
 };
-export type registerRulePackResponseError = (registerRulePackResponse422) & {
+export type registerRulePackResponseError = (registerRulePackResponse409 | registerRulePackResponse422) & {
   headers: Headers;
 };
 
@@ -758,7 +773,7 @@ export const registerRulePack = async (rulePackSubmitRequest: RulePackSubmitRequ
 
 export const getRegisterRulePackMutationKey = () => ['registerRulePack'] as const;
 
-export const getRegisterRulePackMutationOptions = <TError = HTTPValidationError,
+export const getRegisterRulePackMutationOptions = <TError = void | HTTPValidationError,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerRulePack>>, TError,RegisterRulePackMutationVariables, TContext>, fetch?: RequestInit}
 ): UseMutationOptions<Awaited<ReturnType<typeof registerRulePack>>, TError,RegisterRulePackMutationVariables, TContext> => {
 
@@ -787,11 +802,11 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
     export type RegisterRulePackMutationResult = NonNullable<Awaited<ReturnType<typeof registerRulePack>>>
     export type RegisterRulePackMutationBody = RulePackSubmitRequest
-    export type RegisterRulePackMutationError = HTTPValidationError
+    export type RegisterRulePackMutationError = void | HTTPValidationError
     export type RegisterRulePackMutationVariables = {data: RulePackSubmitRequest}
 
     /** @summary Register Rule Pack */
-export const useRegisterRulePack = <TError = HTTPValidationError,
+export const useRegisterRulePack = <TError = void | HTTPValidationError,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerRulePack>>, TError,RegisterRulePackMutationVariables, TContext>, fetch?: RequestInit}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof registerRulePack>>,
@@ -807,6 +822,11 @@ export type getRulePackResponse200 = {
   status: 200
 }
 
+export type getRulePackResponse404 = {
+  data: void
+  status: 404
+}
+
 export type getRulePackResponse422 = {
   data: HTTPValidationError
   status: 422
@@ -815,7 +835,7 @@ export type getRulePackResponse422 = {
 export type getRulePackResponseSuccess = (getRulePackResponse200) & {
   headers: Headers;
 };
-export type getRulePackResponseError = (getRulePackResponse422) & {
+export type getRulePackResponseError = (getRulePackResponse404 | getRulePackResponse422) & {
   headers: Headers;
 };
 
@@ -861,11 +881,11 @@ export const getGetRulePackQueryKey = (packId: string,
     const queryKey = [
     `/api/v1/rule-packs/${packId}/${contentHash}`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getRulePack>>, HTTPValidationError>;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getRulePack>>, void | HTTPValidationError>;
     }
 
 
-export const getGetRulePackQueryOptions = <TData = Awaited<ReturnType<typeof getRulePack>>, TError = HTTPValidationError>(packId: string,
+export const getGetRulePackQueryOptions = <TData = Awaited<ReturnType<typeof getRulePack>>, TError = void | HTTPValidationError>(packId: string,
     contentHash: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRulePack>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
@@ -885,11 +905,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type GetRulePackQueryResult = NonNullable<Awaited<ReturnType<typeof getRulePack>>>
-export type GetRulePackQueryError = HTTPValidationError
+export type GetRulePackQueryError = void | HTTPValidationError
 
 
 /** @summary Fetch Rule Pack */
-export function useGetRulePack<TData = Awaited<ReturnType<typeof getRulePack>>, TError = HTTPValidationError>(
+export function useGetRulePack<TData = Awaited<ReturnType<typeof getRulePack>>, TError = void | HTTPValidationError>(
  packId: string,
     contentHash: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRulePack>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -901,7 +921,7 @@ export function useGetRulePack<TData = Awaited<ReturnType<typeof getRulePack>>, 
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRulePack>>, TError> }
 /** @summary Fetch Rule Pack */
-export function useGetRulePack<TData = Awaited<ReturnType<typeof getRulePack>>, TError = HTTPValidationError>(
+export function useGetRulePack<TData = Awaited<ReturnType<typeof getRulePack>>, TError = void | HTTPValidationError>(
  packId: string,
     contentHash: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRulePack>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -913,13 +933,13 @@ export function useGetRulePack<TData = Awaited<ReturnType<typeof getRulePack>>, 
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRulePack>>, TError> }
 /** @summary Fetch Rule Pack */
-export function useGetRulePack<TData = Awaited<ReturnType<typeof getRulePack>>, TError = HTTPValidationError>(
+export function useGetRulePack<TData = Awaited<ReturnType<typeof getRulePack>>, TError = void | HTTPValidationError>(
  packId: string,
     contentHash: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRulePack>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRulePack>>, TError> }
 /** @summary Fetch Rule Pack */
-export function useGetRulePack<TData = Awaited<ReturnType<typeof getRulePack>>, TError = HTTPValidationError>(
+export function useGetRulePack<TData = Awaited<ReturnType<typeof getRulePack>>, TError = void | HTTPValidationError>(
  packId: string,
     contentHash: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRulePack>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
@@ -943,6 +963,11 @@ export type createPortfolioConfigResponse200 = {
   status: 200
 }
 
+export type createPortfolioConfigResponse409 = {
+  data: void
+  status: 409
+}
+
 export type createPortfolioConfigResponse422 = {
   data: HTTPValidationError
   status: 422
@@ -951,7 +976,7 @@ export type createPortfolioConfigResponse422 = {
 export type createPortfolioConfigResponseSuccess = (createPortfolioConfigResponse200) & {
   headers: Headers;
 };
-export type createPortfolioConfigResponseError = (createPortfolioConfigResponse422) & {
+export type createPortfolioConfigResponseError = (createPortfolioConfigResponse409 | createPortfolioConfigResponse422) & {
   headers: Headers;
 };
 
@@ -992,7 +1017,7 @@ export const createPortfolioConfig = async (portfolioValidateRequest: PortfolioV
 
 export const getCreatePortfolioConfigMutationKey = () => ['createPortfolioConfig'] as const;
 
-export const getCreatePortfolioConfigMutationOptions = <TError = HTTPValidationError,
+export const getCreatePortfolioConfigMutationOptions = <TError = void | HTTPValidationError,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPortfolioConfig>>, TError,CreatePortfolioConfigMutationVariables, TContext>, fetch?: RequestInit}
 ): UseMutationOptions<Awaited<ReturnType<typeof createPortfolioConfig>>, TError,CreatePortfolioConfigMutationVariables, TContext> => {
 
@@ -1021,11 +1046,11 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
     export type CreatePortfolioConfigMutationResult = NonNullable<Awaited<ReturnType<typeof createPortfolioConfig>>>
     export type CreatePortfolioConfigMutationBody = PortfolioValidateRequest
-    export type CreatePortfolioConfigMutationError = HTTPValidationError
+    export type CreatePortfolioConfigMutationError = void | HTTPValidationError
     export type CreatePortfolioConfigMutationVariables = {data: PortfolioValidateRequest}
 
     /** @summary Create Sleeve Config */
-export const useCreatePortfolioConfig = <TError = HTTPValidationError,
+export const useCreatePortfolioConfig = <TError = void | HTTPValidationError,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPortfolioConfig>>, TError,CreatePortfolioConfigMutationVariables, TContext>, fetch?: RequestInit}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createPortfolioConfig>>,
@@ -1237,6 +1262,11 @@ export type getPortfolioConfigResponse200 = {
   status: 200
 }
 
+export type getPortfolioConfigResponse404 = {
+  data: void
+  status: 404
+}
+
 export type getPortfolioConfigResponse422 = {
   data: HTTPValidationError
   status: 422
@@ -1245,7 +1275,7 @@ export type getPortfolioConfigResponse422 = {
 export type getPortfolioConfigResponseSuccess = (getPortfolioConfigResponse200) & {
   headers: Headers;
 };
-export type getPortfolioConfigResponseError = (getPortfolioConfigResponse422) & {
+export type getPortfolioConfigResponseError = (getPortfolioConfigResponse404 | getPortfolioConfigResponse422) & {
   headers: Headers;
 };
 
@@ -1291,11 +1321,11 @@ export const getGetPortfolioConfigQueryKey = (portfolioId: string,
     const queryKey = [
     `/api/v1/sleeves/${portfolioId}/${contentHash}`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPortfolioConfig>>, HTTPValidationError>;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPortfolioConfig>>, void | HTTPValidationError>;
     }
 
 
-export const getGetPortfolioConfigQueryOptions = <TData = Awaited<ReturnType<typeof getPortfolioConfig>>, TError = HTTPValidationError>(portfolioId: string,
+export const getGetPortfolioConfigQueryOptions = <TData = Awaited<ReturnType<typeof getPortfolioConfig>>, TError = void | HTTPValidationError>(portfolioId: string,
     contentHash: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortfolioConfig>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
@@ -1315,11 +1345,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type GetPortfolioConfigQueryResult = NonNullable<Awaited<ReturnType<typeof getPortfolioConfig>>>
-export type GetPortfolioConfigQueryError = HTTPValidationError
+export type GetPortfolioConfigQueryError = void | HTTPValidationError
 
 
 /** @summary Fetch Sleeve Config */
-export function useGetPortfolioConfig<TData = Awaited<ReturnType<typeof getPortfolioConfig>>, TError = HTTPValidationError>(
+export function useGetPortfolioConfig<TData = Awaited<ReturnType<typeof getPortfolioConfig>>, TError = void | HTTPValidationError>(
  portfolioId: string,
     contentHash: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortfolioConfig>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1331,7 +1361,7 @@ export function useGetPortfolioConfig<TData = Awaited<ReturnType<typeof getPortf
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPortfolioConfig>>, TError> }
 /** @summary Fetch Sleeve Config */
-export function useGetPortfolioConfig<TData = Awaited<ReturnType<typeof getPortfolioConfig>>, TError = HTTPValidationError>(
+export function useGetPortfolioConfig<TData = Awaited<ReturnType<typeof getPortfolioConfig>>, TError = void | HTTPValidationError>(
  portfolioId: string,
     contentHash: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortfolioConfig>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1343,13 +1373,13 @@ export function useGetPortfolioConfig<TData = Awaited<ReturnType<typeof getPortf
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPortfolioConfig>>, TError> }
 /** @summary Fetch Sleeve Config */
-export function useGetPortfolioConfig<TData = Awaited<ReturnType<typeof getPortfolioConfig>>, TError = HTTPValidationError>(
+export function useGetPortfolioConfig<TData = Awaited<ReturnType<typeof getPortfolioConfig>>, TError = void | HTTPValidationError>(
  portfolioId: string,
     contentHash: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortfolioConfig>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPortfolioConfig>>, TError> }
 /** @summary Fetch Sleeve Config */
-export function useGetPortfolioConfig<TData = Awaited<ReturnType<typeof getPortfolioConfig>>, TError = HTTPValidationError>(
+export function useGetPortfolioConfig<TData = Awaited<ReturnType<typeof getPortfolioConfig>>, TError = void | HTTPValidationError>(
  portfolioId: string,
     contentHash: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortfolioConfig>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
@@ -1494,6 +1524,11 @@ export type compileStrategyDslResponse200 = {
   status: 200
 }
 
+export type compileStrategyDslResponse409 = {
+  data: void
+  status: 409
+}
+
 export type compileStrategyDslResponse422 = {
   data: HTTPValidationError
   status: 422
@@ -1502,7 +1537,7 @@ export type compileStrategyDslResponse422 = {
 export type compileStrategyDslResponseSuccess = (compileStrategyDslResponse200) & {
   headers: Headers;
 };
-export type compileStrategyDslResponseError = (compileStrategyDslResponse422) & {
+export type compileStrategyDslResponseError = (compileStrategyDslResponse409 | compileStrategyDslResponse422) & {
   headers: Headers;
 };
 
@@ -1543,7 +1578,7 @@ export const compileStrategyDsl = async (strategyDslCompileRequest: StrategyDslC
 
 export const getCompileStrategyDslMutationKey = () => ['compileStrategyDsl'] as const;
 
-export const getCompileStrategyDslMutationOptions = <TError = HTTPValidationError,
+export const getCompileStrategyDslMutationOptions = <TError = void | HTTPValidationError,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof compileStrategyDsl>>, TError,CompileStrategyDslMutationVariables, TContext>, fetch?: RequestInit}
 ): UseMutationOptions<Awaited<ReturnType<typeof compileStrategyDsl>>, TError,CompileStrategyDslMutationVariables, TContext> => {
 
@@ -1572,11 +1607,11 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
     export type CompileStrategyDslMutationResult = NonNullable<Awaited<ReturnType<typeof compileStrategyDsl>>>
     export type CompileStrategyDslMutationBody = StrategyDslCompileRequest
-    export type CompileStrategyDslMutationError = HTTPValidationError
+    export type CompileStrategyDslMutationError = void | HTTPValidationError
     export type CompileStrategyDslMutationVariables = {data: StrategyDslCompileRequest}
 
     /** @summary Compile Strategy Dsl Route */
-export const useCompileStrategyDsl = <TError = HTTPValidationError,
+export const useCompileStrategyDsl = <TError = void | HTTPValidationError,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof compileStrategyDsl>>, TError,CompileStrategyDslMutationVariables, TContext>, fetch?: RequestInit}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof compileStrategyDsl>>,

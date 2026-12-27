@@ -200,3 +200,109 @@ def test_decision_envelope_build_verify_and_tamper_rejection() -> None:
     decision_obj["explanation"] = "tampered explanation"
     with pytest.raises(ValueError, match="hash mismatch"):
         validate_decision_payload(tampered)
+
+
+def test_api_mutation_and_lookup_routes_return_200_404_and_409(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import maxfolio.api as api_mod
+    from maxfolio.sleeve_store import ConflictError
+    from maxfolio.sleeves import (
+        CanonicalPortfolioResponse,
+        CompiledStrategyIrResponse,
+        DecisionEnvelopeResponse,
+        ValidatedRulePackResponse,
+    )
+
+    client = TestClient(app)
+
+    # Build valid payloads using native Rust
+    dsl_hash = _fixture_str("dsl_hash")
+    pf = build_passive_default_portfolio(PassiveDefaultRequest(dsl_hash=dsl_hash))
+    pf_dict = _load_json_dict(pf.canonical_json)
+    rp_toml = _fixture_str("rule_pack_toml")
+    dsl_toml = _fixture_str("strategy_dsl_toml")
+    env_fixture = _fixture_dict("do_nothing_envelope")
+    draft = {
+        k: v
+        for k, v in env_fixture.items()
+        if k not in ("schema_version", "content_hash")
+    }
+    dec_dict = _load_json_dict(
+        maxfolio_native.build_decision_envelope_json(json.dumps(draft))
+    )
+
+    # 1. Success (200) paths
+    def _save_pf(res: CanonicalPortfolioResponse) -> CanonicalPortfolioResponse:
+        return res
+
+    def _save_rp(res: ValidatedRulePackResponse) -> ValidatedRulePackResponse:
+        return res
+
+    def _save_dsl(
+        res: CompiledStrategyIrResponse, _fmt: str
+    ) -> CompiledStrategyIrResponse:
+        return res
+
+    def _save_dec(res: DecisionEnvelopeResponse) -> DecisionEnvelopeResponse:
+        return res
+
+    monkeypatch.setattr(api_mod, "store_portfolio_config", _save_pf)
+    monkeypatch.setattr(api_mod, "store_rule_pack", _save_rp)
+    monkeypatch.setattr(api_mod, "store_strategy_dsl", _save_dsl)
+    monkeypatch.setattr(api_mod, "store_decision_envelope", _save_dec)
+
+    assert client.post("/api/v1/sleeves", json={"config": pf_dict}).status_code == 200
+    assert (
+        client.post(
+            "/api/v1/rule-packs", json={"raw": rp_toml, "format": "toml"}
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            "/api/v1/strategy-dsl/compile", json={"raw": dsl_toml, "format": "toml"}
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post("/api/v1/decisions", json={"envelope": dec_dict}).status_code == 200
+    )
+
+    # 2. Not-found (404) paths
+    def _missing(*_args: object) -> None:
+        return None
+
+    monkeypatch.setattr(api_mod, "get_portfolio_config", _missing)
+    monkeypatch.setattr(api_mod, "get_rule_pack", _missing)
+    monkeypatch.setattr(api_mod, "get_decision_envelope", _missing)
+
+    assert client.get(f"/api/v1/sleeves/pf-missing/{'0' * 64}").status_code == 404
+    assert client.get(f"/api/v1/rule-packs/rp-missing/{'0' * 64}").status_code == 404
+    assert client.get("/api/v1/decisions/dec-missing").status_code == 404
+
+    # 3. Conflict (409) paths
+    def _conflict(*_args: object, **_kwargs: object) -> object:
+        raise ConflictError("conflicting immutable record")
+
+    monkeypatch.setattr(api_mod, "store_portfolio_config", _conflict)
+    monkeypatch.setattr(api_mod, "store_rule_pack", _conflict)
+    monkeypatch.setattr(api_mod, "store_strategy_dsl", _conflict)
+    monkeypatch.setattr(api_mod, "store_decision_envelope", _conflict)
+
+    assert client.post("/api/v1/sleeves", json={"config": pf_dict}).status_code == 409
+    assert (
+        client.post(
+            "/api/v1/rule-packs", json={"raw": rp_toml, "format": "toml"}
+        ).status_code
+        == 409
+    )
+    assert (
+        client.post(
+            "/api/v1/strategy-dsl/compile", json={"raw": dsl_toml, "format": "toml"}
+        ).status_code
+        == 409
+    )
+    assert (
+        client.post("/api/v1/decisions", json={"envelope": dec_dict}).status_code == 409
+    )

@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 from typing import Literal, cast
 
-import maxfolio_native
 from pydantic import BaseModel, ConfigDict
 
 ExecutionMode = Literal[
@@ -124,6 +123,8 @@ class DecisionEnvelopeResponse(BaseModel):
 
 
 def validate_portfolio_payload(config: dict[str, object]) -> CanonicalPortfolioResponse:
+    import maxfolio_native
+
     raw = maxfolio_native.validate_portfolio_json(json.dumps(config, sort_keys=True))
     data = cast(dict[str, str], json.loads(raw))
     return CanonicalPortfolioResponse(
@@ -135,6 +136,8 @@ def validate_portfolio_payload(config: dict[str, object]) -> CanonicalPortfolioR
 def build_passive_default_portfolio(
     req: PassiveDefaultRequest,
 ) -> CanonicalPortfolioResponse:
+    import maxfolio_native
+
     raw = maxfolio_native.passive_default_portfolio_json(
         req.owner_id,
         req.portfolio_id,
@@ -154,6 +157,8 @@ def build_passive_default_portfolio(
 def check_capabilities_payload(
     req: CapabilityCheckRequest,
 ) -> CapabilityCheckResponse:
+    import maxfolio_native
+
     raw = maxfolio_native.validate_capabilities_json(
         json.dumps(req.required, sort_keys=True),
         json.dumps(req.granted, sort_keys=True),
@@ -167,6 +172,8 @@ def check_capabilities_payload(
 
 
 def parse_rule_pack_payload(req: RulePackSubmitRequest) -> ValidatedRulePackResponse:
+    import maxfolio_native
+
     raw = maxfolio_native.parse_rule_pack(req.raw, req.format)
     pack = cast(dict[str, object], json.loads(raw))
     env = cast(dict[str, object], pack["envelope"])
@@ -186,6 +193,8 @@ def parse_rule_pack_payload(req: RulePackSubmitRequest) -> ValidatedRulePackResp
 def compile_strategy_dsl_payload(
     req: StrategyDslCompileRequest,
 ) -> CompiledStrategyIrResponse:
+    import maxfolio_native
+
     granted_json = (
         json.dumps(req.granted_capabilities, sort_keys=True)
         if req.granted_capabilities is not None
@@ -206,6 +215,8 @@ def compile_strategy_dsl_payload(
 def validate_decision_payload(
     envelope: dict[str, object],
 ) -> DecisionEnvelopeResponse:
+    import maxfolio_native
+
     canonical = maxfolio_native.validate_decision_envelope_json(
         json.dumps(envelope, sort_keys=True)
     )

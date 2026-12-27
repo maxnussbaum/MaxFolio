@@ -97,7 +97,11 @@ def validate_sleeve_config(
         raise HTTPException(422, str(exc)) from exc
 
 
-@app.post("/api/v1/sleeves", operation_id="createPortfolioConfig")
+@app.post(
+    "/api/v1/sleeves",
+    operation_id="createPortfolioConfig",
+    responses={409: {"description": "Conflict with existing immutable record"}},
+)
 def create_sleeve_config(req: PortfolioValidateRequest) -> CanonicalPortfolioResponse:
     try:
         result = validate_portfolio_payload(req.config)
@@ -112,6 +116,7 @@ def create_sleeve_config(req: PortfolioValidateRequest) -> CanonicalPortfolioRes
 @app.get(
     "/api/v1/sleeves/{portfolio_id}/{content_hash}",
     operation_id="getPortfolioConfig",
+    responses={404: {"description": "Portfolio config not found"}},
 )
 def fetch_sleeve_config(
     portfolio_id: str, content_hash: str
@@ -130,7 +135,11 @@ def check_capabilities(req: CapabilityCheckRequest) -> CapabilityCheckResponse:
         raise HTTPException(422, str(exc)) from exc
 
 
-@app.post("/api/v1/rule-packs", operation_id="registerRulePack")
+@app.post(
+    "/api/v1/rule-packs",
+    operation_id="registerRulePack",
+    responses={409: {"description": "Conflict with existing immutable record"}},
+)
 def register_rule_pack(req: RulePackSubmitRequest) -> ValidatedRulePackResponse:
     try:
         parsed = parse_rule_pack_payload(req)
@@ -145,6 +154,7 @@ def register_rule_pack(req: RulePackSubmitRequest) -> ValidatedRulePackResponse:
 @app.get(
     "/api/v1/rule-packs/{pack_id}/{content_hash}",
     operation_id="getRulePack",
+    responses={404: {"description": "Rule pack not found"}},
 )
 def fetch_rule_pack(pack_id: str, content_hash: str) -> ValidatedRulePackResponse:
     found = get_rule_pack(pack_id, content_hash)
@@ -153,7 +163,11 @@ def fetch_rule_pack(pack_id: str, content_hash: str) -> ValidatedRulePackRespons
     return found
 
 
-@app.post("/api/v1/strategy-dsl/compile", operation_id="compileStrategyDsl")
+@app.post(
+    "/api/v1/strategy-dsl/compile",
+    operation_id="compileStrategyDsl",
+    responses={409: {"description": "Conflict with existing immutable record"}},
+)
 def compile_strategy_dsl_route(
     req: StrategyDslCompileRequest,
 ) -> CompiledStrategyIrResponse:
@@ -167,7 +181,11 @@ def compile_strategy_dsl_route(
         raise HTTPException(409, str(exc)) from exc
 
 
-@app.post("/api/v1/decisions", operation_id="recordDecisionEnvelope")
+@app.post(
+    "/api/v1/decisions",
+    operation_id="recordDecisionEnvelope",
+    responses={409: {"description": "Conflict with existing immutable record"}},
+)
 def record_decision_envelope(req: DecisionSubmitRequest) -> DecisionEnvelopeResponse:
     try:
         validated = validate_decision_payload(req.envelope)
@@ -182,6 +200,7 @@ def record_decision_envelope(req: DecisionSubmitRequest) -> DecisionEnvelopeResp
 @app.get(
     "/api/v1/decisions/{decision_id}",
     operation_id="getDecisionEnvelope",
+    responses={404: {"description": "Decision envelope not found"}},
 )
 def fetch_decision_envelope(decision_id: str) -> DecisionEnvelopeResponse:
     found = get_decision_envelope(decision_id)
