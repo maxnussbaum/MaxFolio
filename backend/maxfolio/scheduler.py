@@ -731,6 +731,7 @@ def preview_schedule_runs(
         stale_approval_rejected = False
 
         if pol.missed_run_policy == "skip":
+            # Single due slot is an on-time run; multiple due slots skip missed downtime windows.
             status = "skipped_missed" if len(due_slots) > 1 else "pending"
             if status == "pending" and outage_blocked:
                 status = "blocked_outage"

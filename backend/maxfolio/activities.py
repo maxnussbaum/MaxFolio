@@ -77,6 +77,12 @@ _logger = logging.getLogger(__name__)
 
 
 def _commit_audit_best_effort(session: Session, *, context: str) -> None:
+    """Commit a secondary audit event without ever masking the primary domain error.
+
+    Catching ``Exception`` intentionally covers both SQLAlchemy and driver/hook
+    failures so the caller's ``ClockDriftError`` or ``StaleApprovalError`` always
+    propagates after rolling back the failed commit.
+    """
     try:
         session.commit()
     except Exception:

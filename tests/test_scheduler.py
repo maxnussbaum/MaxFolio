@@ -304,6 +304,22 @@ def test_missed_run_backfill_coalesce_reassess_and_skip() -> None:
     assert len(skip_runs) == 1
     assert skip_runs[0].status == "skipped_missed"
 
+    # A single due slot under skip is an on-time run (not a missed downtime window).
+    single_skip_plan = preview_schedule_runs(
+        [skipped],
+        last_completed_by_task={},
+        window_start=_ts(13),
+        window_end=_ts(13),
+        source_health={},
+        now=_ts(13),
+        data_known_at_by_source={"src-mkt": _ts(12, 59)},
+        input_fingerprints={},
+        prior_fingerprints={},
+        prior_approval_hashes={},
+    )
+    assert len(single_skip_plan) == 1
+    assert single_skip_plan[0].status == "pending"
+
 
 def test_unchanged_input_fingerprint_skips_redundant_work() -> None:
     pol = _policy(
