@@ -386,14 +386,21 @@ def test_concurrent_upgrades_succeed_cleanly(disposable_db_url: str) -> None:
 
     current = _run_alembic(disposable_db_url, "current")
     assert current.returncode == 0, current.stderr
-    assert "0005" in current.stdout
+    assert "0006" in current.stdout
 
     check = _run_alembic(disposable_db_url, "check")
     assert check.returncode == 0, check.stderr
 
     db_engine = create_engine(disposable_db_url)
     try:
-        assert "verification" in inspect(db_engine).get_table_names()
+        tables = set(inspect(db_engine).get_table_names())
+        assert "verification" in tables
+        assert {
+            "portfolio_configs",
+            "rule_packs",
+            "strategy_dsl_documents",
+            "decision_envelopes",
+        }.issubset(tables)
     finally:
         db_engine.dispose()
 

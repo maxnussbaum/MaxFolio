@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import cast
 
@@ -306,3 +307,90 @@ def test_api_mutation_and_lookup_routes_return_200_404_and_409(
     assert (
         client.post("/api/v1/decisions", json={"envelope": dec_dict}).status_code == 409
     )
+
+
+@pytest.mark.skipif(
+    not os.getenv("MAXFOLIO_INTEGRATION"),
+    reason="requires disposable PostgreSQL",
+)
+def test_sleeve_store_idempotency_conflict_and_immutability_triggers() -> None:
+    from maxfolio import db as db_mod
+    from maxfolio.sleeve_store import (
+        ConflictError,
+        get_decision_envelope,
+        get_portfolio_config,
+        get_rule_pack,
+        store_decision_envelope,
+        store_portfolio_config,
+        store_rule_pack,
+        store_strategy_dsl,
+    )
+    from sqlalchemy import text
+    from sqlalchemy.exc import DBAPIError
+
+    assert os.environ.get("MAXFOLIO_DATABASE_URL")
+    db_mod.engine.cache_clear()
+
+    dsl_hash = _fixture_str("dsl_hash")
+    pf = build_passive_default_portfolio(
+        PassiveDefaultRequest(
+            owner_id="owner-int-1",
+            portfolio_id="pf-int-1",
+            dsl_hash=dsl_hash,
+        )
+    )
+    stored_pf = store_portfolio_config(pf)
+    assert store_portfolio_config(pf).content_hash == stored_pf.content_hash
+    fetched_pf = get_portfolio_config("pf-int-1", pf.content_hash)
+    assert fetched_pf is not None
+    assert fetched_pf.content_hash == pf.content_hash
+
+    rp = parse_rule_pack_payload(
+        RulePackSubmitRequest(raw=_fixture_str("rule_pack_toml"), format="toml")
+    )
+    store_rule_pack(rp)
+    assert store_rule_pack(rp).content_hash == rp.content_hash
+    assert get_rule_pack(rp.pack_id, rp.content_hash) is not None
+    bad_rp = rp.model_copy(update={"provenance_source": "mutated-source"})
+    with pytest.raises(ConflictError):
+        store_rule_pack(bad_rp)
+
+    ir = compile_strategy_dsl_payload(
+        StrategyDslCompileRequest(raw=_fixture_str("strategy_dsl_toml"), format="toml")
+    )
+    store_strategy_dsl(ir, "toml")
+    assert store_strategy_dsl(ir, "toml").content_hash == ir.content_hash
+    with pytest.raises(ConflictError):
+        store_strategy_dsl(ir, "json")
+
+    env_fixture = _fixture_dict("do_nothing_envelope")
+    draft = {
+        k: v
+        for k, v in env_fixture.items()
+        if k not in ("schema_version", "content_hash")
+    }
+    draft["decision_id"] = "dec-int-001"
+    dec = validate_decision_payload(
+        _load_json_dict(maxfolio_native.build_decision_envelope_json(json.dumps(draft)))
+    )
+    store_decision_envelope(dec)
+    assert store_decision_envelope(dec).content_hash == dec.content_hash
+    assert get_decision_envelope("dec-int-001") is not None
+    bad_dec = dec.model_copy(update={"content_hash": "d" * 64})
+    with pytest.raises(ConflictError):
+        store_decision_envelope(bad_dec)
+
+    # Verify DB-layer append-only trigger blocks UPDATE and DELETE
+    with pytest.raises(DBAPIError, match="append-only"):
+        with db_mod.engine().begin() as conn:
+            conn.execute(
+                text(
+                    "UPDATE decision_envelopes SET decision_kind = 'proposed_rebalance' "
+                    "WHERE decision_id = 'dec-int-001'"
+                )
+            )
+    with pytest.raises(DBAPIError, match="append-only"):
+        with db_mod.engine().begin() as conn:
+            conn.execute(
+                text("DELETE FROM decision_envelopes WHERE decision_id = 'dec-int-001'")
+            )
