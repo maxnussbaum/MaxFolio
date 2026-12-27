@@ -1,6 +1,6 @@
 import os
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Query
@@ -553,7 +553,7 @@ def reconcile_environment_virtual_ownership(
     environment: LedgerEnvironment,
     ledger_account_id: str | None = None,
     policy_version: str = Query(default="1", min_length=1, max_length=64),
-    residual_mode: ResidualDistributionMode = Query(default="largest_remainder"),
+    residual_mode: Annotated[ResidualDistributionMode, Query()] = "largest_remainder",
     money_scale: int = Query(default=2, ge=0, le=12),
     quantity_scale: int = Query(default=6, ge=0, le=12),
 ) -> ReconcileVirtualOwnershipResponse:
