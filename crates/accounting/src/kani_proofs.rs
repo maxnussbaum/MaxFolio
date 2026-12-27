@@ -41,8 +41,10 @@ use crate::{
     AccountType, AccountingError, EntrySide, FxRate, JournalLine, LotSelectionMethod, ReplayPolicy,
     journal::validate_lines_balanced,
     kernels::{
-        accumulate_side_i128, allocate_pro_rata_i128, balance_net_i128, divide_with_residual_i128,
-        reduce_lot_i128, transfer_lot_i128,
+        accumulate_side_i128, allocate_hamilton_i128, allocate_pro_rata_i128,
+        allocate_with_residual_bucket_i128, balance_net_i128, check_borrowing_guard_i128,
+        check_reservation_guard_i128, divide_with_residual_i128, reduce_lot_i128,
+        transfer_lot_i128,
     },
 };
 
