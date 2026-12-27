@@ -1037,7 +1037,15 @@ export type ReconcileVirtualOwnershipParams = {
   ledger_account_id?: string | null;
   policy_version?: string;
   residual_mode?: ReconcileVirtualOwnershipResidualMode;
+  /**
+   * @minimum 0
+   * @maximum 12
+   */
   money_scale?: number;
+  /**
+   * @minimum 0
+   * @maximum 12
+   */
   quantity_scale?: number;
 };
 

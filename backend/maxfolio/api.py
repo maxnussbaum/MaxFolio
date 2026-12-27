@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -554,8 +554,8 @@ def reconcile_environment_virtual_ownership(
     ledger_account_id: str | None = None,
     policy_version: str = "1",
     residual_mode: ResidualDistributionMode = "largest_remainder",
-    money_scale: int = 2,
-    quantity_scale: int = 6,
+    money_scale: int = Query(default=2, ge=0, le=12),
+    quantity_scale: int = Query(default=6, ge=0, le=12),
 ) -> ReconcileVirtualOwnershipResponse:
     try:
         policy = VirtualAllocationPolicyDTO(

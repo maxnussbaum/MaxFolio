@@ -3607,6 +3607,8 @@
             "required": false,
             "schema": {
               "default": 2,
+              "maximum": 12,
+              "minimum": 0,
               "title": "Money Scale",
               "type": "integer"
             }
@@ -3617,6 +3619,8 @@
             "required": false,
             "schema": {
               "default": 6,
+              "maximum": 12,
+              "minimum": 0,
               "title": "Quantity Scale",
               "type": "integer"
             }

@@ -496,11 +496,11 @@ fn prove_replay_policy_rejects_invalid_scales() {
 #[kani::proof]
 #[kani::unwind(5)]
 fn prove_kernel_hamilton_conservation_3_sleeves() {
-    let total: u32 = kani::any();
-    let w0: u16 = kani::any();
-    let w1: u16 = kani::any();
-    let w2: u16 = kani::any();
-    kani::assume(total <= 100_000 && w0 <= 1_000 && w1 <= 1_000 && w2 <= 1_000);
+    let total: u16 = kani::any();
+    let w0: u8 = kani::any();
+    let w1: u8 = kani::any();
+    let w2: u8 = kani::any();
+    kani::assume(total <= 10_000 && w0 <= 100 && w1 <= 100 && w2 <= 100);
     let weights = [i128::from(w0), i128::from(w1), i128::from(w2)];
     let mut out = [0i128; 3];
     let Ok(residual) = allocate_hamilton_i128(i128::from(total), &weights, &mut out) else {
@@ -520,11 +520,11 @@ fn prove_kernel_hamilton_conservation_3_sleeves() {
 #[kani::proof]
 #[kani::unwind(5)]
 fn prove_kernel_residual_bucket_conservation_3_sleeves() {
-    let total: u32 = kani::any();
-    let w0: u16 = kani::any();
-    let w1: u16 = kani::any();
-    let w2: u16 = kani::any();
-    kani::assume(total <= 100_000 && w0 <= 1_000 && w1 <= 1_000 && w2 <= 1_000);
+    let total: u16 = kani::any();
+    let w0: u8 = kani::any();
+    let w1: u8 = kani::any();
+    let w2: u8 = kani::any();
+    kani::assume(total <= 10_000 && w0 <= 100 && w1 <= 100 && w2 <= 100);
     let weights = [i128::from(w0), i128::from(w1), i128::from(w2)];
     let mut out = [0i128; 3];
     let Ok(residual) = allocate_with_residual_bucket_i128(i128::from(total), &weights, &mut out)

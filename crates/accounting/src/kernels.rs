@@ -397,6 +397,10 @@ pub fn allocate_hamilton_i128(
 /// Rejects negative `approved_limit`. Computes `next = current_cash + delta`
 /// and fails if `delta < 0` leaves `next < 0` and `-next > approved_limit`.
 /// Non-negative inflows (`delta >= 0`) reduce debt and are always allowed.
+///
+/// Returns empty diagnostic strings inside `BorrowingNotApproved` to remain
+/// zero-allocation for Kani CBMC proofs (matching `reduce_lot_i128`); callers
+/// must catch and re-wrap with formatted identifiers and amounts.
 pub fn check_borrowing_guard_i128(
     current_cash: i128,
     delta: i128,

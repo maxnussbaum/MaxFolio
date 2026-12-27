@@ -422,6 +422,7 @@ pub fn allocate_across_sleeves(
         return Err(AccountingError::NegativeBasis);
     }
 
+    let common_scale = weights.iter().map(|w| w.weight_scale).max().unwrap_or(0);
     let mut sorted: Vec<(&SleeveId, i128)> = Vec::with_capacity(weights.len());
     let mut seen = BTreeSet::new();
     for entry in weights {
@@ -430,7 +431,7 @@ pub fn allocate_across_sleeves(
                 reason: "duplicate sleeve_id in allocation weights",
             });
         }
-        let w_val = parse_scaled_i128(&entry.weight, entry.weight_scale, policy.quantity_scale)?;
+        let w_val = parse_scaled_i128(&entry.weight, entry.weight_scale, common_scale)?;
         if w_val < 0 {
             return Err(AccountingError::InvalidAllocationWeights {
                 reason: "allocation weight must be non-negative",
@@ -622,6 +623,12 @@ fn sort_weights(
             reason: "weights must be non-empty",
         });
     }
+    let common_scale = weights
+        .iter()
+        .map(|w| w.weight_scale)
+        .max()
+        .unwrap_or(0)
+        .max(target_scale);
     let mut seen = BTreeSet::new();
     let mut sorted = Vec::with_capacity(weights.len());
     for entry in weights {
@@ -630,7 +637,7 @@ fn sort_weights(
                 reason: "duplicate sleeve_id in allocation weights",
             });
         }
-        let w = parse_scaled_i128(&entry.weight, entry.weight_scale, target_scale)?;
+        let w = parse_scaled_i128(&entry.weight, entry.weight_scale, common_scale)?;
         if w < 0 {
             return Err(AccountingError::InvalidAllocationWeights {
                 reason: "allocation weight must be non-negative",
@@ -1547,7 +1554,7 @@ pub fn replay_virtual_ownership(
         });
     }
 
-    let mut hash_input = serde_json::json!({
+    let hash_input = serde_json::json!({
         "environment": environment,
         "policy_version": policy.policy_version,
         "residual_mode": policy.residual_mode,
@@ -1564,7 +1571,6 @@ pub fn replay_virtual_ownership(
             reason: "failed to serialize canonical replay result",
         })?;
     let content_hash = sha256_hex(&canonical_bytes);
-    let _ = hash_input.take();
 
     Ok(VirtualOwnershipReplayResult {
         environment,
