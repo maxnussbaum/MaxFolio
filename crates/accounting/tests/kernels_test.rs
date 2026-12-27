@@ -1,6 +1,7 @@
 use maxfolio_accounting::kernels::{
-    accumulate_side_i128, allocate_pro_rata_i128, balance_net_i128, divide_with_residual_i128,
-    reduce_lot_i128, transfer_lot_i128,
+    accumulate_side_i128, allocate_hamilton_i128, allocate_pro_rata_i128,
+    allocate_with_residual_bucket_i128, balance_net_i128, check_borrowing_guard_i128,
+    check_reservation_guard_i128, divide_with_residual_i128, reduce_lot_i128, transfer_lot_i128,
 };
 use maxfolio_accounting::{AccountingError, EntrySide, allocate_pro_rata_basis};
 use maxfolio_domain::{CurrencyCode, FixedDecimal, Money, Quantity, RoundingMode};
@@ -122,4 +123,95 @@ proptest! {
             prop_assert_eq!(prod[i].amount(), &expected);
         }
     }
+
+    #[test]
+    fn prop_allocate_hamilton_conserves_exact_total(
+        total in 0i64..=1_000_000i64,
+        w1 in 0i64..=10_000i64,
+        w2 in 0i64..=10_000i64,
+        w3 in 0i64..=10_000i64,
+    ) {
+        let weights = [i128::from(w1), i128::from(w2), i128::from(w3)];
+        let mut out = [0i128; 3];
+        let residual = allocate_hamilton_i128(i128::from(total), &weights, &mut out)
+            .map_err(|e| TestCaseError::fail(format!("hamilton failed: {e:?}")))?;
+        let sum: i128 = out.iter().sum();
+        if w1 == 0 && w2 == 0 && w3 == 0 {
+            prop_assert_eq!(sum, 0);
+            prop_assert_eq!(residual, i128::from(total));
+        } else {
+            prop_assert_eq!(sum, i128::from(total));
+            prop_assert_eq!(residual, 0);
+            for (slot, &w) in out.iter().zip(weights.iter()) {
+                prop_assert!(*slot >= 0);
+                if w == 0 {
+                    prop_assert_eq!(*slot, 0);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn prop_allocate_residual_bucket_conserves_exact_total(
+        total in 0i64..=1_000_000i64,
+        w1 in 0i64..=10_000i64,
+        w2 in 0i64..=10_000i64,
+        w3 in 0i64..=10_000i64,
+    ) {
+        let weights = [i128::from(w1), i128::from(w2), i128::from(w3)];
+        let mut out = [0i128; 3];
+        let residual = allocate_with_residual_bucket_i128(i128::from(total), &weights, &mut out)
+            .map_err(|e| TestCaseError::fail(format!("residual bucket failed: {e:?}")))?;
+        let sum: i128 = out.iter().sum();
+        prop_assert_eq!(sum + residual, i128::from(total));
+        prop_assert!(residual >= 0);
+        if w1 != 0 || w2 != 0 || w3 != 0 {
+            prop_assert!(residual < 3);
+        }
+    }
+}
+
+#[test]
+fn hamilton_tie_break_is_deterministic_by_index() -> Result<(), AccountingError> {
+    let mut out = [0i128; 3];
+    // 100 / 3 = 33 rem 1 -> index 0 wins tie
+    let residual = allocate_hamilton_i128(100, &[1, 1, 1], &mut out)?;
+    assert_eq!(out, [34, 33, 33]);
+    assert_eq!(residual, 0);
+
+    // 101 / 3 = 33 rem 2 -> indices 0 and 1 win tie
+    let residual = allocate_hamilton_i128(101, &[1, 1, 1], &mut out)?;
+    assert_eq!(out, [34, 34, 33]);
+    assert_eq!(residual, 0);
+
+    // Largest remainder strictly beats earlier index
+    let residual = allocate_hamilton_i128(10, &[1, 2, 2], &mut out)?;
+    // 10 * 1 / 5 = 2, 4, 4 exact
+    assert_eq!(out, [2, 4, 4]);
+    assert_eq!(residual, 0);
+
+    let residual = allocate_hamilton_i128(1, &[1, 3, 2], &mut out)?;
+    // 1/6, 3/6, 2/6 -> index 1 has largest remainder (3/6)
+    assert_eq!(out, [0, 1, 0]);
+    assert_eq!(residual, 0);
+    Ok(())
+}
+
+#[test]
+fn borrowing_and_reservation_guards_fail_closed() -> Result<(), AccountingError> {
+    // Borrowing disallowed (limit = 0)
+    assert!(check_borrowing_guard_i128(100, -101, 0).is_err());
+    assert_eq!(check_borrowing_guard_i128(100, -100, 0)?, 0);
+    // Borrowing allowed within limit
+    assert_eq!(check_borrowing_guard_i128(100, -150, 50)?, -50);
+    assert!(check_borrowing_guard_i128(100, -151, 50).is_err());
+    // Negative approved limit rejected
+    assert!(check_borrowing_guard_i128(100, 0, -1).is_err());
+
+    // Reservation guard
+    assert_eq!(check_reservation_guard_i128(500, 200, 300)?, 500);
+    assert!(check_reservation_guard_i128(500, 200, 301).is_err());
+    assert!(check_reservation_guard_i128(500, 200, 0).is_err());
+    assert!(check_reservation_guard_i128(500, 200, -10).is_err());
+    Ok(())
 }

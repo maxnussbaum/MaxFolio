@@ -60,6 +60,28 @@ pub enum AccountingError {
         transfer_id: String,
         reason: &'static str,
     },
+    BorrowingNotApproved {
+        sleeve_id: String,
+        deficit: String,
+        approved_limit: String,
+    },
+    ReservationExceeded {
+        account_id: String,
+        currency: CurrencyCode,
+        available: String,
+        requested: String,
+    },
+    ReservationNotFound(String),
+    ReconciliationMismatch {
+        scope: &'static str,
+        key: String,
+        physical: String,
+        virtual_sum: String,
+    },
+    InvalidAllocationWeights {
+        reason: &'static str,
+    },
+    UnknownSleeve(String),
     Domain(DomainError),
     Identity(IdentityError),
     Overflow,
@@ -124,6 +146,39 @@ impl fmt::Display for AccountingError {
                 transfer_id,
                 reason,
             } => write!(f, "transfer {transfer_id} mismatch: {reason}"),
+            Self::BorrowingNotApproved {
+                sleeve_id,
+                deficit,
+                approved_limit,
+            } => write!(
+                f,
+                "virtual borrowing not approved for sleeve {sleeve_id}: deficit={deficit}, approved_limit={approved_limit}"
+            ),
+            Self::ReservationExceeded {
+                account_id,
+                currency,
+                available,
+                requested,
+            } => write!(
+                f,
+                "reservation exceeded for {account_id}/{currency}: available={available}, requested={requested}"
+            ),
+            Self::ReservationNotFound(reservation_id) => {
+                write!(f, "reservation not found: {reservation_id}")
+            }
+            Self::ReconciliationMismatch {
+                scope,
+                key,
+                physical,
+                virtual_sum,
+            } => write!(
+                f,
+                "virtual-to-physical reconciliation mismatch ({scope}) for {key}: physical={physical}, virtual_sum={virtual_sum}"
+            ),
+            Self::InvalidAllocationWeights { reason } => {
+                write!(f, "invalid allocation weights: {reason}")
+            }
+            Self::UnknownSleeve(sleeve_id) => write!(f, "unknown sleeve: {sleeve_id}"),
             Self::Domain(err) => write!(f, "{err}"),
             Self::Identity(err) => write!(f, "{err}"),
             Self::Overflow => write!(f, "accounting arithmetic overflow"),

@@ -140,11 +140,13 @@ Evidence crates/accounting/src/projections.rs · crates/accounting/src/kani_proo
 
 ### M03c · Allocate virtual ownership
 
-Accounting · P0 · M · **planned** · Issue #27 · Epics E02
+Accounting · P0 · M · **verified-local** · Issue #27 · Epics E02
 
 Virtual cash and shares sum to physical balances after internal netting. No synthetic taxable trade appears.
 
 Requires M03b. Decisions 7 48 126-127 191 617-620 623 667 669 671.
+
+Evidence crates/accounting/src/virtual_ownership.rs · crates/accounting/src/kernels.rs · crates/accounting/src/kani_proofs.rs · crates/accounting/tests/virtual_ownership_test.rs · crates/accounting/tests/kernels_test.rs · native/src/lib.rs · migrations/versions/0009_virtual_ownership.py · backend/maxfolio/virtual_ownership.py · tests/test_virtual_ownership.py · docs/DATA_MODEL.md
 
 ### M03d · Reconcile externally initiated changes
 

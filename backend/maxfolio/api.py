@@ -1,9 +1,9 @@
 import os
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -72,6 +72,28 @@ from .sleeves import (
     parse_rule_pack_payload,
     validate_decision_payload,
     validate_portfolio_payload,
+)
+from .virtual_ownership import (
+    AppendVirtualOwnershipEventRequest,
+    RebuildVirtualOwnershipRequest,
+    RebuildVirtualOwnershipResponse,
+    ReconcileVirtualOwnershipResponse,
+    ResidualDistributionMode,
+    VirtualAllocationPolicyDTO,
+    VirtualOwnershipConflictError,
+    VirtualOwnershipEventResponse,
+    VirtualOwnershipNotFoundError,
+    VirtualReservationResponse,
+    VirtualRoundingResidualResponse,
+    VirtualSleeveCashResponse,
+    VirtualSleevePositionResponse,
+    append_virtual_ownership_event,
+    list_virtual_reservations,
+    list_virtual_rounding_residuals,
+    list_virtual_sleeve_cash,
+    list_virtual_sleeve_positions,
+    rebuild_virtual_ownership_projections,
+    reconcile_virtual_ownership,
 )
 
 
@@ -419,5 +441,133 @@ def rebuild_environment_position_projections(
 ) -> RebuildProjectionsResponse:
     try:
         return rebuild_position_projections(environment, req)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post(
+    "/api/v1/ledger/virtual/events",
+    operation_id="appendVirtualOwnershipEvent",
+    responses={
+        404: {"description": "Referenced record not found"},
+        409: {"description": "Event id or idempotency conflict"},
+    },
+)
+def submit_virtual_ownership_event(
+    req: AppendVirtualOwnershipEventRequest,
+) -> VirtualOwnershipEventResponse:
+    # Keep specific subclasses before generic ValueError so 404/409 are never demoted to 422.
+    try:
+        return append_virtual_ownership_event(req)
+    except VirtualOwnershipNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except VirtualOwnershipConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get(
+    "/api/v1/ledger/virtual/cash/{environment}",
+    operation_id="listVirtualSleeveCash",
+)
+def fetch_virtual_sleeve_cash(
+    environment: LedgerEnvironment,
+    ledger_account_id: str | None = None,
+    sleeve_id: str | None = None,
+) -> list[VirtualSleeveCashResponse]:
+    return list_virtual_sleeve_cash(
+        environment,
+        ledger_account_id=ledger_account_id,
+        sleeve_id=sleeve_id,
+    )
+
+
+@app.get(
+    "/api/v1/ledger/virtual/positions/{environment}",
+    operation_id="listVirtualSleevePositions",
+)
+def fetch_virtual_sleeve_positions(
+    environment: LedgerEnvironment,
+    ledger_account_id: str | None = None,
+    sleeve_id: str | None = None,
+    instrument_id: str | None = None,
+) -> list[VirtualSleevePositionResponse]:
+    return list_virtual_sleeve_positions(
+        environment,
+        ledger_account_id=ledger_account_id,
+        sleeve_id=sleeve_id,
+        instrument_id=instrument_id,
+    )
+
+
+@app.get(
+    "/api/v1/ledger/virtual/reservations/{environment}",
+    operation_id="listVirtualReservations",
+)
+def fetch_virtual_reservations(
+    environment: LedgerEnvironment,
+    ledger_account_id: str | None = None,
+    sleeve_id: str | None = None,
+) -> list[VirtualReservationResponse]:
+    return list_virtual_reservations(
+        environment,
+        ledger_account_id=ledger_account_id,
+        sleeve_id=sleeve_id,
+    )
+
+
+@app.get(
+    "/api/v1/ledger/virtual/residuals/{environment}",
+    operation_id="listVirtualRoundingResiduals",
+)
+def fetch_virtual_rounding_residuals(
+    environment: LedgerEnvironment,
+    ledger_account_id: str | None = None,
+) -> list[VirtualRoundingResidualResponse]:
+    return list_virtual_rounding_residuals(
+        environment,
+        ledger_account_id=ledger_account_id,
+    )
+
+
+@app.post(
+    "/api/v1/ledger/virtual/{environment}/rebuild",
+    operation_id="rebuildVirtualOwnershipProjections",
+)
+def rebuild_environment_virtual_ownership(
+    environment: LedgerEnvironment,
+    req: RebuildVirtualOwnershipRequest | None = None,
+) -> RebuildVirtualOwnershipResponse:
+    try:
+        return rebuild_virtual_ownership_projections(environment, req)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get(
+    "/api/v1/ledger/virtual/{environment}/reconcile",
+    operation_id="reconcileVirtualOwnership",
+)
+def reconcile_environment_virtual_ownership(
+    environment: LedgerEnvironment,
+    ledger_account_id: str | None = None,
+    policy_version: str = Query(default="1", min_length=1, max_length=64),
+    residual_mode: Annotated[ResidualDistributionMode, Query()] = "largest_remainder",
+    money_scale: int = Query(default=2, ge=0, le=12),
+    quantity_scale: int = Query(default=6, ge=0, le=12),
+) -> ReconcileVirtualOwnershipResponse:
+    try:
+        policy = VirtualAllocationPolicyDTO(
+            policy_version=policy_version,
+            residual_mode=residual_mode,
+            money_scale=money_scale,
+            quantity_scale=quantity_scale,
+        )
+        return reconcile_virtual_ownership(
+            environment,
+            ledger_account_id=ledger_account_id,
+            policy=policy,
+        )
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc

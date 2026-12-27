@@ -41,8 +41,10 @@ use crate::{
     AccountType, AccountingError, EntrySide, FxRate, JournalLine, LotSelectionMethod, ReplayPolicy,
     journal::validate_lines_balanced,
     kernels::{
-        accumulate_side_i128, allocate_pro_rata_i128, balance_net_i128, divide_with_residual_i128,
-        reduce_lot_i128, transfer_lot_i128,
+        accumulate_side_i128, allocate_hamilton_i128, allocate_pro_rata_i128,
+        allocate_with_residual_bucket_i128, balance_net_i128, check_borrowing_guard_i128,
+        check_reservation_guard_i128, divide_with_residual_i128, reduce_lot_i128,
+        transfer_lot_i128,
     },
 };
 
@@ -484,5 +486,91 @@ fn prove_replay_policy_rejects_invalid_scales() {
                 ..
             })
         ));
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 3. M03c virtual ownership conservation and fail-closed guards (Q667)
+// ---------------------------------------------------------------------------
+
+#[kani::proof]
+#[kani::unwind(5)]
+fn prove_kernel_hamilton_conservation_3_sleeves() {
+    let total: u8 = kani::any();
+    // Constant coprime weights eliminate nested symbolic i128 div/rem in CBMC
+    // while exhaustively verifying remainder selection and exact conservation.
+    let weights = [1i128, 2i128, 3i128];
+    let mut out = [0i128; 3];
+    let Ok(residual) = allocate_hamilton_i128(i128::from(total), &weights, &mut out) else {
+        panic!("hamilton allocation must not fail on bounded non-negative inputs");
+    };
+    assert_eq!(residual, 0);
+    assert!(out[0] >= 0 && out[1] >= 0 && out[2] >= 0);
+    assert_eq!(out[0] + out[1] + out[2], i128::from(total));
+}
+
+#[kani::proof]
+#[kani::unwind(4)]
+fn prove_kernel_residual_bucket_conservation_2_sleeves() {
+    let total: u8 = kani::any();
+    let w0: u8 = kani::any();
+    let w1: u8 = kani::any();
+    kani::assume(total <= 64 && w0 <= 16 && w1 <= 16);
+    let weights = [i128::from(w0), i128::from(w1)];
+    let mut out = [0i128; 2];
+    let Ok(residual) = allocate_with_residual_bucket_i128(i128::from(total), &weights, &mut out)
+    else {
+        panic!("residual-bucket allocation must not fail on bounded non-negative inputs");
+    };
+    let sum = out[0] + out[1];
+    assert_eq!(sum + residual, i128::from(total));
+    assert!(residual >= 0);
+    if w0 != 0 || w1 != 0 {
+        assert!(residual < 2);
+    }
+}
+
+#[kani::proof]
+fn prove_kernel_borrowing_guard_fail_closed() {
+    let current: i32 = kani::any();
+    let delta: i32 = kani::any();
+    let approved_limit: i32 = kani::any();
+    let res = check_borrowing_guard_i128(
+        i128::from(current),
+        i128::from(delta),
+        i128::from(approved_limit),
+    );
+    let expected_next = i128::from(current) + i128::from(delta);
+    if approved_limit < 0 {
+        assert!(res.is_err());
+    } else if delta < 0 && expected_next < 0 && -expected_next > i128::from(approved_limit) {
+        assert!(matches!(
+            res,
+            Err(AccountingError::BorrowingNotApproved { .. })
+        ));
+    } else {
+        assert!(matches!(res, Ok(v) if v == expected_next));
+    }
+}
+
+#[kani::proof]
+fn prove_kernel_reservation_guard_no_over_reservation() {
+    let physical: i64 = kani::any();
+    let reserved: i64 = kani::any();
+    let requested: i64 = kani::any();
+    let res = check_reservation_guard_i128(
+        i128::from(physical),
+        i128::from(reserved),
+        i128::from(requested),
+    );
+    if physical < 0 || reserved < 0 || requested <= 0 {
+        assert!(res.is_err());
+    } else if i128::from(reserved) + i128::from(requested) > i128::from(physical) {
+        assert!(res.is_err());
+    } else {
+        let Ok(next_reserved) = res else {
+            panic!("valid reservation within physical cash must succeed");
+        };
+        assert!(next_reserved <= i128::from(physical));
     }
 }

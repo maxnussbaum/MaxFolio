@@ -1783,6 +1783,93 @@ fn verify_replay_conservation_json(result_json: &str) -> PyResult<bool> {
     Ok(true)
 }
 
+#[pyfunction]
+fn hash_virtual_event_json(event_json: &str) -> PyResult<String> {
+    let event: maxfolio_accounting::VirtualOwnershipEvent = serde_json::from_str(event_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid virtual event JSON: {err}")))?;
+    let hash = maxfolio_accounting::hash_virtual_event(&event).map_err(accounting_err)?;
+    Ok(hash.as_str().to_owned())
+}
+
+#[pyfunction]
+fn allocate_virtual_json(
+    total_amount: &str,
+    currency: &str,
+    scale: i64,
+    weights_json: &str,
+    policy_json: &str,
+) -> PyResult<String> {
+    let parsed_scale = parse_scale(scale)?;
+    let total = DomainMoney::new(total_amount, currency, parsed_scale).map_err(domain_err)?;
+    let weights: Vec<maxfolio_accounting::SleeveAllocationWeight> =
+        serde_json::from_str(weights_json)
+            .map_err(|err| PyValueError::new_err(format!("invalid weights JSON: {err}")))?;
+    let policy: maxfolio_accounting::VirtualAllocationPolicy = serde_json::from_str(policy_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid policy JSON: {err}")))?;
+    let (shares, residual) =
+        maxfolio_accounting::allocate_across_sleeves(&total, &weights, &policy)
+            .map_err(accounting_err)?;
+    let payload = serde_json::json!({
+        "allocations": shares
+            .into_iter()
+            .map(|(sleeve_id, money)| serde_json::json!({
+                "sleeve_id": sleeve_id.as_str(),
+                "amount": money.to_decimal_string(),
+                "currency": money.currency().as_str(),
+                "scale": money.scale(),
+            }))
+            .collect::<Vec<_>>(),
+        "residual": {
+            "amount": residual.to_decimal_string(),
+            "currency": residual.currency().as_str(),
+            "scale": residual.scale(),
+        }
+    });
+    serde_json::to_string(&payload)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize allocation JSON: {err}")))
+}
+
+#[pyfunction]
+fn replay_virtual_ownership_json(events_json: &str, policy_json: &str) -> PyResult<String> {
+    let events: Vec<maxfolio_accounting::VirtualOwnershipEvent> = serde_json::from_str(events_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid virtual events JSON: {err}")))?;
+    let policy: maxfolio_accounting::VirtualAllocationPolicy = serde_json::from_str(policy_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid policy JSON: {err}")))?;
+    let result =
+        maxfolio_accounting::replay_virtual_ownership(&events, &policy).map_err(accounting_err)?;
+    serde_json::to_string(&result)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize replay JSON: {err}")))
+}
+
+#[pyfunction]
+fn verify_virtual_reconciliation_json(
+    replay_json: &str,
+    physical_cash_json: &str,
+    physical_positions_json: &str,
+    policy_json: &str,
+) -> PyResult<bool> {
+    let result: maxfolio_accounting::VirtualOwnershipReplayResult =
+        serde_json::from_str(replay_json)
+            .map_err(|err| PyValueError::new_err(format!("invalid replay JSON: {err}")))?;
+    let physical_cash: Vec<maxfolio_accounting::PhysicalCashBalance> =
+        serde_json::from_str(physical_cash_json)
+            .map_err(|err| PyValueError::new_err(format!("invalid physical cash JSON: {err}")))?;
+    let physical_positions: Vec<maxfolio_accounting::PhysicalPositionBalance> =
+        serde_json::from_str(physical_positions_json).map_err(|err| {
+            PyValueError::new_err(format!("invalid physical positions JSON: {err}"))
+        })?;
+    let policy: maxfolio_accounting::VirtualAllocationPolicy = serde_json::from_str(policy_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid policy JSON: {err}")))?;
+    maxfolio_accounting::verify_virtual_reconciliation(
+        &result,
+        &physical_cash,
+        &physical_positions,
+        &policy,
+    )
+    .map_err(accounting_err)?;
+    Ok(true)
+}
+
 #[pymodule]
 fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("VERSION", maxfolio_domain::VERSION)?;
@@ -1826,5 +1913,9 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(hash_position_event_json, m)?)?;
     m.add_function(wrap_pyfunction!(replay_positions_json, m)?)?;
     m.add_function(wrap_pyfunction!(verify_replay_conservation_json, m)?)?;
+    m.add_function(wrap_pyfunction!(hash_virtual_event_json, m)?)?;
+    m.add_function(wrap_pyfunction!(allocate_virtual_json, m)?)?;
+    m.add_function(wrap_pyfunction!(replay_virtual_ownership_json, m)?)?;
+    m.add_function(wrap_pyfunction!(verify_virtual_reconciliation_json, m)?)?;
     Ok(())
 }

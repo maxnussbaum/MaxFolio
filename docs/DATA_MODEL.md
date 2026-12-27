@@ -83,5 +83,18 @@ Migration `0008_position_lot_projections.py` adds environment-isolated append-on
 - `tax_lots` (`(environment, lot_id)` PK) — rebuildable open and closed tax lots (`Q196` closed-lot preservation) with `hold_flag`, `transferred_from_lot_id`, and `adjustment_chain_json`.
 - `residual_cash_balances` (`(environment, ledger_account_id, currency)` PK) — rebuildable residual cash tracking dividends, cash-in-lieu, net sale proceeds, fees, and rounding remainders (`Q188`).
 
-Virtual sleeve ownership allocation remains in `M03c`, and broker discrepancy reconciliation workflows remain in `M03d`.
+Virtual sleeve ownership allocation is added in `M03c` (`0009_virtual_ownership.py`), and broker discrepancy reconciliation workflows remain in `M03d`.
+
+## Migration 0009: Virtual Sleeve Ownership Allocation (`M03c`)
+
+Migration `0009_virtual_ownership.py` adds environment-isolated append-only virtual ownership event storage and rebuildable sleeve projection tables (`environment IN ('research', 'simulated', 'shadow', 'live')`):
+
+- `virtual_ownership_events` (`(environment, event_id)` PK; unique `(environment, idempotency_key)`) — append-only immutable hash-pinned events (`external_cash_flow`, `capital_transfer`, `position_transfer`, `netted_fill_allocation`, `fee_allocation`, `distribution_attribution`, `interest_margin_attribution`, `corporate_action_attribution`, `reserve_funds`, `release_reservation`) with optional composite FK `(environment, linked_journal_entry_id) -> journal_entries`. Protected by `BEFORE UPDATE OR DELETE` trigger (`prevent_m03c_mutation()`).
+- `virtual_sleeve_cash` (`(environment, ledger_account_id, sleeve_id, currency)` PK) — rebuildable per-sleeve cash balance, reserved amount, approved borrowed deficit, residual distribution mode (`largest_remainder`, `last_sleeve`, `residual_bucket`), and deterministic `replay_hash`.
+- `virtual_sleeve_positions` (`(environment, ledger_account_id, sleeve_id, instrument_id)` PK) — rebuildable per-sleeve share quantity and cost basis.
+- `virtual_reservations` (`(environment, reservation_id)` PK) — rebuildable active/released shared physical cash reservations preventing over-reservation.
+- `virtual_rounding_residuals` (`(environment, ledger_account_id, currency)` PK) — rebuildable rounding residual bucket used when `residual_mode = 'residual_bucket'`.
+
+Internal capital/position transfers are explicitly tagged `is_internal_transfer = true`, `is_external_flow = false`, `is_economic_pnl = false`, `is_taxable_event = false`. Negative virtual cash fails closed unless an unexpired, currency-matched central `BorrowingApproval` covers the deficit (`Q48`, `Q619`). Unbounded Verus proofs (`Q669`) remain a post-stabilization follow-up.
+
 
