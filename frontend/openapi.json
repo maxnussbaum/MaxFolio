@@ -104,6 +104,91 @@
         "title": "AppendPositionEventRequest",
         "type": "object"
       },
+      "AppendVirtualOwnershipEventRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Account Id",
+            "type": "string"
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "event_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "linked_journal_entry_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Journal Entry Id"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/VirtualAllocationPolicyDTO"
+          },
+          "recorded_at": {
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "sequence_no": {
+            "minimum": 0.0,
+            "title": "Sequence No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "event_id",
+          "environment",
+          "idempotency_key",
+          "sequence_no",
+          "effective_at",
+          "recorded_at",
+          "account_id",
+          "currency",
+          "payload"
+        ],
+        "title": "AppendVirtualOwnershipEventRequest",
+        "type": "object"
+      },
       "CanonicalPortfolioResponse": {
         "additionalProperties": false,
         "properties": {
@@ -1165,6 +1250,121 @@
         "title": "RebuildProjectionsResponse",
         "type": "object"
       },
+      "RebuildVirtualOwnershipRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "policy": {
+            "$ref": "#/components/schemas/VirtualAllocationPolicyDTO"
+          }
+        },
+        "title": "RebuildVirtualOwnershipRequest",
+        "type": "object"
+      },
+      "RebuildVirtualOwnershipResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "event_count": {
+            "title": "Event Count",
+            "type": "integer"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "replay_hash": {
+            "title": "Replay Hash",
+            "type": "string"
+          },
+          "reservation_count": {
+            "title": "Reservation Count",
+            "type": "integer"
+          },
+          "residual_mode": {
+            "enum": [
+              "largest_remainder",
+              "last_sleeve",
+              "residual_bucket"
+            ],
+            "title": "Residual Mode",
+            "type": "string"
+          },
+          "rounding_residual_count": {
+            "title": "Rounding Residual Count",
+            "type": "integer"
+          },
+          "sleeve_cash_count": {
+            "title": "Sleeve Cash Count",
+            "type": "integer"
+          },
+          "sleeve_position_count": {
+            "title": "Sleeve Position Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "environment",
+          "policy_version",
+          "residual_mode",
+          "event_count",
+          "sleeve_cash_count",
+          "sleeve_position_count",
+          "reservation_count",
+          "rounding_residual_count",
+          "replay_hash"
+        ],
+        "title": "RebuildVirtualOwnershipResponse",
+        "type": "object"
+      },
+      "ReconcileVirtualOwnershipResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "checked_cash_accounts": {
+            "title": "Checked Cash Accounts",
+            "type": "integer"
+          },
+          "checked_positions": {
+            "title": "Checked Positions",
+            "type": "integer"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "reconciled": {
+            "title": "Reconciled",
+            "type": "boolean"
+          },
+          "replay_hash": {
+            "title": "Replay Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "reconciled",
+          "replay_hash",
+          "checked_cash_accounts",
+          "checked_positions"
+        ],
+        "title": "ReconcileVirtualOwnershipResponse",
+        "type": "object"
+      },
       "ReplayPolicyDTO": {
         "additionalProperties": false,
         "properties": {
@@ -1625,6 +1825,404 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VirtualAllocationPolicyDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "default_lot_method": {
+            "default": "fifo",
+            "enum": [
+              "fifo",
+              "lifo",
+              "hifo",
+              "specific_id"
+            ],
+            "title": "Default Lot Method",
+            "type": "string"
+          },
+          "money_scale": {
+            "default": 2,
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "Money Scale",
+            "type": "integer"
+          },
+          "policy_version": {
+            "default": "1",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "quantity_scale": {
+            "default": 6,
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "Quantity Scale",
+            "type": "integer"
+          },
+          "residual_mode": {
+            "default": "largest_remainder",
+            "enum": [
+              "largest_remainder",
+              "last_sleeve",
+              "residual_bucket"
+            ],
+            "title": "Residual Mode",
+            "type": "string"
+          },
+          "rounding_mode": {
+            "default": "half_even",
+            "enum": [
+              "half_even",
+              "half_up",
+              "toward_zero",
+              "floor",
+              "ceil"
+            ],
+            "title": "Rounding Mode",
+            "type": "string"
+          }
+        },
+        "title": "VirtualAllocationPolicyDTO",
+        "type": "object"
+      },
+      "VirtualOwnershipEventResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_kind": {
+            "title": "Event Kind",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "linked_journal_entry_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Journal Entry Id"
+          },
+          "recorded_at": {
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "replay_hash": {
+            "title": "Replay Hash",
+            "type": "string"
+          },
+          "sequence_no": {
+            "title": "Sequence No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "event_id",
+          "environment",
+          "idempotency_key",
+          "sequence_no",
+          "event_kind",
+          "account_id",
+          "currency",
+          "effective_at",
+          "recorded_at",
+          "linked_journal_entry_id",
+          "content_hash",
+          "replay_hash"
+        ],
+        "title": "VirtualOwnershipEventResponse",
+        "type": "object"
+      },
+      "VirtualReservationResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "money_scale": {
+            "title": "Money Scale",
+            "type": "integer"
+          },
+          "replay_hash": {
+            "title": "Replay Hash",
+            "type": "string"
+          },
+          "reservation_id": {
+            "title": "Reservation Id",
+            "type": "string"
+          },
+          "sleeve_id": {
+            "title": "Sleeve Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "reservation_id",
+          "account_id",
+          "sleeve_id",
+          "currency",
+          "amount",
+          "money_scale",
+          "is_active",
+          "replay_hash"
+        ],
+        "title": "VirtualReservationResponse",
+        "type": "object"
+      },
+      "VirtualRoundingResidualResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "money_scale": {
+            "title": "Money Scale",
+            "type": "integer"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "replay_hash": {
+            "title": "Replay Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "account_id",
+          "currency",
+          "amount",
+          "money_scale",
+          "replay_hash",
+          "policy_version"
+        ],
+        "title": "VirtualRoundingResidualResponse",
+        "type": "object"
+      },
+      "VirtualSleeveCashResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "balance": {
+            "title": "Balance",
+            "type": "string"
+          },
+          "borrowed": {
+            "title": "Borrowed",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "money_scale": {
+            "title": "Money Scale",
+            "type": "integer"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "replay_hash": {
+            "title": "Replay Hash",
+            "type": "string"
+          },
+          "reserved": {
+            "title": "Reserved",
+            "type": "string"
+          },
+          "residual_mode": {
+            "enum": [
+              "largest_remainder",
+              "last_sleeve",
+              "residual_bucket"
+            ],
+            "title": "Residual Mode",
+            "type": "string"
+          },
+          "sleeve_id": {
+            "title": "Sleeve Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "account_id",
+          "sleeve_id",
+          "currency",
+          "balance",
+          "reserved",
+          "borrowed",
+          "money_scale",
+          "residual_mode",
+          "replay_hash",
+          "policy_version"
+        ],
+        "title": "VirtualSleeveCashResponse",
+        "type": "object"
+      },
+      "VirtualSleevePositionResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "cost_basis": {
+            "title": "Cost Basis",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "money_scale": {
+            "title": "Money Scale",
+            "type": "integer"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "quantity_scale": {
+            "title": "Quantity Scale",
+            "type": "integer"
+          },
+          "replay_hash": {
+            "title": "Replay Hash",
+            "type": "string"
+          },
+          "sleeve_id": {
+            "title": "Sleeve Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "account_id",
+          "sleeve_id",
+          "instrument_id",
+          "currency",
+          "quantity",
+          "quantity_scale",
+          "cost_basis",
+          "money_scale",
+          "replay_hash",
+          "policy_version"
+        ],
+        "title": "VirtualSleevePositionResponse",
         "type": "object"
       }
     }
@@ -2511,6 +3109,542 @@
           }
         },
         "summary": "Fetch Residual Cash"
+      }
+    },
+    "/api/v1/ledger/virtual/cash/{environment}": {
+      "get": {
+        "operationId": "listVirtualSleeveCash",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ledger_account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ledger Account Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sleeve_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sleeve Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VirtualSleeveCashResponse"
+                  },
+                  "title": "Response Listvirtualsleevecash",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Virtual Sleeve Cash"
+      }
+    },
+    "/api/v1/ledger/virtual/events": {
+      "post": {
+        "operationId": "appendVirtualOwnershipEvent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppendVirtualOwnershipEventRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VirtualOwnershipEventResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Referenced record not found"
+          },
+          "409": {
+            "description": "Event id or idempotency conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Virtual Ownership Event"
+      }
+    },
+    "/api/v1/ledger/virtual/positions/{environment}": {
+      "get": {
+        "operationId": "listVirtualSleevePositions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ledger_account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ledger Account Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sleeve_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sleeve Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "instrument_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Instrument Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VirtualSleevePositionResponse"
+                  },
+                  "title": "Response Listvirtualsleevepositions",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Virtual Sleeve Positions"
+      }
+    },
+    "/api/v1/ledger/virtual/reservations/{environment}": {
+      "get": {
+        "operationId": "listVirtualReservations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ledger_account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ledger Account Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sleeve_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sleeve Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VirtualReservationResponse"
+                  },
+                  "title": "Response Listvirtualreservations",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Virtual Reservations"
+      }
+    },
+    "/api/v1/ledger/virtual/residuals/{environment}": {
+      "get": {
+        "operationId": "listVirtualRoundingResiduals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ledger_account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ledger Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VirtualRoundingResidualResponse"
+                  },
+                  "title": "Response Listvirtualroundingresiduals",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Virtual Rounding Residuals"
+      }
+    },
+    "/api/v1/ledger/virtual/{environment}/rebuild": {
+      "post": {
+        "operationId": "rebuildVirtualOwnershipProjections",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RebuildVirtualOwnershipRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RebuildVirtualOwnershipResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rebuild Environment Virtual Ownership"
+      }
+    },
+    "/api/v1/ledger/virtual/{environment}/reconcile": {
+      "get": {
+        "operationId": "reconcileVirtualOwnership",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ledger_account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ledger Account Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "policy_version",
+            "required": false,
+            "schema": {
+              "default": "1",
+              "title": "Policy Version",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "residual_mode",
+            "required": false,
+            "schema": {
+              "default": "largest_remainder",
+              "enum": [
+                "largest_remainder",
+                "last_sleeve",
+                "residual_bucket"
+              ],
+              "title": "Residual Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "money_scale",
+            "required": false,
+            "schema": {
+              "default": 2,
+              "title": "Money Scale",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "quantity_scale",
+            "required": false,
+            "schema": {
+              "default": 6,
+              "title": "Quantity Scale",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconcileVirtualOwnershipResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reconcile Environment Virtual Ownership"
       }
     },
     "/api/v1/rule-packs": {

@@ -7,6 +7,7 @@ pub mod kani_proofs;
 pub mod kernels;
 pub mod projections;
 pub mod types;
+pub mod virtual_ownership;
 
 pub use fx::{FxConversionResult, FxRate, convert_fx};
 pub use journal::{
@@ -26,4 +27,11 @@ pub use types::{
     AccountType, AccountingError, CanonicalJournalEntry, CanonicalJournalLine,
     CanonicalQuantityMovement, EntrySide, JournalEntry, JournalEntryDraft, JournalLine,
     LedgerAccount, LedgerEnvironment, MAX_KEY_LEN, QuantityMovement,
+};
+pub use virtual_ownership::{
+    BorrowingApproval, PhysicalCashBalance, PhysicalPositionBalance, ResidualDistributionMode,
+    SleeveAllocationWeight, SleeveFillIntent, VirtualAllocationPolicy, VirtualAuditEntry,
+    VirtualEventPayload, VirtualOwnershipEvent, VirtualOwnershipReplayResult, VirtualReservation,
+    VirtualRoundingResidual, VirtualSleeveCash, VirtualSleevePosition, allocate_across_sleeves,
+    hash_virtual_event, replay_virtual_ownership, verify_virtual_reconciliation,
 };

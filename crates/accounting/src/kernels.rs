@@ -256,3 +256,197 @@ pub fn transfer_lot_i128(
         .ok_or(AccountingError::Overflow)?;
     Ok((new_src_qty, new_src_basis, new_dst_qty, new_dst_basis))
 }
+
+/// Allocates non-negative `total` across non-negative `weights` using exact
+/// floor division and returns the unallocated non-negative residual for the
+/// dedicated rounding-residual bucket.
+///
+/// Guarantees exact conservation: `sum(out) + residual == total`.
+/// When `sum(weights) == 0`, all outputs are `0` and `residual == total`.
+pub fn allocate_with_residual_bucket_i128(
+    total: i128,
+    weights: &[i128],
+    out: &mut [i128],
+) -> Result<i128, AccountingError> {
+    if weights.len() != out.len() {
+        return Err(AccountingError::InvalidField {
+            field: "out",
+            reason: "output slice length must match weights length",
+        });
+    }
+    if total < 0 {
+        return Err(AccountingError::NegativeBasis);
+    }
+    if weights.is_empty() {
+        return Ok(total);
+    }
+
+    let mut weight_sum: i128 = 0;
+    for &w in weights {
+        if w < 0 {
+            return Err(AccountingError::NegativeBasis);
+        }
+        weight_sum = weight_sum.checked_add(w).ok_or(AccountingError::Overflow)?;
+    }
+
+    if weight_sum == 0 {
+        for slot in out.iter_mut() {
+            *slot = 0;
+        }
+        return Ok(total);
+    }
+
+    let mut distributed: i128 = 0;
+    for idx in 0..weights.len() {
+        let numer = total
+            .checked_mul(weights[idx])
+            .ok_or(AccountingError::Overflow)?;
+        let share = numer
+            .checked_div(weight_sum)
+            .ok_or(AccountingError::Overflow)?;
+        out[idx] = share;
+        distributed = distributed
+            .checked_add(share)
+            .ok_or(AccountingError::Overflow)?;
+    }
+
+    total
+        .checked_sub(distributed)
+        .ok_or(AccountingError::Overflow)
+}
+
+/// Allocates non-negative `total` across non-negative `weights` using the
+/// largest-remainder (Hamilton) method with deterministic index tie-breaking.
+///
+/// Callers pass weights pre-sorted by canonical `SleeveId` order so ties always
+/// resolve reproducibly to the earlier sleeve. Returns `0` residual whenever
+/// `sum(weights) > 0` (exact conservation: `sum(out) == total`), or returns
+/// `total` unchanged when `sum(weights) == 0` (all slots set to `0`).
+///
+/// Zero heap allocation: performs bounded selection rounds (`O(k * r)` where
+/// `r < weights.len()`) so it is directly tractable for Kani CBMC proofs.
+pub fn allocate_hamilton_i128(
+    total: i128,
+    weights: &[i128],
+    out: &mut [i128],
+) -> Result<i128, AccountingError> {
+    let mut residual = allocate_with_residual_bucket_i128(total, weights, out)?;
+    if residual == 0 || weights.is_empty() {
+        return Ok(residual);
+    }
+
+    let mut weight_sum: i128 = 0;
+    for &w in weights {
+        weight_sum = weight_sum.checked_add(w).ok_or(AccountingError::Overflow)?;
+    }
+    if weight_sum == 0 {
+        return Ok(residual);
+    }
+
+    // Select the k-th largest (rem_i, !idx) candidate across `residual` passes
+    // so allocation stays zero-heap-allocation for any slice length.
+    let mut has_prev = false;
+    let mut prev_rem: i128 = 0;
+    let mut prev_idx: usize = 0;
+
+    while residual > 0 {
+        let mut found = false;
+        let mut best_rem: i128 = -1;
+        let mut best_idx: usize = 0;
+
+        for (idx, &w) in weights.iter().enumerate() {
+            let numer = total.checked_mul(w).ok_or(AccountingError::Overflow)?;
+            let rem = numer
+                .checked_rem(weight_sum)
+                .ok_or(AccountingError::Overflow)?;
+
+            // Only consider candidates strictly smaller than (prev_rem, !prev_idx)
+            // i.e., rem < prev_rem, or (rem == prev_rem && idx > prev_idx).
+            let strictly_after_prev =
+                !has_prev || rem < prev_rem || (rem == prev_rem && idx > prev_idx);
+            if !strictly_after_prev {
+                continue;
+            }
+
+            let better = !found || rem > best_rem;
+            if better {
+                found = true;
+                best_rem = rem;
+                best_idx = idx;
+            }
+        }
+
+        if !found {
+            return Err(AccountingError::Overflow);
+        }
+
+        out[best_idx] = out[best_idx]
+            .checked_add(1)
+            .ok_or(AccountingError::Overflow)?;
+        residual = residual.checked_sub(1).ok_or(AccountingError::Overflow)?;
+        has_prev = true;
+        prev_rem = best_rem;
+        prev_idx = best_idx;
+    }
+
+    Ok(0)
+}
+
+/// Fail-closed guard enforcing central borrowing approval (`Q48`, `Q619`).
+///
+/// Rejects negative `approved_limit`. Computes `next = current_cash + delta`
+/// and fails if `delta < 0` leaves `next < 0` and `-next > approved_limit`.
+/// Non-negative inflows (`delta >= 0`) reduce debt and are always allowed.
+pub fn check_borrowing_guard_i128(
+    current_cash: i128,
+    delta: i128,
+    approved_limit: i128,
+) -> Result<i128, AccountingError> {
+    if approved_limit < 0 {
+        return Err(AccountingError::InvalidField {
+            field: "approved_limit",
+            reason: "must be non-negative",
+        });
+    }
+    let next = current_cash
+        .checked_add(delta)
+        .ok_or(AccountingError::Overflow)?;
+    if delta < 0 && next < 0 {
+        let deficit = next.checked_neg().ok_or(AccountingError::Overflow)?;
+        if deficit > approved_limit {
+            return Err(AccountingError::BorrowingNotApproved {
+                sleeve_id: String::new(),
+                deficit: String::new(),
+                approved_limit: String::new(),
+            });
+        }
+    }
+    Ok(next)
+}
+
+/// Fail-closed guard preventing over-reservation of shared physical cash (`Q619`).
+///
+/// Rejects non-positive `requested`, negative `physical_cash` or
+/// `reserved_total`, and any request where `reserved_total + requested > physical_cash`.
+pub fn check_reservation_guard_i128(
+    physical_cash: i128,
+    reserved_total: i128,
+    requested: i128,
+) -> Result<i128, AccountingError> {
+    if physical_cash < 0 || reserved_total < 0 {
+        return Err(AccountingError::NegativeBasis);
+    }
+    if requested <= 0 {
+        return Err(AccountingError::NonPositiveAmount);
+    }
+    let next_reserved = reserved_total
+        .checked_add(requested)
+        .ok_or(AccountingError::Overflow)?;
+    if next_reserved > physical_cash {
+        return Err(AccountingError::InvalidField {
+            field: "requested",
+            reason: "reservation exceeds available unreserved physical cash",
+        });
+    }
+    Ok(next_reserved)
+}

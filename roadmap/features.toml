@@ -174,11 +174,22 @@ epic = "Accounting"
 title = "Allocate virtual ownership"
 priority = "P0"
 size = "M"
-status = "planned"
+status = "verified-local"
 dependencies = ["M03b"]
 requirements = "7 48 126-127 191 617-620 623 667 669 671"
 acceptance = "Virtual cash and shares sum to physical balances after internal netting. No synthetic taxable trade appears."
-evidence = []
+evidence = [
+  "crates/accounting/src/virtual_ownership.rs",
+  "crates/accounting/src/kernels.rs",
+  "crates/accounting/src/kani_proofs.rs",
+  "crates/accounting/tests/virtual_ownership_test.rs",
+  "crates/accounting/tests/kernels_test.rs",
+  "native/src/lib.rs",
+  "migrations/versions/0009_virtual_ownership.py",
+  "backend/maxfolio/virtual_ownership.py",
+  "tests/test_virtual_ownership.py",
+  "docs/DATA_MODEL.md",
+]
 github_issue = 27
 
 [[feature]]

@@ -1245,6 +1245,224 @@ class ResidualCashBalanceRecord(Base):
     )
 
 
+class VirtualOwnershipEventRecord(Base):
+    __tablename__ = "virtual_ownership_events"
+    __table_args__: tuple[
+        ForeignKeyConstraint | UniqueConstraint | CheckConstraint | Index, ...
+    ] = (
+        UniqueConstraint(
+            "environment",
+            "idempotency_key",
+            name="uq_virtual_ownership_events_idempotency",
+        ),
+        ForeignKeyConstraint(
+            ["environment", "linked_journal_entry_id"],
+            ["journal_entries.environment", "journal_entries.entry_id"],
+            name="fk_virtual_ownership_events_journal_entry",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_virtual_ownership_events_env",
+        ),
+        CheckConstraint(
+            "event_kind IN ('external_cash_flow', 'capital_transfer', "
+            "'position_transfer', 'netted_fill_allocation', 'fee_allocation', "
+            "'distribution_attribution', 'interest_margin_attribution', "
+            "'corporate_action_attribution', 'reserve_funds', 'release_reservation')",
+            name="ck_virtual_ownership_events_kind",
+        ),
+        CheckConstraint(
+            "sequence_no >= 0", name="ck_virtual_ownership_events_seq_nonneg"
+        ),
+        CheckConstraint(
+            "length(currency) = 3", name="ck_virtual_ownership_events_currency_len"
+        ),
+        CheckConstraint(
+            "length(content_hash) = 64", name="ck_virtual_ownership_events_hash_len"
+        ),
+        Index(
+            "ix_virtual_ownership_events_replay_order",
+            "environment",
+            "effective_at",
+            "recorded_at",
+            "sequence_no",
+            "event_id",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    sequence_no: Mapped[int] = mapped_column(BigInteger(), nullable=False)
+    event_kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    ledger_account_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    linked_journal_entry_id: Mapped[str | None] = mapped_column(
+        String(128), nullable=True
+    )
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    event_json: Mapped[dict[str, object]] = mapped_column(JSONB(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class VirtualSleeveCashRecord(Base):
+    __tablename__ = "virtual_sleeve_cash"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_virtual_sleeve_cash_env",
+        ),
+        CheckConstraint(
+            "residual_mode IN ('largest_remainder', 'last_sleeve', 'residual_bucket')",
+            name="ck_virtual_sleeve_cash_residual_mode",
+        ),
+        CheckConstraint(
+            "length(currency) = 3", name="ck_virtual_sleeve_cash_currency_len"
+        ),
+        CheckConstraint(
+            "money_scale >= 0 AND money_scale <= 12",
+            name="ck_virtual_sleeve_cash_money_scale",
+        ),
+        CheckConstraint(
+            "length(replay_hash) = 64", name="ck_virtual_sleeve_cash_hash_len"
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    ledger_account_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    sleeve_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    currency: Mapped[str] = mapped_column(String(3), primary_key=True)
+    balance_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    reserved_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    borrowed_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    money_scale: Mapped[int] = mapped_column(Integer(), nullable=False)
+    residual_mode: Mapped[str] = mapped_column(String(32), nullable=False)
+    replay_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    policy_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class VirtualSleevePositionRecord(Base):
+    __tablename__ = "virtual_sleeve_positions"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_virtual_sleeve_positions_env",
+        ),
+        CheckConstraint(
+            "length(currency) = 3", name="ck_virtual_sleeve_positions_currency_len"
+        ),
+        CheckConstraint(
+            "quantity_scale >= 0 AND quantity_scale <= 12",
+            name="ck_virtual_sleeve_positions_qty_scale",
+        ),
+        CheckConstraint(
+            "money_scale >= 0 AND money_scale <= 12",
+            name="ck_virtual_sleeve_positions_money_scale",
+        ),
+        CheckConstraint(
+            "length(replay_hash) = 64", name="ck_virtual_sleeve_positions_hash_len"
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    ledger_account_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    sleeve_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    instrument_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    quantity_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    quantity_scale: Mapped[int] = mapped_column(Integer(), nullable=False)
+    cost_basis_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    money_scale: Mapped[int] = mapped_column(Integer(), nullable=False)
+    replay_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    policy_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class VirtualReservationRecord(Base):
+    __tablename__ = "virtual_reservations"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_virtual_reservations_env",
+        ),
+        CheckConstraint(
+            "length(currency) = 3", name="ck_virtual_reservations_currency_len"
+        ),
+        CheckConstraint(
+            "money_scale >= 0 AND money_scale <= 12",
+            name="ck_virtual_reservations_money_scale",
+        ),
+        CheckConstraint(
+            "length(replay_hash) = 64", name="ck_virtual_reservations_hash_len"
+        ),
+        Index(
+            "ix_virtual_reservations_acct_sleeve_active",
+            "environment",
+            "ledger_account_id",
+            "sleeve_id",
+            "is_active",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    reservation_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    ledger_account_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    sleeve_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    amount_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    money_scale: Mapped[int] = mapped_column(Integer(), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean(), nullable=False)
+    replay_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class VirtualRoundingResidualRecord(Base):
+    __tablename__ = "virtual_rounding_residuals"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_virtual_rounding_residuals_env",
+        ),
+        CheckConstraint(
+            "length(currency) = 3", name="ck_virtual_rounding_residuals_currency_len"
+        ),
+        CheckConstraint(
+            "money_scale >= 0 AND money_scale <= 12",
+            name="ck_virtual_rounding_residuals_money_scale",
+        ),
+        CheckConstraint(
+            "length(replay_hash) = 64", name="ck_virtual_rounding_residuals_hash_len"
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    ledger_account_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    currency: Mapped[str] = mapped_column(String(3), primary_key=True)
+    amount_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    money_scale: Mapped[int] = mapped_column(Integer(), nullable=False)
+    replay_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    policy_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)

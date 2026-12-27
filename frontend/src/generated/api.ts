@@ -107,6 +107,100 @@ export interface AppendPositionEventRequest {
   settlement_at?: string | null;
 }
 
+export type AppendVirtualOwnershipEventRequestEnvironment = typeof AppendVirtualOwnershipEventRequestEnvironment[keyof typeof AppendVirtualOwnershipEventRequestEnvironment];
+
+
+export const AppendVirtualOwnershipEventRequestEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type AppendVirtualOwnershipEventRequestPayload = { [key: string]: unknown };
+
+export type VirtualAllocationPolicyDTODefaultLotMethod = typeof VirtualAllocationPolicyDTODefaultLotMethod[keyof typeof VirtualAllocationPolicyDTODefaultLotMethod];
+
+
+export const VirtualAllocationPolicyDTODefaultLotMethod = {
+  fifo: 'fifo',
+  lifo: 'lifo',
+  hifo: 'hifo',
+  specific_id: 'specific_id',
+} as const;
+
+export type VirtualAllocationPolicyDTOResidualMode = typeof VirtualAllocationPolicyDTOResidualMode[keyof typeof VirtualAllocationPolicyDTOResidualMode];
+
+
+export const VirtualAllocationPolicyDTOResidualMode = {
+  largest_remainder: 'largest_remainder',
+  last_sleeve: 'last_sleeve',
+  residual_bucket: 'residual_bucket',
+} as const;
+
+export type VirtualAllocationPolicyDTORoundingMode = typeof VirtualAllocationPolicyDTORoundingMode[keyof typeof VirtualAllocationPolicyDTORoundingMode];
+
+
+export const VirtualAllocationPolicyDTORoundingMode = {
+  half_even: 'half_even',
+  half_up: 'half_up',
+  toward_zero: 'toward_zero',
+  floor: 'floor',
+  ceil: 'ceil',
+} as const;
+
+export interface VirtualAllocationPolicyDTO {
+  default_lot_method?: VirtualAllocationPolicyDTODefaultLotMethod;
+  /**
+     * @minimum 0
+     * @maximum 12
+     */
+  money_scale?: number;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  policy_version?: string;
+  /**
+     * @minimum 0
+     * @maximum 12
+     */
+  quantity_scale?: number;
+  residual_mode?: VirtualAllocationPolicyDTOResidualMode;
+  rounding_mode?: VirtualAllocationPolicyDTORoundingMode;
+}
+
+export interface AppendVirtualOwnershipEventRequest {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  account_id: string;
+  /**
+     * @minLength 3
+     * @maxLength 3
+     */
+  currency: string;
+  effective_at: string;
+  environment: AppendVirtualOwnershipEventRequestEnvironment;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  event_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  idempotency_key: string;
+  linked_journal_entry_id?: string | null;
+  payload: AppendVirtualOwnershipEventRequestPayload;
+  policy?: VirtualAllocationPolicyDTO;
+  recorded_at: string;
+  /** @minimum 0 */
+  sequence_no: number;
+}
+
 export interface CanonicalPortfolioResponse {
   canonical_json: string;
   content_hash: string;
@@ -563,6 +657,59 @@ export interface RebuildProjectionsResponse {
   residual_cash_count: number;
 }
 
+export interface RebuildVirtualOwnershipRequest {
+  policy?: VirtualAllocationPolicyDTO;
+}
+
+export type RebuildVirtualOwnershipResponseEnvironment = typeof RebuildVirtualOwnershipResponseEnvironment[keyof typeof RebuildVirtualOwnershipResponseEnvironment];
+
+
+export const RebuildVirtualOwnershipResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type RebuildVirtualOwnershipResponseResidualMode = typeof RebuildVirtualOwnershipResponseResidualMode[keyof typeof RebuildVirtualOwnershipResponseResidualMode];
+
+
+export const RebuildVirtualOwnershipResponseResidualMode = {
+  largest_remainder: 'largest_remainder',
+  last_sleeve: 'last_sleeve',
+  residual_bucket: 'residual_bucket',
+} as const;
+
+export interface RebuildVirtualOwnershipResponse {
+  environment: RebuildVirtualOwnershipResponseEnvironment;
+  event_count: number;
+  policy_version: string;
+  replay_hash: string;
+  reservation_count: number;
+  residual_mode: RebuildVirtualOwnershipResponseResidualMode;
+  rounding_residual_count: number;
+  sleeve_cash_count: number;
+  sleeve_position_count: number;
+}
+
+export type ReconcileVirtualOwnershipResponseEnvironment = typeof ReconcileVirtualOwnershipResponseEnvironment[keyof typeof ReconcileVirtualOwnershipResponseEnvironment];
+
+
+export const ReconcileVirtualOwnershipResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface ReconcileVirtualOwnershipResponse {
+  checked_cash_accounts: number;
+  checked_positions: number;
+  environment: ReconcileVirtualOwnershipResponseEnvironment;
+  reconciled: boolean;
+  replay_hash: string;
+}
+
 export type ResidualCashResponseEnvironment = typeof ResidualCashResponseEnvironment[keyof typeof ResidualCashResponseEnvironment];
 
 
@@ -715,6 +862,130 @@ export interface ValidatedRulePackResponse {
   provenance_source: string;
 }
 
+export type VirtualOwnershipEventResponseEnvironment = typeof VirtualOwnershipEventResponseEnvironment[keyof typeof VirtualOwnershipEventResponseEnvironment];
+
+
+export const VirtualOwnershipEventResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface VirtualOwnershipEventResponse {
+  account_id: string;
+  content_hash: string;
+  currency: string;
+  effective_at: string;
+  environment: VirtualOwnershipEventResponseEnvironment;
+  event_id: string;
+  event_kind: string;
+  idempotency_key: string;
+  linked_journal_entry_id: string | null;
+  recorded_at: string;
+  replay_hash: string;
+  sequence_no: number;
+}
+
+export type VirtualReservationResponseEnvironment = typeof VirtualReservationResponseEnvironment[keyof typeof VirtualReservationResponseEnvironment];
+
+
+export const VirtualReservationResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface VirtualReservationResponse {
+  account_id: string;
+  amount: string;
+  currency: string;
+  environment: VirtualReservationResponseEnvironment;
+  is_active: boolean;
+  money_scale: number;
+  replay_hash: string;
+  reservation_id: string;
+  sleeve_id: string;
+}
+
+export type VirtualRoundingResidualResponseEnvironment = typeof VirtualRoundingResidualResponseEnvironment[keyof typeof VirtualRoundingResidualResponseEnvironment];
+
+
+export const VirtualRoundingResidualResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface VirtualRoundingResidualResponse {
+  account_id: string;
+  amount: string;
+  currency: string;
+  environment: VirtualRoundingResidualResponseEnvironment;
+  money_scale: number;
+  policy_version: string;
+  replay_hash: string;
+}
+
+export type VirtualSleeveCashResponseEnvironment = typeof VirtualSleeveCashResponseEnvironment[keyof typeof VirtualSleeveCashResponseEnvironment];
+
+
+export const VirtualSleeveCashResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type VirtualSleeveCashResponseResidualMode = typeof VirtualSleeveCashResponseResidualMode[keyof typeof VirtualSleeveCashResponseResidualMode];
+
+
+export const VirtualSleeveCashResponseResidualMode = {
+  largest_remainder: 'largest_remainder',
+  last_sleeve: 'last_sleeve',
+  residual_bucket: 'residual_bucket',
+} as const;
+
+export interface VirtualSleeveCashResponse {
+  account_id: string;
+  balance: string;
+  borrowed: string;
+  currency: string;
+  environment: VirtualSleeveCashResponseEnvironment;
+  money_scale: number;
+  policy_version: string;
+  replay_hash: string;
+  reserved: string;
+  residual_mode: VirtualSleeveCashResponseResidualMode;
+  sleeve_id: string;
+}
+
+export type VirtualSleevePositionResponseEnvironment = typeof VirtualSleevePositionResponseEnvironment[keyof typeof VirtualSleevePositionResponseEnvironment];
+
+
+export const VirtualSleevePositionResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface VirtualSleevePositionResponse {
+  account_id: string;
+  cost_basis: string;
+  currency: string;
+  environment: VirtualSleevePositionResponseEnvironment;
+  instrument_id: string;
+  money_scale: number;
+  policy_version: string;
+  quantity: string;
+  quantity_scale: number;
+  replay_hash: string;
+  sleeve_id: string;
+}
+
 export type ListCashBalancesParams = {
   ledger_account_id?: string | null;
 };
@@ -741,6 +1012,43 @@ export type ListPositionsParams = {
 export type ListResidualCashParams = {
   ledger_account_id?: string | null;
 };
+
+export type ListVirtualSleeveCashParams = {
+  ledger_account_id?: string | null;
+  sleeve_id?: string | null;
+};
+
+export type ListVirtualSleevePositionsParams = {
+  ledger_account_id?: string | null;
+  sleeve_id?: string | null;
+  instrument_id?: string | null;
+};
+
+export type ListVirtualReservationsParams = {
+  ledger_account_id?: string | null;
+  sleeve_id?: string | null;
+};
+
+export type ListVirtualRoundingResidualsParams = {
+  ledger_account_id?: string | null;
+};
+
+export type ReconcileVirtualOwnershipParams = {
+  ledger_account_id?: string | null;
+  policy_version?: string;
+  residual_mode?: ReconcileVirtualOwnershipResidualMode;
+  money_scale?: number;
+  quantity_scale?: number;
+};
+
+export type ReconcileVirtualOwnershipResidualMode = typeof ReconcileVirtualOwnershipResidualMode[keyof typeof ReconcileVirtualOwnershipResidualMode];
+
+
+export const ReconcileVirtualOwnershipResidualMode = {
+  largest_remainder: 'largest_remainder',
+  last_sleeve: 'last_sleeve',
+  residual_bucket: 'residual_bucket',
+} as const;
 
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
@@ -2668,6 +2976,928 @@ export function useListResidualCash<TData = Awaited<ReturnType<typeof listResidu
   const queryOptions = getListResidualCashQueryOptions(environment,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listResidualCash>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listVirtualSleeveCashResponse200 = {
+  data: VirtualSleeveCashResponse[]
+  status: 200
+}
+
+export type listVirtualSleeveCashResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listVirtualSleeveCashResponseSuccess = (listVirtualSleeveCashResponse200) & {
+  headers: Headers;
+};
+export type listVirtualSleeveCashResponseError = (listVirtualSleeveCashResponse422) & {
+  headers: Headers;
+};
+
+export type listVirtualSleeveCashResponse = (listVirtualSleeveCashResponseSuccess | listVirtualSleeveCashResponseError)
+
+export const getListVirtualSleeveCashUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualSleeveCashParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/ledger/virtual/cash/${environment}?${stringifiedParams}` : `/api/v1/ledger/virtual/cash/${environment}`
+}
+
+/**
+ * @summary Fetch Virtual Sleeve Cash
+ */
+export const listVirtualSleeveCash = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualSleeveCashParams, options?: RequestInit): Promise<listVirtualSleeveCashResponse> => {
+
+  const res = await fetch(getListVirtualSleeveCashUrl(environment,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listVirtualSleeveCashResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listVirtualSleeveCashResponse
+}
+
+
+
+
+
+export const getListVirtualSleeveCashQueryKey = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualSleeveCashParams,) => {
+    const queryKey = [
+    `/api/v1/ledger/virtual/cash/${environment}`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listVirtualSleeveCash>>, HTTPValidationError>;
+    }
+
+
+export const getListVirtualSleeveCashQueryOptions = <TData = Awaited<ReturnType<typeof listVirtualSleeveCash>>, TError = HTTPValidationError>(environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualSleeveCashParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualSleeveCash>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVirtualSleeveCashQueryKey(environment,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVirtualSleeveCash>>> = ({ signal }) => listVirtualSleeveCash(environment,params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: environment !== null && environment !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listVirtualSleeveCash>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualSleeveCash>>, TError> }
+}
+
+export type ListVirtualSleeveCashQueryResult = NonNullable<Awaited<ReturnType<typeof listVirtualSleeveCash>>>
+export type ListVirtualSleeveCashQueryError = HTTPValidationError
+
+
+/** @summary Fetch Virtual Sleeve Cash */
+export function useListVirtualSleeveCash<TData = Awaited<ReturnType<typeof listVirtualSleeveCash>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params: undefined |  ListVirtualSleeveCashParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualSleeveCash>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listVirtualSleeveCash>>,
+          TError,
+          Awaited<ReturnType<typeof listVirtualSleeveCash>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualSleeveCash>>, TError> }
+/** @summary Fetch Virtual Sleeve Cash */
+export function useListVirtualSleeveCash<TData = Awaited<ReturnType<typeof listVirtualSleeveCash>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualSleeveCashParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualSleeveCash>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listVirtualSleeveCash>>,
+          TError,
+          Awaited<ReturnType<typeof listVirtualSleeveCash>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualSleeveCash>>, TError> }
+/** @summary Fetch Virtual Sleeve Cash */
+export function useListVirtualSleeveCash<TData = Awaited<ReturnType<typeof listVirtualSleeveCash>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualSleeveCashParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualSleeveCash>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualSleeveCash>>, TError> }
+/** @summary Fetch Virtual Sleeve Cash */
+export function useListVirtualSleeveCash<TData = Awaited<ReturnType<typeof listVirtualSleeveCash>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualSleeveCashParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualSleeveCash>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualSleeveCash>>, TError> } {
+
+  const queryOptions = getListVirtualSleeveCashQueryOptions(environment,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualSleeveCash>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type appendVirtualOwnershipEventResponse200 = {
+  data: VirtualOwnershipEventResponse
+  status: 200
+}
+
+export type appendVirtualOwnershipEventResponse404 = {
+  data: void
+  status: 404
+}
+
+export type appendVirtualOwnershipEventResponse409 = {
+  data: void
+  status: 409
+}
+
+export type appendVirtualOwnershipEventResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type appendVirtualOwnershipEventResponseSuccess = (appendVirtualOwnershipEventResponse200) & {
+  headers: Headers;
+};
+export type appendVirtualOwnershipEventResponseError = (appendVirtualOwnershipEventResponse404 | appendVirtualOwnershipEventResponse409 | appendVirtualOwnershipEventResponse422) & {
+  headers: Headers;
+};
+
+export type appendVirtualOwnershipEventResponse = (appendVirtualOwnershipEventResponseSuccess | appendVirtualOwnershipEventResponseError)
+
+export const getAppendVirtualOwnershipEventUrl = () => {
+
+
+
+
+  return `/api/v1/ledger/virtual/events`
+}
+
+/**
+ * @summary Submit Virtual Ownership Event
+ */
+export const appendVirtualOwnershipEvent = async (appendVirtualOwnershipEventRequest: AppendVirtualOwnershipEventRequest, options?: RequestInit): Promise<appendVirtualOwnershipEventResponse> => {
+
+  const res = await fetch(getAppendVirtualOwnershipEventUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(appendVirtualOwnershipEventRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: appendVirtualOwnershipEventResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as appendVirtualOwnershipEventResponse
+}
+
+
+
+
+
+export const getAppendVirtualOwnershipEventMutationKey = () => ['appendVirtualOwnershipEvent'] as const;
+
+export const getAppendVirtualOwnershipEventMutationOptions = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appendVirtualOwnershipEvent>>, TError,AppendVirtualOwnershipEventMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof appendVirtualOwnershipEvent>>, TError,AppendVirtualOwnershipEventMutationVariables, TContext> => {
+
+const mutationKey = getAppendVirtualOwnershipEventMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof appendVirtualOwnershipEvent>>, AppendVirtualOwnershipEventMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  appendVirtualOwnershipEvent(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AppendVirtualOwnershipEventMutationResult = NonNullable<Awaited<ReturnType<typeof appendVirtualOwnershipEvent>>>
+    export type AppendVirtualOwnershipEventMutationBody = AppendVirtualOwnershipEventRequest
+    export type AppendVirtualOwnershipEventMutationError = void | HTTPValidationError
+    export type AppendVirtualOwnershipEventMutationVariables = {data: AppendVirtualOwnershipEventRequest}
+
+    /** @summary Submit Virtual Ownership Event */
+export const useAppendVirtualOwnershipEvent = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof appendVirtualOwnershipEvent>>, TError,AppendVirtualOwnershipEventMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof appendVirtualOwnershipEvent>>,
+        TError,
+        AppendVirtualOwnershipEventMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAppendVirtualOwnershipEventMutationOptions(options), queryClient);
+    }
+
+export type listVirtualSleevePositionsResponse200 = {
+  data: VirtualSleevePositionResponse[]
+  status: 200
+}
+
+export type listVirtualSleevePositionsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listVirtualSleevePositionsResponseSuccess = (listVirtualSleevePositionsResponse200) & {
+  headers: Headers;
+};
+export type listVirtualSleevePositionsResponseError = (listVirtualSleevePositionsResponse422) & {
+  headers: Headers;
+};
+
+export type listVirtualSleevePositionsResponse = (listVirtualSleevePositionsResponseSuccess | listVirtualSleevePositionsResponseError)
+
+export const getListVirtualSleevePositionsUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualSleevePositionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/ledger/virtual/positions/${environment}?${stringifiedParams}` : `/api/v1/ledger/virtual/positions/${environment}`
+}
+
+/**
+ * @summary Fetch Virtual Sleeve Positions
+ */
+export const listVirtualSleevePositions = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualSleevePositionsParams, options?: RequestInit): Promise<listVirtualSleevePositionsResponse> => {
+
+  const res = await fetch(getListVirtualSleevePositionsUrl(environment,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listVirtualSleevePositionsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listVirtualSleevePositionsResponse
+}
+
+
+
+
+
+export const getListVirtualSleevePositionsQueryKey = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualSleevePositionsParams,) => {
+    const queryKey = [
+    `/api/v1/ledger/virtual/positions/${environment}`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listVirtualSleevePositions>>, HTTPValidationError>;
+    }
+
+
+export const getListVirtualSleevePositionsQueryOptions = <TData = Awaited<ReturnType<typeof listVirtualSleevePositions>>, TError = HTTPValidationError>(environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualSleevePositionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualSleevePositions>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVirtualSleevePositionsQueryKey(environment,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVirtualSleevePositions>>> = ({ signal }) => listVirtualSleevePositions(environment,params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: environment !== null && environment !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listVirtualSleevePositions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualSleevePositions>>, TError> }
+}
+
+export type ListVirtualSleevePositionsQueryResult = NonNullable<Awaited<ReturnType<typeof listVirtualSleevePositions>>>
+export type ListVirtualSleevePositionsQueryError = HTTPValidationError
+
+
+/** @summary Fetch Virtual Sleeve Positions */
+export function useListVirtualSleevePositions<TData = Awaited<ReturnType<typeof listVirtualSleevePositions>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params: undefined |  ListVirtualSleevePositionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualSleevePositions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listVirtualSleevePositions>>,
+          TError,
+          Awaited<ReturnType<typeof listVirtualSleevePositions>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualSleevePositions>>, TError> }
+/** @summary Fetch Virtual Sleeve Positions */
+export function useListVirtualSleevePositions<TData = Awaited<ReturnType<typeof listVirtualSleevePositions>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualSleevePositionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualSleevePositions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listVirtualSleevePositions>>,
+          TError,
+          Awaited<ReturnType<typeof listVirtualSleevePositions>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualSleevePositions>>, TError> }
+/** @summary Fetch Virtual Sleeve Positions */
+export function useListVirtualSleevePositions<TData = Awaited<ReturnType<typeof listVirtualSleevePositions>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualSleevePositionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualSleevePositions>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualSleevePositions>>, TError> }
+/** @summary Fetch Virtual Sleeve Positions */
+export function useListVirtualSleevePositions<TData = Awaited<ReturnType<typeof listVirtualSleevePositions>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualSleevePositionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualSleevePositions>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualSleevePositions>>, TError> } {
+
+  const queryOptions = getListVirtualSleevePositionsQueryOptions(environment,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualSleevePositions>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listVirtualReservationsResponse200 = {
+  data: VirtualReservationResponse[]
+  status: 200
+}
+
+export type listVirtualReservationsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listVirtualReservationsResponseSuccess = (listVirtualReservationsResponse200) & {
+  headers: Headers;
+};
+export type listVirtualReservationsResponseError = (listVirtualReservationsResponse422) & {
+  headers: Headers;
+};
+
+export type listVirtualReservationsResponse = (listVirtualReservationsResponseSuccess | listVirtualReservationsResponseError)
+
+export const getListVirtualReservationsUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualReservationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/ledger/virtual/reservations/${environment}?${stringifiedParams}` : `/api/v1/ledger/virtual/reservations/${environment}`
+}
+
+/**
+ * @summary Fetch Virtual Reservations
+ */
+export const listVirtualReservations = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualReservationsParams, options?: RequestInit): Promise<listVirtualReservationsResponse> => {
+
+  const res = await fetch(getListVirtualReservationsUrl(environment,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listVirtualReservationsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listVirtualReservationsResponse
+}
+
+
+
+
+
+export const getListVirtualReservationsQueryKey = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualReservationsParams,) => {
+    const queryKey = [
+    `/api/v1/ledger/virtual/reservations/${environment}`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listVirtualReservations>>, HTTPValidationError>;
+    }
+
+
+export const getListVirtualReservationsQueryOptions = <TData = Awaited<ReturnType<typeof listVirtualReservations>>, TError = HTTPValidationError>(environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualReservationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualReservations>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVirtualReservationsQueryKey(environment,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVirtualReservations>>> = ({ signal }) => listVirtualReservations(environment,params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: environment !== null && environment !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listVirtualReservations>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualReservations>>, TError> }
+}
+
+export type ListVirtualReservationsQueryResult = NonNullable<Awaited<ReturnType<typeof listVirtualReservations>>>
+export type ListVirtualReservationsQueryError = HTTPValidationError
+
+
+/** @summary Fetch Virtual Reservations */
+export function useListVirtualReservations<TData = Awaited<ReturnType<typeof listVirtualReservations>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params: undefined |  ListVirtualReservationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualReservations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listVirtualReservations>>,
+          TError,
+          Awaited<ReturnType<typeof listVirtualReservations>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualReservations>>, TError> }
+/** @summary Fetch Virtual Reservations */
+export function useListVirtualReservations<TData = Awaited<ReturnType<typeof listVirtualReservations>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualReservationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualReservations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listVirtualReservations>>,
+          TError,
+          Awaited<ReturnType<typeof listVirtualReservations>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualReservations>>, TError> }
+/** @summary Fetch Virtual Reservations */
+export function useListVirtualReservations<TData = Awaited<ReturnType<typeof listVirtualReservations>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualReservationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualReservations>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualReservations>>, TError> }
+/** @summary Fetch Virtual Reservations */
+export function useListVirtualReservations<TData = Awaited<ReturnType<typeof listVirtualReservations>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualReservationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualReservations>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualReservations>>, TError> } {
+
+  const queryOptions = getListVirtualReservationsQueryOptions(environment,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualReservations>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listVirtualRoundingResidualsResponse200 = {
+  data: VirtualRoundingResidualResponse[]
+  status: 200
+}
+
+export type listVirtualRoundingResidualsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listVirtualRoundingResidualsResponseSuccess = (listVirtualRoundingResidualsResponse200) & {
+  headers: Headers;
+};
+export type listVirtualRoundingResidualsResponseError = (listVirtualRoundingResidualsResponse422) & {
+  headers: Headers;
+};
+
+export type listVirtualRoundingResidualsResponse = (listVirtualRoundingResidualsResponseSuccess | listVirtualRoundingResidualsResponseError)
+
+export const getListVirtualRoundingResidualsUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualRoundingResidualsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/ledger/virtual/residuals/${environment}?${stringifiedParams}` : `/api/v1/ledger/virtual/residuals/${environment}`
+}
+
+/**
+ * @summary Fetch Virtual Rounding Residuals
+ */
+export const listVirtualRoundingResiduals = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualRoundingResidualsParams, options?: RequestInit): Promise<listVirtualRoundingResidualsResponse> => {
+
+  const res = await fetch(getListVirtualRoundingResidualsUrl(environment,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listVirtualRoundingResidualsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listVirtualRoundingResidualsResponse
+}
+
+
+
+
+
+export const getListVirtualRoundingResidualsQueryKey = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualRoundingResidualsParams,) => {
+    const queryKey = [
+    `/api/v1/ledger/virtual/residuals/${environment}`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, HTTPValidationError>;
+    }
+
+
+export const getListVirtualRoundingResidualsQueryOptions = <TData = Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, TError = HTTPValidationError>(environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualRoundingResidualsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVirtualRoundingResidualsQueryKey(environment,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVirtualRoundingResiduals>>> = ({ signal }) => listVirtualRoundingResiduals(environment,params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: environment !== null && environment !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, TError> }
+}
+
+export type ListVirtualRoundingResidualsQueryResult = NonNullable<Awaited<ReturnType<typeof listVirtualRoundingResiduals>>>
+export type ListVirtualRoundingResidualsQueryError = HTTPValidationError
+
+
+/** @summary Fetch Virtual Rounding Residuals */
+export function useListVirtualRoundingResiduals<TData = Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params: undefined |  ListVirtualRoundingResidualsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listVirtualRoundingResiduals>>,
+          TError,
+          Awaited<ReturnType<typeof listVirtualRoundingResiduals>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, TError> }
+/** @summary Fetch Virtual Rounding Residuals */
+export function useListVirtualRoundingResiduals<TData = Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualRoundingResidualsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listVirtualRoundingResiduals>>,
+          TError,
+          Awaited<ReturnType<typeof listVirtualRoundingResiduals>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, TError> }
+/** @summary Fetch Virtual Rounding Residuals */
+export function useListVirtualRoundingResiduals<TData = Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualRoundingResidualsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, TError> }
+/** @summary Fetch Virtual Rounding Residuals */
+export function useListVirtualRoundingResiduals<TData = Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListVirtualRoundingResidualsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, TError> } {
+
+  const queryOptions = getListVirtualRoundingResidualsQueryOptions(environment,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listVirtualRoundingResiduals>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type rebuildVirtualOwnershipProjectionsResponse200 = {
+  data: RebuildVirtualOwnershipResponse
+  status: 200
+}
+
+export type rebuildVirtualOwnershipProjectionsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type rebuildVirtualOwnershipProjectionsResponseSuccess = (rebuildVirtualOwnershipProjectionsResponse200) & {
+  headers: Headers;
+};
+export type rebuildVirtualOwnershipProjectionsResponseError = (rebuildVirtualOwnershipProjectionsResponse422) & {
+  headers: Headers;
+};
+
+export type rebuildVirtualOwnershipProjectionsResponse = (rebuildVirtualOwnershipProjectionsResponseSuccess | rebuildVirtualOwnershipProjectionsResponseError)
+
+export const getRebuildVirtualOwnershipProjectionsUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',) => {
+
+
+
+
+  return `/api/v1/ledger/virtual/${environment}/rebuild`
+}
+
+/**
+ * @summary Rebuild Environment Virtual Ownership
+ */
+export const rebuildVirtualOwnershipProjections = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    rebuildVirtualOwnershipRequestNull?: RebuildVirtualOwnershipRequest | null, options?: RequestInit): Promise<rebuildVirtualOwnershipProjectionsResponse> => {
+
+  const res = await fetch(getRebuildVirtualOwnershipProjectionsUrl(environment),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(rebuildVirtualOwnershipRequestNull)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: rebuildVirtualOwnershipProjectionsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as rebuildVirtualOwnershipProjectionsResponse
+}
+
+
+
+
+
+export const getRebuildVirtualOwnershipProjectionsMutationKey = () => ['rebuildVirtualOwnershipProjections'] as const;
+
+export const getRebuildVirtualOwnershipProjectionsMutationOptions = <TError = HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rebuildVirtualOwnershipProjections>>, TError,RebuildVirtualOwnershipProjectionsMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof rebuildVirtualOwnershipProjections>>, TError,RebuildVirtualOwnershipProjectionsMutationVariables, TContext> => {
+
+const mutationKey = getRebuildVirtualOwnershipProjectionsMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rebuildVirtualOwnershipProjections>>, RebuildVirtualOwnershipProjectionsMutationVariables> = (props) => {
+          const {environment,data} = props ?? {};
+
+          return  rebuildVirtualOwnershipProjections(environment,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RebuildVirtualOwnershipProjectionsMutationResult = NonNullable<Awaited<ReturnType<typeof rebuildVirtualOwnershipProjections>>>
+    export type RebuildVirtualOwnershipProjectionsMutationBody = RebuildVirtualOwnershipRequest | null | undefined
+    export type RebuildVirtualOwnershipProjectionsMutationError = HTTPValidationError
+    export type RebuildVirtualOwnershipProjectionsMutationVariables = {environment: 'research' | 'simulated' | 'shadow' | 'live';data?: RebuildVirtualOwnershipRequest | null}
+
+    /** @summary Rebuild Environment Virtual Ownership */
+export const useRebuildVirtualOwnershipProjections = <TError = HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rebuildVirtualOwnershipProjections>>, TError,RebuildVirtualOwnershipProjectionsMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rebuildVirtualOwnershipProjections>>,
+        TError,
+        RebuildVirtualOwnershipProjectionsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRebuildVirtualOwnershipProjectionsMutationOptions(options), queryClient);
+    }
+
+export type reconcileVirtualOwnershipResponse200 = {
+  data: ReconcileVirtualOwnershipResponse
+  status: 200
+}
+
+export type reconcileVirtualOwnershipResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type reconcileVirtualOwnershipResponseSuccess = (reconcileVirtualOwnershipResponse200) & {
+  headers: Headers;
+};
+export type reconcileVirtualOwnershipResponseError = (reconcileVirtualOwnershipResponse422) & {
+  headers: Headers;
+};
+
+export type reconcileVirtualOwnershipResponse = (reconcileVirtualOwnershipResponseSuccess | reconcileVirtualOwnershipResponseError)
+
+export const getReconcileVirtualOwnershipUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ReconcileVirtualOwnershipParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/ledger/virtual/${environment}/reconcile?${stringifiedParams}` : `/api/v1/ledger/virtual/${environment}/reconcile`
+}
+
+/**
+ * @summary Reconcile Environment Virtual Ownership
+ */
+export const reconcileVirtualOwnership = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ReconcileVirtualOwnershipParams, options?: RequestInit): Promise<reconcileVirtualOwnershipResponse> => {
+
+  const res = await fetch(getReconcileVirtualOwnershipUrl(environment,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: reconcileVirtualOwnershipResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as reconcileVirtualOwnershipResponse
+}
+
+
+
+
+
+export const getReconcileVirtualOwnershipQueryKey = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ReconcileVirtualOwnershipParams,) => {
+    const queryKey = [
+    `/api/v1/ledger/virtual/${environment}/reconcile`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof reconcileVirtualOwnership>>, HTTPValidationError>;
+    }
+
+
+export const getReconcileVirtualOwnershipQueryOptions = <TData = Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError = HTTPValidationError>(environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ReconcileVirtualOwnershipParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReconcileVirtualOwnershipQueryKey(environment,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reconcileVirtualOwnership>>> = ({ signal }) => reconcileVirtualOwnership(environment,params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: environment !== null && environment !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError> }
+}
+
+export type ReconcileVirtualOwnershipQueryResult = NonNullable<Awaited<ReturnType<typeof reconcileVirtualOwnership>>>
+export type ReconcileVirtualOwnershipQueryError = HTTPValidationError
+
+
+/** @summary Reconcile Environment Virtual Ownership */
+export function useReconcileVirtualOwnership<TData = Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params: undefined |  ReconcileVirtualOwnershipParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reconcileVirtualOwnership>>,
+          TError,
+          Awaited<ReturnType<typeof reconcileVirtualOwnership>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError> }
+/** @summary Reconcile Environment Virtual Ownership */
+export function useReconcileVirtualOwnership<TData = Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ReconcileVirtualOwnershipParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reconcileVirtualOwnership>>,
+          TError,
+          Awaited<ReturnType<typeof reconcileVirtualOwnership>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError> }
+/** @summary Reconcile Environment Virtual Ownership */
+export function useReconcileVirtualOwnership<TData = Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ReconcileVirtualOwnershipParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError> }
+/** @summary Reconcile Environment Virtual Ownership */
+export function useReconcileVirtualOwnership<TData = Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ReconcileVirtualOwnershipParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError> } {
+
+  const queryOptions = getReconcileVirtualOwnershipQueryOptions(environment,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
