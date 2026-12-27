@@ -1,6 +1,109 @@
 {
   "components": {
     "schemas": {
+      "AppendPositionEventRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Account Id",
+            "type": "string"
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "event_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "instrument_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "linked_journal_entry_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Journal Entry Id"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/ReplayPolicyDTO"
+          },
+          "recorded_at": {
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "sequence_no": {
+            "minimum": 0.0,
+            "title": "Sequence No",
+            "type": "integer"
+          },
+          "settlement_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement At"
+          }
+        },
+        "required": [
+          "event_id",
+          "environment",
+          "idempotency_key",
+          "sequence_no",
+          "effective_at",
+          "recorded_at",
+          "account_id",
+          "instrument_id",
+          "currency",
+          "payload"
+        ],
+        "title": "AppendPositionEventRequest",
+        "type": "object"
+      },
       "CanonicalPortfolioResponse": {
         "additionalProperties": false,
         "properties": {
@@ -700,6 +803,190 @@
         "title": "PortfolioValidateRequest",
         "type": "object"
       },
+      "PositionEventResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_kind": {
+            "title": "Event Kind",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "linked_journal_entry_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Journal Entry Id"
+          },
+          "recorded_at": {
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "replay_hash": {
+            "title": "Replay Hash",
+            "type": "string"
+          },
+          "sequence_no": {
+            "title": "Sequence No",
+            "type": "integer"
+          },
+          "settlement_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement At"
+          }
+        },
+        "required": [
+          "event_id",
+          "environment",
+          "idempotency_key",
+          "sequence_no",
+          "event_kind",
+          "account_id",
+          "instrument_id",
+          "currency",
+          "effective_at",
+          "settlement_at",
+          "recorded_at",
+          "linked_journal_entry_id",
+          "content_hash",
+          "replay_hash"
+        ],
+        "title": "PositionEventResponse",
+        "type": "object"
+      },
+      "PositionProjectionResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "closed_lot_count": {
+            "title": "Closed Lot Count",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "has_discrepancy_hold": {
+            "title": "Has Discrepancy Hold",
+            "type": "boolean"
+          },
+          "has_unknown_basis": {
+            "title": "Has Unknown Basis",
+            "type": "boolean"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "money_scale": {
+            "title": "Money Scale",
+            "type": "integer"
+          },
+          "open_lot_count": {
+            "title": "Open Lot Count",
+            "type": "integer"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "quantity_scale": {
+            "title": "Quantity Scale",
+            "type": "integer"
+          },
+          "replay_hash": {
+            "title": "Replay Hash",
+            "type": "string"
+          },
+          "total_cost_basis": {
+            "title": "Total Cost Basis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "account_id",
+          "instrument_id",
+          "currency",
+          "quantity",
+          "quantity_scale",
+          "total_cost_basis",
+          "money_scale",
+          "has_unknown_basis",
+          "has_discrepancy_hold",
+          "open_lot_count",
+          "closed_lot_count",
+          "replay_hash",
+          "policy_version"
+        ],
+        "title": "PositionProjectionResponse",
+        "type": "object"
+      },
       "PostJournalRequest": {
         "additionalProperties": false,
         "properties": {
@@ -811,6 +1098,172 @@
           "scale"
         ],
         "title": "QuantityMovementDTO",
+        "type": "object"
+      },
+      "RebuildProjectionsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "policy": {
+            "$ref": "#/components/schemas/ReplayPolicyDTO"
+          }
+        },
+        "title": "RebuildProjectionsRequest",
+        "type": "object"
+      },
+      "RebuildProjectionsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "conservation_verified": {
+            "title": "Conservation Verified",
+            "type": "boolean"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "event_count": {
+            "title": "Event Count",
+            "type": "integer"
+          },
+          "lot_count": {
+            "title": "Lot Count",
+            "type": "integer"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "position_count": {
+            "title": "Position Count",
+            "type": "integer"
+          },
+          "replay_hash": {
+            "title": "Replay Hash",
+            "type": "string"
+          },
+          "residual_cash_count": {
+            "title": "Residual Cash Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "environment",
+          "policy_version",
+          "event_count",
+          "position_count",
+          "lot_count",
+          "residual_cash_count",
+          "conservation_verified",
+          "replay_hash"
+        ],
+        "title": "RebuildProjectionsResponse",
+        "type": "object"
+      },
+      "ReplayPolicyDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "default_lot_method": {
+            "default": "fifo",
+            "enum": [
+              "fifo",
+              "lifo",
+              "hifo",
+              "specific_id"
+            ],
+            "title": "Default Lot Method",
+            "type": "string"
+          },
+          "money_scale": {
+            "default": 2,
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "Money Scale",
+            "type": "integer"
+          },
+          "policy_version": {
+            "default": "1",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "quantity_scale": {
+            "default": 6,
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "Quantity Scale",
+            "type": "integer"
+          },
+          "rounding_mode": {
+            "default": "half_even",
+            "enum": [
+              "half_even",
+              "half_up",
+              "toward_zero",
+              "floor",
+              "ceil"
+            ],
+            "title": "Rounding Mode",
+            "type": "string"
+          }
+        },
+        "title": "ReplayPolicyDTO",
+        "type": "object"
+      },
+      "ResidualCashResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "balance": {
+            "title": "Balance",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "money_scale": {
+            "title": "Money Scale",
+            "type": "integer"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "replay_hash": {
+            "title": "Replay Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "account_id",
+          "currency",
+          "balance",
+          "money_scale",
+          "replay_hash",
+          "policy_version"
+        ],
+        "title": "ResidualCashResponse",
         "type": "object"
       },
       "ReverseJournalRequest": {
@@ -951,6 +1404,130 @@
           "raw"
         ],
         "title": "StrategyDslCompileRequest",
+        "type": "object"
+      },
+      "TaxLotResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "acquired_at": {
+            "title": "Acquired At",
+            "type": "string"
+          },
+          "adjustment_chain": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Adjustment Chain",
+            "type": "array"
+          },
+          "cost_basis_closed": {
+            "title": "Cost Basis Closed",
+            "type": "string"
+          },
+          "cost_basis_remaining": {
+            "title": "Cost Basis Remaining",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "hold_flag": {
+            "enum": [
+              "none",
+              "unknown_basis",
+              "discrepancy_hold"
+            ],
+            "title": "Hold Flag",
+            "type": "string"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "lot_id": {
+            "title": "Lot Id",
+            "type": "string"
+          },
+          "money_scale": {
+            "title": "Money Scale",
+            "type": "integer"
+          },
+          "quantity_closed": {
+            "title": "Quantity Closed",
+            "type": "string"
+          },
+          "quantity_open": {
+            "title": "Quantity Open",
+            "type": "string"
+          },
+          "quantity_scale": {
+            "title": "Quantity Scale",
+            "type": "integer"
+          },
+          "replay_hash": {
+            "title": "Replay Hash",
+            "type": "string"
+          },
+          "source_event_id": {
+            "title": "Source Event Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "transferred_from_lot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transferred From Lot Id"
+          }
+        },
+        "required": [
+          "environment",
+          "lot_id",
+          "account_id",
+          "instrument_id",
+          "currency",
+          "source_event_id",
+          "acquired_at",
+          "quantity_open",
+          "quantity_closed",
+          "quantity_scale",
+          "cost_basis_remaining",
+          "cost_basis_closed",
+          "money_scale",
+          "status",
+          "hold_flag",
+          "transferred_from_lot_id",
+          "adjustment_chain",
+          "replay_hash"
+        ],
+        "title": "TaxLotResponse",
         "type": "object"
       },
       "ValidatedRulePackResponse": {
@@ -1374,6 +1951,50 @@
         "summary": "Rebuild Environment Cash Balances"
       }
     },
+    "/api/v1/ledger/events": {
+      "post": {
+        "operationId": "appendPositionEvent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppendPositionEventRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionEventResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Referenced record not found"
+          },
+          "409": {
+            "description": "Event id or idempotency conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Position Event"
+      }
+    },
     "/api/v1/ledger/fx/quote": {
       "post": {
         "operationId": "quoteFxConversion",
@@ -1581,6 +2202,315 @@
           }
         },
         "summary": "Submit Journal Reversal"
+      }
+    },
+    "/api/v1/ledger/lots/{environment}": {
+      "get": {
+        "operationId": "listTaxLots",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ledger_account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ledger Account Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "instrument_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Instrument Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "closed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TaxLotResponse"
+                  },
+                  "title": "Response Listtaxlots",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Tax Lots"
+      }
+    },
+    "/api/v1/ledger/positions/{environment}": {
+      "get": {
+        "operationId": "listPositions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ledger_account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ledger Account Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "instrument_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Instrument Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PositionProjectionResponse"
+                  },
+                  "title": "Response Listpositions",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Positions"
+      }
+    },
+    "/api/v1/ledger/projections/{environment}/rebuild": {
+      "post": {
+        "operationId": "rebuildPositionProjections",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RebuildProjectionsRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RebuildProjectionsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rebuild Environment Position Projections"
+      }
+    },
+    "/api/v1/ledger/residual-cash/{environment}": {
+      "get": {
+        "operationId": "listResidualCash",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ledger_account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ledger Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ResidualCashResponse"
+                  },
+                  "title": "Response Listresidualcash",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Residual Cash"
       }
     },
     "/api/v1/rule-packs": {

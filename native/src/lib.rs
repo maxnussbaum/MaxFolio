@@ -1462,6 +1462,327 @@ fn convert_fx_quote(
     Ok(dict.unbind())
 }
 
+fn parse_position_event_from_canonical(
+    raw: &maxfolio_accounting::CanonicalPositionEvent,
+) -> PyResult<maxfolio_accounting::PositionEvent> {
+    use maxfolio_accounting::{
+        CanonicalPositionEventPayload as CP, PositionEvent, PositionEventPayload as P,
+        TransferredLot,
+    };
+    let payload = match &raw.payload {
+        CP::BuyFill {
+            lot_id,
+            quantity,
+            quantity_scale,
+            total_cost_basis,
+            money_scale,
+            currency,
+            fees,
+            tax_term_origin,
+            hold_flag,
+        } => P::BuyFill {
+            lot_id: lot_id.clone(),
+            quantity: DomainQuantity::new(quantity, *quantity_scale).map_err(domain_err)?,
+            total_cost_basis: match total_cost_basis {
+                Some(b) => {
+                    Some(DomainMoney::new(b, currency.as_str(), *money_scale).map_err(domain_err)?)
+                }
+                None => None,
+            },
+            fees: DomainMoney::new(fees, currency.as_str(), *money_scale).map_err(domain_err)?,
+            tax_term_origin: *tax_term_origin,
+            hold_flag: *hold_flag,
+        },
+        CP::SellFill {
+            quantity,
+            quantity_scale,
+            proceeds,
+            fees,
+            money_scale,
+            currency,
+            method,
+            specific_lot_ids,
+        } => {
+            let mut spec = Vec::with_capacity(specific_lot_ids.len());
+            for (lot_id, q_str) in specific_lot_ids {
+                spec.push((
+                    lot_id.clone(),
+                    DomainQuantity::new(q_str, *quantity_scale).map_err(domain_err)?,
+                ));
+            }
+            P::SellFill {
+                quantity: DomainQuantity::new(quantity, *quantity_scale).map_err(domain_err)?,
+                proceeds: DomainMoney::new(proceeds, currency.as_str(), *money_scale)
+                    .map_err(domain_err)?,
+                fees: DomainMoney::new(fees, currency.as_str(), *money_scale)
+                    .map_err(domain_err)?,
+                method: *method,
+                specific_lot_ids: spec,
+            }
+        }
+        CP::Split {
+            numerator,
+            denominator,
+            cash_in_lieu,
+            money_scale,
+            currency,
+            fractional_share_policy,
+        } => P::Split {
+            numerator: *numerator,
+            denominator: *denominator,
+            cash_in_lieu: DomainMoney::new(cash_in_lieu, currency.as_str(), *money_scale)
+                .map_err(domain_err)?,
+            fractional_share_policy: *fractional_share_policy,
+        },
+        CP::Distribution {
+            distribution_kind,
+            gross_amount,
+            withholding,
+            money_scale,
+            currency,
+            reinvested_lot_id,
+            reinvested_quantity,
+            reinvested_quantity_scale,
+        } => {
+            let rq = match (reinvested_quantity, reinvested_quantity_scale) {
+                (Some(q_str), Some(q_scale)) => {
+                    Some(DomainQuantity::new(q_str, *q_scale).map_err(domain_err)?)
+                }
+                (None, None) => None,
+                _ => {
+                    return Err(PyValueError::new_err(
+                        "reinvested_quantity and reinvested_quantity_scale must both be set or omitted",
+                    ));
+                }
+            };
+            P::Distribution {
+                kind: *distribution_kind,
+                gross_amount: DomainMoney::new(gross_amount, currency.as_str(), *money_scale)
+                    .map_err(domain_err)?,
+                withholding: DomainMoney::new(withholding, currency.as_str(), *money_scale)
+                    .map_err(domain_err)?,
+                reinvested_lot_id: reinvested_lot_id.clone(),
+                reinvested_quantity: rq,
+            }
+        }
+        CP::TransferOut {
+            transfer_id,
+            to_account_id,
+            quantity,
+            quantity_scale,
+            method,
+            specific_lot_ids,
+        } => {
+            let mut spec = Vec::with_capacity(specific_lot_ids.len());
+            for (lot_id, q_str) in specific_lot_ids {
+                spec.push((
+                    lot_id.clone(),
+                    DomainQuantity::new(q_str, *quantity_scale).map_err(domain_err)?,
+                ));
+            }
+            P::TransferOut {
+                transfer_id: transfer_id.clone(),
+                to_account_id: to_account_id.clone(),
+                quantity: DomainQuantity::new(quantity, *quantity_scale).map_err(domain_err)?,
+                method: *method,
+                specific_lot_ids: spec,
+            }
+        }
+        CP::TransferIn {
+            transfer_id,
+            from_account_id,
+            transferred_lots,
+        } => {
+            let mut lots = Vec::with_capacity(transferred_lots.len());
+            for tl in transferred_lots {
+                lots.push(TransferredLot {
+                    lot_id: tl.lot_id.clone(),
+                    transferred_from_lot_id: tl.transferred_from_lot_id.clone(),
+                    acquired_at: tl.acquired_at,
+                    quantity: DomainQuantity::new(&tl.quantity, tl.quantity_scale)
+                        .map_err(domain_err)?,
+                    cost_basis: DomainMoney::new(
+                        &tl.cost_basis,
+                        tl.currency.as_str(),
+                        tl.money_scale,
+                    )
+                    .map_err(domain_err)?,
+                    hold_flag: tl.hold_flag,
+                });
+            }
+            P::TransferIn {
+                transfer_id: transfer_id.clone(),
+                from_account_id: from_account_id.clone(),
+                transferred_lots: lots,
+            }
+        }
+        CP::SetLotHold { lot_id, hold_flag } => P::SetLotHold {
+            lot_id: lot_id.clone(),
+            hold_flag: *hold_flag,
+        },
+    };
+
+    Ok(PositionEvent {
+        event_id: raw.event_id.clone(),
+        environment: raw.environment,
+        sequence_no: raw.sequence_no,
+        effective_at: raw.effective_at,
+        settlement_at: raw.settlement_at,
+        recorded_at: raw.recorded_at,
+        linked_journal_entry_id: raw.linked_journal_entry_id.clone(),
+        account_id: raw.account_id.clone(),
+        instrument_id: raw.instrument_id.clone(),
+        currency: raw.currency,
+        payload,
+    })
+}
+
+/// Computes the canonical SHA-256 content hash of a single position event JSON string.
+#[pyfunction]
+fn hash_position_event_json(event_json: &str) -> PyResult<String> {
+    let raw: maxfolio_accounting::CanonicalPositionEvent = serde_json::from_str(event_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid position event JSON: {e}")))?;
+    let event = parse_position_event_from_canonical(&raw)?;
+    let hash = maxfolio_accounting::hash_position_event(&event).map_err(accounting_err)?;
+    Ok(hash.as_str().to_owned())
+}
+
+/// Replays a JSON array of canonical position events under `policy_json` into rebuilt projections.
+#[pyfunction]
+fn replay_positions_json(events_json: &str, policy_json: &str) -> PyResult<String> {
+    let raw_events: Vec<maxfolio_accounting::CanonicalPositionEvent> =
+        serde_json::from_str(events_json)
+            .map_err(|e| PyValueError::new_err(format!("invalid position events JSON: {e}")))?;
+    let policy_raw: maxfolio_accounting::ReplayPolicy = serde_json::from_str(policy_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid replay policy JSON: {e}")))?;
+    let policy = maxfolio_accounting::ReplayPolicy::new(
+        &policy_raw.policy_version,
+        policy_raw.rounding_mode,
+        policy_raw.money_scale,
+        policy_raw.quantity_scale,
+        policy_raw.default_lot_method,
+    )
+    .map_err(accounting_err)?;
+
+    let mut events = Vec::with_capacity(raw_events.len());
+    for raw in &raw_events {
+        events.push(parse_position_event_from_canonical(raw)?);
+    }
+    let result = maxfolio_accounting::replay_positions(&events, &policy).map_err(accounting_err)?;
+    let canonical = maxfolio_accounting::to_canonical_replay_result(&result);
+    serde_json::to_string(&canonical)
+        .map_err(|e| PyValueError::new_err(format!("serialization error: {e}")))
+}
+
+/// Independently verifies conservation invariants on a canonical replay result JSON string.
+#[pyfunction]
+fn verify_replay_conservation_json(result_json: &str) -> PyResult<bool> {
+    let raw: maxfolio_accounting::CanonicalReplayResult = serde_json::from_str(result_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid replay result JSON: {e}")))?;
+
+    let mut positions = Vec::with_capacity(raw.positions.len());
+    for p in &raw.positions {
+        positions.push(maxfolio_accounting::PositionProjection {
+            account_id: p.account_id.clone(),
+            instrument_id: p.instrument_id.clone(),
+            currency: p.currency,
+            quantity: DomainQuantity::new(&p.quantity, p.quantity_scale).map_err(domain_err)?,
+            total_cost_basis: DomainMoney::new(
+                &p.total_cost_basis,
+                p.currency.as_str(),
+                p.money_scale,
+            )
+            .map_err(domain_err)?,
+            has_unknown_basis: p.has_unknown_basis,
+            has_discrepancy_hold: p.has_discrepancy_hold,
+            open_lot_count: p.open_lot_count,
+            closed_lot_count: p.closed_lot_count,
+        });
+    }
+
+    let mut lots = Vec::with_capacity(raw.lots.len());
+    for l in &raw.lots {
+        lots.push(maxfolio_accounting::TaxLot {
+            lot_id: l.lot_id.clone(),
+            account_id: l.account_id.clone(),
+            instrument_id: l.instrument_id.clone(),
+            currency: l.currency,
+            source_event_id: l.source_event_id.clone(),
+            acquired_at: l.acquired_at,
+            quantity_open: DomainQuantity::new(&l.quantity_open, l.quantity_scale)
+                .map_err(domain_err)?,
+            quantity_closed: DomainQuantity::new(&l.quantity_closed, l.quantity_scale)
+                .map_err(domain_err)?,
+            cost_basis_remaining: DomainMoney::new(
+                &l.cost_basis_remaining,
+                l.currency.as_str(),
+                l.money_scale,
+            )
+            .map_err(domain_err)?,
+            cost_basis_closed: DomainMoney::new(
+                &l.cost_basis_closed,
+                l.currency.as_str(),
+                l.money_scale,
+            )
+            .map_err(domain_err)?,
+            status: l.status,
+            hold_flag: l.hold_flag,
+            transferred_from_lot_id: l.transferred_from_lot_id.clone(),
+            adjustment_chain: l.adjustment_chain.clone(),
+        });
+    }
+
+    let mut residual_cash = Vec::with_capacity(raw.residual_cash.len());
+    for r in &raw.residual_cash {
+        residual_cash.push(maxfolio_accounting::ResidualCashBalance {
+            account_id: r.account_id.clone(),
+            currency: r.currency,
+            balance: DomainMoney::new(&r.balance, r.currency.as_str(), r.money_scale)
+                .map_err(domain_err)?,
+        });
+    }
+
+    let mut realized_events = Vec::with_capacity(raw.realized_events.len());
+    for ev in &raw.realized_events {
+        realized_events.push(maxfolio_accounting::RealizedEventRecord {
+            event_id: ev.event_id.clone(),
+            account_id: ev.account_id.clone(),
+            instrument_id: ev.instrument_id.clone(),
+            currency: ev.currency,
+            lot_id: ev.lot_id.clone(),
+            quantity_disposed: DomainQuantity::new(&ev.quantity_disposed, ev.quantity_scale)
+                .map_err(domain_err)?,
+            basis_disposed: DomainMoney::new(
+                &ev.basis_disposed,
+                ev.currency.as_str(),
+                ev.money_scale,
+            )
+            .map_err(domain_err)?,
+            proceeds: DomainMoney::new(&ev.proceeds, ev.currency.as_str(), ev.money_scale)
+                .map_err(domain_err)?,
+            realized_gain_loss: DomainMoney::new(
+                &ev.realized_gain_loss,
+                ev.currency.as_str(),
+                ev.money_scale,
+            )
+            .map_err(domain_err)?,
+        });
+    }
+
+    let result = maxfolio_accounting::ReplayResult {
+        environment: raw.environment,
+        policy_version: raw.policy_version,
+        positions,
+        lots,
+        residual_cash,
+        realized_events,
+        event_count: raw.event_count,
+        content_hash: raw.content_hash,
+    };
+    maxfolio_accounting::verify_replay_conservation(&result).map_err(accounting_err)?;
+    Ok(true)
+}
+
 #[pymodule]
 fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("VERSION", maxfolio_domain::VERSION)?;
@@ -1502,5 +1823,8 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(compute_ledger_balances_json, m)?)?;
     m.add_function(wrap_pyfunction!(verify_ledger_balanced_json, m)?)?;
     m.add_function(wrap_pyfunction!(convert_fx_quote, m)?)?;
+    m.add_function(wrap_pyfunction!(hash_position_event_json, m)?)?;
+    m.add_function(wrap_pyfunction!(replay_positions_json, m)?)?;
+    m.add_function(wrap_pyfunction!(verify_replay_conservation_json, m)?)?;
     Ok(())
 }

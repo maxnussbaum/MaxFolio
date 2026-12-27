@@ -72,5 +72,16 @@ Migration `0007_accounting_ledger.py` adds environment-isolated double-entry acc
 - `journal_quantities` (`(environment, entry_id, movement_index)` PK) — append-only independent non-zero signed quantity deltas (`Q177`), negated on reversal.
 - `cash_balances` (`(environment, ledger_account_id, currency)` PK) — rebuildable running-balance projection updated atomically inside the journal-posting transaction (`Q183`).
 
-`journal_entries`, `journal_lines`, and `journal_quantities` enforce append-only immutability via `BEFORE UPDATE OR DELETE` triggers (`prevent_m03a_mutation()`). Position/lot projection rebuilds remain in `M03b` and virtual sleeve ownership allocation remains in `M03c`.
+`journal_entries`, `journal_lines`, and `journal_quantities` enforce append-only immutability via `BEFORE UPDATE OR DELETE` triggers (`prevent_m03a_mutation()`). Position/lot projection rebuilds are added in `M03b` (`0008_position_lot_projections.py`) and virtual sleeve ownership allocation remains in `M03c`.
+
+## Migration 0008: Position, Tax-Lot & Residual-Cash Projections (`M03b`)
+
+Migration `0008_position_lot_projections.py` adds environment-isolated append-only event storage and rebuildable projection tables (`environment IN ('research', 'simulated', 'shadow', 'live')`):
+
+- `position_events` (`(environment, event_id)` PK; unique `(environment, idempotency_key)`) — append-only immutable hash-pinned events (`buy_fill`, `sell_fill`, `split`, `distribution`, `transfer_out`, `transfer_in`, `set_lot_hold`) with optional composite FK `(environment, linked_journal_entry_id) -> journal_entries`. Protected by `BEFORE UPDATE OR DELETE` trigger (`prevent_m03b_mutation()`).
+- `position_projections` (`(environment, ledger_account_id, instrument_id)` PK) — rebuildable position summaries including `has_unknown_basis`, `has_discrepancy_hold`, open/closed lot counts, and deterministic `replay_hash`.
+- `tax_lots` (`(environment, lot_id)` PK) — rebuildable open and closed tax lots (`Q196` closed-lot preservation) with `hold_flag`, `transferred_from_lot_id`, and `adjustment_chain_json`.
+- `residual_cash_balances` (`(environment, ledger_account_id, currency)` PK) — rebuildable residual cash tracking dividends, cash-in-lieu, net sale proceeds, fees, and rounding remainders (`Q188`).
+
+Virtual sleeve ownership allocation remains in `M03c`, and broker discrepancy reconciliation workflows remain in `M03d`.
 

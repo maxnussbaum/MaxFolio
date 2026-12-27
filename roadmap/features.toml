@@ -150,11 +150,22 @@ epic = "Accounting"
 title = "Rebuild position and lot projections"
 priority = "P0"
 size = "L"
-status = "planned"
+status = "verified-local"
 dependencies = ["M03a"]
 requirements = "82-85 187-188 193-196 200 667 671"
 acceptance = "Partial fills, splits, distributions and transfers replay to identical holdings, basis and residual cash."
-evidence = []
+evidence = [
+    "crates/accounting/src/projections.rs",
+    "crates/accounting/src/kani_proofs.rs",
+    "crates/accounting/tests/projections_test.rs",
+    "native/src/lib.rs",
+    "migrations/versions/0008_position_lot_projections.py",
+    "backend/maxfolio/projections.py",
+    "backend/maxfolio/api.py",
+    "tests/test_projections.py",
+    "tests/test_migrations.py",
+    "docs/DATA_MODEL.md",
+]
 github_issue = 26
 
 [[feature]]

@@ -130,11 +130,13 @@ Evidence crates/domain/src/identity.rs · crates/domain/src/units.rs · crates/a
 
 ### M03b · Rebuild position and lot projections
 
-Accounting · P0 · L · **planned** · Issue #26 · Epics E02
+Accounting · P0 · L · **verified-local** · Issue #26 · Epics E02
 
 Partial fills, splits, distributions and transfers replay to identical holdings, basis and residual cash.
 
 Requires M03a. Decisions 82-85 187-188 193-196 200 667 671.
+
+Evidence crates/accounting/src/projections.rs · crates/accounting/src/kani_proofs.rs · crates/accounting/tests/projections_test.rs · native/src/lib.rs · migrations/versions/0008_position_lot_projections.py · backend/maxfolio/projections.py · backend/maxfolio/api.py · tests/test_projections.py · tests/test_migrations.py · docs/DATA_MODEL.md
 
 ### M03c · Allocate virtual ownership
 

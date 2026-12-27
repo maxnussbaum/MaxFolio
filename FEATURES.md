@@ -20,7 +20,7 @@ See ROADMAP.md for acceptance tests. Dependencies govern eligibility.
 | M02b | Version observations and corrections | P0 | complete | #23 | E02 | M02a, M01b |
 | M02c | Commit outcomes and outbox atomically | P0 | verified-local | #24 | E02 | M02b |
 | M03a | Post balanced journal entries | P0 | verified-local | #25 | E02 | M02b, M01c |
-| M03b | Rebuild position and lot projections | P0 | planned | #26 | E02 | M03a |
+| M03b | Rebuild position and lot projections | P0 | verified-local | #26 | E02 | M03a |
 | M03c | Allocate virtual ownership | P0 | planned | #27 | E02 | M03b |
 | M03d | Reconcile externally initiated changes | P0 | planned | #28 | E02 | M03b |
 | M04a | Recover execution ownership | P0 | verified-local | #29 | E05 | M02c |
