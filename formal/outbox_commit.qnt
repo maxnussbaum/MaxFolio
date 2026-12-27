@@ -25,7 +25,12 @@ module outbox_commit {
   var conflictsRejected: int
   var staleRejected: int
 
-  pure def slot(env: Env, k: str): str = env.concat("|").concat(k)
+  pure def slot(env: Env, k: str): str =
+    if (env == "research") {
+      if (k == "k1") "research|k1" else "research|k2"
+    } else {
+      if (k == "k1") "live|k1" else "live|k2"
+    }
 
   pure val ALL_SLOTS: Set[str] = Set("research|k1", "research|k2", "live|k1", "live|k2")
 
