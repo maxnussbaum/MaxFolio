@@ -158,7 +158,7 @@ formal-check:
 kani-check:
 	@if grep -rn 'kani::proof' crates/ >/dev/null 2>&1; then \
 		if command -v cargo-kani >/dev/null 2>&1; then \
-			cargo kani --workspace; \
+			cargo kani --workspace --output-format terse; \
 		elif [ "$${CI_REQUIRE_TOOLS:-0}" = "1" ]; then \
 			echo "ERROR: cargo-kani is required when CI_REQUIRE_TOOLS=1 and harnesses exist" >&2; exit 1; \
 		else \

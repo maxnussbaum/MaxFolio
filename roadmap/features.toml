@@ -875,11 +875,17 @@ epic = "Foundation"
 title = "Verify Kani nightly proofs and expand harnesses"
 priority = "P1"
 size = "M"
-status = "planned"
+status = "active"
 dependencies = ["M00d","M03a"]
 requirements = "667"
 acceptance = "Confirm nightly.yml cargo kani passes on M03a harnesses with zero timeouts, tune bounds if needed, and expand #[kani::proof] harnesses across M03b, M03c, M09b, M10a, and M28a."
-evidence = []
+evidence = [
+  "crates/domain/src/units.rs",
+  "crates/domain/tests/units_test.rs",
+  "crates/accounting/src/journal.rs",
+  "crates/accounting/src/kani_proofs.rs",
+  "Makefile",
+]
 github_issue = 121
 
 [[feature]]
