@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
@@ -85,6 +86,20 @@ _ALLOWED_TRANSITIONS: Final[dict[RunStatus, frozenset[RunStatus]]] = {
     "coalesced": frozenset(),
     "failed": frozenset({"pending"}),
 }
+MAX_SLOTS_PER_WINDOW: Final[int] = 10_000
+STATUS_EVENT_MAP: Final[dict[RunStatus, ScheduleEventType]] = {
+    "pending": "run_materialized",
+    "running": "run_started",
+    "completed": "run_completed",
+    "skipped_unchanged": "run_skipped_unchanged",
+    "skipped_missed": "run_skipped_missed",
+    "coalesced": "run_coalesced",
+    "awaiting_reassessment": "run_reassessment_required",
+    "blocked_outage": "run_blocked_outage",
+    "rate_limited": "run_rate_limited",
+    "failed": "run_failed",
+}
+_logger = logging.getLogger(__name__)
 
 
 class SchedulerError(ValueError):
@@ -589,6 +604,10 @@ def generate_due_slots(
         slots: list[str] = []
         cursor = start_dt
         while cursor <= end_dt:
+            if len(slots) >= MAX_SLOTS_PER_WINDOW:
+                raise ValueError(
+                    f"interval slot count exceeds MAX_SLOTS_PER_WINDOW={MAX_SLOTS_PER_WINDOW}"
+                )
             slots.append(_format_utc(cursor))
             cursor += step
         return tuple(slots)
@@ -610,6 +629,10 @@ def generate_due_slots(
                     tzinfo=UTC,
                 )
                 if start_dt <= candidate <= end_dt:
+                    if len(slots) >= MAX_SLOTS_PER_WINDOW:
+                        raise ValueError(
+                            f"calendar slot count exceeds MAX_SLOTS_PER_WINDOW={MAX_SLOTS_PER_WINDOW}"
+                        )
                     slots.append(_format_utc(candidate))
             day += timedelta(days=1)
         return tuple(slots)
@@ -1373,17 +1396,23 @@ def materialize_schedule_cycle(
             max_drift_seconds=payload.max_clock_drift_seconds,
         )
     except ClockDriftError as exc:
-        _append_event(
-            session,
-            event_id=_stable_event_id("drift", payload.cycle_id),
-            environment=payload.environment,
-            task_key="__scheduler__",
-            run_id=None,
-            event_type="clock_drift_blocked",
-            detail={"reason": str(exc), "cycle_id": payload.cycle_id},
-            recorded_at=now_dt,
-        )
-        session.flush()
+        try:
+            _append_event(
+                session,
+                event_id=_stable_event_id("drift", payload.cycle_id),
+                environment=payload.environment,
+                task_key="__scheduler__",
+                run_id=None,
+                event_type="clock_drift_blocked",
+                detail={"reason": str(exc), "cycle_id": payload.cycle_id},
+                recorded_at=now_dt,
+            )
+            session.flush()
+        except Exception:
+            _logger.exception(
+                "failed to append best-effort clock_drift_blocked event for cycle %s",
+                payload.cycle_id,
+            )
         raise
 
     planned = get_schedule_preview(
@@ -1588,19 +1617,7 @@ def transition_scheduled_run(
         row.approval_hash = payload.approval_hash
     row.updated_at = now_dt
 
-    status_event_map: dict[RunStatus, ScheduleEventType] = {
-        "pending": "run_materialized",
-        "running": "run_started",
-        "completed": "run_completed",
-        "skipped_unchanged": "run_skipped_unchanged",
-        "skipped_missed": "run_skipped_missed",
-        "coalesced": "run_coalesced",
-        "awaiting_reassessment": "run_reassessment_required",
-        "blocked_outage": "run_blocked_outage",
-        "rate_limited": "run_rate_limited",
-        "failed": "run_failed",
-    }
-    ev_type = status_event_map[payload.target_status]
+    ev_type = STATUS_EVENT_MAP[payload.target_status]
 
     _append_event(
         session,

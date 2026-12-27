@@ -233,6 +233,10 @@ def test_generate_due_slots_for_interval_and_calendar() -> None:
         _ts(16, 0, day=3),
     )
 
+    tiny_pol = _policy(trigger_kind="interval", interval_seconds=1)
+    with pytest.raises(ValueError, match="MAX_SLOTS_PER_WINDOW"):
+        generate_due_slots(tiny_pol, _ts(0, day=2), _ts(4, day=2))
+
 
 # ---------------------------------------------------------------------------
 # Missed-run rules (Q371), dedup (Q375), outages (Q122), freshness (Q123)
