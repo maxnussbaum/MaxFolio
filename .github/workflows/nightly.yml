@@ -97,7 +97,8 @@ jobs:
         shell: bash
         run: |
           if [ -f mutants.out/missed.txt ]; then
-            missed="$(wc -l < mutants.out/missed.txt | tr -d ' ')"
+            missed="$(wc -l < mutants.out/missed.txt 2>/dev/null | tr -d ' ')"
+            missed="${missed:-0}"
             caught="$(wc -l < mutants.out/caught.txt 2>/dev/null | tr -d ' ')"
             caught="${caught:-0}"
             {
