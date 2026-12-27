@@ -26,13 +26,13 @@ jobs:
       - uses: ./.github/actions/ci-audit
 
   kani:
-    name: Kani Bounded Model Checking (shard ${{ matrix.shard }}/4)
+    name: Kani Bounded Model Checking (shard ${{ matrix.shard }}/8)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,7 +56,7 @@ jobs:
           selected=()
           idx=0
           for h in "${harnesses[@]}"; do
-            if [ "$((idx % 4))" -eq "${{ matrix.shard }}" ]; then
+            if [ "$((idx % 8))" -eq "${{ matrix.shard }}" ]; then
               selected+=("$h")
             fi
             idx=$((idx + 1))
@@ -67,7 +67,9 @@ jobs:
             exit 0
           fi
           echo "has_harnesses=true" >> "$GITHUB_OUTPUT"
-          echo "harnesses=${selected[*]}" >> "$GITHUB_OUTPUT"
+          harnesses_file="$RUNNER_TEMP/harnesses_${{ matrix.shard }}.txt"
+          printf '%s\n' "${selected[@]}" > "$harnesses_file"
+          echo "harnesses_file=$harnesses_file" >> "$GITHUB_OUTPUT"
           echo "Shard ${{ matrix.shard }} harnesses (${#selected[@]}/${#harnesses[@]}): ${selected[*]}"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.detect.outputs.has_harnesses == 'true'
@@ -95,19 +97,24 @@ jobs:
         shell: bash
         env:
           CI_REQUIRE_TOOLS: "1"
-          SHARD_HARNESSES: ${{ steps.detect.outputs.harnesses }}
+          HARNESSES_FILE: ${{ steps.detect.outputs.harnesses_file }}
         run: |
           set -euo pipefail
+          mapfile -t harnesses < "$HARNESSES_FILE"
           args=()
-          for h in ${SHARD_HARNESSES}; do
+          for h in "${harnesses[@]}"; do
             args+=(--harness "$h")
           done
           cargo kani --workspace --output-format terse -j "${args[@]}"
 
   mutation:
-    name: Mutation Testing (Bounded Smoke)
+    name: Mutation Testing (Advisory, shard ${{ matrix.shard }}/8)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -134,10 +141,11 @@ jobs:
           if ! command -v cargo-mutants >/dev/null 2>&1; then
             cargo install --locked cargo-mutants --version 25.3.1
           fi
-      - name: Run bounded mutation test smoke
+      - name: Run mutation tests for shard
         env:
           CI_REQUIRE_TOOLS: "1"
           MUTANTS_ADVISORY: "1"
+          MUTANTS_SHARD: ${{ matrix.shard }}/8
         run: make mutate-check
       - name: Publish mutation summary
         if: always()
@@ -153,7 +161,7 @@ jobs:
               caught="0"
             fi
             {
-              echo "### Mutation Testing Summary (advisory smoke)"
+              echo "### Mutation Testing Summary (advisory, shard ${{ matrix.shard }}/8)"
               echo "- Caught: \`${caught}\`"
               echo "- Missed: \`${missed}\`"
               if [ "${missed}" -gt 0 ]; then
@@ -171,6 +179,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mutants-out
+          name: mutants-out-shard-${{ matrix.shard }}
           path: mutants.out/
           if-no-files-found: ignore
