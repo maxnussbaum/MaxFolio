@@ -475,9 +475,11 @@ def create_ledger_account(req: LedgerAccountDTO) -> LedgerAccountDTO:
                         code=normalized.code,
                     )
                 )
+                db.flush()
             db.commit()
             return normalized
         except IntegrityError:
+            db.rollback()
             existing = db.get(
                 LedgerAccountRecord,
                 (normalized.environment, normalized.ledger_account_id),
@@ -507,6 +509,7 @@ def post_journal_entry(req: PostJournalRequest) -> JournalEntryResponse:
             db.commit()
             return result
         except IntegrityError as exc:
+            db.rollback()
             return _handle_entry_integrity_error(db, exc, canonical_json)
 
 
@@ -538,6 +541,7 @@ def reverse_journal_entry(
             db.commit()
             return result
         except IntegrityError as exc:
+            db.rollback()
             return _handle_entry_integrity_error(db, exc, rev_json)
 
 

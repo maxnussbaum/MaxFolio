@@ -718,6 +718,9 @@ def test_ledger_public_service_branches_with_fake_session(
         def commit(self) -> None:
             return None
 
+        def rollback(self) -> None:
+            return None
+
         def flush(self) -> None:
             return None
 
