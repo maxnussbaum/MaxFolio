@@ -8,4 +8,6 @@ name="maxfolio_native"
 crate-type=["cdylib","rlib"]
 [dependencies]
 pyo3={version="0.30",features=["abi3-py312"]}
+serde={version="1",features=["derive"]}
+serde_json="1"
 maxfolio-domain={path="../crates/domain"}

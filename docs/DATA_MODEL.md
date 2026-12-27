@@ -21,3 +21,43 @@ The `0.1.0` verification table is `verification(id UUID primary key, created_at 
 | Calendar | Event, effective, publication, observation and processing times in UTC with relevant local trading dates. |
 
 Write financial events, projection effects and outbox entries in one transaction. Reject duplicate effects with durable uniqueness. Rebuild physical and virtual projections independently from authoritative history. Retain original and corrected views. Keep authoritative inputs even if caches are evicted. No actual accounts or personal allocations may be imported until security controls (`M23a`) exist.
+
+## Migration 0006: Sleeves, Rule Packs, Strategy DSL & Decision Envelopes (`M01d`)
+
+Migration `0006_sleeves_and_decisions.py` adds append-only immutable tables:
+
+- `portfolio_configs` (`(portfolio_id, content_hash)` PK) — validated logical `Owner -> Portfolio -> Strategy Sleeve -> Strategy Instance` JSON configurations (hidden 100% single-sleeve default supported).
+- `rule_packs` (`(pack_id, content_hash)` PK) — schema-validated ADR 016 data-only TOML/JSON rule packs with effective date range check (`effective_until IS NULL OR effective_until > effective_from`), provenance source, and synthetic-template flag.
+- `strategy_dsl_documents` (`(strategy_id, content_hash)` PK) — compiled ADR 017 data-only Strategy DSL IR/AST documents (`toml` / `json`).
+- `decision_envelopes` (`decision_id` PK) — immutable, SHA-256 hash-pinned, provider-agnostic decision envelopes (`do_nothing` and `proposed_rebalance`) constrained to the 10 execution modes. All four tables enforce append-only immutability via `BEFORE UPDATE OR DELETE` triggers (`prevent_m01d_mutation()`).
+
+## 26 Independent Sleeve Configuration Parameters (`SleeveConfig`)
+
+| # | Group | Field | Type / Constraint | Passive Default |
+|---|---|---|---|---|
+| 1 | `risk` | `max_volatility_bps` | `u32` | `2000` |
+| 2 | `risk` | `max_drawdown_bps` | `u32 <= 10000` | `3500` |
+| 3 | `risk` | `max_var_bps` | `u32` | `1500` |
+| 4 | `exposure` | `max_gross_exposure_bps` | `u32 <= max_leverage_bps` | `10000` |
+| 5 | `exposure` | `max_net_exposure_bps` | `u32 <= max_gross_exposure_bps` | `10000` |
+| 6 | `concentration` | `max_single_instrument_bps` | `u32 <= 10000` | `10000` |
+| 7 | `concentration` | `max_sector_bps` | `u32 <= 10000` | `10000` |
+| 8 | `liquidity` | `min_adv_coverage_bps` | `u32` | `500` |
+| 9 | `liquidity` | `max_illiquid_bps` | `u32 <= 10000` | `0` |
+| 10 | `leverage_and_shorting` | `max_leverage_bps` | `u32` (`<= 10000` if `!allow_borrowing`) | `10000` |
+| 11 | `leverage_and_shorting` | `allow_shorting` | `bool` | `false` |
+| 12 | `leverage_and_shorting` | `allow_borrowing` | `bool` | `false` |
+| 13 | `cash` | `min_cash_reserve_bps` | `u32 <= 10000` | `0` |
+| 14 | `cash` | `cash_sweep_enabled` | `bool` | `false` |
+| 15 | `schedule` | `signal_cadence` | `Cadence` | `monthly` |
+| 16 | `schedule` | `execution_cadence` | `Cadence` | `monthly` |
+| 17 | `schedule` | `rebalance_window_utc_hour` | `u8` (`0..=23`) | `15` |
+| 18 | `drift` | `drift_threshold_bps` | `u32 <= 10000` | `500` |
+| 19 | `drift` | `min_trade_notional_bps` | `u32` | `25` |
+| 20 | `cost_and_tax` | `max_turnover_annual_bps` | `u32` | `2500` |
+| 21 | `cost_and_tax` | `cost_model_id` | non-empty `String` | `"default_synth"` |
+| 22 | `cost_and_tax` | `tax_awareness_mode` | `TaxAwarenessMode` | `tax_aware` |
+| 23 | `benchmark` | `benchmark_id` | non-empty `String` | `"none"` |
+| 24 | `governance` | `compute_budget_ms` | `u64 > 0` | `5000` |
+| 25 | `governance` | `emergency_shutdown` | `bool` | `false` |
+| 26 | `governance` | `approval_policy` | `ApprovalPolicy` | `manual_required` |

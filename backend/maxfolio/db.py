@@ -736,6 +736,128 @@ class ScheduleEvent(Base):
     )
 
 
+class PortfolioConfigRecord(Base):
+    __tablename__ = "portfolio_configs"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "length(content_hash) = 64", name="ck_portfolio_configs_hash_len"
+        ),
+        CheckConstraint(
+            "length(base_currency) = 3", name="ck_portfolio_configs_currency_len"
+        ),
+    )
+
+    portfolio_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    content_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    owner_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    base_currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    hidden_default_mode: Mapped[bool] = mapped_column(Boolean(), nullable=False)
+    config_json: Mapped[dict[str, object]] = mapped_column(JSONB(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class RulePackRecord(Base):
+    __tablename__ = "rule_packs"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint("length(content_hash) = 64", name="ck_rule_packs_hash_len"),
+        CheckConstraint(
+            "kind IN ('tax_jurisdiction', 'compliance_policy', 'strategy_template', "
+            "'provider_capabilities', 'stress_scenario', 'planning_preset')",
+            name="ck_rule_packs_kind",
+        ),
+        CheckConstraint(
+            "effective_until IS NULL OR effective_until > effective_from",
+            name="ck_rule_packs_effective_range",
+        ),
+        Index("ix_rule_packs_pack_kind", "pack_id", "kind"),
+    )
+
+    pack_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    content_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(64), nullable=False)
+    effective_from: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    effective_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    provenance_source: Mapped[str] = mapped_column(String(256), nullable=False)
+    is_synthetic_template: Mapped[bool] = mapped_column(Boolean(), nullable=False)
+    pack_json: Mapped[dict[str, object]] = mapped_column(JSONB(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class StrategyDslRecord(Base):
+    __tablename__ = "strategy_dsl_documents"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint("length(content_hash) = 64", name="ck_strategy_dsl_hash_len"),
+        CheckConstraint(
+            "dsl_format IN ('toml', 'json')", name="ck_strategy_dsl_format"
+        ),
+    )
+
+    strategy_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    content_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    version: Mapped[str] = mapped_column(String(64), nullable=False)
+    dsl_format: Mapped[str] = mapped_column(String(16), nullable=False)
+    ir_json: Mapped[dict[str, object]] = mapped_column(JSONB(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class DecisionEnvelopeRecord(Base):
+    __tablename__ = "decision_envelopes"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "execution_mode IN ('disabled', 'backtest', 'replay', 'research', "
+            "'local_simulation', 'broker_paper', 'live_shadow', "
+            "'recommendation_only', 'approval_live', 'automated_live')",
+            name="ck_decision_envelopes_execution_mode",
+        ),
+        CheckConstraint(
+            "decision_kind IN ('do_nothing', 'proposed_rebalance')",
+            name="ck_decision_envelopes_decision_kind",
+        ),
+        CheckConstraint(
+            "length(content_hash) = 64", name="ck_decision_envelopes_hash_len"
+        ),
+        CheckConstraint(
+            "length(input_snapshot_hash) = 64",
+            name="ck_decision_envelopes_snapshot_hash_len",
+        ),
+        CheckConstraint(
+            "length(strategy_dsl_hash) = 64",
+            name="ck_decision_envelopes_dsl_hash_len",
+        ),
+        Index(
+            "ix_decision_envelopes_portfolio_sleeve",
+            "portfolio_id",
+            "sleeve_id",
+        ),
+    )
+
+    decision_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    execution_mode: Mapped[str] = mapped_column(String(32), nullable=False)
+    portfolio_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    sleeve_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    instance_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    strategy_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    input_snapshot_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    input_snapshot_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    strategy_dsl_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    decision_kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    envelope_json: Mapped[dict[str, object]] = mapped_column(JSONB(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)

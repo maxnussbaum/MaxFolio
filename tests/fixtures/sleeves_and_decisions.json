@@ -1,0 +1,46 @@
+{
+  "dsl_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "snapshot_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "rule_pack_toml": "schema_version = \"1.0.0\"\npack_id = \"rp-stress-synth-2026\"\nkind = \"stress_scenario\"\neffective_from = \"2026-01-01T00:00:00Z\"\neffective_until = \"2027-01-01T00:00:00Z\"\nprovenance_source = \"synthetic-fixture\"\nis_synthetic_template = true\n\n[payload]\nkind = \"stress_scenario\"\nscenario_name = \"equity_drawdown_20pct\"\nequity_shock_bps = -2000\nbond_shock_bps = 300\ncash_shock_bps = 0\n",
+  "strategy_dsl_toml": "schema_version = \"1.0.0\"\nstrategy_id = \"strat-three-fund-synth\"\nversion = \"0.1.0\"\n\n[universe]\nkind = \"static_list\"\nsymbols = [\"SYNTH_EQ_A\", \"SYNTH_EQ_B\", \"SYNTH_BOND_A\"]\nallowed_instrument_classes = [\"etf\", \"cash_equivalent\"]\n\n[capabilities]\nrequired_instruments = [\"etf\", \"cash_equivalent\"]\nrequired_market_data = [\"end_of_day_prices\"]\nrequired_execution_features = [\"market_orders\"]\nrequired_risk_models = [\"basic_exposure\"]\nallowed_execution_modes = [\"disabled\", \"backtest\", \"replay\", \"local_simulation\"]\n\n[[signals]]\nkind = \"constant_weight\"\nsymbol = \"SYNTH_EQ_A\"\nweight = \"0.5000\"\nscale = 4\n\n[[signals]]\nkind = \"constant_weight\"\nsymbol = \"SYNTH_EQ_B\"\nweight = \"0.2000\"\nscale = 4\n\n[[signals]]\nkind = \"constant_weight\"\nsymbol = \"SYNTH_BOND_A\"\nweight = \"0.3000\"\nscale = 4\n\n[construction]\nkind = \"fixed_weights\"\nmin_cash_buffer_bps = 0\n\n[rebalance_trigger]\nkind = \"drift_band\"\nthreshold_bps = 500\n\n[preferences]\ntax_awareness_mode = \"tax_aware\"\nmax_turnover_annual_bps = 2500\n",
+  "required_capabilities": {
+    "required_instruments": ["etf", "cash_equivalent"],
+    "required_market_data": ["end_of_day_prices"],
+    "required_execution_features": ["market_orders"],
+    "required_risk_models": ["basic_exposure"],
+    "allowed_execution_modes": ["disabled", "backtest", "replay", "local_simulation"]
+  },
+  "granted_capabilities": {
+    "instruments": ["etf", "equity", "cash_equivalent"],
+    "market_data": ["end_of_day_prices"],
+    "execution_features": ["market_orders", "limit_orders"],
+    "risk_models": ["basic_exposure"],
+    "allowed_execution_modes": ["disabled", "backtest", "replay", "local_simulation", "broker_paper"]
+  },
+  "do_nothing_envelope": {
+    "decision_id": "dec-fixture-001",
+    "schema_version": "1.0.0",
+    "execution_mode": "local_simulation",
+    "owner_id": "owner-synth-1",
+    "portfolio_id": "pf-synth-1",
+    "sleeve_id": "slv-default",
+    "instance_id": "inst-default",
+    "strategy_id": "strat-three-fund-synth",
+    "model_version": "0.1.0",
+    "input_snapshot_id": "snap-synth-1",
+    "input_snapshot_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "strategy_dsl_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "rule_pack_hashes": {},
+    "clocks": {
+      "event_time": "2026-01-15T14:30:00Z",
+      "availability_time": "2026-01-15T14:31:00Z",
+      "processing_time": "2026-01-15T14:32:00Z"
+    },
+    "decision": {
+      "kind": "do_nothing",
+      "reason_code": "within_drift_band",
+      "explanation": "all synthetic holdings within 500 bps drift band"
+    },
+    "content_hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  }
+}
