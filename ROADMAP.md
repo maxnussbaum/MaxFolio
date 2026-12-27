@@ -120,11 +120,13 @@ Evidence migrations/versions/0003_outcomes_and_outbox.py · backend/maxfolio/db.
 
 ### M03a · Post balanced journal entries
 
-Accounting · P0 · L · **planned** · Issue #25 · Epics E02
+Accounting · P0 · L · **verified-local** · Issue #25 · Epics E02
 
 A repeated deposit changes cash once. Reject unbalanced journals and reverse errors with linked entries.
 
 Requires M02b, M01c. Decisions 17 176-178 182-183 199 667 669-671.
+
+Evidence crates/domain/src/identity.rs · crates/domain/src/units.rs · crates/accounting/src/types.rs · crates/accounting/src/journal.rs · crates/accounting/src/fx.rs · crates/accounting/src/kani_proofs.rs · crates/accounting/tests/ledger_test.rs · native/src/lib.rs · native/maxfolio_native.pyi · migrations/versions/0007_accounting_ledger.py · backend/maxfolio/db.py · backend/maxfolio/ledger.py · backend/maxfolio/api.py · tests/test_ledger.py · docs/DATA_MODEL.md
 
 ### M03b · Rebuild position and lot projections
 

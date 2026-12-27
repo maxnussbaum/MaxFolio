@@ -858,6 +858,201 @@ class DecisionEnvelopeRecord(Base):
     )
 
 
+class LedgerAccountRecord(Base):
+    __tablename__ = "ledger_accounts"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_ledger_accounts_environment",
+        ),
+        CheckConstraint(
+            "account_type IN ('asset', 'liability', 'equity', 'income', 'expense', 'clearing')",
+            name="ck_ledger_accounts_account_type",
+        ),
+        CheckConstraint("length(currency) = 3", name="ck_ledger_accounts_currency_len"),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    ledger_account_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    account_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    code: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class JournalEntryRecord(Base):
+    __tablename__ = "journal_entries"
+    __table_args__: tuple[
+        UniqueConstraint | ForeignKeyConstraint | CheckConstraint | Index, ...
+    ] = (
+        UniqueConstraint(
+            "environment", "idempotency_key", name="uq_journal_entries_idempotency"
+        ),
+        ForeignKeyConstraint(
+            ["environment", "reverses_entry_id"],
+            ["journal_entries.environment", "journal_entries.entry_id"],
+            name="fk_journal_entries_reverses_entry",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_journal_entries_environment",
+        ),
+        CheckConstraint(
+            "reverses_entry_id IS NULL OR reverses_entry_id <> entry_id",
+            name="ck_journal_entries_no_self_reversal",
+        ),
+        CheckConstraint(
+            "length(content_hash) = 64", name="ck_journal_entries_hash_len"
+        ),
+        Index(
+            "uq_journal_entries_single_reversal",
+            "environment",
+            "reverses_entry_id",
+            unique=True,
+            postgresql_where=text("reverses_entry_id IS NOT NULL"),
+        ),
+        Index(
+            "ix_journal_entries_effective_recorded",
+            "environment",
+            "effective_at",
+            "recorded_at",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    entry_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    external_event_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    reverses_entry_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    description: Mapped[str] = mapped_column(String(512), nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    entry_json: Mapped[dict[str, object]] = mapped_column(JSONB(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class JournalLineRecord(Base):
+    __tablename__ = "journal_lines"
+    __table_args__: tuple[ForeignKeyConstraint | CheckConstraint | Index, ...] = (
+        ForeignKeyConstraint(
+            ["environment", "entry_id"],
+            ["journal_entries.environment", "journal_entries.entry_id"],
+            name="fk_journal_lines_entry",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["environment", "ledger_account_id"],
+            ["ledger_accounts.environment", "ledger_accounts.ledger_account_id"],
+            name="fk_journal_lines_account",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint("side IN ('debit', 'credit')", name="ck_journal_lines_side"),
+        CheckConstraint("length(currency) = 3", name="ck_journal_lines_currency_len"),
+        CheckConstraint("scale >= 0 AND scale <= 12", name="ck_journal_lines_scale"),
+        CheckConstraint("line_index >= 0", name="ck_journal_lines_index_nonneg"),
+        Index(
+            "ix_journal_lines_account_currency",
+            "environment",
+            "ledger_account_id",
+            "currency",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    entry_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    line_index: Mapped[int] = mapped_column(Integer(), primary_key=True)
+    ledger_account_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    side: Mapped[str] = mapped_column(String(8), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    amount_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    scale: Mapped[int] = mapped_column(Integer(), nullable=False)
+    memo: Mapped[str | None] = mapped_column(String(256), nullable=True)
+
+
+class JournalQuantityRecord(Base):
+    __tablename__ = "journal_quantities"
+    __table_args__: tuple[ForeignKeyConstraint | CheckConstraint | Index, ...] = (
+        ForeignKeyConstraint(
+            ["environment", "entry_id"],
+            ["journal_entries.environment", "journal_entries.entry_id"],
+            name="fk_journal_quantities_entry",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["environment", "ledger_account_id"],
+            ["ledger_accounts.environment", "ledger_accounts.ledger_account_id"],
+            name="fk_journal_quantities_account",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "scale >= 0 AND scale <= 12", name="ck_journal_quantities_scale"
+        ),
+        CheckConstraint(
+            "movement_index >= 0", name="ck_journal_quantities_index_nonneg"
+        ),
+        Index(
+            "ix_journal_quantities_account",
+            "environment",
+            "ledger_account_id",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    entry_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    movement_index: Mapped[int] = mapped_column(Integer(), primary_key=True)
+    ledger_account_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    instrument_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    quantity_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    scale: Mapped[int] = mapped_column(Integer(), nullable=False)
+
+
+class CashBalanceProjectionRecord(Base):
+    __tablename__ = "cash_balances"
+    __table_args__: tuple[ForeignKeyConstraint | CheckConstraint | Index, ...] = (
+        ForeignKeyConstraint(
+            ["environment", "ledger_account_id"],
+            ["ledger_accounts.environment", "ledger_accounts.ledger_account_id"],
+            name="fk_cash_balances_account",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["environment", "last_entry_id"],
+            ["journal_entries.environment", "journal_entries.entry_id"],
+            name="fk_cash_balances_last_entry",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint("length(currency) = 3", name="ck_cash_balances_currency_len"),
+        CheckConstraint("scale >= 0 AND scale <= 12", name="ck_cash_balances_scale"),
+        Index(
+            "ix_cash_balances_last_entry",
+            "environment",
+            "last_entry_id",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    ledger_account_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    currency: Mapped[str] = mapped_column(String(3), primary_key=True)
+    debit_total_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    credit_total_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    net_balance_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    scale: Mapped[int] = mapped_column(Integer(), nullable=False)
+    last_entry_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)

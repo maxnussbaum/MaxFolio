@@ -276,6 +276,13 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 [[package]]
 name = "maxfolio-accounting"
 version = "0.1.0"
+dependencies = [
+ "maxfolio-domain",
+ "proptest",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "maxfolio-domain"
@@ -298,6 +305,7 @@ version = "0.1.0"
 name = "maxfolio-native"
 version = "0.1.0"
 dependencies = [
+ "maxfolio-accounting",
  "maxfolio-domain",
  "pyo3",
  "serde",

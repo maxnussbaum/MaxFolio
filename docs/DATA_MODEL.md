@@ -61,3 +61,16 @@ Migration `0006_sleeves_and_decisions.py` adds append-only immutable tables:
 | 24 | `governance` | `compute_budget_ms` | `u64 > 0` | `5000` |
 | 25 | `governance` | `emergency_shutdown` | `bool` | `false` |
 | 26 | `governance` | `approval_policy` | `ApprovalPolicy` | `manual_required` |
+
+## Migration 0007: Double-Entry Accounting Ledger (`M03a`)
+
+Migration `0007_accounting_ledger.py` adds environment-isolated double-entry accounting tables (`environment IN ('research', 'simulated', 'shadow', 'live')`):
+
+- `ledger_accounts` (`(environment, ledger_account_id)` PK) — strictly single-currency chart-of-accounts entries with closed `account_type` (`asset`, `liability`, `equity`, `income`, `expense`, `clearing`).
+- `journal_entries` (`(environment, entry_id)` PK; unique `(environment, idempotency_key)`; partial unique `(environment, reverses_entry_id) WHERE reverses_entry_id IS NOT NULL`) — append-only immutable hash-pinned journal entries enforcing idempotent posting and linked reversal chaining (double-reversal blocked; reversal-of-reversal allowed).
+- `journal_lines` (`(environment, entry_id, line_index)` PK) — append-only strictly positive `debit`/`credit` monetary lines with fixed scale (`0..=12`).
+- `journal_quantities` (`(environment, entry_id, movement_index)` PK) — append-only independent non-zero signed quantity deltas (`Q177`), negated on reversal.
+- `cash_balances` (`(environment, ledger_account_id, currency)` PK) — rebuildable running-balance projection updated atomically inside the journal-posting transaction (`Q183`).
+
+`journal_entries`, `journal_lines`, and `journal_quantities` enforce append-only immutability via `BEFORE UPDATE OR DELETE` triggers (`prevent_m03a_mutation()`). Position/lot projection rebuilds remain in `M03b` and virtual sleeve ownership allocation remains in `M03c`.
+
