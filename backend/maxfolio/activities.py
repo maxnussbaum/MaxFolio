@@ -17,6 +17,7 @@ from .degradation import (
     CheckpointDTO,
     CheckpointLookupInputDTO,
     CheckpointWriteInputDTO,
+    DegradationError,
     DiskHeadroomExhaustedError,
     FailureClassificationError,
     GuardCheckInputDTO,
@@ -24,6 +25,7 @@ from .degradation import (
     LayeredHealthResponseDTO,
     MemoryPressureError,
     ResourceDecisionDTO,
+    ResourceSnapshotDTO,
     StorageUnavailableError,
     SystemResourceProbe,
     UnresolvedFailureDTO,
@@ -118,6 +120,7 @@ _NON_RETRYABLE_ERRORS = (
     StaleDataError,
     DiscrepancyNotFoundError,
     ReconciliationConflictError,
+    DegradationError,
     StorageUnavailableError,
     DiskHeadroomExhaustedError,
     MemoryPressureError,
@@ -313,6 +316,17 @@ def evaluate_freshness_activity(
         _raise_typed(exc)
 
 
+def _degraded_snapshot_fallback(
+    override: ResourceSnapshotDTO | None,
+) -> ResourceSnapshotDTO:
+    base = (
+        override
+        if override is not None
+        else SystemResourceProbe(session=None).snapshot()
+    )
+    return base.model_copy(update={"persistence_writable": False})
+
+
 @activity.defn
 def check_degradation_guard_activity(
     payload: GuardCheckInputDTO,
@@ -326,8 +340,7 @@ def check_degradation_guard_activity(
                 with Session(engine()) as session:
                     snapshot = SystemResourceProbe(session=session).snapshot()
             except (KeyError, SQLAlchemyError):
-                raw = SystemResourceProbe(session=None).snapshot()
-                snapshot = raw.model_copy(update={"persistence_writable": False})
+                snapshot = _degraded_snapshot_fallback(None)
         return evaluate_resource_pressure(snapshot, payload.thresholds)
     except _NON_RETRYABLE_ERRORS as exc:
         _raise_typed(exc)
@@ -404,13 +417,8 @@ def evaluate_capability_health_activity(
             persist_capability_health(session, health)
             session.commit()
             return health
-    except (KeyError, SQLAlchemyError):
-        raw = SystemResourceProbe(session=None).snapshot()
-        snapshot = (
-            payload.snapshot_override.model_copy(update={"persistence_writable": False})
-            if payload.snapshot_override is not None
-            else raw.model_copy(update={"persistence_writable": False})
-        )
+    except (KeyError, SQLAlchemyError, DegradationError):
+        snapshot = _degraded_snapshot_fallback(payload.snapshot_override)
         decision = evaluate_resource_pressure(snapshot, payload.thresholds)
         return build_layered_health(
             environment=payload.environment,
@@ -418,5 +426,3 @@ def evaluate_capability_health_activity(
             checked_at=payload.now,
             extra_capabilities=payload.extra_capabilities,
         )
-    except _NON_RETRYABLE_ERRORS as exc:
-        _raise_typed(exc)

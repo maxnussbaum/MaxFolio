@@ -25,7 +25,7 @@ from typing import Final, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, model_validator
 from sqlalchemy import select, text
-from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from temporalio.common import RetryPolicy
 
@@ -244,7 +244,7 @@ def classify_failure(
     attempts_exhausted: bool = False,
 ) -> FailureClassification:
     """Deterministically classify an exception into an unresolved failure category."""
-    if isinstance(exc, (StorageUnavailableError, OperationalError, SQLAlchemyError)):
+    if isinstance(exc, (StorageUnavailableError, SQLAlchemyError)):
         return "persistence_loss"
     if isinstance(exc, (DiskHeadroomExhaustedError, MemoryPressureError)):
         return "resource_pressure"
@@ -330,19 +330,22 @@ def _read_memory_used_ratio() -> float:
     """Zero-dependency Linux /proc/meminfo reader with conservative fallback."""
     meminfo = Path("/proc/meminfo")
     if meminfo.is_file():
-        values: dict[str, int] = {}
-        for line in meminfo.read_text(encoding="utf-8").splitlines():
-            parts = line.split(":")
-            if len(parts) != 2:
-                continue
-            key = parts[0].strip()
-            raw_num = parts[1].strip().split()[0]
-            if raw_num.isdigit():
-                values[key] = int(raw_num)
-        total = values.get("MemTotal", 0)
-        available = values.get("MemAvailable", values.get("MemFree", 0))
-        if total > 0:
-            return max(0.0, min(1.0, (total - available) / total))
+        try:
+            values: dict[str, int] = {}
+            for line in meminfo.read_text(encoding="utf-8").splitlines():
+                parts = line.split(":")
+                if len(parts) != 2:
+                    continue
+                key = parts[0].strip()
+                raw_num = parts[1].strip().split()[0]
+                if raw_num.isdigit():
+                    values[key] = int(raw_num)
+            total = values.get("MemTotal", 0)
+            available = values.get("MemAvailable", values.get("MemFree", 0))
+            if total > 0:
+                return max(0.0, min(1.0, (total - available) / total))
+        except (OSError, UnicodeDecodeError, ValueError):
+            pass
 
     try:
         page_size = os.sysconf("SC_PAGE_SIZE")
@@ -444,6 +447,7 @@ def evaluate_resource_pressure(
         reasons.append("memory_pressure")
 
     clock_state: CapabilityState = "healthy"
+    # Deferred import keeps scripts/openapi.py runnable without compiling maxfolio_native.
     from .scheduler import ClockDriftError, check_clock_drift
 
     try:

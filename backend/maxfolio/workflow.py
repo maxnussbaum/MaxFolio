@@ -347,8 +347,8 @@ class ReconciliationRecoveryWorkflow:
 def _classify_step_block(
     decision: ResourceDecisionDTO,
     operation_kind: OperationKind,
-) -> tuple[str | None, FailureClassification]:
-    """Return (blocked_reason, classification) for a step under a resource decision."""
+) -> tuple[str, FailureClassification] | None:
+    """Return (blocked_reason, classification) when blocked, else None."""
     if not decision.allow_effects and operation_kind in (
         "side_effect",
         "reconciliation",
@@ -376,7 +376,7 @@ def _classify_step_block(
         return reason, classification
     if decision.pause_research and operation_kind == "research":
         return "memory_pressure", "resource_pressure"
-    return None, "resource_pressure"
+    return None
 
 
 @workflow.defn
@@ -471,11 +471,9 @@ class CheckpointableResilientWorkflow:
                 retry_policy=to_temporal_retry_policy(step.operation_kind),
             )
 
-            blocked_reason, classification = _classify_step_block(
-                decision, step.operation_kind
-            )
-
-            if blocked_reason is not None:
+            block = _classify_step_block(decision, step.operation_kind)
+            if block is not None:
+                blocked_reason, classification = block
                 if decision.persistence_state == "healthy":
                     await workflow.execute_activity(
                         record_unresolved_failure_activity,
