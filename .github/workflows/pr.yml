@@ -83,6 +83,61 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/ci-formal
 
+  kani:
+    name: Kani Bounded Model Checking (Fast)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check if Rust crates or Kani config changed
+        id: changes
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if ! grep -rn 'kani::proof' crates/ >/dev/null 2>&1; then
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            echo "No #[kani::proof] harnesses found in crates/; skipping."
+            exit 0
+          fi
+          if git diff --name-only "${BASE_SHA}...${HEAD_SHA}" | grep -Eq '^(crates/|Cargo\.toml$|Cargo\.lock$|Makefile$|\.github/workflows/pr\.yml$|\.github/workflows/nightly\.yml$)'; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            echo "No Rust/Kani paths changed; skipping Kani run."
+          fi
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.changes.outputs.should_run == 'true'
+        with:
+          path: |
+            ~/.cargo/bin/cargo-kani
+            ~/.cargo/bin/kani
+            ~/.kani
+            ~/.rustup/toolchains/beta-*
+          key: ${{ runner.os }}-kani-0.69.0-rust-1.90.0
+      - name: Install pinned Rust toolchain and Kani
+        if: steps.changes.outputs.should_run == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.90.0 --profile minimal
+          if ! command -v cargo-kani >/dev/null 2>&1; then
+            cargo install --locked kani-verifier --version 0.69.0
+          fi
+          if [ ! -d "$HOME/.kani/kani-0.69.0" ]; then
+            cargo kani setup
+          fi
+      - name: Run fast Kani proofs (full suite runs in 4 shards nightly/main)
+        if: steps.changes.outputs.should_run == 'true'
+        env:
+          CI_REQUIRE_TOOLS: "1"
+        run: make kani-check-fast
+
   docker-build:
     name: Docker Build
     needs: [governance, rust, python, typescript, openapi, audit, formal-quint]
