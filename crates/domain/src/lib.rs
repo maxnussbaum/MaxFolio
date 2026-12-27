@@ -25,8 +25,8 @@ pub use decision::{
 };
 pub use identity::{
     AccountId, AllocationNodeId, ContentHash, DecisionId, EventId, IdentityError, InstrumentId,
-    MAX_ID_LEN, ObservationId, OwnerId, PortfolioId, RulePackId, SleeveId, SnapshotId, StrategyId,
-    StrategyInstanceId, deduplicate_by_id, sha256_hex,
+    JournalEntryId, LedgerAccountId, MAX_ID_LEN, ObservationId, OwnerId, PortfolioId, RulePackId,
+    SleeveId, SnapshotId, StrategyId, StrategyInstanceId, deduplicate_by_id, sha256_hex,
 };
 pub use rule_pack::{
     RulePackEnvelope, RulePackError, RulePackFormat, RulePackKind, RulePackPayload,

@@ -121,11 +121,27 @@ epic = "Accounting"
 title = "Post balanced journal entries"
 priority = "P0"
 size = "L"
-status = "planned"
+status = "verified-local"
 dependencies = ["M02b","M01c"]
 requirements = "17 176-178 182-183 199 667 669-671"
 acceptance = "A repeated deposit changes cash once. Reject unbalanced journals and reverse errors with linked entries."
-evidence = []
+evidence = [
+  "crates/domain/src/identity.rs",
+  "crates/domain/src/units.rs",
+  "crates/accounting/src/types.rs",
+  "crates/accounting/src/journal.rs",
+  "crates/accounting/src/fx.rs",
+  "crates/accounting/src/kani_proofs.rs",
+  "crates/accounting/tests/ledger_test.rs",
+  "native/src/lib.rs",
+  "native/maxfolio_native.pyi",
+  "migrations/versions/0007_accounting_ledger.py",
+  "backend/maxfolio/db.py",
+  "backend/maxfolio/ledger.py",
+  "backend/maxfolio/api.py",
+  "tests/test_ledger.py",
+  "docs/DATA_MODEL.md",
+]
 github_issue = 25
 
 [[feature]]

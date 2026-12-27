@@ -139,6 +139,14 @@ define_id_type!(
     RulePackId,
     "Validated identifier for a declarative rule pack."
 );
+define_id_type!(
+    JournalEntryId,
+    "Validated identifier for an immutable double-entry journal entry."
+);
+define_id_type!(
+    LedgerAccountId,
+    "Validated identifier for a chart-of-accounts ledger account."
+);
 
 /// Validated lowercase 64-character hex SHA-256 content hash.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
