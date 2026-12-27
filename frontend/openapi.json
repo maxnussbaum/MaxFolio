@@ -1,6 +1,94 @@
 {
   "components": {
     "schemas": {
+      "CanonicalPortfolioResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "canonical_json": {
+            "title": "Canonical Json",
+            "type": "string"
+          },
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "canonical_json",
+          "content_hash"
+        ],
+        "title": "CanonicalPortfolioResponse",
+        "type": "object"
+      },
+      "CapabilityCheckRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "execution_mode": {
+            "enum": [
+              "disabled",
+              "backtest",
+              "replay",
+              "research",
+              "local_simulation",
+              "broker_paper",
+              "live_shadow",
+              "recommendation_only",
+              "approval_live",
+              "automated_live"
+            ],
+            "title": "Execution Mode",
+            "type": "string"
+          },
+          "granted": {
+            "additionalProperties": true,
+            "title": "Granted",
+            "type": "object"
+          },
+          "required": {
+            "additionalProperties": true,
+            "title": "Required",
+            "type": "object"
+          }
+        },
+        "required": [
+          "required",
+          "granted",
+          "execution_mode"
+        ],
+        "title": "CapabilityCheckRequest",
+        "type": "object"
+      },
+      "CapabilityCheckResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "execution_mode": {
+            "enum": [
+              "disabled",
+              "backtest",
+              "replay",
+              "research",
+              "local_simulation",
+              "broker_paper",
+              "live_shadow",
+              "recommendation_only",
+              "approval_live",
+              "automated_live"
+            ],
+            "title": "Execution Mode",
+            "type": "string"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid",
+          "execution_mode"
+        ],
+        "title": "CapabilityCheckResponse",
+        "type": "object"
+      },
       "Check": {
         "properties": {
           "created_at": {
@@ -21,6 +109,133 @@
         "title": "Check",
         "type": "object"
       },
+      "CompiledStrategyIrResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "ir": {
+            "additionalProperties": true,
+            "title": "Ir",
+            "type": "object"
+          },
+          "strategy_id": {
+            "title": "Strategy Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "strategy_id",
+          "version",
+          "content_hash",
+          "ir"
+        ],
+        "title": "CompiledStrategyIrResponse",
+        "type": "object"
+      },
+      "DecisionEnvelopeResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "decision_id": {
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "decision_kind": {
+            "title": "Decision Kind",
+            "type": "string"
+          },
+          "envelope": {
+            "additionalProperties": true,
+            "title": "Envelope",
+            "type": "object"
+          },
+          "execution_mode": {
+            "enum": [
+              "disabled",
+              "backtest",
+              "replay",
+              "research",
+              "local_simulation",
+              "broker_paper",
+              "live_shadow",
+              "recommendation_only",
+              "approval_live",
+              "automated_live"
+            ],
+            "title": "Execution Mode",
+            "type": "string"
+          },
+          "input_snapshot_hash": {
+            "title": "Input Snapshot Hash",
+            "type": "string"
+          },
+          "input_snapshot_id": {
+            "title": "Input Snapshot Id",
+            "type": "string"
+          },
+          "instance_id": {
+            "title": "Instance Id",
+            "type": "string"
+          },
+          "portfolio_id": {
+            "title": "Portfolio Id",
+            "type": "string"
+          },
+          "sleeve_id": {
+            "title": "Sleeve Id",
+            "type": "string"
+          },
+          "strategy_dsl_hash": {
+            "title": "Strategy Dsl Hash",
+            "type": "string"
+          },
+          "strategy_id": {
+            "title": "Strategy Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision_id",
+          "execution_mode",
+          "portfolio_id",
+          "sleeve_id",
+          "instance_id",
+          "strategy_id",
+          "input_snapshot_id",
+          "input_snapshot_hash",
+          "strategy_dsl_hash",
+          "decision_kind",
+          "content_hash",
+          "envelope"
+        ],
+        "title": "DecisionEnvelopeResponse",
+        "type": "object"
+      },
+      "DecisionSubmitRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "envelope": {
+            "additionalProperties": true,
+            "title": "Envelope",
+            "type": "object"
+          }
+        },
+        "required": [
+          "envelope"
+        ],
+        "title": "DecisionSubmitRequest",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -32,6 +247,86 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "PassiveDefaultRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "base_currency": {
+            "default": "USD",
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "dsl_hash": {
+            "default": "0000000000000000000000000000000000000000000000000000000000000000",
+            "title": "Dsl Hash",
+            "type": "string"
+          },
+          "instance_id": {
+            "default": "inst-default",
+            "title": "Instance Id",
+            "type": "string"
+          },
+          "owner_id": {
+            "default": "owner-default-synth",
+            "title": "Owner Id",
+            "type": "string"
+          },
+          "portfolio_id": {
+            "default": "pf-default-synth",
+            "title": "Portfolio Id",
+            "type": "string"
+          },
+          "sleeve_id": {
+            "default": "slv-default",
+            "title": "Sleeve Id",
+            "type": "string"
+          },
+          "strategy_id": {
+            "default": "strat-passive-synth",
+            "title": "Strategy Id",
+            "type": "string"
+          }
+        },
+        "title": "PassiveDefaultRequest",
+        "type": "object"
+      },
+      "PortfolioValidateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "config": {
+            "additionalProperties": true,
+            "title": "Config",
+            "type": "object"
+          }
+        },
+        "required": [
+          "config"
+        ],
+        "title": "PortfolioValidateRequest",
+        "type": "object"
+      },
+      "RulePackSubmitRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "format": {
+            "default": "toml",
+            "enum": [
+              "toml",
+              "json"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "raw": {
+            "title": "Raw",
+            "type": "string"
+          }
+        },
+        "required": [
+          "raw"
+        ],
+        "title": "RulePackSubmitRequest",
         "type": "object"
       },
       "Status": {
@@ -51,6 +346,121 @@
           "execution"
         ],
         "title": "Status",
+        "type": "object"
+      },
+      "StrategyDslCompileRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "execution_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "disabled",
+                  "backtest",
+                  "replay",
+                  "research",
+                  "local_simulation",
+                  "broker_paper",
+                  "live_shadow",
+                  "recommendation_only",
+                  "approval_live",
+                  "automated_live"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Mode"
+          },
+          "format": {
+            "default": "toml",
+            "enum": [
+              "toml",
+              "json"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "granted_capabilities": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granted Capabilities"
+          },
+          "raw": {
+            "title": "Raw",
+            "type": "string"
+          }
+        },
+        "required": [
+          "raw"
+        ],
+        "title": "StrategyDslCompileRequest",
+        "type": "object"
+      },
+      "ValidatedRulePackResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "effective_from": {
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
+          },
+          "is_synthetic_template": {
+            "title": "Is Synthetic Template",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "pack": {
+            "additionalProperties": true,
+            "title": "Pack",
+            "type": "object"
+          },
+          "pack_id": {
+            "title": "Pack Id",
+            "type": "string"
+          },
+          "provenance_source": {
+            "title": "Provenance Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pack_id",
+          "kind",
+          "content_hash",
+          "effective_from",
+          "effective_until",
+          "provenance_source",
+          "is_synthetic_template",
+          "pack"
+        ],
+        "title": "ValidatedRulePackResponse",
         "type": "object"
       },
       "ValidationError": {
@@ -101,6 +511,44 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/capabilities/check": {
+      "post": {
+        "operationId": "checkCapabilities",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapabilityCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilityCheckResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Capabilities"
+      }
+    },
     "/api/v1/checks/{key}": {
       "get": {
         "operationId": "getVerification",
@@ -141,6 +589,349 @@
         "summary": "Verification"
       }
     },
+    "/api/v1/decisions": {
+      "post": {
+        "operationId": "recordDecisionEnvelope",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionSubmitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionEnvelopeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Conflict with existing immutable record"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Decision Envelope"
+      }
+    },
+    "/api/v1/decisions/{decision_id}": {
+      "get": {
+        "operationId": "getDecisionEnvelope",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "title": "Decision Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionEnvelopeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Decision envelope not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Decision Envelope"
+      }
+    },
+    "/api/v1/rule-packs": {
+      "post": {
+        "operationId": "registerRulePack",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RulePackSubmitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidatedRulePackResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Conflict with existing immutable record"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Rule Pack"
+      }
+    },
+    "/api/v1/rule-packs/{pack_id}/{content_hash}": {
+      "get": {
+        "operationId": "getRulePack",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pack_id",
+            "required": true,
+            "schema": {
+              "title": "Pack Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "content_hash",
+            "required": true,
+            "schema": {
+              "title": "Content Hash",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidatedRulePackResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Rule pack not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Rule Pack"
+      }
+    },
+    "/api/v1/sleeves": {
+      "post": {
+        "operationId": "createPortfolioConfig",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortfolioValidateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CanonicalPortfolioResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Conflict with existing immutable record"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Sleeve Config"
+      }
+    },
+    "/api/v1/sleeves/default-template": {
+      "post": {
+        "operationId": "getPassiveDefaultSleeveTemplate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassiveDefaultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CanonicalPortfolioResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Passive Default Template"
+      }
+    },
+    "/api/v1/sleeves/validate": {
+      "post": {
+        "operationId": "validatePortfolioConfig",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortfolioValidateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CanonicalPortfolioResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Validate Sleeve Config"
+      }
+    },
+    "/api/v1/sleeves/{portfolio_id}/{content_hash}": {
+      "get": {
+        "operationId": "getPortfolioConfig",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "portfolio_id",
+            "required": true,
+            "schema": {
+              "title": "Portfolio Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "content_hash",
+            "required": true,
+            "schema": {
+              "title": "Content Hash",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CanonicalPortfolioResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Portfolio config not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Sleeve Config"
+      }
+    },
     "/api/v1/status": {
       "get": {
         "operationId": "getStatus",
@@ -157,6 +948,47 @@
           }
         },
         "summary": "Status"
+      }
+    },
+    "/api/v1/strategy-dsl/compile": {
+      "post": {
+        "operationId": "compileStrategyDsl",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StrategyDslCompileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompiledStrategyIrResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Conflict with existing immutable record"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compile Strategy Dsl Route"
       }
     }
   }

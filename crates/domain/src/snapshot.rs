@@ -221,6 +221,34 @@ impl Weight {
     }
 }
 
+impl serde::Serialize for Weight {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        #[derive(serde::Serialize)]
+        struct WeightRepr {
+            value: String,
+            scale: u8,
+        }
+        WeightRepr {
+            value: self.to_decimal_string(),
+            scale: self.scale(),
+        }
+        .serialize(serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Weight {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct WeightRepr {
+            value: String,
+            scale: u8,
+        }
+        let repr = WeightRepr::deserialize(deserializer)?;
+        Self::parse(&repr.value, repr.scale).map_err(serde::de::Error::custom)
+    }
+}
+
 /// Immutable position holding within an account snapshot.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Position {

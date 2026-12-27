@@ -992,6 +992,206 @@ fn deduplicate_ids(ids: Vec<String>) -> PyResult<Vec<String>> {
         .collect())
 }
 
+/// Validates a portfolio JSON config and returns a JSON object with `canonical_json` and `content_hash`.
+#[pyfunction]
+fn validate_portfolio_json(json_str: &str) -> PyResult<String> {
+    let portfolio: maxfolio_domain::Portfolio = serde_json::from_str(json_str)
+        .map_err(|e| PyValueError::new_err(format!("invalid portfolio JSON: {e}")))?;
+    portfolio
+        .validate()
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let canonical = portfolio
+        .canonical_json()
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let hash = portfolio
+        .content_hash()
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    serde_json::to_string(&serde_json::json!({
+        "canonical_json": canonical,
+        "content_hash": hash.as_str(),
+    }))
+    .map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+/// Builds a hidden 100%-capital single-sleeve passive default portfolio and returns `canonical_json` + `content_hash`.
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+fn passive_default_portfolio_json(
+    owner_id: &str,
+    portfolio_id: &str,
+    base_currency: &str,
+    sleeve_id: &str,
+    instance_id: &str,
+    strategy_id: &str,
+    dsl_hash: &str,
+) -> PyResult<String> {
+    let portfolio = maxfolio_domain::Portfolio::single_passive_default(
+        maxfolio_domain::PortfolioId::parse(portfolio_id).map_err(identity_err)?,
+        maxfolio_domain::OwnerId::parse(owner_id).map_err(identity_err)?,
+        DomainCurrencyCode::parse(base_currency).map_err(domain_err)?,
+        DomainSleeveId::parse(sleeve_id).map_err(identity_err)?,
+        maxfolio_domain::StrategyInstanceId::parse(instance_id).map_err(identity_err)?,
+        DomainStrategyId::parse(strategy_id).map_err(identity_err)?,
+        maxfolio_domain::ContentHash::parse(dsl_hash).map_err(identity_err)?,
+    )
+    .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let canonical = portfolio
+        .canonical_json()
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let hash = portfolio
+        .content_hash()
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    serde_json::to_string(&serde_json::json!({
+        "canonical_json": canonical,
+        "content_hash": hash.as_str(),
+    }))
+    .map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+fn parse_execution_mode_str(raw: &str) -> PyResult<maxfolio_domain::ExecutionMode> {
+    serde_json::from_value(serde_json::Value::String(raw.to_string()))
+        .map_err(|e| PyValueError::new_err(format!("invalid execution_mode {raw:?}: {e}")))
+}
+
+/// Validates required capabilities against granted environment capabilities and execution mode (fail-closed).
+#[pyfunction]
+fn validate_capabilities_json(
+    required_json: &str,
+    granted_json: &str,
+    execution_mode: &str,
+) -> PyResult<String> {
+    let required: maxfolio_domain::CapabilityDeclaration = serde_json::from_str(required_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid required capabilities JSON: {e}")))?;
+    let granted: maxfolio_domain::EnvironmentCapabilities = serde_json::from_str(granted_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid granted capabilities JSON: {e}")))?;
+    let mode = parse_execution_mode_str(execution_mode)?;
+    maxfolio_domain::validate_capabilities(&required, &granted, mode)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    serde_json::to_string(&serde_json::json!({
+        "valid": true,
+        "execution_mode": mode,
+    }))
+    .map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+/// Parses and validates an ADR 016 declarative TOML or JSON rule pack from in-memory text.
+#[pyfunction]
+fn parse_rule_pack(raw: &str, format: &str) -> PyResult<String> {
+    let fmt = match format {
+        "toml" => maxfolio_domain::RulePackFormat::Toml,
+        "json" => maxfolio_domain::RulePackFormat::Json,
+        _ => {
+            return Err(PyValueError::new_err(format!(
+                "unsupported rule pack format {format:?}: expected 'toml' or 'json'"
+            )));
+        }
+    };
+    let validated = maxfolio_domain::parse_rule_pack(raw, fmt)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    serde_json::to_string(&validated).map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+/// Validates that a JSON list of validated rule packs has no overlapping effective date ranges.
+#[pyfunction]
+fn validate_rule_pack_set(packs_json: &str) -> PyResult<bool> {
+    let packs: Vec<maxfolio_domain::ValidatedRulePack> = serde_json::from_str(packs_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid rule pack set JSON: {e}")))?;
+    maxfolio_domain::validate_non_overlapping_packs(&packs)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    Ok(true)
+}
+
+/// Compiles a declarative TOML or JSON Strategy DSL document into typed IR JSON with pinned hash.
+#[pyfunction]
+#[pyo3(signature = (raw, format, granted_caps_json=None, execution_mode=None))]
+fn compile_strategy_dsl(
+    raw: &str,
+    format: &str,
+    granted_caps_json: Option<&str>,
+    execution_mode: Option<&str>,
+) -> PyResult<String> {
+    let fmt = match format {
+        "toml" => maxfolio_domain::DslFormat::Toml,
+        "json" => maxfolio_domain::DslFormat::Json,
+        _ => {
+            return Err(PyValueError::new_err(format!(
+                "unsupported DSL format {format:?}: expected 'toml' or 'json'"
+            )));
+        }
+    };
+    let granted = match granted_caps_json {
+        Some(s) => Some(
+            serde_json::from_str::<maxfolio_domain::EnvironmentCapabilities>(s).map_err(|e| {
+                PyValueError::new_err(format!("invalid granted capabilities JSON: {e}"))
+            })?,
+        ),
+        None => None,
+    };
+    let mode = match execution_mode {
+        Some(m) => Some(parse_execution_mode_str(m)?),
+        None => None,
+    };
+    let ir = maxfolio_domain::compile_strategy_dsl(raw, fmt, granted.as_ref(), mode)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    serde_json::to_string(&ir).map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+/// Builds a canonical, hash-pinned `ProposedDecisionEnvelope` from input JSON (without `content_hash` / `schema_version`).
+#[pyfunction]
+fn build_decision_envelope_json(payload_json: &str) -> PyResult<String> {
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct DecisionDraft {
+        decision_id: maxfolio_domain::DecisionId,
+        execution_mode: maxfolio_domain::ExecutionMode,
+        owner_id: maxfolio_domain::OwnerId,
+        portfolio_id: maxfolio_domain::PortfolioId,
+        sleeve_id: DomainSleeveId,
+        instance_id: maxfolio_domain::StrategyInstanceId,
+        strategy_id: DomainStrategyId,
+        model_version: String,
+        input_snapshot_id: DomainSnapshotId,
+        input_snapshot_hash: maxfolio_domain::ContentHash,
+        strategy_dsl_hash: maxfolio_domain::ContentHash,
+        rule_pack_hashes:
+            std::collections::BTreeMap<maxfolio_domain::RulePackId, maxfolio_domain::ContentHash>,
+        clocks: DomainReplayClocks,
+        decision: maxfolio_domain::DecisionKind,
+    }
+    let draft: DecisionDraft = serde_json::from_str(payload_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid decision draft JSON: {e}")))?;
+    let env = maxfolio_domain::ProposedDecisionEnvelope::new(
+        draft.decision_id,
+        draft.execution_mode,
+        draft.owner_id,
+        draft.portfolio_id,
+        draft.sleeve_id,
+        draft.instance_id,
+        draft.strategy_id,
+        &draft.model_version,
+        draft.input_snapshot_id,
+        draft.input_snapshot_hash,
+        draft.strategy_dsl_hash,
+        draft.rule_pack_hashes,
+        draft.clocks,
+        draft.decision,
+    )
+    .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    env.canonical_json()
+        .map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+/// Validates and hash-verifies a full `ProposedDecisionEnvelope` JSON string, returning canonical JSON.
+#[pyfunction]
+fn validate_decision_envelope_json(envelope_json: &str) -> PyResult<String> {
+    let env: maxfolio_domain::ProposedDecisionEnvelope = serde_json::from_str(envelope_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid decision envelope JSON: {e}")))?;
+    env.verify_hash()
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    env.canonical_json()
+        .map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
 #[pymodule]
 fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("VERSION", maxfolio_domain::VERSION)?;
@@ -1019,5 +1219,13 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<EvidenceRef>()?;
     m.add_class::<PortfolioSnapshot>()?;
     m.add_function(wrap_pyfunction!(deduplicate_ids, m)?)?;
+    m.add_function(wrap_pyfunction!(validate_portfolio_json, m)?)?;
+    m.add_function(wrap_pyfunction!(passive_default_portfolio_json, m)?)?;
+    m.add_function(wrap_pyfunction!(validate_capabilities_json, m)?)?;
+    m.add_function(wrap_pyfunction!(parse_rule_pack, m)?)?;
+    m.add_function(wrap_pyfunction!(validate_rule_pack_set, m)?)?;
+    m.add_function(wrap_pyfunction!(compile_strategy_dsl, m)?)?;
+    m.add_function(wrap_pyfunction!(build_decision_envelope_json, m)?)?;
+    m.add_function(wrap_pyfunction!(validate_decision_envelope_json, m)?)?;
     Ok(())
 }

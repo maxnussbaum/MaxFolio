@@ -3,6 +3,9 @@
 use std::collections::BTreeSet;
 use std::fmt;
 
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use sha2::{Digest, Sha256};
+
 /// Maximum permitted length in bytes for any validated domain identifier.
 pub const MAX_ID_LEN: usize = 128;
 
@@ -74,6 +77,19 @@ macro_rules! define_id_type {
                 f.write_str(&self.0)
             }
         }
+
+        impl Serialize for $name {
+            fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                serializer.serialize_str(&self.0)
+            }
+        }
+
+        impl<'de> Deserialize<'de> for $name {
+            fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+                let raw = String::deserialize(deserializer)?;
+                Self::parse(&raw).map_err(serde::de::Error::custom)
+            }
+        }
     };
 }
 
@@ -109,6 +125,78 @@ define_id_type!(
     AllocationNodeId,
     "Validated identifier for a portfolio or sleeve allocation node."
 );
+define_id_type!(OwnerId, "Validated identifier for a portfolio owner.");
+define_id_type!(PortfolioId, "Validated identifier for a logical portfolio.");
+define_id_type!(
+    StrategyInstanceId,
+    "Validated identifier for a strategy instance within a sleeve."
+);
+define_id_type!(
+    DecisionId,
+    "Validated identifier for an immutable proposed decision envelope."
+);
+define_id_type!(
+    RulePackId,
+    "Validated identifier for a declarative rule pack."
+);
+
+/// Validated lowercase 64-character hex SHA-256 content hash.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ContentHash(String);
+
+impl ContentHash {
+    /// Parses a strictly lowercase 64-character hex SHA-256 digest.
+    pub fn parse(raw: &str) -> Result<Self, IdentityError> {
+        let bytes = raw.as_bytes();
+        if bytes.len() != 64
+            || bytes
+                .iter()
+                .any(|b| !(b.is_ascii_digit() || matches!(b, b'a'..=b'f')))
+        {
+            return Err(IdentityError::InvalidId {
+                kind: "ContentHash",
+                value: raw.to_owned(),
+            });
+        }
+        Ok(Self(raw.to_owned()))
+    }
+
+    /// Returns the hex digest string slice.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Display for ContentHash {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl Serialize for ContentHash {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.0)
+    }
+}
+
+impl<'de> Deserialize<'de> for ContentHash {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let raw = String::deserialize(deserializer)?;
+        Self::parse(&raw).map_err(serde::de::Error::custom)
+    }
+}
+
+/// Computes a lowercase hexadecimal SHA-256 [`ContentHash`] over `bytes`.
+pub fn sha256_hex(bytes: &[u8]) -> ContentHash {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let digest = Sha256::digest(bytes);
+    let mut out = String::with_capacity(64);
+    for byte in digest {
+        out.push(HEX[usize::from(byte >> 4)] as char);
+        out.push(HEX[usize::from(byte & 0x0f)] as char);
+    }
+    ContentHash(out)
+}
 
 /// Stably deduplicates `(id, value)` pairs by keeping the first occurrence of each identifier.
 pub fn deduplicate_by_id<Id: Ord + Clone, T>(items: Vec<(Id, T)>) -> Vec<(Id, T)> {

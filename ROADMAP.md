@@ -542,11 +542,13 @@ Requires M00a. Decisions 574-599.
 
 ### M01d · Model strategy sleeves, capabilities and decisions
 
-Domain · P0 · M · **planned** · Issue #78 · Epics E01
+Domain · P0 · M · **verified-local** · Issue #78 · Epics E01
 
 Model Owner -> Portfolio -> Strategy Sleeve -> Strategy Instance with a hidden 100% single-sleeve default, separate capital vs. risk budgets, capability declarations, provider-agnostic proposed decisions and explicit reproducible do-nothing decisions.
 
 Requires M01c. Decisions 600-602 604-611 637-638 659-666.
+
+Evidence crates/domain/src/capability.rs · crates/domain/src/sleeve.rs · crates/domain/src/rule_pack.rs · crates/domain/src/strategy_dsl.rs · crates/domain/src/decision.rs · crates/domain/tests/sleeves_and_decisions_test.rs · native/src/lib.rs · native/maxfolio_native.pyi · backend/maxfolio/sleeves.py · backend/maxfolio/sleeve_store.py · backend/maxfolio/api.py · migrations/versions/0006_sleeves_and_decisions.py · frontend/src/domain/sleeve.ts · frontend/src/domain/sleeve.test.ts · tests/fixtures/sleeves_and_decisions.json · tests/test_sleeves_and_decisions.py · docs/DATA_MODEL.md · docs/VALIDATION.md
 
 ### M04d · Isolate strategy execution modes and compute
 

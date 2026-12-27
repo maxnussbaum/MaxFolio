@@ -113,3 +113,17 @@ Measured locally:
 - External tools not installed in this VM (`gitleaks`, `cargo-deny`, `cargo-audit`, `cargo-llvm-cov`, `pip-audit`, `quint`, `cargo-kani`, `cargo-mutants`) cleanly skip locally and fail hard in CI under `CI_REQUIRE_TOOLS=1`.
 - First CI run of `cargo-deny 0.21.0` flagged pre-existing `RUSTSEC-2026-0543` (`chrono` marked unmaintained upstream; recommended alternatives: `jiff` or `time`). Narrowly ignored in `deny.toml` for follow-up migration outside `M00d` scope.
 
+
+## M01d — Strategy Sleeves, Capabilities, Rule Packs, Strategy DSL & Decision Envelopes (`verified-local`)
+
+- **Rust domain core (`crates/domain/`)**: Added `capability.rs` (10 execution modes, instrument classes, fail-closed `validate_capabilities`), `sleeve.rs` (`Owner -> Portfolio -> StrategySleeve -> StrategyInstance`, hidden 100% single-sleeve passive default, independent `CapitalBudget` vs. `RiskBudget`, 26 grouped parameters in `SleeveConfig`), `rule_pack.rs` (ADR 016 in-memory TOML/JSON parser, SHA-256 hash verification, non-overlapping effective date validation), `strategy_dsl.rs` (ADR 017 data-only TOML/JSON Strategy DSL compiler to typed deterministic IR/AST), and `decision.rs` (provider-agnostic `ProposedDecisionEnvelope` and explicit reproducible `DoNothing` decisions). Added `serde`, `serde_json`, `sha2`, and `toml` dependencies (`crates/domain/Cargo.toml`) while keeping `crates/domain` strictly I/O-free and wall-clock-free.
+- **PyO3 bridge (`native/`)**: Added canonical JSON validation/build helpers and Python type stubs (`native/src/lib.rs`, `native/maxfolio_native.pyi`).
+- **Backend & persistence (`backend/maxfolio/`, `migrations/`)**: Added frozen strict Pydantic v2 DTOs (`sleeves.py`), append-only Alembic migration `0006_sleeves_and_decisions.py` with matching SQLAlchemy ORM models and SHA-256 checksum, `sleeve_store.py`, and FastAPI routes in `api.py` (keeping `/api/v1/status` permanently `execution = "disabled"`).
+- **Frontend & OpenAPI (`frontend/`)**: Added strict TypeScript validators (`src/domain/sleeve.ts`, `src/domain/sleeve.test.ts`), shared synthetic fixture (`tests/fixtures/sleeves_and_decisions.json`), and regenerated `openapi.json` / Orval client (`make api-generate && make api-check`).
+- **Verification**:
+  - `make verify build` — PASS (exit 0)
+  - `cargo test -p maxfolio-domain` — 69 passed (including 12 tests + proptests in `sleeves_and_decisions_test.rs`)
+  - `pnpm --dir frontend test` — 5 files, 46 tests passed
+  - `python -m pytest -q` — 438 passed, 34 skipped (Docker/PostgreSQL integration tests skipped when local Postgres is not started)
+  - `sha256sum -c migrations/checksums.sha256` — 0001–0006 OK
+  - `make api-check` — PASS (deterministic OpenAPI/Orval regeneration)
