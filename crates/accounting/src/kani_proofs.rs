@@ -38,13 +38,14 @@ use maxfolio_domain::{
 };
 
 use crate::{
-    AccountType, AccountingError, EntrySide, FxRate, JournalLine, LotSelectionMethod, ReplayPolicy,
+    AccountType, AccountingError, DiscrepancyKind, DiscrepancySeverity, EntrySide, FxRate,
+    JournalLine, LotSelectionMethod, ReplayPolicy,
     journal::validate_lines_balanced,
     kernels::{
         accumulate_side_i128, allocate_hamilton_i128, allocate_pro_rata_i128,
         allocate_with_residual_bucket_i128, balance_net_i128, check_borrowing_guard_i128,
-        check_reservation_guard_i128, divide_with_residual_i128, reduce_lot_i128,
-        transfer_lot_i128,
+        check_reservation_guard_i128, delta_within_tolerance_i128, divide_with_residual_i128,
+        is_fresh_i64, protected_shortfall_i128, reduce_lot_i128, transfer_lot_i128,
     },
 };
 
@@ -572,5 +573,84 @@ fn prove_kernel_reservation_guard_no_over_reservation() {
             panic!("valid reservation within physical cash must succeed");
         };
         assert!(next_reserved <= i128::from(physical));
+    }
+}
+
+#[kani::proof]
+fn prove_kernel_tolerance_symmetry_and_fail_closed() {
+    let a: i64 = kani::any();
+    let b: i64 = kani::any();
+    let tol: i64 = kani::any();
+    let ab = delta_within_tolerance_i128(i128::from(a), i128::from(b), i128::from(tol));
+    let ba = delta_within_tolerance_i128(i128::from(b), i128::from(a), i128::from(tol));
+    if tol < 0 {
+        assert!(ab.is_err());
+        assert!(ba.is_err());
+    } else {
+        assert!(matches!((ab, ba), (Ok(x), Ok(y)) if x == y));
+    }
+}
+
+#[kani::proof]
+fn prove_kernel_protected_shortfall_nonneg() {
+    let current: i64 = kani::any();
+    let protected: i64 = kani::any();
+    let res = protected_shortfall_i128(i128::from(current), i128::from(protected));
+    if current < 0 || protected < 0 {
+        assert!(res.is_err());
+    } else if current >= protected {
+        assert!(matches!(res, Ok(0)));
+    } else {
+        let Ok(sf) = res else {
+            panic!("valid shortfall must succeed");
+        };
+        assert!(sf >= 0);
+        assert!(i128::from(current) + sf == i128::from(protected));
+    }
+}
+
+#[kani::proof]
+fn prove_kernel_freshness_monotonic_and_fail_closed() {
+    let as_of: i64 = kani::any();
+    let now: i64 = kani::any();
+    let max_age: i64 = kani::any();
+    let fresh = is_fresh_i64(as_of, now, max_age);
+    if max_age < 0 || as_of > now {
+        assert!(!fresh);
+    } else if let Some(age) = now.checked_sub(as_of) {
+        assert!(fresh == (age >= 0 && age <= max_age));
+    } else {
+        assert!(!fresh);
+    }
+}
+
+#[kani::proof]
+fn prove_discrepancy_severity_blocks_matrix_fail_closed() {
+    let all = [
+        DiscrepancyKind::RoundingResidualWithinTol,
+        DiscrepancyKind::UnmanagedPositionDrift,
+        DiscrepancyKind::IncompleteHistoryPartial,
+        DiscrepancyKind::StaleSourceData,
+        DiscrepancyKind::ManualTradeDetected,
+        DiscrepancyKind::ProtectedPositionChanged,
+        DiscrepancyKind::CashMismatch,
+        DiscrepancyKind::PositionMismatch,
+        DiscrepancyKind::LotMismatch,
+        DiscrepancyKind::UnknownBasis,
+        DiscrepancyKind::VirtualPhysicalMismatch,
+        DiscrepancyKind::MissingHistoryGap,
+        DiscrepancyKind::InvariantViolation,
+    ];
+    for kind in all {
+        let (sev, blocks) = kind.classification();
+        if matches!(
+            sev,
+            DiscrepancySeverity::Critical | DiscrepancySeverity::High
+        ) {
+            assert!(blocks);
+        }
+        if matches!(sev, DiscrepancySeverity::Info) {
+            assert!(!blocks);
+        }
     }
 }

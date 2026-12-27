@@ -479,6 +479,447 @@
         "title": "DecisionSubmitRequest",
         "type": "object"
       },
+      "DiscrepancyResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "actual_value": {
+            "title": "Actual Value",
+            "type": "string"
+          },
+          "blocks_operations": {
+            "title": "Blocks Operations",
+            "type": "boolean"
+          },
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "delta_value": {
+            "title": "Delta Value",
+            "type": "string"
+          },
+          "detected_at": {
+            "title": "Detected At",
+            "type": "string"
+          },
+          "detected_run_id": {
+            "title": "Detected Run Id",
+            "type": "string"
+          },
+          "discrepancy_id": {
+            "title": "Discrepancy Id",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "expected_value": {
+            "title": "Expected Value",
+            "type": "string"
+          },
+          "impact_scope": {
+            "enum": [
+              "position",
+              "cash",
+              "lot",
+              "sleeve",
+              "account",
+              "environment"
+            ],
+            "title": "Impact Scope",
+            "type": "string"
+          },
+          "instrument_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Id"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "ledger_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ledger Account Id"
+          },
+          "lot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Id"
+          },
+          "scope_key": {
+            "title": "Scope Key",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warning",
+              "high",
+              "critical"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "sleeve_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleeve Id"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "evidence_recorded",
+              "acknowledged",
+              "verified_resolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "verified_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified Run Id"
+          }
+        },
+        "required": [
+          "environment",
+          "discrepancy_id",
+          "scope_key",
+          "kind",
+          "severity",
+          "impact_scope",
+          "status",
+          "blocks_operations",
+          "expected_value",
+          "actual_value",
+          "delta_value",
+          "ledger_account_id",
+          "instrument_id",
+          "lot_id",
+          "sleeve_id",
+          "currency",
+          "detected_run_id",
+          "verified_run_id",
+          "detected_at",
+          "content_hash"
+        ],
+        "title": "DiscrepancyResponse",
+        "type": "object"
+      },
+      "ExternalBrokerSnapshotDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of_at": {
+            "title": "As Of At",
+            "type": "string"
+          },
+          "cash": {
+            "items": {
+              "$ref": "#/components/schemas/ExternalCashDTO"
+            },
+            "title": "Cash",
+            "type": "array"
+          },
+          "completeness_flag": {
+            "default": "complete",
+            "enum": [
+              "complete",
+              "partial",
+              "missing_gap",
+              "unverified"
+            ],
+            "title": "Completeness Flag",
+            "type": "string"
+          },
+          "covered_scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Covered Scopes",
+            "type": "array"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "lots": {
+            "items": {
+              "$ref": "#/components/schemas/ExternalLotDTO"
+            },
+            "title": "Lots",
+            "type": "array"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/ExternalPositionDTO"
+            },
+            "title": "Positions",
+            "type": "array"
+          },
+          "source_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Source Id",
+            "type": "string"
+          },
+          "trades": {
+            "items": {
+              "$ref": "#/components/schemas/ExternalTradeDTO"
+            },
+            "title": "Trades",
+            "type": "array"
+          }
+        },
+        "required": [
+          "source_id",
+          "environment",
+          "as_of_at"
+        ],
+        "title": "ExternalBrokerSnapshotDTO",
+        "type": "object"
+      },
+      "ExternalCashDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "balance": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Balance",
+            "type": "string"
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "ledger_account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Ledger Account Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ledger_account_id",
+          "currency",
+          "balance"
+        ],
+        "title": "ExternalCashDTO",
+        "type": "object"
+      },
+      "ExternalLotDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "has_unknown_basis": {
+            "default": false,
+            "title": "Has Unknown Basis",
+            "type": "boolean"
+          },
+          "instrument_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "ledger_account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Ledger Account Id",
+            "type": "string"
+          },
+          "lot_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Lot Id",
+            "type": "string"
+          },
+          "quantity": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Quantity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ledger_account_id",
+          "instrument_id",
+          "lot_id",
+          "quantity"
+        ],
+        "title": "ExternalLotDTO",
+        "type": "object"
+      },
+      "ExternalPositionDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "instrument_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "ledger_account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Ledger Account Id",
+            "type": "string"
+          },
+          "quantity": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Quantity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ledger_account_id",
+          "instrument_id",
+          "quantity"
+        ],
+        "title": "ExternalPositionDTO",
+        "type": "object"
+      },
+      "ExternalTradeDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "executed_at": {
+            "title": "Executed At",
+            "type": "string"
+          },
+          "external_trade_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "External Trade Id",
+            "type": "string"
+          },
+          "instrument_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "ledger_account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Ledger Account Id",
+            "type": "string"
+          },
+          "quantity_delta": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Quantity Delta",
+            "type": "string"
+          }
+        },
+        "required": [
+          "external_trade_id",
+          "ledger_account_id",
+          "instrument_id",
+          "quantity_delta",
+          "executed_at"
+        ],
+        "title": "ExternalTradeDTO",
+        "type": "object"
+      },
+      "FreshnessPolicyResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "decision_type": {
+            "enum": [
+              "order_execution",
+              "rebalance",
+              "risk_report",
+              "analytics",
+              "research"
+            ],
+            "title": "Decision Type",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "max_age_seconds": {
+            "title": "Max Age Seconds",
+            "type": "integer"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "decision_type",
+          "max_age_seconds",
+          "policy_version"
+        ],
+        "title": "FreshnessPolicyResponse",
+        "type": "object"
+      },
       "FxQuoteRequest": {
         "additionalProperties": false,
         "properties": {
@@ -622,6 +1063,48 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InvariantCheckResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "invariant_name": {
+            "title": "Invariant Name",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "scope": {
+            "enum": [
+              "position",
+              "cash",
+              "lot",
+              "sleeve",
+              "account",
+              "environment"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "invariant_name",
+          "passed",
+          "scope",
+          "key",
+          "detail"
+        ],
+        "title": "InvariantCheckResponse",
         "type": "object"
       },
       "JournalEntryResponse": {
@@ -831,6 +1314,150 @@
         "title": "LedgerAccountDTO",
         "type": "object"
       },
+      "OperationBlockResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "blocked_since_at": {
+            "title": "Blocked Since At",
+            "type": "string"
+          },
+          "discrepancy_id": {
+            "title": "Discrepancy Id",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "impact_scope": {
+            "enum": [
+              "position",
+              "cash",
+              "lot",
+              "sleeve",
+              "account",
+              "environment"
+            ],
+            "title": "Impact Scope",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "scope_key": {
+            "title": "Scope Key",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warning",
+              "high",
+              "critical"
+            ],
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "scope_key",
+          "discrepancy_id",
+          "severity",
+          "impact_scope",
+          "reason",
+          "blocked_since_at"
+        ],
+        "title": "OperationBlockResponse",
+        "type": "object"
+      },
+      "OperationGateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "decision_type": {
+            "enum": [
+              "order_execution",
+              "rebalance",
+              "risk_report",
+              "analytics",
+              "research"
+            ],
+            "title": "Decision Type",
+            "type": "string"
+          },
+          "now": {
+            "title": "Now",
+            "type": "string"
+          },
+          "scope_key": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Scope Key",
+            "type": "string"
+          },
+          "snapshot_as_of": {
+            "title": "Snapshot As Of",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope_key",
+          "decision_type",
+          "snapshot_as_of",
+          "now"
+        ],
+        "title": "OperationGateRequest",
+        "type": "object"
+      },
+      "OperationGateResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "age_seconds": {
+            "title": "Age Seconds",
+            "type": "integer"
+          },
+          "allowed": {
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "blocked_by_discrepancies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blocked By Discrepancies",
+            "type": "array"
+          },
+          "freshness_ok": {
+            "title": "Freshness Ok",
+            "type": "boolean"
+          },
+          "max_age_seconds": {
+            "title": "Max Age Seconds",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "allowed",
+          "blocked_by_discrepancies",
+          "freshness_ok",
+          "age_seconds",
+          "max_age_seconds",
+          "reason"
+        ],
+        "title": "OperationGateResponse",
+        "type": "object"
+      },
       "PassiveDefaultRequest": {
         "additionalProperties": false,
         "properties": {
@@ -873,6 +1500,103 @@
         "title": "PassiveDefaultRequest",
         "type": "object"
       },
+      "PendingPlanRefDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "decision_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "instrument_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Instrument Ids",
+            "type": "array"
+          },
+          "ledger_account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Ledger Account Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision_id",
+          "ledger_account_id",
+          "created_at"
+        ],
+        "title": "PendingPlanRefDTO",
+        "type": "object"
+      },
+      "PlanInvalidationResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "decision_id": {
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "external_trade_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Trade Id"
+          },
+          "invalidated_at": {
+            "title": "Invalidated At",
+            "type": "string"
+          },
+          "invalidation_id": {
+            "title": "Invalidation Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "triggering_discrepancy_id": {
+            "title": "Triggering Discrepancy Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "invalidation_id",
+          "decision_id",
+          "triggering_discrepancy_id",
+          "external_trade_id",
+          "reason",
+          "invalidated_at",
+          "content_hash"
+        ],
+        "title": "PlanInvalidationResponse",
+        "type": "object"
+      },
       "PortfolioValidateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -886,6 +1610,95 @@
           "config"
         ],
         "title": "PortfolioValidateRequest",
+        "type": "object"
+      },
+      "PositionDesignationResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "designation_id": {
+            "title": "Designation Id",
+            "type": "string"
+          },
+          "designation_kind": {
+            "enum": [
+              "managed",
+              "protected",
+              "unmanaged"
+            ],
+            "title": "Designation Kind",
+            "type": "string"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "ledger_account_id": {
+            "title": "Ledger Account Id",
+            "type": "string"
+          },
+          "lot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Id"
+          },
+          "protected_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protected Quantity"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "set_by": {
+            "title": "Set By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "designation_id",
+          "ledger_account_id",
+          "instrument_id",
+          "lot_id",
+          "designation_kind",
+          "protected_quantity",
+          "reason",
+          "set_by",
+          "effective_at",
+          "content_hash"
+        ],
+        "title": "PositionDesignationResponse",
         "type": "object"
       },
       "PositionEventResponse": {
@@ -1365,6 +2178,222 @@
         "title": "ReconcileVirtualOwnershipResponse",
         "type": "object"
       },
+      "ReconciliationPolicyDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "cash_tolerance": {
+            "default": "0.01",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Cash Tolerance",
+            "type": "string"
+          },
+          "freshness_limits": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "propertyNames": {
+                  "enum": [
+                    "order_execution",
+                    "rebalance",
+                    "risk_report",
+                    "analytics",
+                    "research"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freshness Limits"
+          },
+          "policy_version": {
+            "default": "1",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "quantity_tolerance": {
+            "default": "0.0001",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Quantity Tolerance",
+            "type": "string"
+          }
+        },
+        "title": "ReconciliationPolicyDTO",
+        "type": "object"
+      },
+      "ReconciliationRunResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "analytics_stale": {
+            "title": "Analytics Stale",
+            "type": "boolean"
+          },
+          "blocks_all_execution": {
+            "title": "Blocks All Execution",
+            "type": "boolean"
+          },
+          "completeness_flag": {
+            "enum": [
+              "complete",
+              "partial",
+              "missing_gap",
+              "unverified"
+            ],
+            "title": "Completeness Flag",
+            "type": "string"
+          },
+          "discrepancy_count": {
+            "title": "Discrepancy Count",
+            "type": "integer"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "invariant_failures": {
+            "title": "Invariant Failures",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "incremental",
+              "daily",
+              "startup",
+              "pretrade"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "new_discrepancies": {
+            "items": {
+              "$ref": "#/components/schemas/DiscrepancyResponse"
+            },
+            "title": "New Discrepancies",
+            "type": "array"
+          },
+          "plan_invalidation_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Plan Invalidation Ids",
+            "type": "array"
+          },
+          "resolved_count": {
+            "title": "Resolved Count",
+            "type": "integer"
+          },
+          "resolved_discrepancy_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Resolved Discrepancy Ids",
+            "type": "array"
+          },
+          "run_hash": {
+            "title": "Run Hash",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "snapshot_hash": {
+            "title": "Snapshot Hash",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "still_open_discrepancy_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Still Open Discrepancy Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "environment",
+          "run_id",
+          "mode",
+          "source_id",
+          "completeness_flag",
+          "analytics_stale",
+          "blocks_all_execution",
+          "discrepancy_count",
+          "resolved_count",
+          "invariant_failures",
+          "snapshot_hash",
+          "run_hash",
+          "resolved_discrepancy_ids",
+          "still_open_discrepancy_ids",
+          "new_discrepancies",
+          "plan_invalidation_ids"
+        ],
+        "title": "ReconciliationRunResponse",
+        "type": "object"
+      },
+      "RecordEvidenceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "acknowledge": {
+            "default": false,
+            "title": "Acknowledge",
+            "type": "boolean"
+          },
+          "actor_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "evidence_hash": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Hash"
+          },
+          "note": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          },
+          "recorded_at": {
+            "title": "Recorded At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actor_id",
+          "note",
+          "recorded_at"
+        ],
+        "title": "RecordEvidenceRequest",
+        "type": "object"
+      },
       "ReplayPolicyDTO": {
         "additionalProperties": false,
         "properties": {
@@ -1527,6 +2556,154 @@
           "raw"
         ],
         "title": "RulePackSubmitRequest",
+        "type": "object"
+      },
+      "RunReconciliationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotency_key": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "known_external_trade_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Known External Trade Ids",
+            "type": "array"
+          },
+          "ledger_balanced": {
+            "default": true,
+            "title": "Ledger Balanced",
+            "type": "boolean"
+          },
+          "mode": {
+            "enum": [
+              "incremental",
+              "daily",
+              "startup",
+              "pretrade"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "now": {
+            "title": "Now",
+            "type": "string"
+          },
+          "pending_plans": {
+            "items": {
+              "$ref": "#/components/schemas/PendingPlanRefDTO"
+            },
+            "title": "Pending Plans",
+            "type": "array"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/ReconciliationPolicyDTO"
+          },
+          "run_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/ExternalBrokerSnapshotDTO"
+          }
+        },
+        "required": [
+          "run_id",
+          "idempotency_key",
+          "mode",
+          "now",
+          "snapshot"
+        ],
+        "title": "RunReconciliationRequest",
+        "type": "object"
+      },
+      "SetPositionDesignationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "designation_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Designation Id",
+            "type": "string"
+          },
+          "designation_kind": {
+            "enum": [
+              "managed",
+              "protected",
+              "unmanaged"
+            ],
+            "title": "Designation Kind",
+            "type": "string"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "instrument_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "ledger_account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Ledger Account Id",
+            "type": "string"
+          },
+          "lot_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Id"
+          },
+          "protected_quantity": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protected Quantity"
+          },
+          "reason": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "set_by": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Set By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "designation_id",
+          "ledger_account_id",
+          "instrument_id",
+          "designation_kind",
+          "reason",
+          "set_by",
+          "effective_at"
+        ],
+        "title": "SetPositionDesignationRequest",
         "type": "object"
       },
       "Status": {
@@ -1728,6 +2905,41 @@
           "replay_hash"
         ],
         "title": "TaxLotResponse",
+        "type": "object"
+      },
+      "UpsertFreshnessPolicyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "decision_type": {
+            "enum": [
+              "order_execution",
+              "rebalance",
+              "risk_report",
+              "analytics",
+              "research"
+            ],
+            "title": "Decision Type",
+            "type": "string"
+          },
+          "max_age_seconds": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 31536000.0,
+            "title": "Max Age Seconds",
+            "type": "integer"
+          },
+          "policy_version": {
+            "default": "1",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Policy Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision_type",
+          "max_age_seconds"
+        ],
+        "title": "UpsertFreshnessPolicyRequest",
         "type": "object"
       },
       "ValidatedRulePackResponse": {
@@ -3651,6 +4863,657 @@
           }
         },
         "summary": "Reconcile Environment Virtual Ownership"
+      }
+    },
+    "/api/v1/reconciliation/{environment}/blocks": {
+      "get": {
+        "operationId": "listOperationBlocks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OperationBlockResponse"
+                  },
+                  "title": "Response Listoperationblocks",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Operation Blocks"
+      }
+    },
+    "/api/v1/reconciliation/{environment}/designations": {
+      "get": {
+        "operationId": "listPositionDesignations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PositionDesignationResponse"
+                  },
+                  "title": "Response Listpositiondesignations",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Position Designations"
+      },
+      "post": {
+        "operationId": "setPositionDesignation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPositionDesignationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionDesignationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Designation already exists"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Environment Position Designation"
+      }
+    },
+    "/api/v1/reconciliation/{environment}/discrepancies": {
+      "get": {
+        "operationId": "listDiscrepancies",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "evidence_recorded",
+                    "acknowledged",
+                    "verified_resolved"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope_key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scope Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DiscrepancyResponse"
+                  },
+                  "title": "Response Listdiscrepancies",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Discrepancies"
+      }
+    },
+    "/api/v1/reconciliation/{environment}/discrepancies/{discrepancy_id}/evidence": {
+      "post": {
+        "operationId": "recordDiscrepancyEvidence",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "discrepancy_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Discrepancy Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordEvidenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscrepancyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Discrepancy not found"
+          },
+          "409": {
+            "description": "Conflicting evidence event"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Environment Discrepancy Evidence"
+      }
+    },
+    "/api/v1/reconciliation/{environment}/freshness-policies": {
+      "put": {
+        "operationId": "upsertFreshnessPolicy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertFreshnessPolicyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreshnessPolicyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upsert Environment Freshness Policy"
+      }
+    },
+    "/api/v1/reconciliation/{environment}/gate": {
+      "post": {
+        "operationId": "checkOperationGate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperationGateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationGateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Environment Operation Gate"
+      }
+    },
+    "/api/v1/reconciliation/{environment}/invalidations": {
+      "get": {
+        "operationId": "listPlanInvalidations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanInvalidationResponse"
+                  },
+                  "title": "Response Listplaninvalidations",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Plan Invalidations"
+      }
+    },
+    "/api/v1/reconciliation/{environment}/invariants": {
+      "get": {
+        "operationId": "checkFinancialInvariants",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "now",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Now",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ledger_balanced",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Ledger Balanced",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InvariantCheckResponse"
+                  },
+                  "title": "Response Checkfinancialinvariants",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Environment Invariants"
+      }
+    },
+    "/api/v1/reconciliation/{environment}/run": {
+      "post": {
+        "operationId": "runReconciliation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunReconciliationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationRunResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Idempotency key conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Environment Reconciliation"
+      }
+    },
+    "/api/v1/reconciliation/{environment}/runs": {
+      "get": {
+        "operationId": "listReconciliationRuns",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReconciliationRunResponse"
+                  },
+                  "title": "Response Listreconciliationruns",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Reconciliation Runs"
       }
     },
     "/api/v1/rule-packs": {

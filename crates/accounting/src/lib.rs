@@ -6,6 +6,7 @@ pub mod journal;
 pub mod kani_proofs;
 pub mod kernels;
 pub mod projections;
+pub mod reconciliation;
 pub mod types;
 pub mod virtual_ownership;
 
@@ -22,6 +23,16 @@ pub use projections::{
     RealizedEventRecord, ReplayPolicy, ReplayResult, ResidualCashBalance, TaxLot, TransferredLot,
     allocate_pro_rata_basis, compare_replay_results, hash_position_event, replay_positions,
     to_canonical_event, to_canonical_replay_result, verify_replay_conservation,
+};
+pub use reconciliation::{
+    BlockDecision, DecisionType, DiscrepancyKind, DiscrepancyRecord, DiscrepancySeverity,
+    DiscrepancyStatus, ExternalBrokerSnapshot, ExternalCashSnapshot, ExternalLotSnapshot,
+    ExternalPositionSnapshot, ExternalTradeRecord, FreshnessCheckResult, HistoryCompletenessFlag,
+    ImpactScope, InternalCashState, InternalLotState, InternalPositionState,
+    InternalVirtualCashState, InternalVirtualPositionState, InvariantCheckResult, PendingPlanRef,
+    PlanInvalidationRecord, PositionDesignation, PositionDesignationKind, ReconciliationMode,
+    ReconciliationPolicy, ReconciliationRequest, ReconciliationResult, check_financial_invariants,
+    evaluate_decision_freshness, evaluate_operation_block, reconcile_external_snapshot,
 };
 pub use types::{
     AccountType, AccountingError, CanonicalJournalEntry, CanonicalJournalLine,

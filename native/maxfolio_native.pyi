@@ -327,4 +327,16 @@ def verify_virtual_reconciliation_json(
     physical_positions_json: str,
     policy_json: str,
 ) -> bool: ...
+def reconcile_external_snapshot_json(request_json: str) -> str: ...
+def check_financial_invariants_json(request_json: str) -> str: ...
+def evaluate_operation_block_json(
+    discrepancies_json: str,
+    target_scope: str,
+) -> str: ...
+def evaluate_decision_freshness_json(
+    snapshot_as_of: str,
+    now: str,
+    policy_json: str,
+    decision_type: str,
+) -> str: ...
 

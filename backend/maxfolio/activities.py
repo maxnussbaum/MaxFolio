@@ -28,6 +28,24 @@ from .leases import (
     renew_lease,
 )
 from .outcomes import IdempotencyConflictError, OutboxConflictError, StaleFenceError
+from .reconciliation import (
+    RECONCILIATION_BLOCKED_ERROR_TYPE,
+    STALE_DATA_ERROR_TYPE,
+    DiscrepancyNotFoundError,
+    FreshnessActivityInputDTO,
+    FreshnessActivityResultDTO,
+    OutageIsolationInputDTO,
+    ReconciliationBlockedError,
+    ReconciliationConflictError,
+    ReconciliationError,
+    ReconciliationRecoveryInputDTO,
+    ReconciliationRunResponse,
+    RunReconciliationRequest,
+    StaleDataError,
+    evaluate_freshness,
+    isolate_source_outage,
+    run_reconciliation,
+)
 from .scheduler import (
     CLOCK_DRIFT_ERROR_TYPE,
     SOURCE_OUTAGE_ERROR_TYPE,
@@ -65,6 +83,11 @@ _NON_RETRYABLE_ERRORS = (
     RateLimitExceededError,
     CapacityExhaustedError,
     InvalidRunTransitionError,
+    ReconciliationError,
+    ReconciliationBlockedError,
+    StaleDataError,
+    DiscrepancyNotFoundError,
+    ReconciliationConflictError,
 )
 
 _ERROR_TYPE_MAP: dict[type[Exception], str] = {
@@ -73,6 +96,8 @@ _ERROR_TYPE_MAP: dict[type[Exception], str] = {
     ClockDriftError: CLOCK_DRIFT_ERROR_TYPE,
     StaleApprovalError: STALE_APPROVAL_ERROR_TYPE,
     SourceOutageError: SOURCE_OUTAGE_ERROR_TYPE,
+    ReconciliationBlockedError: RECONCILIATION_BLOCKED_ERROR_TYPE,
+    StaleDataError: STALE_DATA_ERROR_TYPE,
 }
 
 _logger = logging.getLogger(__name__)
@@ -190,3 +215,53 @@ def transition_scheduled_run_activity(
                 # Best-effort commit of approval_rejected audit event; never mask primary error.
                 _commit_audit_best_effort(session, context="approval_rejected")
             _raise_typed(exc)
+
+
+@activity.defn
+def run_reconciliation_activity(
+    payload: ReconciliationRecoveryInputDTO,
+) -> ReconciliationRunResponse:
+    req = RunReconciliationRequest(
+        run_id=payload.workflow_run_id,
+        idempotency_key=f"wf-{payload.workflow_run_id}",
+        mode=payload.reconciliation_mode,
+        now=payload.snapshot.as_of_at,
+        snapshot=payload.snapshot,
+        policy=payload.policy,
+        known_external_trade_ids=payload.known_external_trade_ids,
+        pending_plans=payload.pending_plans,
+        ledger_balanced=payload.ledger_balanced,
+    )
+    with Session(engine()) as session:
+        try:
+            result = run_reconciliation(payload.environment, req, session=session)
+            session.commit()
+            return result
+        except _NON_RETRYABLE_ERRORS as exc:
+            _raise_typed(exc)
+
+
+@activity.defn
+def isolate_source_outage_activity(payload: OutageIsolationInputDTO) -> bool:
+    with Session(engine()) as session:
+        try:
+            isolate_source_outage(session, payload)
+            session.commit()
+            return True
+        except _NON_RETRYABLE_ERRORS as exc:
+            _raise_typed(exc)
+
+
+@activity.defn
+def evaluate_freshness_activity(
+    payload: FreshnessActivityInputDTO,
+) -> FreshnessActivityResultDTO:
+    try:
+        return evaluate_freshness(
+            payload.environment,
+            payload.decision_type,
+            payload.snapshot_as_of,
+            payload.now,
+        )
+    except _NON_RETRYABLE_ERRORS as exc:
+        _raise_typed(exc)

@@ -1870,6 +1870,63 @@ fn verify_virtual_reconciliation_json(
     Ok(true)
 }
 
+#[pyfunction]
+fn reconcile_external_snapshot_json(request_json: &str) -> PyResult<String> {
+    let req: maxfolio_accounting::ReconciliationRequest = serde_json::from_str(request_json)
+        .map_err(|err| {
+            PyValueError::new_err(format!("invalid reconciliation request JSON: {err}"))
+        })?;
+    let result = maxfolio_accounting::reconcile_external_snapshot(&req).map_err(accounting_err)?;
+    serde_json::to_string(&result).map_err(|err| {
+        PyValueError::new_err(format!("failed to serialize reconciliation JSON: {err}"))
+    })
+}
+
+#[pyfunction]
+fn check_financial_invariants_json(request_json: &str) -> PyResult<String> {
+    let req: maxfolio_accounting::ReconciliationRequest = serde_json::from_str(request_json)
+        .map_err(|err| {
+            PyValueError::new_err(format!("invalid reconciliation request JSON: {err}"))
+        })?;
+    let results = maxfolio_accounting::check_financial_invariants(&req);
+    serde_json::to_string(&results)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize invariants JSON: {err}")))
+}
+
+#[pyfunction]
+fn evaluate_operation_block_json(discrepancies_json: &str, target_scope: &str) -> PyResult<String> {
+    let discrepancies: Vec<maxfolio_accounting::DiscrepancyRecord> =
+        serde_json::from_str(discrepancies_json)
+            .map_err(|err| PyValueError::new_err(format!("invalid discrepancies JSON: {err}")))?;
+    let decision = maxfolio_accounting::evaluate_operation_block(&discrepancies, target_scope);
+    serde_json::to_string(&decision).map_err(|err| {
+        PyValueError::new_err(format!("failed to serialize block decision JSON: {err}"))
+    })
+}
+
+#[pyfunction]
+fn evaluate_decision_freshness_json(
+    snapshot_as_of: &str,
+    now: &str,
+    policy_json: &str,
+    decision_type: &str,
+) -> PyResult<String> {
+    let as_of_ts = maxfolio_domain::Timestamp::parse_rfc3339(snapshot_as_of)
+        .map_err(|err| PyValueError::new_err(format!("invalid snapshot_as_of timestamp: {err}")))?;
+    let now_ts = maxfolio_domain::Timestamp::parse_rfc3339(now)
+        .map_err(|err| PyValueError::new_err(format!("invalid now timestamp: {err}")))?;
+    let policy: maxfolio_accounting::ReconciliationPolicy = serde_json::from_str(policy_json)
+        .map_err(|err| {
+            PyValueError::new_err(format!("invalid reconciliation policy JSON: {err}"))
+        })?;
+    let dt: maxfolio_accounting::DecisionType =
+        serde_json::from_value(serde_json::Value::String(decision_type.to_owned()))
+            .map_err(|err| PyValueError::new_err(format!("invalid decision_type: {err}")))?;
+    let result = maxfolio_accounting::evaluate_decision_freshness(as_of_ts, now_ts, &policy, dt);
+    serde_json::to_string(&result)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize freshness JSON: {err}")))
+}
+
 #[pymodule]
 fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("VERSION", maxfolio_domain::VERSION)?;
@@ -1917,5 +1974,9 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(allocate_virtual_json, m)?)?;
     m.add_function(wrap_pyfunction!(replay_virtual_ownership_json, m)?)?;
     m.add_function(wrap_pyfunction!(verify_virtual_reconciliation_json, m)?)?;
+    m.add_function(wrap_pyfunction!(reconcile_external_snapshot_json, m)?)?;
+    m.add_function(wrap_pyfunction!(check_financial_invariants_json, m)?)?;
+    m.add_function(wrap_pyfunction!(evaluate_operation_block_json, m)?)?;
+    m.add_function(wrap_pyfunction!(evaluate_decision_freshness_json, m)?)?;
     Ok(())
 }

@@ -97,4 +97,19 @@ Migration `0009_virtual_ownership.py` adds environment-isolated append-only virt
 
 Internal capital/position transfers are explicitly tagged `is_internal_transfer = true`, `is_external_flow = false`, `is_economic_pnl = false`, `is_taxable_event = false`. Negative virtual cash fails closed unless an unexpired, currency-matched central `BorrowingApproval` covers the deficit (`Q48`, `Q619`). Unbounded Verus proofs (`Q669`) remain a post-stabilization follow-up.
 
+## Migration 0010: External Reconciliation & Discrepancy Blocking (`M03d`)
+
+Migration `0010_reconciliation.py` adds environment-isolated reconciliation, discrepancy, protected/unmanaged designation, plan invalidation, blocking gate, and freshness policy tables (`environment IN ('research', 'simulated', 'shadow', 'live')`):
+
+- `reconciliation_runs` (`(environment, run_id)` PK; unique `(environment, idempotency_key)`) — immutable hash-pinned reconciliation run records (`incremental`, `daily`, `startup`, `pretrade`) with `completeness_flag` (`complete`, `partial`, `missing_gap`, `unverified`), `analytics_stale`, `blocks_all_execution`, and invariant failure counts.
+- `reconciliation_discrepancies` (`(environment, discrepancy_id)` PK) — retained 4-tier severity (`info`, `warning`, `high`, `critical`) × impact scope (`position`, `cash`, `lot`, `sleeve`, `account`, `environment`) discrepancies. Blocking discrepancies only transition to `verified_resolved` when a subsequent reconciliation run verifies zero mismatch on that exact scope (`verified_run_id`).
+- `reconciliation_events` (`(environment, event_id)` PK) — append-only audit trail protected by `prevent_m03d_mutation()`.
+- `position_designations` (`(environment, designation_id)` PK) — append-only versioned `managed` / `protected` / `unmanaged` designations per `(account, instrument)` with optional `lot_id` and `protected_quantity_str`, protected by `prevent_m03d_mutation()`.
+- `plan_invalidations` (`(environment, invalidation_id)` PK; FK `decision_id -> decision_envelopes.decision_id`) — append-only invalidation records emitted when unmatched external/manual trades overlap pending plans, protected by `prevent_m03d_mutation()`.
+- `operation_blocks` (`(environment, scope_key)` PK) — rebuildable active blocking-gate table derived strictly from unresolved blocking discrepancies.
+- `reconciliation_freshness_policies` (`(environment, decision_type)` PK) — per-decision-type max age policies (`order_execution`, `rebalance`, `risk_report`, `analytics`, `research`).
+
+Temporal coordination runs through `ReconciliationRecoveryWorkflow`, which evaluates freshness, isolates unhealthy streaming sources into `outage` state (reusing `M04b` `source_health_states` and marking analytics stale), sleeps deterministic backoff, and escalates to `recovery_check`.
+
+
 

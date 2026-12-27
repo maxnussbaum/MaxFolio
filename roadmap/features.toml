@@ -198,11 +198,27 @@ epic = "Accounting"
 title = "Reconcile externally initiated changes"
 priority = "P0"
 size = "M"
-status = "planned"
+status = "verified-local"
 dependencies = ["M03b"]
 requirements = "119-125 197-199"
 acceptance = "Retain discrepancies and their severity, block affected operations and resume after verified correction."
-evidence = []
+evidence = [
+  "crates/accounting/src/reconciliation.rs",
+  "crates/accounting/src/kernels.rs",
+  "crates/accounting/src/kani_proofs.rs",
+  "crates/accounting/tests/reconciliation_test.rs",
+  "native/src/lib.rs",
+  "native/maxfolio_native.pyi",
+  "migrations/versions/0010_reconciliation.py",
+  "backend/maxfolio/reconciliation.py",
+  "backend/maxfolio/api.py",
+  "backend/maxfolio/workflow.py",
+  "backend/maxfolio/activities.py",
+  "backend/maxfolio/runtime.py",
+  "tests/test_reconciliation.py",
+  "tests/test_migrations.py",
+  "docs/DATA_MODEL.md",
+]
 github_issue = 28
 
 [[feature]]

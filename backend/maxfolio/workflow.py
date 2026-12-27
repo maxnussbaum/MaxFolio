@@ -8,10 +8,13 @@ with workflow.unsafe.imports_passed_through():
     from .activities import (
         acquire_execution_lease,
         commit_execution_outcome,
+        evaluate_freshness_activity,
+        isolate_source_outage_activity,
         mark_execution_unknown,
         materialize_scheduled_work,
         reconcile_execution_lease,
         record_check,
+        run_reconciliation_activity,
     )
     from .leases import (
         LEASE_EXPIRED_ERROR_TYPE,
@@ -22,6 +25,12 @@ with workflow.unsafe.imports_passed_through():
         OwnershipOutcomeDTO,
         ReconcileInputDTO,
         RecoverCommitInputDTO,
+    )
+    from .reconciliation import (
+        FreshnessActivityInputDTO,
+        OutageIsolationInputDTO,
+        ReconciliationRecoveryInputDTO,
+        ReconciliationRecoveryOutcomeDTO,
     )
     from .scheduler import (
         CLOCK_DRIFT_ERROR_TYPE,
@@ -239,3 +248,79 @@ class ScheduledPolicyWorkflow:
                     recovery_check_triggered=False,
                 )
             raise
+
+
+@workflow.defn
+class ReconciliationRecoveryWorkflow:
+    """Deterministic streaming/polling reconciliation & recovery coordinator (M03d, Q120-Q123).
+
+    All timestamps derive from ``workflow.now()`` so history replay is deterministic.
+    When a streaming feed is unhealthy, the coordinator isolates the source outage,
+    marks analytics stale without blocking unaffected sources, sleeps deterministic
+    backoff, and escalates to a ``recovery_check`` reconciliation run.
+    """
+
+    @workflow.run
+    async def run(
+        self, payload: ReconciliationRecoveryInputDTO
+    ) -> ReconciliationRecoveryOutcomeDTO:
+        retry_policy = RetryPolicy(maximum_attempts=3)
+        now_rfc3339 = _wf_now_rfc3339()
+
+        fresh = await workflow.execute_activity(
+            evaluate_freshness_activity,
+            FreshnessActivityInputDTO(
+                environment=payload.environment,
+                decision_type=payload.decision_type,
+                snapshot_as_of=payload.snapshot.as_of_at,
+                now=now_rfc3339,
+            ),
+            start_to_close_timeout=timedelta(seconds=10),
+            retry_policy=retry_policy,
+        )
+
+        outage_isolated = False
+        recovery_check_triggered = False
+        effective_payload = payload
+
+        if payload.ingestion_mode == "streaming" and not payload.stream_healthy:
+            await workflow.execute_activity(
+                isolate_source_outage_activity,
+                OutageIsolationInputDTO(
+                    environment=payload.environment,
+                    source_id=payload.source_id,
+                    reason="stream_unhealthy_escalating_to_recovery_check",
+                    now=now_rfc3339,
+                ),
+                start_to_close_timeout=timedelta(seconds=10),
+                retry_policy=retry_policy,
+            )
+            outage_isolated = True
+            recovery_check_triggered = True
+            if payload.retry_backoff_seconds > 0:
+                await workflow.sleep(timedelta(seconds=payload.retry_backoff_seconds))
+            effective_payload = payload.model_copy(
+                update={"ingestion_mode": "recovery_check"}
+            )
+
+        run_result = await workflow.execute_activity(
+            run_reconciliation_activity,
+            effective_payload,
+            start_to_close_timeout=timedelta(seconds=20),
+            retry_policy=retry_policy,
+        )
+
+        return ReconciliationRecoveryOutcomeDTO(
+            environment=payload.environment,
+            run_id=run_result.run_id,
+            source_id=payload.source_id,
+            ingestion_mode=effective_payload.ingestion_mode,
+            outage_isolated=outage_isolated,
+            analytics_stale=run_result.analytics_stale or outage_isolated,
+            recovery_check_triggered=recovery_check_triggered,
+            blocks_all_execution=run_result.blocks_all_execution,
+            discrepancy_count=run_result.discrepancy_count,
+            resolved_count=run_result.resolved_count,
+            plan_invalidation_ids=tuple(run_result.plan_invalidation_ids),
+            freshness_ok=fresh.is_fresh,
+        )

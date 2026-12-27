@@ -13,16 +13,24 @@ from temporalio.worker import Worker
 from .activities import (
     acquire_execution_lease,
     commit_execution_outcome,
+    evaluate_freshness_activity,
+    isolate_source_outage_activity,
     mark_execution_unknown,
     materialize_scheduled_work,
     reconcile_execution_lease,
     record_check,
     renew_execution_lease,
+    run_reconciliation_activity,
     transition_scheduled_run_activity,
 )
 from .leases import OwnershipInputDTO, OwnershipOutcomeDTO
+from .reconciliation import (
+    ReconciliationRecoveryInputDTO,
+    ReconciliationRecoveryOutcomeDTO,
+)
 from .scheduler import ScheduleCycleInputDTO, ScheduleCycleOutcomeDTO
 from .workflow import (
+    ReconciliationRecoveryWorkflow,
     RecoverableExecutionWorkflow,
     ScheduledPolicyWorkflow,
     SystemCheck,
@@ -90,6 +98,25 @@ async def run_scheduled_policy_cycle(
         ).result()
 
 
+async def run_reconciliation_recovery(
+    payload: ReconciliationRecoveryInputDTO,
+) -> ReconciliationRecoveryOutcomeDTO:
+    client = await connect()
+    ident = f"recon-{payload.environment}-{payload.workflow_run_id}"
+    try:
+        return await client.execute_workflow(
+            ReconciliationRecoveryWorkflow.run,
+            payload,
+            id=ident,
+            task_queue=QUEUE,
+            id_reuse_policy=WorkflowIDReusePolicy.ALLOW_DUPLICATE_FAILED_ONLY,
+        )
+    except WorkflowAlreadyStartedError:
+        return await client.get_workflow_handle_for(
+            ReconciliationRecoveryWorkflow.run, ident
+        ).result()
+
+
 async def serve() -> None:
     with ThreadPoolExecutor(max_workers=2) as pool:
         await Worker(
@@ -99,6 +126,7 @@ async def serve() -> None:
                 SystemCheck,
                 RecoverableExecutionWorkflow,
                 ScheduledPolicyWorkflow,
+                ReconciliationRecoveryWorkflow,
             ],
             activities=[
                 record_check,
@@ -109,6 +137,9 @@ async def serve() -> None:
                 commit_execution_outcome,
                 materialize_scheduled_work,
                 transition_scheduled_run_activity,
+                run_reconciliation_activity,
+                isolate_source_outage_activity,
+                evaluate_freshness_activity,
             ],
             activity_executor=pool,
         ).run()

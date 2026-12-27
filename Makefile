@@ -174,7 +174,11 @@ kani-check-fast:
 				--harness prove_kernel_reservation_guard_no_over_reservation \
 				--harness prove_kernel_borrowing_guard_fail_closed \
 				--harness prove_kernel_balanced_pair_net_zero \
-				--harness prove_kernel_unbalanced_pair_nonzero; \
+				--harness prove_kernel_unbalanced_pair_nonzero \
+				--harness prove_kernel_tolerance_symmetry_and_fail_closed \
+				--harness prove_kernel_protected_shortfall_nonneg \
+				--harness prove_kernel_freshness_monotonic_and_fail_closed \
+				--harness prove_discrepancy_severity_blocks_matrix_fail_closed; \
 		elif [ "$${CI_REQUIRE_TOOLS:-0}" = "1" ]; then \
 			echo "ERROR: cargo-kani is required when CI_REQUIRE_TOOLS=1 and harnesses exist" >&2; exit 1; \
 		else \
