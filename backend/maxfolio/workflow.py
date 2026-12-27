@@ -7,14 +7,30 @@ from temporalio.exceptions import ActivityError, ApplicationError
 with workflow.unsafe.imports_passed_through():
     from .activities import (
         acquire_execution_lease,
+        check_degradation_guard_activity,
         commit_execution_outcome,
         evaluate_freshness_activity,
         isolate_source_outage_activity,
+        load_checkpoint_activity,
         mark_execution_unknown,
         materialize_scheduled_work,
         reconcile_execution_lease,
         record_check,
+        record_unresolved_failure_activity,
         run_reconciliation_activity,
+        save_checkpoint_activity,
+    )
+    from .degradation import (
+        CheckpointLookupInputDTO,
+        CheckpointWriteInputDTO,
+        FailureClassification,
+        GuardCheckInputDTO,
+        OperationKind,
+        ResilientWorkflowInputDTO,
+        ResilientWorkflowOutcomeDTO,
+        ResourceDecisionDTO,
+        UnresolvedFailureInputDTO,
+        to_temporal_retry_policy,
     )
     from .leases import (
         LEASE_EXPIRED_ERROR_TYPE,
@@ -325,4 +341,206 @@ class ReconciliationRecoveryWorkflow:
             resolved_count=run_result.resolved_count,
             plan_invalidation_ids=tuple(run_result.plan_invalidation_ids),
             freshness_ok=fresh.is_fresh,
+        )
+
+
+def _classify_step_block(
+    decision: ResourceDecisionDTO,
+    operation_kind: OperationKind,
+) -> tuple[str, FailureClassification] | None:
+    """Return (blocked_reason, classification) when blocked, else None."""
+    if not decision.allow_effects and operation_kind in (
+        "side_effect",
+        "reconciliation",
+    ):
+        reason = ",".join(decision.reason_codes) or "effects_blocked"
+        classification: FailureClassification = (
+            "persistence_loss"
+            if decision.persistence_state != "healthy"
+            else "clock_drift"
+            if decision.clock_state != "healthy"
+            else "resource_pressure"
+        )
+        return reason, classification
+    if not decision.allow_writes and operation_kind in (
+        "idempotent_write",
+        "checkpoint",
+        "side_effect",
+    ):
+        reason = ",".join(decision.reason_codes) or "writes_blocked"
+        classification = (
+            "persistence_loss"
+            if decision.persistence_state != "healthy"
+            else "resource_pressure"
+        )
+        return reason, classification
+    if decision.pause_research and operation_kind == "research":
+        return "memory_pressure", "resource_pressure"
+    return None
+
+
+@workflow.defn
+class CheckpointableResilientWorkflow:
+    """Deterministic checkpointable workflow with graceful drain & degradation guards (M04c).
+
+    Addresses Q378 (bounded retry by op), Q379 (failure classification),
+    Q381 (block effects on persistence loss), Q382 (disk headroom),
+    Q383 (pause research under memory pressure), Q384 (drain + checkpoints),
+    and Q385 (clock drift protection).
+    """
+
+    def __init__(self) -> None:
+        self._drain_requested: bool = False
+        self._drain_reason: str | None = None
+        self._last_step_index: int = 0
+        self._completed_steps: list[str] = []
+
+    @workflow.signal
+    def request_drain(self, reason: str = "operator_drain") -> None:
+        self._drain_requested = True
+        self._drain_reason = reason[:256]
+
+    @workflow.query
+    def get_progress(self) -> dict[str, object]:
+        return {
+            "drain_requested": self._drain_requested,
+            "drain_reason": self._drain_reason,
+            "last_step_index": self._last_step_index,
+            "completed_steps": list(self._completed_steps),
+        }
+
+    @workflow.run
+    async def run(
+        self, payload: ResilientWorkflowInputDTO
+    ) -> ResilientWorkflowOutcomeDTO:
+        prior = await workflow.execute_activity(
+            load_checkpoint_activity,
+            CheckpointLookupInputDTO(
+                environment=payload.environment,
+                workflow_id=payload.workflow_id,
+            ),
+            start_to_close_timeout=timedelta(seconds=10),
+            retry_policy=to_temporal_retry_policy("read_only"),
+        )
+        if prior is not None:
+            self._last_step_index = prior.step_index
+            self._completed_steps = list(prior.completed_steps)
+
+        start_idx = prior.step_index if prior is not None else 0
+
+        for step_num, step in enumerate(payload.steps, start=1):
+            if step_num <= start_idx or step.step_key in self._completed_steps:
+                continue
+
+            if self._drain_requested:
+                await workflow.execute_activity(
+                    save_checkpoint_activity,
+                    CheckpointWriteInputDTO(
+                        environment=payload.environment,
+                        workflow_id=payload.workflow_id,
+                        step_index=self._last_step_index,
+                        cursor_key=step.step_key,
+                        completed_steps=tuple(self._completed_steps),
+                        drain_requested=True,
+                        status="drained",
+                        fencing_token=payload.fencing_token,
+                        now=_wf_now_rfc3339(),
+                    ),
+                    start_to_close_timeout=timedelta(seconds=10),
+                    retry_policy=to_temporal_retry_policy("checkpoint"),
+                )
+                return ResilientWorkflowOutcomeDTO(
+                    environment=payload.environment,
+                    workflow_id=payload.workflow_id,
+                    status="drained",
+                    last_step_index=self._last_step_index,
+                    completed_steps=tuple(self._completed_steps),
+                    drain_requested=True,
+                    blocked_reason=self._drain_reason or "drain_requested",
+                )
+
+            decision = await workflow.execute_activity(
+                check_degradation_guard_activity,
+                GuardCheckInputDTO(
+                    environment=payload.environment,
+                    operation_kind=step.operation_kind,
+                    now=_wf_now_rfc3339(),
+                    thresholds=payload.thresholds,
+                ),
+                start_to_close_timeout=timedelta(seconds=10),
+                retry_policy=to_temporal_retry_policy(step.operation_kind),
+            )
+
+            block = _classify_step_block(decision, step.operation_kind)
+            if block is not None:
+                blocked_reason, classification = block
+                if decision.persistence_state == "healthy":
+                    await workflow.execute_activity(
+                        record_unresolved_failure_activity,
+                        UnresolvedFailureInputDTO(
+                            environment=payload.environment,
+                            failure_id=f"{payload.workflow_id}-step-{step_num}",
+                            workflow_id=payload.workflow_id,
+                            operation_kind=step.operation_kind,
+                            classification=classification,
+                            retry_attempts=0,
+                            sanitized_reason=blocked_reason,
+                            now=_wf_now_rfc3339(),
+                        ),
+                        start_to_close_timeout=timedelta(seconds=10),
+                        retry_policy=to_temporal_retry_policy("checkpoint"),
+                    )
+                    await workflow.execute_activity(
+                        save_checkpoint_activity,
+                        CheckpointWriteInputDTO(
+                            environment=payload.environment,
+                            workflow_id=payload.workflow_id,
+                            step_index=self._last_step_index,
+                            cursor_key=step.step_key,
+                            completed_steps=tuple(self._completed_steps),
+                            drain_requested=self._drain_requested,
+                            status="paused",
+                            fencing_token=payload.fencing_token,
+                            now=_wf_now_rfc3339(),
+                        ),
+                        start_to_close_timeout=timedelta(seconds=10),
+                        retry_policy=to_temporal_retry_policy("checkpoint"),
+                    )
+                return ResilientWorkflowOutcomeDTO(
+                    environment=payload.environment,
+                    workflow_id=payload.workflow_id,
+                    status="paused",
+                    last_step_index=self._last_step_index,
+                    completed_steps=tuple(self._completed_steps),
+                    drain_requested=self._drain_requested,
+                    blocked_reason=blocked_reason,
+                )
+
+            self._completed_steps.append(step.step_key)
+            self._last_step_index = step_num
+            await workflow.execute_activity(
+                save_checkpoint_activity,
+                CheckpointWriteInputDTO(
+                    environment=payload.environment,
+                    workflow_id=payload.workflow_id,
+                    step_index=self._last_step_index,
+                    cursor_key=step.step_key,
+                    completed_steps=tuple(self._completed_steps),
+                    drain_requested=self._drain_requested,
+                    status="running" if step_num < len(payload.steps) else "completed",
+                    fencing_token=payload.fencing_token,
+                    now=_wf_now_rfc3339(),
+                ),
+                start_to_close_timeout=timedelta(seconds=10),
+                retry_policy=to_temporal_retry_policy("checkpoint"),
+            )
+
+        return ResilientWorkflowOutcomeDTO(
+            environment=payload.environment,
+            workflow_id=payload.workflow_id,
+            status="completed",
+            last_step_index=self._last_step_index,
+            completed_steps=tuple(self._completed_steps),
+            drain_requested=self._drain_requested,
+            blocked_reason=None,
         )

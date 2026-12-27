@@ -253,6 +253,25 @@ export interface CapabilityCheckResponse {
   valid: boolean;
 }
 
+export type CapabilityHealthDTOState = typeof CapabilityHealthDTOState[keyof typeof CapabilityHealthDTOState];
+
+
+export const CapabilityHealthDTOState = {
+  healthy: 'healthy',
+  degraded: 'degraded',
+  unavailable: 'unavailable',
+  paused: 'paused',
+} as const;
+
+export interface CapabilityHealthDTO {
+  blocks_execution: boolean;
+  capability_key: string;
+  last_checked_at: string;
+  optional: boolean;
+  reason_code: string | null;
+  state: CapabilityHealthDTOState;
+}
+
 export type CashBalanceResponseEnvironment = typeof CashBalanceResponseEnvironment[keyof typeof CashBalanceResponseEnvironment];
 
 
@@ -277,6 +296,39 @@ export interface CashBalanceResponse {
 export interface Check {
   created_at: string;
   id: string;
+}
+
+export type CheckpointDTOEnvironment = typeof CheckpointDTOEnvironment[keyof typeof CheckpointDTOEnvironment];
+
+
+export const CheckpointDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type CheckpointDTOStatus = typeof CheckpointDTOStatus[keyof typeof CheckpointDTOStatus];
+
+
+export const CheckpointDTOStatus = {
+  running: 'running',
+  drained: 'drained',
+  paused: 'paused',
+  completed: 'completed',
+  failed: 'failed',
+} as const;
+
+export interface CheckpointDTO {
+  completed_steps: string[];
+  cursor_key: string;
+  drain_requested: boolean;
+  environment: CheckpointDTOEnvironment;
+  fencing_token: number;
+  status: CheckpointDTOStatus;
+  step_index: number;
+  updated_at: string;
+  workflow_id: string;
 }
 
 export type CompiledStrategyIrResponseIr = { [key: string]: unknown };
@@ -698,6 +750,36 @@ export interface JournalLineDTO {
      */
   scale: number;
   side: JournalLineDTOSide;
+}
+
+export type LayeredHealthResponseDTOEnvironment = typeof LayeredHealthResponseDTOEnvironment[keyof typeof LayeredHealthResponseDTOEnvironment];
+
+
+export const LayeredHealthResponseDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type LayeredHealthResponseDTOExecutionMode = typeof LayeredHealthResponseDTOExecutionMode[keyof typeof LayeredHealthResponseDTOExecutionMode];
+
+
+export const LayeredHealthResponseDTOExecutionMode = {
+  disabled: 'disabled',
+  enabled: 'enabled',
+} as const;
+
+export interface LayeredHealthResponseDTO {
+  capabilities: CapabilityHealthDTO[];
+  checked_at: string;
+  core_readiness: boolean;
+  degraded_capabilities: string[];
+  environment: LayeredHealthResponseDTOEnvironment;
+  execution_mode: LayeredHealthResponseDTOExecutionMode;
+  execution_readiness: boolean;
+  liveness: boolean;
+  reason_codes: string[];
 }
 
 export type LedgerAccountDTOAccountType = typeof LedgerAccountDTOAccountType[keyof typeof LedgerAccountDTOAccountType];
@@ -1379,6 +1461,56 @@ export interface TaxLotResponse {
   transferred_from_lot_id: string | null;
 }
 
+export type UnresolvedFailureDTOClassification = typeof UnresolvedFailureDTOClassification[keyof typeof UnresolvedFailureDTOClassification];
+
+
+export const UnresolvedFailureDTOClassification = {
+  transient_exhausted: 'transient_exhausted',
+  persistence_loss: 'persistence_loss',
+  resource_pressure: 'resource_pressure',
+  clock_drift: 'clock_drift',
+  unknown_effect: 'unknown_effect',
+  external_dependency: 'external_dependency',
+  policy_blocked: 'policy_blocked',
+  manual_intervention: 'manual_intervention',
+} as const;
+
+export type UnresolvedFailureDTOEnvironment = typeof UnresolvedFailureDTOEnvironment[keyof typeof UnresolvedFailureDTOEnvironment];
+
+
+export const UnresolvedFailureDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type UnresolvedFailureDTOOperationKind = typeof UnresolvedFailureDTOOperationKind[keyof typeof UnresolvedFailureDTOOperationKind];
+
+
+export const UnresolvedFailureDTOOperationKind = {
+  read_only: 'read_only',
+  idempotent_write: 'idempotent_write',
+  checkpoint: 'checkpoint',
+  side_effect: 'side_effect',
+  reconciliation: 'reconciliation',
+  research: 'research',
+} as const;
+
+export interface UnresolvedFailureDTO {
+  classification: UnresolvedFailureDTOClassification;
+  environment: UnresolvedFailureDTOEnvironment;
+  failure_id: string;
+  occurred_at: string;
+  operation_kind: UnresolvedFailureDTOOperationKind;
+  resolution_note: string | null;
+  resolved: boolean;
+  resolved_at: string | null;
+  retry_attempts: number;
+  sanitized_reason: string;
+  workflow_id: string;
+}
+
 export type UpsertFreshnessPolicyRequestDecisionType = typeof UpsertFreshnessPolicyRequestDecisionType[keyof typeof UpsertFreshnessPolicyRequestDecisionType];
 
 
@@ -1540,6 +1672,49 @@ export interface VirtualSleevePositionResponse {
   replay_hash: string;
   sleeve_id: string;
 }
+
+export type GetCapabilityHealthParams = {
+  environment?: GetCapabilityHealthEnvironment;
+};
+
+export type GetCapabilityHealthEnvironment = typeof GetCapabilityHealthEnvironment[keyof typeof GetCapabilityHealthEnvironment];
+
+
+export const GetCapabilityHealthEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type GetWorkflowCheckpointParams = {
+  environment?: GetWorkflowCheckpointEnvironment;
+};
+
+export type GetWorkflowCheckpointEnvironment = typeof GetWorkflowCheckpointEnvironment[keyof typeof GetWorkflowCheckpointEnvironment];
+
+
+export const GetWorkflowCheckpointEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type ListUnresolvedFailuresParams = {
+  environment?: ListUnresolvedFailuresEnvironment;
+  include_resolved?: boolean;
+};
+
+export type ListUnresolvedFailuresEnvironment = typeof ListUnresolvedFailuresEnvironment[keyof typeof ListUnresolvedFailuresEnvironment];
+
+
+export const ListUnresolvedFailuresEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
 
 export type ListCashBalancesParams = {
   ledger_account_id?: string | null;
@@ -2129,6 +2304,434 @@ export function useGetDecisionEnvelope<TData = Awaited<ReturnType<typeof getDeci
   const queryOptions = getGetDecisionEnvelopeQueryOptions(decisionId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDecisionEnvelope>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getCapabilityHealthResponse200 = {
+  data: LayeredHealthResponseDTO
+  status: 200
+}
+
+export type getCapabilityHealthResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getCapabilityHealthResponseSuccess = (getCapabilityHealthResponse200) & {
+  headers: Headers;
+};
+export type getCapabilityHealthResponseError = (getCapabilityHealthResponse422) & {
+  headers: Headers;
+};
+
+export type getCapabilityHealthResponse = (getCapabilityHealthResponseSuccess | getCapabilityHealthResponseError)
+
+export const getGetCapabilityHealthUrl = (params?: GetCapabilityHealthParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/health/capabilities?${stringifiedParams}` : `/api/v1/health/capabilities`
+}
+
+/**
+ * @summary Get Capability Health
+ */
+export const getCapabilityHealth = async (params?: GetCapabilityHealthParams, options?: RequestInit): Promise<getCapabilityHealthResponse> => {
+
+  const res = await fetch(getGetCapabilityHealthUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getCapabilityHealthResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getCapabilityHealthResponse
+}
+
+
+
+
+
+export const getGetCapabilityHealthQueryKey = (params?: GetCapabilityHealthParams,) => {
+    const queryKey = [
+    `/api/v1/health/capabilities`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCapabilityHealth>>, HTTPValidationError>;
+    }
+
+
+export const getGetCapabilityHealthQueryOptions = <TData = Awaited<ReturnType<typeof getCapabilityHealth>>, TError = HTTPValidationError>(params?: GetCapabilityHealthParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCapabilityHealth>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCapabilityHealthQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCapabilityHealth>>> = ({ signal }) => getCapabilityHealth(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCapabilityHealth>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCapabilityHealth>>, TError> }
+}
+
+export type GetCapabilityHealthQueryResult = NonNullable<Awaited<ReturnType<typeof getCapabilityHealth>>>
+export type GetCapabilityHealthQueryError = HTTPValidationError
+
+
+/** @summary Get Capability Health */
+export function useGetCapabilityHealth<TData = Awaited<ReturnType<typeof getCapabilityHealth>>, TError = HTTPValidationError>(
+ params: undefined |  GetCapabilityHealthParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCapabilityHealth>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCapabilityHealth>>,
+          TError,
+          Awaited<ReturnType<typeof getCapabilityHealth>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCapabilityHealth>>, TError> }
+/** @summary Get Capability Health */
+export function useGetCapabilityHealth<TData = Awaited<ReturnType<typeof getCapabilityHealth>>, TError = HTTPValidationError>(
+ params?: GetCapabilityHealthParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCapabilityHealth>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCapabilityHealth>>,
+          TError,
+          Awaited<ReturnType<typeof getCapabilityHealth>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCapabilityHealth>>, TError> }
+/** @summary Get Capability Health */
+export function useGetCapabilityHealth<TData = Awaited<ReturnType<typeof getCapabilityHealth>>, TError = HTTPValidationError>(
+ params?: GetCapabilityHealthParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCapabilityHealth>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCapabilityHealth>>, TError> }
+/** @summary Get Capability Health */
+export function useGetCapabilityHealth<TData = Awaited<ReturnType<typeof getCapabilityHealth>>, TError = HTTPValidationError>(
+ params?: GetCapabilityHealthParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCapabilityHealth>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCapabilityHealth>>, TError> } {
+
+  const queryOptions = getGetCapabilityHealthQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCapabilityHealth>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getWorkflowCheckpointResponse200 = {
+  data: CheckpointDTO
+  status: 200
+}
+
+export type getWorkflowCheckpointResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getWorkflowCheckpointResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getWorkflowCheckpointResponse503 = {
+  data: void
+  status: 503
+}
+
+export type getWorkflowCheckpointResponseSuccess = (getWorkflowCheckpointResponse200) & {
+  headers: Headers;
+};
+export type getWorkflowCheckpointResponseError = (getWorkflowCheckpointResponse404 | getWorkflowCheckpointResponse422 | getWorkflowCheckpointResponse503) & {
+  headers: Headers;
+};
+
+export type getWorkflowCheckpointResponse = (getWorkflowCheckpointResponseSuccess | getWorkflowCheckpointResponseError)
+
+export const getGetWorkflowCheckpointUrl = (workflowId: string,
+    params?: GetWorkflowCheckpointParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/health/checkpoints/${workflowId}?${stringifiedParams}` : `/api/v1/health/checkpoints/${workflowId}`
+}
+
+/**
+ * @summary Get Workflow Checkpoint
+ */
+export const getWorkflowCheckpoint = async (workflowId: string,
+    params?: GetWorkflowCheckpointParams, options?: RequestInit): Promise<getWorkflowCheckpointResponse> => {
+
+  const res = await fetch(getGetWorkflowCheckpointUrl(workflowId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getWorkflowCheckpointResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getWorkflowCheckpointResponse
+}
+
+
+
+
+
+export const getGetWorkflowCheckpointQueryKey = (workflowId: string,
+    params?: GetWorkflowCheckpointParams,) => {
+    const queryKey = [
+    `/api/v1/health/checkpoints/${workflowId}`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getWorkflowCheckpoint>>, void | HTTPValidationError>;
+    }
+
+
+export const getGetWorkflowCheckpointQueryOptions = <TData = Awaited<ReturnType<typeof getWorkflowCheckpoint>>, TError = void | HTTPValidationError>(workflowId: string,
+    params?: GetWorkflowCheckpointParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkflowCheckpoint>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWorkflowCheckpointQueryKey(workflowId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkflowCheckpoint>>> = ({ signal }) => getWorkflowCheckpoint(workflowId,params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workflowId !== null && workflowId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWorkflowCheckpoint>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkflowCheckpoint>>, TError> }
+}
+
+export type GetWorkflowCheckpointQueryResult = NonNullable<Awaited<ReturnType<typeof getWorkflowCheckpoint>>>
+export type GetWorkflowCheckpointQueryError = void | HTTPValidationError
+
+
+/** @summary Get Workflow Checkpoint */
+export function useGetWorkflowCheckpoint<TData = Awaited<ReturnType<typeof getWorkflowCheckpoint>>, TError = void | HTTPValidationError>(
+ workflowId: string,
+    params: undefined |  GetWorkflowCheckpointParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkflowCheckpoint>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkflowCheckpoint>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkflowCheckpoint>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkflowCheckpoint>>, TError> }
+/** @summary Get Workflow Checkpoint */
+export function useGetWorkflowCheckpoint<TData = Awaited<ReturnType<typeof getWorkflowCheckpoint>>, TError = void | HTTPValidationError>(
+ workflowId: string,
+    params?: GetWorkflowCheckpointParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkflowCheckpoint>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkflowCheckpoint>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkflowCheckpoint>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkflowCheckpoint>>, TError> }
+/** @summary Get Workflow Checkpoint */
+export function useGetWorkflowCheckpoint<TData = Awaited<ReturnType<typeof getWorkflowCheckpoint>>, TError = void | HTTPValidationError>(
+ workflowId: string,
+    params?: GetWorkflowCheckpointParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkflowCheckpoint>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkflowCheckpoint>>, TError> }
+/** @summary Get Workflow Checkpoint */
+export function useGetWorkflowCheckpoint<TData = Awaited<ReturnType<typeof getWorkflowCheckpoint>>, TError = void | HTTPValidationError>(
+ workflowId: string,
+    params?: GetWorkflowCheckpointParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkflowCheckpoint>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkflowCheckpoint>>, TError> } {
+
+  const queryOptions = getGetWorkflowCheckpointQueryOptions(workflowId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkflowCheckpoint>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listUnresolvedFailuresResponse200 = {
+  data: UnresolvedFailureDTO[]
+  status: 200
+}
+
+export type listUnresolvedFailuresResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listUnresolvedFailuresResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listUnresolvedFailuresResponseSuccess = (listUnresolvedFailuresResponse200) & {
+  headers: Headers;
+};
+export type listUnresolvedFailuresResponseError = (listUnresolvedFailuresResponse422 | listUnresolvedFailuresResponse503) & {
+  headers: Headers;
+};
+
+export type listUnresolvedFailuresResponse = (listUnresolvedFailuresResponseSuccess | listUnresolvedFailuresResponseError)
+
+export const getListUnresolvedFailuresUrl = (params?: ListUnresolvedFailuresParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/health/failures?${stringifiedParams}` : `/api/v1/health/failures`
+}
+
+/**
+ * @summary Get Unresolved Failures
+ */
+export const listUnresolvedFailures = async (params?: ListUnresolvedFailuresParams, options?: RequestInit): Promise<listUnresolvedFailuresResponse> => {
+
+  const res = await fetch(getListUnresolvedFailuresUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listUnresolvedFailuresResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listUnresolvedFailuresResponse
+}
+
+
+
+
+
+export const getListUnresolvedFailuresQueryKey = (params?: ListUnresolvedFailuresParams,) => {
+    const queryKey = [
+    `/api/v1/health/failures`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listUnresolvedFailures>>, HTTPValidationError | void>;
+    }
+
+
+export const getListUnresolvedFailuresQueryOptions = <TData = Awaited<ReturnType<typeof listUnresolvedFailures>>, TError = HTTPValidationError | void>(params?: ListUnresolvedFailuresParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUnresolvedFailures>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListUnresolvedFailuresQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listUnresolvedFailures>>> = ({ signal }) => listUnresolvedFailures(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listUnresolvedFailures>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUnresolvedFailures>>, TError> }
+}
+
+export type ListUnresolvedFailuresQueryResult = NonNullable<Awaited<ReturnType<typeof listUnresolvedFailures>>>
+export type ListUnresolvedFailuresQueryError = HTTPValidationError | void
+
+
+/** @summary Get Unresolved Failures */
+export function useListUnresolvedFailures<TData = Awaited<ReturnType<typeof listUnresolvedFailures>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListUnresolvedFailuresParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUnresolvedFailures>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUnresolvedFailures>>,
+          TError,
+          Awaited<ReturnType<typeof listUnresolvedFailures>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUnresolvedFailures>>, TError> }
+/** @summary Get Unresolved Failures */
+export function useListUnresolvedFailures<TData = Awaited<ReturnType<typeof listUnresolvedFailures>>, TError = HTTPValidationError | void>(
+ params?: ListUnresolvedFailuresParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUnresolvedFailures>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUnresolvedFailures>>,
+          TError,
+          Awaited<ReturnType<typeof listUnresolvedFailures>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUnresolvedFailures>>, TError> }
+/** @summary Get Unresolved Failures */
+export function useListUnresolvedFailures<TData = Awaited<ReturnType<typeof listUnresolvedFailures>>, TError = HTTPValidationError | void>(
+ params?: ListUnresolvedFailuresParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUnresolvedFailures>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUnresolvedFailures>>, TError> }
+/** @summary Get Unresolved Failures */
+export function useListUnresolvedFailures<TData = Awaited<ReturnType<typeof listUnresolvedFailures>>, TError = HTTPValidationError | void>(
+ params?: ListUnresolvedFailuresParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUnresolvedFailures>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUnresolvedFailures>>, TError> } {
+
+  const queryOptions = getListUnresolvedFailuresQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUnresolvedFailures>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

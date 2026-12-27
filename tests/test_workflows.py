@@ -6,6 +6,17 @@ from pathlib import Path
 from typing import Final
 
 import pytest
+from maxfolio.degradation import (
+    CheckpointDTO,
+    CheckpointLookupInputDTO,
+    CheckpointWriteInputDTO,
+    GuardCheckInputDTO,
+    ResilientStepDTO,
+    ResilientWorkflowInputDTO,
+    ResourceDecisionDTO,
+    UnresolvedFailureDTO,
+    UnresolvedFailureInputDTO,
+)
 from maxfolio.leases import (
     LEASE_EXPIRED_ERROR_TYPE,
     UNKNOWN_SUBMISSION_ERROR_TYPE,
@@ -29,7 +40,11 @@ from maxfolio.scheduler import (
     ScheduleCycleInputDTO,
     ScheduleCycleOutcomeDTO,
 )
-from maxfolio.workflow import RecoverableExecutionWorkflow, ScheduledPolicyWorkflow
+from maxfolio.workflow import (
+    CheckpointableResilientWorkflow,
+    RecoverableExecutionWorkflow,
+    ScheduledPolicyWorkflow,
+)
 from temporalio import activity
 from temporalio.client import WorkflowHistory
 from temporalio.contrib.pydantic import pydantic_data_converter
@@ -473,3 +488,262 @@ async def test_replay_serialized_scheduled_work_workflow_history() -> None:
         data_converter=pydantic_data_converter,
     )
     await replayer.replay_workflow(history)
+
+
+# ---------------------------------------------------------------------------
+# M04c: CheckpointableResilientWorkflow (Q378-Q385)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_resilient_workflow_blocks_side_effect_on_storage_loss() -> None:
+    recorded_failures: list[UnresolvedFailureInputDTO] = []
+    saved_checkpoints: list[CheckpointWriteInputDTO] = []
+
+    @activity.defn(name="load_checkpoint_activity")
+    async def stub_load(payload: CheckpointLookupInputDTO) -> CheckpointDTO | None:
+        return None
+
+    @activity.defn(name="check_degradation_guard_activity")
+    async def stub_guard(payload: GuardCheckInputDTO) -> ResourceDecisionDTO:
+        return ResourceDecisionDTO(
+            allow_effects=False,
+            allow_writes=False,
+            pause_research=False,
+            persistence_state="unavailable",
+            disk_state="healthy",
+            memory_state="healthy",
+            clock_state="healthy",
+            reason_codes=("persistence_unwritable",),
+        )
+
+    @activity.defn(name="record_unresolved_failure_activity")
+    async def stub_fail(payload: UnresolvedFailureInputDTO) -> UnresolvedFailureDTO:
+        recorded_failures.append(payload)
+        return UnresolvedFailureDTO(
+            environment=payload.environment,
+            failure_id=payload.failure_id,
+            workflow_id=payload.workflow_id,
+            operation_kind=payload.operation_kind,
+            classification=payload.classification,
+            retry_attempts=payload.retry_attempts,
+            sanitized_reason=payload.sanitized_reason,
+            resolved=False,
+            resolution_note=None,
+            occurred_at=payload.now,
+            resolved_at=None,
+        )
+
+    @activity.defn(name="save_checkpoint_activity")
+    async def stub_save(payload: CheckpointWriteInputDTO) -> CheckpointDTO:
+        saved_checkpoints.append(payload)
+        return CheckpointDTO(
+            environment=payload.environment,
+            workflow_id=payload.workflow_id,
+            step_index=payload.step_index,
+            cursor_key=payload.cursor_key,
+            completed_steps=payload.completed_steps,
+            drain_requested=payload.drain_requested,
+            status=payload.status,
+            fencing_token=payload.fencing_token,
+            updated_at=payload.now,
+        )
+
+    wf_input = ResilientWorkflowInputDTO(
+        environment="simulated",
+        workflow_id="wf-storage-loss",
+        steps=(
+            ResilientStepDTO(step_key="step-1", operation_kind="side_effect"),
+            ResilientStepDTO(step_key="step-2", operation_kind="checkpoint"),
+        ),
+    )
+
+    async with await WorkflowEnvironment.start_time_skipping(
+        data_converter=pydantic_data_converter
+    ) as env:
+        async with Worker(
+            env.client,
+            task_queue="m04c-storage-loss",
+            workflows=[CheckpointableResilientWorkflow],
+            activities=[stub_load, stub_guard, stub_fail, stub_save],
+        ):
+            outcome = await env.client.execute_workflow(
+                CheckpointableResilientWorkflow.run,
+                wf_input,
+                id="wf-storage-loss-run",
+                task_queue="m04c-storage-loss",
+            )
+
+    assert outcome.status == "paused"
+    assert outcome.completed_steps == ()
+    assert outcome.blocked_reason == "persistence_unwritable"
+    assert recorded_failures == []
+    assert saved_checkpoints == []
+
+
+@pytest.mark.asyncio
+async def test_resilient_workflow_pauses_research_under_memory_pressure() -> None:
+    saved_checkpoints: list[CheckpointWriteInputDTO] = []
+
+    @activity.defn(name="load_checkpoint_activity")
+    async def stub_load(payload: CheckpointLookupInputDTO) -> CheckpointDTO | None:
+        return None
+
+    @activity.defn(name="check_degradation_guard_activity")
+    async def stub_guard(payload: GuardCheckInputDTO) -> ResourceDecisionDTO:
+        return ResourceDecisionDTO(
+            allow_effects=True,
+            allow_writes=True,
+            pause_research=True,
+            persistence_state="healthy",
+            disk_state="healthy",
+            memory_state="paused",
+            clock_state="healthy",
+            reason_codes=("memory_pressure",),
+        )
+
+    @activity.defn(name="record_unresolved_failure_activity")
+    async def stub_fail(payload: UnresolvedFailureInputDTO) -> UnresolvedFailureDTO:
+        return UnresolvedFailureDTO(
+            environment=payload.environment,
+            failure_id=payload.failure_id,
+            workflow_id=payload.workflow_id,
+            operation_kind=payload.operation_kind,
+            classification=payload.classification,
+            retry_attempts=payload.retry_attempts,
+            sanitized_reason=payload.sanitized_reason,
+            resolved=False,
+            resolution_note=None,
+            occurred_at=payload.now,
+            resolved_at=None,
+        )
+
+    @activity.defn(name="save_checkpoint_activity")
+    async def stub_save(payload: CheckpointWriteInputDTO) -> CheckpointDTO:
+        saved_checkpoints.append(payload)
+        return CheckpointDTO(
+            environment=payload.environment,
+            workflow_id=payload.workflow_id,
+            step_index=payload.step_index,
+            cursor_key=payload.cursor_key,
+            completed_steps=payload.completed_steps,
+            drain_requested=payload.drain_requested,
+            status=payload.status,
+            fencing_token=payload.fencing_token,
+            updated_at=payload.now,
+        )
+
+    wf_input = ResilientWorkflowInputDTO(
+        environment="research",
+        workflow_id="wf-mem-pressure",
+        steps=(
+            ResilientStepDTO(step_key="read-1", operation_kind="read_only"),
+            ResilientStepDTO(step_key="sweep-2", operation_kind="research"),
+        ),
+    )
+
+    async with await WorkflowEnvironment.start_time_skipping(
+        data_converter=pydantic_data_converter
+    ) as env:
+        async with Worker(
+            env.client,
+            task_queue="m04c-mem",
+            workflows=[CheckpointableResilientWorkflow],
+            activities=[stub_load, stub_guard, stub_fail, stub_save],
+        ):
+            outcome = await env.client.execute_workflow(
+                CheckpointableResilientWorkflow.run,
+                wf_input,
+                id="wf-mem-pressure-run",
+                task_queue="m04c-mem",
+            )
+
+    assert outcome.status == "paused"
+    assert outcome.completed_steps == ("read-1",)
+    assert outcome.blocked_reason == "memory_pressure"
+    assert saved_checkpoints[-1].step_index == 1
+
+
+@pytest.mark.asyncio
+async def test_resilient_workflow_drains_and_resumes_from_checkpoint() -> None:
+    store: dict[str, CheckpointDTO] = {}
+
+    @activity.defn(name="load_checkpoint_activity")
+    async def stub_load(payload: CheckpointLookupInputDTO) -> CheckpointDTO | None:
+        return store.get(payload.workflow_id)
+
+    @activity.defn(name="check_degradation_guard_activity")
+    async def stub_guard(payload: GuardCheckInputDTO) -> ResourceDecisionDTO:
+        return ResourceDecisionDTO(
+            allow_effects=True,
+            allow_writes=True,
+            pause_research=False,
+            persistence_state="healthy",
+            disk_state="healthy",
+            memory_state="healthy",
+            clock_state="healthy",
+            reason_codes=(),
+        )
+
+    @activity.defn(name="record_unresolved_failure_activity")
+    async def stub_fail(payload: UnresolvedFailureInputDTO) -> UnresolvedFailureDTO:
+        raise AssertionError(f"unexpected failure: {payload}")
+
+    @activity.defn(name="save_checkpoint_activity")
+    async def stub_save(payload: CheckpointWriteInputDTO) -> CheckpointDTO:
+        cp = CheckpointDTO(
+            environment=payload.environment,
+            workflow_id=payload.workflow_id,
+            step_index=payload.step_index,
+            cursor_key=payload.cursor_key,
+            completed_steps=payload.completed_steps,
+            drain_requested=payload.drain_requested,
+            status=payload.status,
+            fencing_token=payload.fencing_token,
+            updated_at=payload.now,
+        )
+        store[payload.workflow_id] = cp
+        return cp
+
+    wf_input = ResilientWorkflowInputDTO(
+        environment="simulated",
+        workflow_id="wf-drain-1",
+        steps=(
+            ResilientStepDTO(step_key="s1", operation_kind="read_only"),
+            ResilientStepDTO(step_key="s2", operation_kind="idempotent_write"),
+            ResilientStepDTO(step_key="s3", operation_kind="checkpoint"),
+        ),
+    )
+
+    # Simulate prior checkpoint after step 1, then resume cleanly to completion.
+    store["wf-drain-1"] = CheckpointDTO(
+        environment="simulated",
+        workflow_id="wf-drain-1",
+        step_index=1,
+        cursor_key="s2",
+        completed_steps=("s1",),
+        drain_requested=True,
+        status="drained",
+        fencing_token=0,
+        updated_at="2026-12-27T20:00:00Z",
+    )
+
+    async with await WorkflowEnvironment.start_time_skipping(
+        data_converter=pydantic_data_converter
+    ) as env:
+        async with Worker(
+            env.client,
+            task_queue="m04c-resume",
+            workflows=[CheckpointableResilientWorkflow],
+            activities=[stub_load, stub_guard, stub_fail, stub_save],
+        ):
+            outcome = await env.client.execute_workflow(
+                CheckpointableResilientWorkflow.run,
+                wf_input,
+                id="wf-drain-resume-run",
+                task_queue="m04c-resume",
+            )
+
+    assert outcome.status == "completed"
+    assert outcome.last_step_index == 3
+    assert outcome.completed_steps == ("s1", "s2", "s3")

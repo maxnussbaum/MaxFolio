@@ -278,11 +278,20 @@ epic = "Workflows"
 title = "Handle degraded service"
 priority = "P0"
 size = "M"
-status = "planned"
+status = "verified-local"
 dependencies = ["M04a"]
 requirements = "378-385 439"
 acceptance = "Inject outage and resource pressure. Stop side effects on storage loss, checkpoint jobs and expose health per capability."
-evidence = []
+evidence = [
+    "backend/maxfolio/degradation.py",
+    "backend/maxfolio/workflow.py",
+    "backend/maxfolio/activities.py",
+    "backend/maxfolio/runtime.py",
+    "backend/maxfolio/api.py",
+    "migrations/versions/0011_degraded_service.py",
+    "tests/test_degradation.py",
+    "tests/test_workflows.py",
+]
 github_issue = 31
 
 [[feature]]

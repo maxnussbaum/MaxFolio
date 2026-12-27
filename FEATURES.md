@@ -25,7 +25,7 @@ See ROADMAP.md for acceptance tests. Dependencies govern eligibility.
 | M03d | Reconcile externally initiated changes | P0 | verified-local | #28 | E02 | M03b |
 | M04a | Recover execution ownership | P0 | verified-local | #29 | E05 | M02c |
 | M04b | Schedule work by policy | P0 | verified-local | #30 | E05, E14 | M04a |
-| M04c | Handle degraded service | P0 | planned | #31 | E05 | M04a |
+| M04c | Handle degraded service | P0 | verified-local | #31 | E05 | M04a |
 | M04d | Isolate strategy execution modes and compute | P0 | planned | #79 | E05, E14 | M04c, M01d |
 | M05a | Build shared component primitives | P1 | planned | #32 | E13 | M00a |
 | M05b | Build configuration and explanation controls | P1 | planned | #33 | E13 | M05a |
