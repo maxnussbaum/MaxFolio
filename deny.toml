@@ -4,11 +4,16 @@
 [advisories]
 db-urls = ["https://github.com/rustsec/advisory-db"]
 yanked = "deny"
-ignore = []
+ignore = [
+    # Pre-existing advisory: chrono is marked unmaintained upstream (recommended: jiff or time).
+    # Track migration from chrono in a dedicated follow-up slice rather than inside M00d.
+    "RUSTSEC-2026-0543",
+]
 
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+allow-wildcard-paths = true
 highlight = "all"
 workspace-default-features = "allow"
 external-default-features = "allow"

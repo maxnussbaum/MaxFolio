@@ -111,3 +111,5 @@ Measured locally:
 - Python unit-only coverage (34 DB/Temporal integration tests skipped without services): `63.6%` lines / `37.2%` branches (`PASS` against `60.0%` / `35.0%` floors).
 - Web coverage (`vitest run --coverage`): `90.7%` lines / `86.3%` branches (`PASS` against `85.0%` / `80.0%` floors).
 - External tools not installed in this VM (`gitleaks`, `cargo-deny`, `cargo-audit`, `cargo-llvm-cov`, `pip-audit`, `quint`, `cargo-kani`, `cargo-mutants`) cleanly skip locally and fail hard in CI under `CI_REQUIRE_TOOLS=1`.
+- First CI run of `cargo-deny 0.21.0` flagged pre-existing `RUSTSEC-2026-0543` (`chrono` marked unmaintained upstream; recommended alternatives: `jiff` or `time`). Narrowly ignored in `deny.toml` for follow-up migration outside `M00d` scope.
+
