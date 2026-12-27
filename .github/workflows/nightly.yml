@@ -98,7 +98,8 @@ jobs:
         run: |
           if [ -f mutants.out/missed.txt ]; then
             missed="$(wc -l < mutants.out/missed.txt | tr -d ' ')"
-            caught="$(wc -l < mutants.out/caught.txt 2>/dev/null | tr -d ' ' || echo 0)"
+            caught="$(wc -l < mutants.out/caught.txt 2>/dev/null | tr -d ' ')"
+            caught="${caught:-0}"
             {
               echo "### Mutation Testing Summary (advisory smoke)"
               echo "- Caught: \`${caught}\`"
