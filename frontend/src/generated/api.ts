@@ -69,6 +69,27 @@ export interface CapabilityCheckResponse {
   valid: boolean;
 }
 
+export type CashBalanceResponseEnvironment = typeof CashBalanceResponseEnvironment[keyof typeof CashBalanceResponseEnvironment];
+
+
+export const CashBalanceResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface CashBalanceResponse {
+  credit_total: string;
+  currency: string;
+  debit_total: string;
+  environment: CashBalanceResponseEnvironment;
+  last_entry_id: string;
+  ledger_account_id: string;
+  net_balance: string;
+  scale: number;
+}
+
 export interface Check {
   created_at: string;
   id: string;
@@ -122,6 +143,66 @@ export interface DecisionSubmitRequest {
   envelope: DecisionSubmitRequestEnvelope;
 }
 
+export type FxQuoteRequestRoundingMode = typeof FxQuoteRequestRoundingMode[keyof typeof FxQuoteRequestRoundingMode];
+
+
+export const FxQuoteRequestRoundingMode = {
+  half_even: 'half_even',
+  half_up: 'half_up',
+  toward_zero: 'toward_zero',
+  floor: 'floor',
+  ceil: 'ceil',
+} as const;
+
+export interface FxQuoteRequest {
+  amount: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  policy_version?: string;
+  /**
+     * @minLength 3
+     * @maxLength 3
+     */
+  quote_currency: string;
+  rate: string;
+  /**
+     * @minimum 0
+     * @maximum 12
+     */
+  rate_scale: number;
+  rounding_mode: FxQuoteRequestRoundingMode;
+  /**
+     * @minLength 3
+     * @maxLength 3
+     */
+  source_currency: string;
+  /**
+     * @minimum 0
+     * @maximum 12
+     */
+  source_scale: number;
+  /**
+     * @minimum 0
+     * @maximum 12
+     */
+  target_scale: number;
+}
+
+export interface FxQuoteResponse {
+  policy_version: string;
+  rate: string;
+  residual_quote: string;
+  residual_scale: number;
+  rounding_mode: string;
+  source_amount: string;
+  source_currency: string;
+  target_amount: string;
+  target_currency: string;
+  target_scale: number;
+}
+
 export type ValidationErrorCtx = { [key: string]: unknown };
 
 export interface ValidationError {
@@ -134,6 +215,114 @@ export interface ValidationError {
 
 export interface HTTPValidationError {
   detail?: ValidationError[];
+}
+
+export type JournalEntryResponseEnvironment = typeof JournalEntryResponseEnvironment[keyof typeof JournalEntryResponseEnvironment];
+
+
+export const JournalEntryResponseEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface JournalEntryResponse {
+  canonical_json: string;
+  content_hash: string;
+  deduplicated: boolean;
+  description: string;
+  effective_at: string;
+  entry_id: string;
+  environment: JournalEntryResponseEnvironment;
+  external_event_id: string | null;
+  idempotency_key: string;
+  recorded_at: string;
+  reverses_entry_id: string | null;
+}
+
+export type JournalLineDTOAccountType = typeof JournalLineDTOAccountType[keyof typeof JournalLineDTOAccountType];
+
+
+export const JournalLineDTOAccountType = {
+  asset: 'asset',
+  liability: 'liability',
+  equity: 'equity',
+  income: 'income',
+  expense: 'expense',
+  clearing: 'clearing',
+} as const;
+
+export type JournalLineDTOSide = typeof JournalLineDTOSide[keyof typeof JournalLineDTOSide];
+
+
+export const JournalLineDTOSide = {
+  debit: 'debit',
+  credit: 'credit',
+} as const;
+
+export interface JournalLineDTO {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  account_id: string;
+  account_type: JournalLineDTOAccountType;
+  amount: string;
+  /**
+     * @minLength 3
+     * @maxLength 3
+     */
+  currency: string;
+  memo?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 12
+     */
+  scale: number;
+  side: JournalLineDTOSide;
+}
+
+export type LedgerAccountDTOAccountType = typeof LedgerAccountDTOAccountType[keyof typeof LedgerAccountDTOAccountType];
+
+
+export const LedgerAccountDTOAccountType = {
+  asset: 'asset',
+  liability: 'liability',
+  equity: 'equity',
+  income: 'income',
+  expense: 'expense',
+  clearing: 'clearing',
+} as const;
+
+export type LedgerAccountDTOEnvironment = typeof LedgerAccountDTOEnvironment[keyof typeof LedgerAccountDTOEnvironment];
+
+
+export const LedgerAccountDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface LedgerAccountDTO {
+  account_type: LedgerAccountDTOAccountType;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  code: string;
+  /**
+     * @minLength 3
+     * @maxLength 3
+     */
+  currency: string;
+  environment: LedgerAccountDTOEnvironment;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  ledger_account_id: string;
 }
 
 export interface PassiveDefaultRequest {
@@ -150,6 +339,79 @@ export type PortfolioValidateRequestConfig = { [key: string]: unknown };
 
 export interface PortfolioValidateRequest {
   config: PortfolioValidateRequestConfig;
+}
+
+export type PostJournalRequestEnvironment = typeof PostJournalRequestEnvironment[keyof typeof PostJournalRequestEnvironment];
+
+
+export const PostJournalRequestEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface QuantityMovementDTO {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  account_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  instrument_id: string;
+  quantity: string;
+  /**
+     * @minimum 0
+     * @maximum 12
+     */
+  scale: number;
+}
+
+export interface PostJournalRequest {
+  /**
+     * @minLength 1
+     * @maxLength 512
+     */
+  description: string;
+  effective_at: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  entry_id: string;
+  environment: PostJournalRequestEnvironment;
+  external_event_id?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  idempotency_key: string;
+  lines: JournalLineDTO[];
+  quantities?: QuantityMovementDTO[];
+  recorded_at: string;
+}
+
+export interface ReverseJournalRequest {
+  /**
+     * @minLength 1
+     * @maxLength 512
+     */
+  description: string;
+  effective_at: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  idempotency_key: string;
+  recorded_at: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  reversal_id: string;
 }
 
 export type RulePackSubmitRequestFormat = typeof RulePackSubmitRequestFormat[keyof typeof RulePackSubmitRequestFormat];
@@ -215,6 +477,10 @@ export interface ValidatedRulePackResponse {
   pack_id: string;
   provenance_source: string;
 }
+
+export type ListCashBalancesParams = {
+  ledger_account_id?: string | null;
+};
 
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
@@ -713,6 +979,808 @@ export function useGetDecisionEnvelope<TData = Awaited<ReturnType<typeof getDeci
 
 
 
+
+export type createLedgerAccountResponse200 = {
+  data: LedgerAccountDTO
+  status: 200
+}
+
+export type createLedgerAccountResponse409 = {
+  data: void
+  status: 409
+}
+
+export type createLedgerAccountResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type createLedgerAccountResponseSuccess = (createLedgerAccountResponse200) & {
+  headers: Headers;
+};
+export type createLedgerAccountResponseError = (createLedgerAccountResponse409 | createLedgerAccountResponse422) & {
+  headers: Headers;
+};
+
+export type createLedgerAccountResponse = (createLedgerAccountResponseSuccess | createLedgerAccountResponseError)
+
+export const getCreateLedgerAccountUrl = () => {
+
+
+
+
+  return `/api/v1/ledger/accounts`
+}
+
+/**
+ * @summary Register Ledger Account
+ */
+export const createLedgerAccount = async (ledgerAccountDTO: LedgerAccountDTO, options?: RequestInit): Promise<createLedgerAccountResponse> => {
+
+  const res = await fetch(getCreateLedgerAccountUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(ledgerAccountDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createLedgerAccountResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createLedgerAccountResponse
+}
+
+
+
+
+
+export const getCreateLedgerAccountMutationKey = () => ['createLedgerAccount'] as const;
+
+export const getCreateLedgerAccountMutationOptions = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLedgerAccount>>, TError,CreateLedgerAccountMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof createLedgerAccount>>, TError,CreateLedgerAccountMutationVariables, TContext> => {
+
+const mutationKey = getCreateLedgerAccountMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createLedgerAccount>>, CreateLedgerAccountMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createLedgerAccount(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateLedgerAccountMutationResult = NonNullable<Awaited<ReturnType<typeof createLedgerAccount>>>
+    export type CreateLedgerAccountMutationBody = LedgerAccountDTO
+    export type CreateLedgerAccountMutationError = void | HTTPValidationError
+    export type CreateLedgerAccountMutationVariables = {data: LedgerAccountDTO}
+
+    /** @summary Register Ledger Account */
+export const useCreateLedgerAccount = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLedgerAccount>>, TError,CreateLedgerAccountMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createLedgerAccount>>,
+        TError,
+        CreateLedgerAccountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateLedgerAccountMutationOptions(options), queryClient);
+    }
+
+export type listCashBalancesResponse200 = {
+  data: CashBalanceResponse[]
+  status: 200
+}
+
+export type listCashBalancesResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listCashBalancesResponseSuccess = (listCashBalancesResponse200) & {
+  headers: Headers;
+};
+export type listCashBalancesResponseError = (listCashBalancesResponse422) & {
+  headers: Headers;
+};
+
+export type listCashBalancesResponse = (listCashBalancesResponseSuccess | listCashBalancesResponseError)
+
+export const getListCashBalancesUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListCashBalancesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/ledger/balances/${environment}?${stringifiedParams}` : `/api/v1/ledger/balances/${environment}`
+}
+
+/**
+ * @summary Fetch Cash Balances
+ */
+export const listCashBalances = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListCashBalancesParams, options?: RequestInit): Promise<listCashBalancesResponse> => {
+
+  const res = await fetch(getListCashBalancesUrl(environment,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listCashBalancesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listCashBalancesResponse
+}
+
+
+
+
+
+export const getListCashBalancesQueryKey = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListCashBalancesParams,) => {
+    const queryKey = [
+    `/api/v1/ledger/balances/${environment}`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listCashBalances>>, HTTPValidationError>;
+    }
+
+
+export const getListCashBalancesQueryOptions = <TData = Awaited<ReturnType<typeof listCashBalances>>, TError = HTTPValidationError>(environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListCashBalancesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCashBalances>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCashBalancesQueryKey(environment,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCashBalances>>> = ({ signal }) => listCashBalances(environment,params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: environment !== null && environment !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCashBalances>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCashBalances>>, TError> }
+}
+
+export type ListCashBalancesQueryResult = NonNullable<Awaited<ReturnType<typeof listCashBalances>>>
+export type ListCashBalancesQueryError = HTTPValidationError
+
+
+/** @summary Fetch Cash Balances */
+export function useListCashBalances<TData = Awaited<ReturnType<typeof listCashBalances>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params: undefined |  ListCashBalancesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCashBalances>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCashBalances>>,
+          TError,
+          Awaited<ReturnType<typeof listCashBalances>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCashBalances>>, TError> }
+/** @summary Fetch Cash Balances */
+export function useListCashBalances<TData = Awaited<ReturnType<typeof listCashBalances>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListCashBalancesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCashBalances>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCashBalances>>,
+          TError,
+          Awaited<ReturnType<typeof listCashBalances>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCashBalances>>, TError> }
+/** @summary Fetch Cash Balances */
+export function useListCashBalances<TData = Awaited<ReturnType<typeof listCashBalances>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListCashBalancesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCashBalances>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCashBalances>>, TError> }
+/** @summary Fetch Cash Balances */
+export function useListCashBalances<TData = Awaited<ReturnType<typeof listCashBalances>>, TError = HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    params?: ListCashBalancesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCashBalances>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCashBalances>>, TError> } {
+
+  const queryOptions = getListCashBalancesQueryOptions(environment,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCashBalances>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type rebuildCashBalancesResponse200 = {
+  data: CashBalanceResponse[]
+  status: 200
+}
+
+export type rebuildCashBalancesResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type rebuildCashBalancesResponseSuccess = (rebuildCashBalancesResponse200) & {
+  headers: Headers;
+};
+export type rebuildCashBalancesResponseError = (rebuildCashBalancesResponse422) & {
+  headers: Headers;
+};
+
+export type rebuildCashBalancesResponse = (rebuildCashBalancesResponseSuccess | rebuildCashBalancesResponseError)
+
+export const getRebuildCashBalancesUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',) => {
+
+
+
+
+  return `/api/v1/ledger/balances/${environment}/rebuild`
+}
+
+/**
+ * @summary Rebuild Environment Cash Balances
+ */
+export const rebuildCashBalances = async (environment: 'research' | 'simulated' | 'shadow' | 'live', options?: RequestInit): Promise<rebuildCashBalancesResponse> => {
+
+  const res = await fetch(getRebuildCashBalancesUrl(environment),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: rebuildCashBalancesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as rebuildCashBalancesResponse
+}
+
+
+
+
+
+export const getRebuildCashBalancesMutationKey = () => ['rebuildCashBalances'] as const;
+
+export const getRebuildCashBalancesMutationOptions = <TError = HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rebuildCashBalances>>, TError,RebuildCashBalancesMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof rebuildCashBalances>>, TError,RebuildCashBalancesMutationVariables, TContext> => {
+
+const mutationKey = getRebuildCashBalancesMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rebuildCashBalances>>, RebuildCashBalancesMutationVariables> = (props) => {
+          const {environment} = props ?? {};
+
+          return  rebuildCashBalances(environment,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RebuildCashBalancesMutationResult = NonNullable<Awaited<ReturnType<typeof rebuildCashBalances>>>
+
+    export type RebuildCashBalancesMutationError = HTTPValidationError
+    export type RebuildCashBalancesMutationVariables = {environment: 'research' | 'simulated' | 'shadow' | 'live'}
+
+    /** @summary Rebuild Environment Cash Balances */
+export const useRebuildCashBalances = <TError = HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rebuildCashBalances>>, TError,RebuildCashBalancesMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rebuildCashBalances>>,
+        TError,
+        RebuildCashBalancesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRebuildCashBalancesMutationOptions(options), queryClient);
+    }
+
+export type quoteFxConversionResponse200 = {
+  data: FxQuoteResponse
+  status: 200
+}
+
+export type quoteFxConversionResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type quoteFxConversionResponseSuccess = (quoteFxConversionResponse200) & {
+  headers: Headers;
+};
+export type quoteFxConversionResponseError = (quoteFxConversionResponse422) & {
+  headers: Headers;
+};
+
+export type quoteFxConversionResponse = (quoteFxConversionResponseSuccess | quoteFxConversionResponseError)
+
+export const getQuoteFxConversionUrl = () => {
+
+
+
+
+  return `/api/v1/ledger/fx/quote`
+}
+
+/**
+ * @summary Compute Fx Quote
+ */
+export const quoteFxConversion = async (fxQuoteRequest: FxQuoteRequest, options?: RequestInit): Promise<quoteFxConversionResponse> => {
+
+  const res = await fetch(getQuoteFxConversionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(fxQuoteRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: quoteFxConversionResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as quoteFxConversionResponse
+}
+
+
+
+
+
+export const getQuoteFxConversionMutationKey = () => ['quoteFxConversion'] as const;
+
+export const getQuoteFxConversionMutationOptions = <TError = HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof quoteFxConversion>>, TError,QuoteFxConversionMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof quoteFxConversion>>, TError,QuoteFxConversionMutationVariables, TContext> => {
+
+const mutationKey = getQuoteFxConversionMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof quoteFxConversion>>, QuoteFxConversionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  quoteFxConversion(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type QuoteFxConversionMutationResult = NonNullable<Awaited<ReturnType<typeof quoteFxConversion>>>
+    export type QuoteFxConversionMutationBody = FxQuoteRequest
+    export type QuoteFxConversionMutationError = HTTPValidationError
+    export type QuoteFxConversionMutationVariables = {data: FxQuoteRequest}
+
+    /** @summary Compute Fx Quote */
+export const useQuoteFxConversion = <TError = HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof quoteFxConversion>>, TError,QuoteFxConversionMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof quoteFxConversion>>,
+        TError,
+        QuoteFxConversionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getQuoteFxConversionMutationOptions(options), queryClient);
+    }
+
+export type postJournalEntryResponse200 = {
+  data: JournalEntryResponse
+  status: 200
+}
+
+export type postJournalEntryResponse404 = {
+  data: void
+  status: 404
+}
+
+export type postJournalEntryResponse409 = {
+  data: void
+  status: 409
+}
+
+export type postJournalEntryResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type postJournalEntryResponseSuccess = (postJournalEntryResponse200) & {
+  headers: Headers;
+};
+export type postJournalEntryResponseError = (postJournalEntryResponse404 | postJournalEntryResponse409 | postJournalEntryResponse422) & {
+  headers: Headers;
+};
+
+export type postJournalEntryResponse = (postJournalEntryResponseSuccess | postJournalEntryResponseError)
+
+export const getPostJournalEntryUrl = () => {
+
+
+
+
+  return `/api/v1/ledger/journals`
+}
+
+/**
+ * @summary Submit Journal Entry
+ */
+export const postJournalEntry = async (postJournalRequest: PostJournalRequest, options?: RequestInit): Promise<postJournalEntryResponse> => {
+
+  const res = await fetch(getPostJournalEntryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(postJournalRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postJournalEntryResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as postJournalEntryResponse
+}
+
+
+
+
+
+export const getPostJournalEntryMutationKey = () => ['postJournalEntry'] as const;
+
+export const getPostJournalEntryMutationOptions = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postJournalEntry>>, TError,PostJournalEntryMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof postJournalEntry>>, TError,PostJournalEntryMutationVariables, TContext> => {
+
+const mutationKey = getPostJournalEntryMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postJournalEntry>>, PostJournalEntryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  postJournalEntry(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostJournalEntryMutationResult = NonNullable<Awaited<ReturnType<typeof postJournalEntry>>>
+    export type PostJournalEntryMutationBody = PostJournalRequest
+    export type PostJournalEntryMutationError = void | HTTPValidationError
+    export type PostJournalEntryMutationVariables = {data: PostJournalRequest}
+
+    /** @summary Submit Journal Entry */
+export const usePostJournalEntry = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postJournalEntry>>, TError,PostJournalEntryMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postJournalEntry>>,
+        TError,
+        PostJournalEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPostJournalEntryMutationOptions(options), queryClient);
+    }
+
+export type getJournalEntryResponse200 = {
+  data: JournalEntryResponse
+  status: 200
+}
+
+export type getJournalEntryResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getJournalEntryResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getJournalEntryResponseSuccess = (getJournalEntryResponse200) & {
+  headers: Headers;
+};
+export type getJournalEntryResponseError = (getJournalEntryResponse404 | getJournalEntryResponse422) & {
+  headers: Headers;
+};
+
+export type getJournalEntryResponse = (getJournalEntryResponseSuccess | getJournalEntryResponseError)
+
+export const getGetJournalEntryUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    entryId: string,) => {
+
+
+
+
+  return `/api/v1/ledger/journals/${environment}/${entryId}`
+}
+
+/**
+ * @summary Fetch Journal Entry
+ */
+export const getJournalEntry = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    entryId: string, options?: RequestInit): Promise<getJournalEntryResponse> => {
+
+  const res = await fetch(getGetJournalEntryUrl(environment,entryId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getJournalEntryResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getJournalEntryResponse
+}
+
+
+
+
+
+export const getGetJournalEntryQueryKey = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    entryId: string,) => {
+    const queryKey = [
+    `/api/v1/ledger/journals/${environment}/${entryId}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getJournalEntry>>, void | HTTPValidationError>;
+    }
+
+
+export const getGetJournalEntryQueryOptions = <TData = Awaited<ReturnType<typeof getJournalEntry>>, TError = void | HTTPValidationError>(environment: 'research' | 'simulated' | 'shadow' | 'live',
+    entryId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJournalEntry>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetJournalEntryQueryKey(environment,entryId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getJournalEntry>>> = ({ signal }) => getJournalEntry(environment,entryId, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: environment !== null && environment !== undefined && entryId !== null && entryId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getJournalEntry>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJournalEntry>>, TError> }
+}
+
+export type GetJournalEntryQueryResult = NonNullable<Awaited<ReturnType<typeof getJournalEntry>>>
+export type GetJournalEntryQueryError = void | HTTPValidationError
+
+
+/** @summary Fetch Journal Entry */
+export function useGetJournalEntry<TData = Awaited<ReturnType<typeof getJournalEntry>>, TError = void | HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    entryId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJournalEntry>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getJournalEntry>>,
+          TError,
+          Awaited<ReturnType<typeof getJournalEntry>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJournalEntry>>, TError> }
+/** @summary Fetch Journal Entry */
+export function useGetJournalEntry<TData = Awaited<ReturnType<typeof getJournalEntry>>, TError = void | HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    entryId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJournalEntry>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getJournalEntry>>,
+          TError,
+          Awaited<ReturnType<typeof getJournalEntry>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJournalEntry>>, TError> }
+/** @summary Fetch Journal Entry */
+export function useGetJournalEntry<TData = Awaited<ReturnType<typeof getJournalEntry>>, TError = void | HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    entryId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJournalEntry>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJournalEntry>>, TError> }
+/** @summary Fetch Journal Entry */
+export function useGetJournalEntry<TData = Awaited<ReturnType<typeof getJournalEntry>>, TError = void | HTTPValidationError>(
+ environment: 'research' | 'simulated' | 'shadow' | 'live',
+    entryId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJournalEntry>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJournalEntry>>, TError> } {
+
+  const queryOptions = getGetJournalEntryQueryOptions(environment,entryId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getJournalEntry>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type reverseJournalEntryResponse200 = {
+  data: JournalEntryResponse
+  status: 200
+}
+
+export type reverseJournalEntryResponse404 = {
+  data: void
+  status: 404
+}
+
+export type reverseJournalEntryResponse409 = {
+  data: void
+  status: 409
+}
+
+export type reverseJournalEntryResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type reverseJournalEntryResponseSuccess = (reverseJournalEntryResponse200) & {
+  headers: Headers;
+};
+export type reverseJournalEntryResponseError = (reverseJournalEntryResponse404 | reverseJournalEntryResponse409 | reverseJournalEntryResponse422) & {
+  headers: Headers;
+};
+
+export type reverseJournalEntryResponse = (reverseJournalEntryResponseSuccess | reverseJournalEntryResponseError)
+
+export const getReverseJournalEntryUrl = (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    entryId: string,) => {
+
+
+
+
+  return `/api/v1/ledger/journals/${environment}/${entryId}/reverse`
+}
+
+/**
+ * @summary Submit Journal Reversal
+ */
+export const reverseJournalEntry = async (environment: 'research' | 'simulated' | 'shadow' | 'live',
+    entryId: string,
+    reverseJournalRequest: ReverseJournalRequest, options?: RequestInit): Promise<reverseJournalEntryResponse> => {
+
+  const res = await fetch(getReverseJournalEntryUrl(environment,entryId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reverseJournalRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: reverseJournalEntryResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as reverseJournalEntryResponse
+}
+
+
+
+
+
+export const getReverseJournalEntryMutationKey = () => ['reverseJournalEntry'] as const;
+
+export const getReverseJournalEntryMutationOptions = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseJournalEntry>>, TError,ReverseJournalEntryMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof reverseJournalEntry>>, TError,ReverseJournalEntryMutationVariables, TContext> => {
+
+const mutationKey = getReverseJournalEntryMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reverseJournalEntry>>, ReverseJournalEntryMutationVariables> = (props) => {
+          const {environment,entryId,data} = props ?? {};
+
+          return  reverseJournalEntry(environment,entryId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReverseJournalEntryMutationResult = NonNullable<Awaited<ReturnType<typeof reverseJournalEntry>>>
+    export type ReverseJournalEntryMutationBody = ReverseJournalRequest
+    export type ReverseJournalEntryMutationError = void | HTTPValidationError
+    export type ReverseJournalEntryMutationVariables = {environment: 'research' | 'simulated' | 'shadow' | 'live';entryId: string;data: ReverseJournalRequest}
+
+    /** @summary Submit Journal Reversal */
+export const useReverseJournalEntry = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseJournalEntry>>, TError,ReverseJournalEntryMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reverseJournalEntry>>,
+        TError,
+        ReverseJournalEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReverseJournalEntryMutationOptions(options), queryClient);
+    }
 
 export type registerRulePackResponse200 = {
   data: ValidatedRulePackResponse

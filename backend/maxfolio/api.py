@@ -8,6 +8,25 @@ from pydantic import BaseModel, ConfigDict
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .db import lookup
+from .ledger import (
+    CashBalanceResponse,
+    FxQuoteRequest,
+    FxQuoteResponse,
+    JournalEntryResponse,
+    LedgerAccountDTO,
+    LedgerConflictError,
+    LedgerEnvironment,
+    LedgerNotFoundError,
+    PostJournalRequest,
+    ReverseJournalRequest,
+    create_ledger_account,
+    get_journal_entry,
+    list_cash_balances,
+    post_journal_entry,
+    quote_fx,
+    rebuild_cash_balances,
+    reverse_journal_entry,
+)
 from .sleeve_store import (
     ConflictError,
     get_decision_envelope,
@@ -207,3 +226,102 @@ def fetch_decision_envelope(decision_id: str) -> DecisionEnvelopeResponse:
     if found is None:
         raise HTTPException(404, "Unknown decision envelope")
     return found
+
+
+@app.post(
+    "/api/v1/ledger/accounts",
+    operation_id="createLedgerAccount",
+    responses={409: {"description": "Ledger account conflict"}},
+)
+def register_ledger_account(req: LedgerAccountDTO) -> LedgerAccountDTO:
+    try:
+        return create_ledger_account(req)
+    except LedgerConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post(
+    "/api/v1/ledger/journals",
+    operation_id="postJournalEntry",
+    responses={
+        404: {"description": "Unknown ledger account"},
+        409: {"description": "Idempotency or reversal conflict"},
+    },
+)
+def submit_journal_entry(req: PostJournalRequest) -> JournalEntryResponse:
+    try:
+        return post_journal_entry(req)
+    except LedgerNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except LedgerConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get(
+    "/api/v1/ledger/journals/{environment}/{entry_id}",
+    operation_id="getJournalEntry",
+    responses={404: {"description": "Journal entry not found"}},
+)
+def fetch_journal_entry(
+    environment: LedgerEnvironment, entry_id: str
+) -> JournalEntryResponse:
+    found = get_journal_entry(environment, entry_id)
+    if found is None:
+        raise HTTPException(404, "Unknown journal entry")
+    return found
+
+
+@app.post(
+    "/api/v1/ledger/journals/{environment}/{entry_id}/reverse",
+    operation_id="reverseJournalEntry",
+    responses={
+        404: {"description": "Original journal entry not found"},
+        409: {"description": "Reversal or idempotency conflict"},
+    },
+)
+def submit_journal_reversal(
+    environment: LedgerEnvironment, entry_id: str, req: ReverseJournalRequest
+) -> JournalEntryResponse:
+    try:
+        return reverse_journal_entry(environment, entry_id, req)
+    except LedgerNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except LedgerConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get(
+    "/api/v1/ledger/balances/{environment}",
+    operation_id="listCashBalances",
+)
+def fetch_cash_balances(
+    environment: LedgerEnvironment, ledger_account_id: str | None = None
+) -> list[CashBalanceResponse]:
+    return list_cash_balances(environment, ledger_account_id=ledger_account_id)
+
+
+@app.post(
+    "/api/v1/ledger/balances/{environment}/rebuild",
+    operation_id="rebuildCashBalances",
+)
+def rebuild_environment_cash_balances(
+    environment: LedgerEnvironment,
+) -> list[CashBalanceResponse]:
+    return rebuild_cash_balances(environment)
+
+
+@app.post(
+    "/api/v1/ledger/fx/quote",
+    operation_id="quoteFxConversion",
+)
+def compute_fx_quote(req: FxQuoteRequest) -> FxQuoteResponse:
+    try:
+        return quote_fx(req)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc

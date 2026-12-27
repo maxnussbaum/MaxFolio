@@ -89,6 +89,61 @@
         "title": "CapabilityCheckResponse",
         "type": "object"
       },
+      "CashBalanceResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "credit_total": {
+            "title": "Credit Total",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "debit_total": {
+            "title": "Debit Total",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "last_entry_id": {
+            "title": "Last Entry Id",
+            "type": "string"
+          },
+          "ledger_account_id": {
+            "title": "Ledger Account Id",
+            "type": "string"
+          },
+          "net_balance": {
+            "title": "Net Balance",
+            "type": "string"
+          },
+          "scale": {
+            "title": "Scale",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "environment",
+          "ledger_account_id",
+          "currency",
+          "debit_total",
+          "credit_total",
+          "net_balance",
+          "scale",
+          "last_entry_id"
+        ],
+        "title": "CashBalanceResponse",
+        "type": "object"
+      },
       "Check": {
         "properties": {
           "created_at": {
@@ -236,6 +291,138 @@
         "title": "DecisionSubmitRequest",
         "type": "object"
       },
+      "FxQuoteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "policy_version": {
+            "default": "1",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "quote_currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Quote Currency",
+            "type": "string"
+          },
+          "rate": {
+            "title": "Rate",
+            "type": "string"
+          },
+          "rate_scale": {
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "Rate Scale",
+            "type": "integer"
+          },
+          "rounding_mode": {
+            "enum": [
+              "half_even",
+              "half_up",
+              "toward_zero",
+              "floor",
+              "ceil"
+            ],
+            "title": "Rounding Mode",
+            "type": "string"
+          },
+          "source_currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Source Currency",
+            "type": "string"
+          },
+          "source_scale": {
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "Source Scale",
+            "type": "integer"
+          },
+          "target_scale": {
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "Target Scale",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount",
+          "source_currency",
+          "source_scale",
+          "quote_currency",
+          "rate",
+          "rate_scale",
+          "target_scale",
+          "rounding_mode"
+        ],
+        "title": "FxQuoteRequest",
+        "type": "object"
+      },
+      "FxQuoteResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "rate": {
+            "title": "Rate",
+            "type": "string"
+          },
+          "residual_quote": {
+            "title": "Residual Quote",
+            "type": "string"
+          },
+          "residual_scale": {
+            "title": "Residual Scale",
+            "type": "integer"
+          },
+          "rounding_mode": {
+            "title": "Rounding Mode",
+            "type": "string"
+          },
+          "source_amount": {
+            "title": "Source Amount",
+            "type": "string"
+          },
+          "source_currency": {
+            "title": "Source Currency",
+            "type": "string"
+          },
+          "target_amount": {
+            "title": "Target Amount",
+            "type": "string"
+          },
+          "target_currency": {
+            "title": "Target Currency",
+            "type": "string"
+          },
+          "target_scale": {
+            "title": "Target Scale",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source_amount",
+          "source_currency",
+          "target_amount",
+          "target_currency",
+          "target_scale",
+          "residual_quote",
+          "residual_scale",
+          "rate",
+          "policy_version",
+          "rounding_mode"
+        ],
+        "title": "FxQuoteResponse",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -247,6 +434,213 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "JournalEntryResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "canonical_json": {
+            "title": "Canonical Json",
+            "type": "string"
+          },
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "deduplicated": {
+            "title": "Deduplicated",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "entry_id": {
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "external_event_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Event Id"
+          },
+          "idempotency_key": {
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "recorded_at": {
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "reverses_entry_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reverses Entry Id"
+          }
+        },
+        "required": [
+          "entry_id",
+          "environment",
+          "idempotency_key",
+          "external_event_id",
+          "effective_at",
+          "recorded_at",
+          "reverses_entry_id",
+          "description",
+          "content_hash",
+          "canonical_json",
+          "deduplicated"
+        ],
+        "title": "JournalEntryResponse",
+        "type": "object"
+      },
+      "JournalLineDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Account Id",
+            "type": "string"
+          },
+          "account_type": {
+            "enum": [
+              "asset",
+              "liability",
+              "equity",
+              "income",
+              "expense",
+              "clearing"
+            ],
+            "title": "Account Type",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "memo": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memo"
+          },
+          "scale": {
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "Scale",
+            "type": "integer"
+          },
+          "side": {
+            "enum": [
+              "debit",
+              "credit"
+            ],
+            "title": "Side",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "account_type",
+          "side",
+          "amount",
+          "currency",
+          "scale"
+        ],
+        "title": "JournalLineDTO",
+        "type": "object"
+      },
+      "LedgerAccountDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_type": {
+            "enum": [
+              "asset",
+              "liability",
+              "equity",
+              "income",
+              "expense",
+              "clearing"
+            ],
+            "title": "Account Type",
+            "type": "string"
+          },
+          "code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "ledger_account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Ledger Account Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "ledger_account_id",
+          "account_type",
+          "currency",
+          "code"
+        ],
+        "title": "LedgerAccountDTO",
         "type": "object"
       },
       "PassiveDefaultRequest": {
@@ -304,6 +698,159 @@
           "config"
         ],
         "title": "PortfolioValidateRequest",
+        "type": "object"
+      },
+      "PostJournalRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "entry_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "external_event_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Event Id"
+          },
+          "idempotency_key": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/JournalLineDTO"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "quantities": {
+            "items": {
+              "$ref": "#/components/schemas/QuantityMovementDTO"
+            },
+            "title": "Quantities",
+            "type": "array"
+          },
+          "recorded_at": {
+            "title": "Recorded At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entry_id",
+          "environment",
+          "idempotency_key",
+          "effective_at",
+          "recorded_at",
+          "description",
+          "lines"
+        ],
+        "title": "PostJournalRequest",
+        "type": "object"
+      },
+      "QuantityMovementDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Account Id",
+            "type": "string"
+          },
+          "instrument_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "scale": {
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "Scale",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "account_id",
+          "instrument_id",
+          "quantity",
+          "scale"
+        ],
+        "title": "QuantityMovementDTO",
+        "type": "object"
+      },
+      "ReverseJournalRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "recorded_at": {
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "reversal_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Reversal Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reversal_id",
+          "idempotency_key",
+          "effective_at",
+          "recorded_at",
+          "description"
+        ],
+        "title": "ReverseJournalRequest",
         "type": "object"
       },
       "RulePackSubmitRequest": {
@@ -670,6 +1217,370 @@
           }
         },
         "summary": "Fetch Decision Envelope"
+      }
+    },
+    "/api/v1/ledger/accounts": {
+      "post": {
+        "operationId": "createLedgerAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerAccountDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerAccountDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Ledger account conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Ledger Account"
+      }
+    },
+    "/api/v1/ledger/balances/{environment}": {
+      "get": {
+        "operationId": "listCashBalances",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ledger_account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ledger Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CashBalanceResponse"
+                  },
+                  "title": "Response Listcashbalances",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Cash Balances"
+      }
+    },
+    "/api/v1/ledger/balances/{environment}/rebuild": {
+      "post": {
+        "operationId": "rebuildCashBalances",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CashBalanceResponse"
+                  },
+                  "title": "Response Rebuildcashbalances",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rebuild Environment Cash Balances"
+      }
+    },
+    "/api/v1/ledger/fx/quote": {
+      "post": {
+        "operationId": "quoteFxConversion",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FxQuoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FxQuoteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compute Fx Quote"
+      }
+    },
+    "/api/v1/ledger/journals": {
+      "post": {
+        "operationId": "postJournalEntry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostJournalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalEntryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown ledger account"
+          },
+          "409": {
+            "description": "Idempotency or reversal conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Journal Entry"
+      }
+    },
+    "/api/v1/ledger/journals/{environment}/{entry_id}": {
+      "get": {
+        "operationId": "getJournalEntry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entry_id",
+            "required": true,
+            "schema": {
+              "title": "Entry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalEntryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Journal entry not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Journal Entry"
+      }
+    },
+    "/api/v1/ledger/journals/{environment}/{entry_id}/reverse": {
+      "post": {
+        "operationId": "reverseJournalEntry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "environment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entry_id",
+            "required": true,
+            "schema": {
+              "title": "Entry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReverseJournalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalEntryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Original journal entry not found"
+          },
+          "409": {
+            "description": "Reversal or idempotency conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Journal Reversal"
       }
     },
     "/api/v1/rule-packs": {

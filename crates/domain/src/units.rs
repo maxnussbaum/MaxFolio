@@ -71,7 +71,7 @@ impl fmt::Display for DomainError {
 impl std::error::Error for DomainError {}
 
 /// ISO-style 3-letter ASCII uppercase currency code.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct CurrencyCode([u8; 3]);
 
 impl CurrencyCode {

@@ -1192,6 +1192,276 @@ fn validate_decision_envelope_json(envelope_json: &str) -> PyResult<String> {
         .map_err(|e| PyValueError::new_err(e.to_string()))
 }
 
+#[derive(serde::Deserialize)]
+struct NativeJournalLineInput {
+    account_id: String,
+    account_type: String,
+    side: String,
+    amount: String,
+    currency: String,
+    scale: u8,
+    memo: Option<String>,
+}
+
+#[derive(serde::Deserialize)]
+struct NativeQuantityInput {
+    account_id: String,
+    instrument_id: String,
+    quantity: String,
+    scale: u8,
+}
+
+#[derive(serde::Deserialize)]
+struct NativeJournalDraftInput {
+    entry_id: String,
+    environment: String,
+    idempotency_key: String,
+    external_event_id: Option<String>,
+    effective_at: String,
+    recorded_at: String,
+    reverses_entry_id: Option<String>,
+    description: String,
+    lines: Vec<NativeJournalLineInput>,
+    quantities: Option<Vec<NativeQuantityInput>>,
+}
+
+fn accounting_err(err: maxfolio_accounting::AccountingError) -> PyErr {
+    PyValueError::new_err(err.to_string())
+}
+
+fn parse_entry_from_canonical(
+    raw: &maxfolio_accounting::CanonicalJournalEntry,
+) -> PyResult<maxfolio_accounting::JournalEntry> {
+    let mut lines = Vec::with_capacity(raw.lines.len());
+    for l in &raw.lines {
+        let amount =
+            DomainMoney::new(&l.amount, l.currency.as_str(), l.scale).map_err(domain_err)?;
+        lines.push(maxfolio_accounting::JournalLine {
+            account_id: l.account_id.clone(),
+            account_type: l.account_type,
+            side: l.side,
+            amount,
+            memo: l.memo.clone(),
+        });
+    }
+    let mut quantities = Vec::with_capacity(raw.quantities.len());
+    for q in &raw.quantities {
+        let quantity = DomainQuantity::new(&q.quantity, q.scale).map_err(domain_err)?;
+        quantities.push(maxfolio_accounting::QuantityMovement {
+            account_id: q.account_id.clone(),
+            instrument_id: q.instrument_id.clone(),
+            quantity,
+        });
+    }
+    let entry = maxfolio_accounting::post_journal(maxfolio_accounting::JournalEntryDraft {
+        entry_id: raw.entry_id.clone(),
+        environment: raw.environment,
+        idempotency_key: raw.idempotency_key.clone(),
+        external_event_id: raw.external_event_id.clone(),
+        effective_at: raw.effective_at,
+        recorded_at: raw.recorded_at,
+        reverses_entry_id: raw.reverses_entry_id.clone(),
+        description: raw.description.clone(),
+        lines,
+        quantities,
+    })
+    .map_err(accounting_err)?;
+    if entry.content_hash != raw.content_hash {
+        return Err(PyValueError::new_err(format!(
+            "content_hash mismatch: expected {}, got {}",
+            raw.content_hash, entry.content_hash
+        )));
+    }
+    Ok(entry)
+}
+
+/// Validates a draft journal entry JSON string and returns canonical hash-pinned entry JSON.
+#[pyfunction]
+fn validate_and_post_journal_json(payload_json: &str) -> PyResult<String> {
+    let input: NativeJournalDraftInput = serde_json::from_str(payload_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid journal draft JSON: {e}")))?;
+
+    let mut lines = Vec::with_capacity(input.lines.len());
+    for l in input.lines {
+        let account_id =
+            maxfolio_domain::LedgerAccountId::parse(&l.account_id).map_err(identity_err)?;
+        let account_type =
+            maxfolio_accounting::AccountType::parse(&l.account_type).map_err(accounting_err)?;
+        let side = maxfolio_accounting::EntrySide::parse(&l.side).map_err(accounting_err)?;
+        let amount = DomainMoney::new(&l.amount, &l.currency, l.scale).map_err(domain_err)?;
+        lines.push(maxfolio_accounting::JournalLine {
+            account_id,
+            account_type,
+            side,
+            amount,
+            memo: l.memo,
+        });
+    }
+
+    let raw_quantities = input.quantities.unwrap_or_default();
+    let mut quantities = Vec::with_capacity(raw_quantities.len());
+    for q in raw_quantities {
+        let account_id =
+            maxfolio_domain::LedgerAccountId::parse(&q.account_id).map_err(identity_err)?;
+        let instrument_id = DomainInstrumentId::parse(&q.instrument_id).map_err(identity_err)?;
+        let quantity = DomainQuantity::new(&q.quantity, q.scale).map_err(domain_err)?;
+        quantities.push(maxfolio_accounting::QuantityMovement {
+            account_id,
+            instrument_id,
+            quantity,
+        });
+    }
+
+    let reverses_entry_id = match input.reverses_entry_id {
+        Some(raw) => Some(maxfolio_domain::JournalEntryId::parse(&raw).map_err(identity_err)?),
+        None => None,
+    };
+
+    let entry = maxfolio_accounting::post_journal(maxfolio_accounting::JournalEntryDraft {
+        entry_id: maxfolio_domain::JournalEntryId::parse(&input.entry_id).map_err(identity_err)?,
+        environment: maxfolio_accounting::LedgerEnvironment::parse(&input.environment)
+            .map_err(accounting_err)?,
+        idempotency_key: input.idempotency_key,
+        external_event_id: input.external_event_id,
+        effective_at: DomainTimestamp::parse_rfc3339(&input.effective_at).map_err(time_err)?,
+        recorded_at: DomainTimestamp::parse_rfc3339(&input.recorded_at).map_err(time_err)?,
+        reverses_entry_id,
+        description: input.description,
+        lines,
+        quantities,
+    })
+    .map_err(accounting_err)?;
+
+    let canonical = maxfolio_accounting::to_canonical_entry(&entry);
+    serde_json::to_string(&canonical)
+        .map_err(|e| PyValueError::new_err(format!("serialization error: {e}")))
+}
+
+/// Builds a linked reversal entry from an existing canonical journal entry JSON string.
+#[pyfunction]
+fn build_reversal_journal_json(
+    original_json: &str,
+    reversal_id: &str,
+    idempotency_key: &str,
+    effective_at: &str,
+    recorded_at: &str,
+    description: &str,
+) -> PyResult<String> {
+    let raw: maxfolio_accounting::CanonicalJournalEntry = serde_json::from_str(original_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid journal entry JSON: {e}")))?;
+    let original = parse_entry_from_canonical(&raw)?;
+    let rev = maxfolio_accounting::build_reversal(
+        &original,
+        maxfolio_domain::JournalEntryId::parse(reversal_id).map_err(identity_err)?,
+        idempotency_key.to_owned(),
+        DomainTimestamp::parse_rfc3339(effective_at).map_err(time_err)?,
+        DomainTimestamp::parse_rfc3339(recorded_at).map_err(time_err)?,
+        description.to_owned(),
+    )
+    .map_err(accounting_err)?;
+    let canonical = maxfolio_accounting::to_canonical_entry(&rev);
+    serde_json::to_string(&canonical)
+        .map_err(|e| PyValueError::new_err(format!("serialization error: {e}")))
+}
+
+/// Computes signed running balances (`Debit - Credit`) from a JSON array of canonical entries.
+#[pyfunction]
+fn compute_ledger_balances_json(entries_json: &str) -> PyResult<String> {
+    let raw_entries: Vec<maxfolio_accounting::CanonicalJournalEntry> =
+        serde_json::from_str(entries_json)
+            .map_err(|e| PyValueError::new_err(format!("invalid journal entries JSON: {e}")))?;
+    let mut entries = Vec::with_capacity(raw_entries.len());
+    for raw in &raw_entries {
+        entries.push(parse_entry_from_canonical(raw)?);
+    }
+    let balances =
+        maxfolio_accounting::compute_account_balances(&entries).map_err(accounting_err)?;
+    #[derive(serde::Serialize)]
+    struct BalanceRow {
+        account_id: String,
+        currency: String,
+        net_balance: String,
+        scale: u8,
+    }
+    let rows: Vec<BalanceRow> = balances
+        .into_iter()
+        .map(|((account_id, currency), money)| BalanceRow {
+            account_id: account_id.as_str().to_owned(),
+            currency: currency.as_str().to_owned(),
+            net_balance: money.to_decimal_string(),
+            scale: money.scale(),
+        })
+        .collect();
+    serde_json::to_string(&rows)
+        .map_err(|e| PyValueError::new_err(format!("serialization error: {e}")))
+}
+
+/// Re-validates every entry and asserts cumulative net balance is zero per currency.
+#[pyfunction]
+fn verify_ledger_balanced_json(entries_json: &str) -> PyResult<bool> {
+    let raw_entries: Vec<maxfolio_accounting::CanonicalJournalEntry> =
+        serde_json::from_str(entries_json)
+            .map_err(|e| PyValueError::new_err(format!("invalid journal entries JSON: {e}")))?;
+    let mut entries = Vec::with_capacity(raw_entries.len());
+    for raw in &raw_entries {
+        entries.push(parse_entry_from_canonical(raw)?);
+    }
+    maxfolio_accounting::verify_ledger_balanced(&entries).map_err(accounting_err)?;
+    Ok(true)
+}
+
+/// Converts `source` amount into `quote_currency` via direct multiplication (`source * rate`).
+#[pyfunction]
+#[pyo3(signature = (
+    amount,
+    source_currency,
+    source_scale,
+    quote_currency,
+    rate,
+    rate_scale,
+    target_scale,
+    rounding_mode,
+    policy_version = "1",
+))]
+#[allow(clippy::too_many_arguments)]
+fn convert_fx_quote(
+    py: Python<'_>,
+    amount: &str,
+    source_currency: &str,
+    source_scale: i64,
+    quote_currency: &str,
+    rate: &str,
+    rate_scale: i64,
+    target_scale: i64,
+    rounding_mode: &str,
+    policy_version: &str,
+) -> PyResult<Py<PyDict>> {
+    let s_scale = parse_scale(source_scale)?;
+    let r_scale = parse_scale(rate_scale)?;
+    let source = DomainMoney::new(amount, source_currency, s_scale).map_err(domain_err)?;
+    let base_ccy = DomainCurrencyCode::parse(source_currency).map_err(domain_err)?;
+    let quote_ccy = DomainCurrencyCode::parse(quote_currency).map_err(domain_err)?;
+    let rate_dec = maxfolio_domain::FixedDecimal::parse(rate, r_scale).map_err(domain_err)?;
+    let fx_rate =
+        maxfolio_accounting::FxRate::new(base_ccy, quote_ccy, rate_dec).map_err(accounting_err)?;
+    let policy = build_policy(target_scale, rounding_mode, policy_version)?;
+    let result =
+        maxfolio_accounting::convert_fx(&source, &fx_rate, &policy).map_err(accounting_err)?;
+
+    let dict = PyDict::new(py);
+    dict.set_item("source_amount", result.source.to_decimal_string())?;
+    dict.set_item("source_currency", result.source.currency().as_str())?;
+    dict.set_item("target_amount", result.target.to_decimal_string())?;
+    dict.set_item("target_currency", result.target.currency().as_str())?;
+    dict.set_item("target_scale", result.target.scale())?;
+    dict.set_item("residual_quote", result.residual_quote)?;
+    dict.set_item("residual_scale", result.residual_scale)?;
+    dict.set_item("rate", result.rate.rate().to_decimal_string())?;
+    dict.set_item("policy_version", result.policy_version)?;
+    dict.set_item("rounding_mode", result.mode.as_str())?;
+    Ok(dict.unbind())
+}
+
 #[pymodule]
 fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("VERSION", maxfolio_domain::VERSION)?;
@@ -1227,5 +1497,10 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(compile_strategy_dsl, m)?)?;
     m.add_function(wrap_pyfunction!(build_decision_envelope_json, m)?)?;
     m.add_function(wrap_pyfunction!(validate_decision_envelope_json, m)?)?;
+    m.add_function(wrap_pyfunction!(validate_and_post_journal_json, m)?)?;
+    m.add_function(wrap_pyfunction!(build_reversal_journal_json, m)?)?;
+    m.add_function(wrap_pyfunction!(compute_ledger_balances_json, m)?)?;
+    m.add_function(wrap_pyfunction!(verify_ledger_balanced_json, m)?)?;
+    m.add_function(wrap_pyfunction!(convert_fx_quote, m)?)?;
     Ok(())
 }
