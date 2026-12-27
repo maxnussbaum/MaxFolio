@@ -738,20 +738,26 @@ def test_ledger_public_service_branches_with_fake_session(
 
         def scalars(self, stmt: object) -> _FakeScalarResult:
             sql = str(stmt)
+            compiled_obj: object = getattr(stmt, "compile", lambda: None)()
+            raw_params: object = (
+                getattr(compiled_obj, "params", {}) if compiled_obj is not None else {}
+            )
+            param_map: dict[str, object] = (
+                cast(dict[str, object], raw_params)
+                if isinstance(raw_params, dict)
+                else {}
+            )
             if "FROM cash_balances" in sql:
-                return _FakeScalarResult(list(projections.values()))
+                matched_proj: list[object] = []
+                for proj in projections.values():
+                    if (
+                        "ledger_account_id_1" in param_map
+                        and proj.ledger_account_id != param_map["ledger_account_id_1"]
+                    ):
+                        continue
+                    matched_proj.append(proj)
+                return _FakeScalarResult(matched_proj)
             if "FROM journal_entries" in sql:
-                compiled_obj: object = getattr(stmt, "compile", lambda: None)()
-                raw_params: object = (
-                    getattr(compiled_obj, "params", {})
-                    if compiled_obj is not None
-                    else {}
-                )
-                param_map: dict[str, object] = (
-                    cast(dict[str, object], raw_params)
-                    if isinstance(raw_params, dict)
-                    else {}
-                )
                 matched: list[object] = []
                 for row in entries.values():
                     if (
@@ -812,7 +818,9 @@ def test_ledger_public_service_branches_with_fake_session(
 
     assert get_journal_entry("research", "missing") is None
     assert len(list_cash_balances("research")) == 2
-    assert len(list_cash_balances("research", ledger_account_id="cash_usd")) == 2
+    filtered = list_cash_balances("research", ledger_account_id="cash_usd")
+    assert len(filtered) == 1
+    assert filtered[0].ledger_account_id == "cash_usd"
 
     deposit = PostJournalRequest(
         entry_id="je-fake-1",
