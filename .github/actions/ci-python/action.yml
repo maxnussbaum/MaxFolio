@@ -32,4 +32,13 @@ runs:
     - shell: bash
       run: uv sync --locked --inexact
     - shell: bash
-      run: make native-build lint-python typecheck-python test-python
+      env:
+        COVERAGE_MARKDOWN: ${{ runner.temp }}/python-coverage.md
+      run: make native-build lint-python typecheck-python coverage-python
+    - name: Publish Python coverage summary
+      if: always()
+      shell: bash
+      run: |
+        if [ -f "${{ runner.temp }}/python-coverage.md" ]; then
+          cat "${{ runner.temp }}/python-coverage.md" >> "$GITHUB_STEP_SUMMARY"
+        fi

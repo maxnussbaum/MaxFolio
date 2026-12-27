@@ -96,3 +96,18 @@ Verified locally:
 - `make roadmap` and `make verify build` passed (exact outcomes recorded in PR verification notes).
 - PostgreSQL integration tests in `tests/test_scheduler.py` and `tests/test_migrations.py` are skipped locally when `MAXFOLIO_INTEGRATION` / disposable PostgreSQL is not configured (covered by CI `Integration Tests`).
 
+
+## M00d Enforce engineering gates verification
+
+Hardened tiered verification gates across local hooks, PR checks (`pr.yml`), main/release checks (`main.yml`), and post-merge/weekly deep checks (`nightly.yml`):
+- **Architecture & roadmap evidence guards:** Extended `scripts/architecture.py` to enforce `[lints] workspace = true` on every `crates/*/Cargo.toml` and reject `allow(unsafe_code)` / `allow(clippy::unwrap_used|expect_used|panic)` overrides outside comments/strings. Added regression tests for finished-feature evidence and dependency enforcement in `tests/test_roadmap.py`.
+- **Blocking supply-chain audits (`Q673`):** Added `deny.toml`, `.github/actions/ci-audit/action.yml`, and `make audit` (`audit-rust`, `audit-python`, `audit-web`), wired as a blocking job on `pr.yml`, `main.yml`, and `nightly.yml`.
+- **Declarative coverage gates (`Q504`, `Q505`):** Added `config/coverage_targets.toml` encoding `docs/TESTING.md` targets and calibrated enforced floors (`python` unit-only `60.0%` lines / `35.0%` branches; `rust` `75.0%` lines; `web` `85.0%` lines / `80.0%` branches), `scripts/check_coverage.py`, `@vitest/coverage-v8`, and wired blocking coverage enforcement into `ci-rust`, `ci-python`, and `ci-typescript`.
+- **Blocking Quint formal checks (`Q668`):** Added `.github/actions/ci-formal/action.yml` and `make formal-check` running `quint typecheck` and bounded `quint run` across `formal/*.qnt` on `pr.yml` and `main.yml`.
+- **Reusable browser smoke & failure artifacts (`Q527`–`Q529`, `Q532`, `Q534`):** Extracted Playwright Chromium smoke checks into `scripts/browser_smoke.py` invoked via `make browser-smoke`, uploading `browser-smoke-<runner>` (`failure.png`, `console.txt`) on failure.
+- **Deep verification (`nightly.yml`):** Triggered on merges to `main`, weekly Sunday `04:00 UTC`, and `workflow_dispatch` for fresh CVE re-audits, conditional `make kani-check` (once `#[kani::proof]` harnesses exist), and bounded `make mutate-check`. **Verus (`Q669`)** remains deferred post-stabilization.
+
+Measured locally:
+- Python unit-only coverage (34 DB/Temporal integration tests skipped without services): `63.6%` lines / `37.2%` branches (`PASS` against `60.0%` / `35.0%` floors).
+- Web coverage (`vitest run --coverage`): `90.7%` lines / `86.3%` branches (`PASS` against `85.0%` / `80.0%` floors).
+- External tools not installed in this VM (`gitleaks`, `cargo-deny`, `cargo-audit`, `cargo-llvm-cov`, `pip-audit`, `quint`, `cargo-kani`, `cargo-mutants`) cleanly skip locally and fail hard in CI under `CI_REQUIRE_TOOLS=1`.

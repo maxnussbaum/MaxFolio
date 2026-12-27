@@ -39,13 +39,26 @@ Treat the following protections as first-class design and review considerations 
 
 | Method | Tooling | Primary Scope | Status |
 |---|---|---|---|
-| **Bounded model checking** | Kani (`cargo kani`) | Panic-freedom, overflow-freedom, accounting conservation, reservation math, fail-closed guards (`crates/accounting`, `crates/domain`, `crates/engine`, `crates/risk`) | Target gate (`M00d`, `Q667`) |
-| **Protocol / state-machine checking** | TLA+ / Quint | Atomic outbox commit/redelivery, lease recovery/fencing, durable order graphs, 10-mode isolation, promotion & independent live gates, 11-scenario conflict protocol | Target gate (`M00d`, `Q668`) |
+| **Bounded model checking** | Kani (`cargo kani`) | Panic-freedom, overflow-freedom, accounting conservation, reservation math, fail-closed guards (`crates/accounting`, `crates/domain`, `crates/engine`, `crates/risk`) | Wired in `nightly.yml` (`make kani-check`; activates once `#[kani::proof]` harnesses land) (`M00d`, `Q667`) |
+| **Protocol / state-machine checking** | TLA+ / Quint | Atomic outbox commit/redelivery, lease recovery/fencing, durable order graphs, 10-mode isolation, promotion & independent live gates, 11-scenario conflict protocol | **Blocking in PR & main CI** (`make formal-check` via `.github/actions/ci-formal`) (`M00d`, `Q668`) |
 | **Unbounded deductive proofs** | Verus (`cargo verus verify`) | Optional post-stabilization escalation for 1–3 tiny, rarely-changed critical Rust modules (`M03a`, `M03c`, `M10a`, `M28a`); not upfront scope | Future optional (`Q669`) |
-| **Mutation testing** | `cargo-mutants`, `mutmut` | Arithmetic, double-entry ledger, wash-sale boundaries, hard risk vetoes, capability/compliance gates | Target gate (`M00d`, `Q670`) |
+| **Mutation testing** | `cargo-mutants`, `mutmut` | Arithmetic, double-entry ledger, wash-sale boundaries, hard risk vetoes, capability/compliance gates | Wired in `nightly.yml` (`make mutate-check`, bounded smoke) (`M00d`, `Q670`) |
 | **Differential oracle** | Naive pure-Python `decimal.Decimal` | Cross-check `native/` Rust accounting, projection replay, virtual allocation, and tax-lot selection for shared spec bugs and precision preservation | Target gate (`M00d`, `Q671`) |
 | **Coverage-guided fuzzing** | `cargo-fuzz`, Hypothesis | Declarative rule packs, Strategy DSL compiler, broker payloads, historical account imports | Target gate (`M00d`, `Q672`) |
-| **Seeded DST & replay** | Deterministic simulation runner + Temporal history replay | Fault-injected broker/workflow boundaries (partial fills, dropped acks, crashes, clock skew) and CI replay of serialized workflow histories | Target gate (`M00d`, `M06b`, `Q673`) |
-| **Supply-chain & unsafe-dep audits** | `cargo-deny`, `cargo-audit`, `pip-audit`, `pnpm audit` | Third-party dependencies alongside `gitleaks` (`unsafe_code = "forbid"` applies to first-party Rust only) | Target gate (`M00d`, `Q673`) |
+| **Seeded DST & replay** | Deterministic simulation runner + Temporal history replay | Fault-injected broker/workflow boundaries (partial fills, dropped acks, crashes, clock skew) and CI replay of serialized workflow histories | Active in `tests/test_workflows.py` & `tests/test_leases.py` (`M00d`, `M06b`, `Q673`) |
+| **Supply-chain & unsafe-dep audits** | `cargo-deny`, `cargo-audit`, `pip-audit`, `pnpm audit` | Third-party dependencies alongside `gitleaks` (`unsafe_code = "forbid"` applies to first-party Rust only) | **Blocking in PR, main & nightly CI** (`make audit` via `.github/actions/ci-audit`) (`M00d`, `Q673`) |
 | **Metamorphic tests** | `proptest` / Hypothesis | Scaling, permutation, conservation, and zero-weight-sleeve invariance for risk tails, attribution, and optimization | Target gate (`M00d`, `Q674`) |
+
+## Verification tiers (`M00d`)
+
+| Tier | Trigger | Make Targets / Checks | Enforcement |
+|---|---|---|---|
+| **Local hooks** | `pre-commit` / `pre-push` (`make hooks`) | `privacy-check`, `gitleaks`, `ruff`, `governance-check`, `lint-python`, `cargo fmt --all --check` | Blocking locally |
+| **Fast inner loop** | Developer local run | `make verify-fast` (`roadmap-check lint typecheck test`) | Local |
+| **PR Checks** (`pr.yml`) | Pull request to `main` | `governance`, `rust` + `coverage-rust`, `python` + `coverage-python`, `typescript` + `coverage-web`, `openapi`, `audit`, `formal-quint`, `docker-build`, `integration` | **Blocking** |
+| **Main & Release** (`main.yml`) | Push/merge to `main`, `workflow_dispatch` | All PR checks + rollback drill (`run_rollback_drill=true`), multi-arch Compose `smoke` + `make browser-smoke` (uploads failure evidence artifact), `performance` wheel build | **Blocking** |
+| **Deep Verification** (`nightly.yml`) | Merge to `main`, weekly Sunday `04:00 UTC`, `workflow_dispatch` | Fresh CVE `audit`, `make kani-check` (when harnesses exist), bounded `make mutate-check` (uploads `mutants.out/`) | Scheduled / post-merge |
+
+Enforced coverage floors and long-term targets live declaratively in `config/coverage_targets.toml` and are checked by `scripts/check_coverage.py`. External/CI-only tools respect `CI_REQUIRE_TOOLS=1` (failing hard in CI when missing and printing a clear `SKIP` message locally). Run `make doctor` to inspect installed required and optional tools.
+
 

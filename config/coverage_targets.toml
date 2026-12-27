@@ -1,0 +1,51 @@
+# Declarative, data-only risk-weighted coverage targets matching docs/TESTING.md (Q504, Q505).
+# Enforced floors prevent regressions today while target_* record long-term release gates.
+schema_version = 1
+
+[python]
+target_lines = 90.0
+target_branches = 85.0
+enforced_floor_lines = 60.0
+enforced_floor_branches = 35.0
+
+[rust]
+target_lines = 98.0
+target_branches = 95.0
+enforced_floor_lines = 75.0
+enforced_floor_branches = 0.0
+
+[web]
+target_lines = 85.0
+target_branches = 80.0
+enforced_floor_lines = 85.0
+enforced_floor_branches = 80.0
+
+[areas.arithmetic]
+description = "Exact arithmetic, units, and rounding"
+target_lines = 100.0
+target_branches = 100.0
+
+[areas.ledger_execution_risk]
+description = "Ledger, virtual accounting, execution, and risk"
+target_lines = 98.0
+target_branches = 95.0
+
+[areas.optimization]
+description = "Portfolio construction and optimization"
+target_lines = 95.0
+target_branches = 90.0
+
+[areas.backend_adapters]
+description = "Backend orchestration and provider adapters"
+target_lines = 90.0
+target_branches = 85.0
+
+[areas.frontend_rules]
+description = "Frontend domain business rules"
+target_lines = 95.0
+target_branches = 90.0
+
+[areas.ui_components]
+description = "UI components (excluding generated code)"
+target_lines = 85.0
+target_branches = 80.0

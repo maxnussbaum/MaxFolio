@@ -3,13 +3,14 @@ export PYTHONPATH := $(CURDIR)/backend
 export PATH := $(CURDIR)/.venv/bin:$(PATH)
 export LIBRARY_PATH := $(shell python3 -c 'import sys;print(sys.base_prefix)' 2>/dev/null)/lib:$(LIBRARY_PATH)
 PY := backend tests migrations scripts
-.PHONY: help bootstrap setup doctor start stop status verify verify-full verify-compose test test-integration test-python lint lint-python lint-rust lint-web typecheck typecheck-python typecheck-web governance-check privacy-check secrets-check roadmap roadmap-check roadmap-progress roadmap-next feature api-export api-generate api-check build web-build hooks db-migrate db-check native-build test-native bench-native smoke web-test public-release-check
+.PHONY: help bootstrap setup doctor start stop status verify verify-fast verify-full verify-compose test test-integration test-python lint lint-python lint-rust lint-web typecheck typecheck-python typecheck-web governance-check privacy-check secrets-check roadmap roadmap-check roadmap-progress roadmap-next feature api-export api-generate api-check build web-build hooks db-migrate db-check native-build test-native bench-native smoke web-test public-release-check audit audit-rust audit-python audit-web coverage coverage-python coverage-rust coverage-web browser-smoke formal-check kani-check mutate-check
 help:
-	@echo 'make bootstrap start | setup verify | smoke | roadmap-next | feature FEATURE=M01a | public-release-check'
+	@echo 'make bootstrap start | setup verify-fast verify | audit coverage formal-check | smoke | roadmap-next | feature FEATURE=M01a | public-release-check'
 bootstrap:
 	python3 scripts/bootstrap.py
 doctor:
-	@for tool in python3 uv cargo rustc node pnpm docker git gitleaks; do command -v $$tool || echo "Missing $$tool"; done
+	@for tool in python3 uv cargo rustc node pnpm docker git gitleaks; do command -v $$tool || echo "Missing (required) $$tool"; done
+	@for tool in cargo-deny cargo-audit cargo-llvm-cov pip-audit quint cargo-kani cargo-mutants; do command -v $$tool || echo "Missing (optional/CI) $$tool"; done
 setup:
 	uv sync --locked --inexact
 	pnpm --dir frontend install --frozen-lockfile
@@ -26,6 +27,11 @@ status:
 smoke:
 	docker compose exec -T api python -m maxfolio.runtime check 91169085-2ffd-4a68-83fd-3412e7cf6ff3
 	curl -fsS http://127.0.0.1:8080/api/v1/checks/91169085-2ffd-4a68-83fd-3412e7cf6ff3
+BROWSER_SMOKE_PYTHON ?= python3
+BROWSER_SMOKE_URL ?= http://127.0.0.1:8080
+BROWSER_SMOKE_ARTIFACTS ?=
+browser-smoke:
+	$(BROWSER_SMOKE_PYTHON) scripts/browser_smoke.py --url "$(BROWSER_SMOKE_URL)" $(if $(BROWSER_SMOKE_ARTIFACTS),--artifacts-dir "$(BROWSER_SMOKE_ARTIFACTS)")
 verify-compose:
 	docker compose ps --format json | python3 scripts/verify_compose.py --check-ports
 	curl -fsS http://127.0.0.1:8080/api/v1/status | python3 scripts/verify_compose.py --check-status
@@ -85,15 +91,100 @@ test-python:
 test: test-native web-test test-python
 test-integration:
 	MAXFOLIO_INTEGRATION=1 MAXFOLIO_TEMPORAL_TEST=1 python -m pytest -q
+audit-rust:
+	@if command -v cargo-deny >/dev/null 2>&1 && command -v cargo-audit >/dev/null 2>&1; then \
+		cargo deny check && cargo audit; \
+	elif [ "$${CI_REQUIRE_TOOLS:-0}" = "1" ]; then \
+		echo "ERROR: cargo-deny and cargo-audit are required when CI_REQUIRE_TOOLS=1" >&2; exit 1; \
+	else \
+		echo "SKIP audit-rust: install cargo-deny and cargo-audit"; \
+	fi
+audit-python:
+	@if command -v pip-audit >/dev/null 2>&1; then \
+		set -euo pipefail; \
+		tmp=$$(mktemp); trap 'rm -f "$$tmp"' EXIT; \
+		uv export --frozen --no-dev --no-emit-project --format requirements-txt -o "$$tmp"; \
+		pip-audit --strict -r "$$tmp"; \
+	elif [ "$${CI_REQUIRE_TOOLS:-0}" = "1" ]; then \
+		echo "ERROR: pip-audit is required when CI_REQUIRE_TOOLS=1" >&2; exit 1; \
+	else \
+		echo "SKIP audit-python: install pip-audit"; \
+	fi
+audit-web:
+	pnpm --dir frontend audit --audit-level high
+audit: audit-rust audit-python audit-web
+coverage-python:
+	mkdir -p .cache/reports
+	python -m pytest --cov=backend/maxfolio --cov-branch --cov-report=json:.cache/reports/coverage-python.json -q
+	python3 scripts/check_coverage.py --python-json .cache/reports/coverage-python.json $(if $(COVERAGE_MARKDOWN),--write-markdown "$(COVERAGE_MARKDOWN)")
+coverage-rust:
+	@if command -v cargo-llvm-cov >/dev/null 2>&1; then \
+		mkdir -p .cache/reports; \
+		cargo llvm-cov --workspace --locked --json --output-path .cache/reports/coverage-rust.json; \
+		python3 scripts/check_coverage.py --rust-json .cache/reports/coverage-rust.json $(if $(COVERAGE_MARKDOWN),--write-markdown "$(COVERAGE_MARKDOWN)"); \
+	elif [ "$${CI_REQUIRE_TOOLS:-0}" = "1" ]; then \
+		echo "ERROR: cargo-llvm-cov is required when CI_REQUIRE_TOOLS=1" >&2; exit 1; \
+	else \
+		echo "SKIP coverage-rust: install cargo-llvm-cov"; \
+	fi
+coverage-web:
+	mkdir -p .cache/reports/web
+	pnpm --dir frontend exec vitest run --coverage
+	python3 scripts/check_coverage.py --web-json .cache/reports/web/coverage-summary.json $(if $(COVERAGE_MARKDOWN),--write-markdown "$(COVERAGE_MARKDOWN)")
+coverage: coverage-python coverage-rust coverage-web
+formal-check:
+	@if command -v quint >/dev/null 2>&1; then \
+		set -euo pipefail; \
+		for spec in formal/*.qnt; do \
+			echo "Checking $$spec"; \
+			quint typecheck "$$spec"; \
+			inv=""; \
+			if grep -qE '^[[:space:]]*val[[:space:]]+Safety[[:space:]]*=' "$$spec"; then \
+				inv="Safety"; \
+			elif grep -qE '^[[:space:]]*val[[:space:]]+safety[[:space:]]*=' "$$spec"; then \
+				inv="safety"; \
+			fi; \
+			if [ -n "$$inv" ]; then \
+				quint run "$$spec" --invariant="$$inv" --max-steps=20 --max-samples=200; \
+			else \
+				echo "ERROR: no Safety/safety invariant found in $$spec" >&2; exit 1; \
+			fi; \
+		done; \
+	elif [ "$${CI_REQUIRE_TOOLS:-0}" = "1" ]; then \
+		echo "ERROR: quint is required when CI_REQUIRE_TOOLS=1" >&2; exit 1; \
+	else \
+		echo "SKIP formal-check: install @informalsystems/quint"; \
+	fi
+kani-check:
+	@if grep -rn 'kani::proof' crates/ >/dev/null 2>&1; then \
+		if command -v cargo-kani >/dev/null 2>&1; then \
+			cargo kani --workspace; \
+		elif [ "$${CI_REQUIRE_TOOLS:-0}" = "1" ]; then \
+			echo "ERROR: cargo-kani is required when CI_REQUIRE_TOOLS=1 and harnesses exist" >&2; exit 1; \
+		else \
+			echo "SKIP kani-check: install kani-verifier"; \
+		fi; \
+	else \
+		echo "SKIP kani-check: no #[kani::proof] harnesses found in crates/"; \
+	fi
+mutate-check:
+	@if command -v cargo-mutants >/dev/null 2>&1; then \
+		cargo mutants --workspace --timeout 120 --jobs 2; \
+	elif [ "$${CI_REQUIRE_TOOLS:-0}" = "1" ]; then \
+		echo "ERROR: cargo-mutants is required when CI_REQUIRE_TOOLS=1" >&2; exit 1; \
+	else \
+		echo "SKIP mutate-check: install cargo-mutants"; \
+	fi
 web-build:
 	pnpm --dir frontend build
 build: native-build web-build
 governance-check: public-release-check
 	python3 scripts/architecture.py
 	sha256sum -c migrations/checksums.sha256
+verify-fast: roadmap-check lint typecheck test
 verify: roadmap-check api-check lint typecheck test
 	sha256sum -c migrations/checksums.sha256
-verify-full: verify build db-check test-integration
+verify-full: verify build audit formal-check db-check test-integration
 roadmap:
 	python3 scripts/roadmap.py generate
 roadmap-check:
