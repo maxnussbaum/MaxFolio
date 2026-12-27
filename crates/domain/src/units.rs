@@ -239,18 +239,11 @@ impl FixedDecimal {
     /// Constructs an exact fixed-scale decimal from an integer mantissa and scale.
     ///
     /// For example, `FixedDecimal::from_i128_with_scale(1234, 2)` represents `12.34`.
-    /// Rejects scales above [`MAX_SCALE`] and values outside `rust_decimal::Decimal` range,
-    /// and normalizes negative zero to positive zero.
+    /// Rejects scales above [`MAX_SCALE`] and values outside `rust_decimal::Decimal` range.
     pub fn from_i128_with_scale(value: i128, scale: u8) -> Result<Self, DomainError> {
         validate_scale(scale)?;
         let inner = Decimal::try_from_i128_with_scale(value, u32::from(scale))
             .map_err(|_| DomainError::Overflow)?;
-        let inner = if inner.is_zero() {
-            Decimal::try_from_i128_with_scale(0, u32::from(scale))
-                .map_err(|_| DomainError::Overflow)?
-        } else {
-            inner
-        };
         Ok(Self { inner, scale })
     }
 
