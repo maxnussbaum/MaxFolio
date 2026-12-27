@@ -413,6 +413,179 @@ fn zero_quantity_movement_rejected() -> TestResult {
     Ok(())
 }
 
+#[test]
+fn enums_display_getters_validation_and_widening_fx() -> TestResult {
+    for raw in [
+        "asset",
+        "liability",
+        "equity",
+        "income",
+        "expense",
+        "clearing",
+    ] {
+        let t = AccountType::parse(raw)?;
+        assert_eq!(t.as_str(), raw);
+        let expected_debit = matches!(t, AccountType::Asset | AccountType::Expense);
+        assert_eq!(t.normal_balance_is_debit(), expected_debit);
+    }
+    assert!(matches!(
+        AccountType::parse("bogus"),
+        Err(AccountingError::InvalidAccountType(_))
+    ));
+
+    assert_eq!(EntrySide::parse("debit")?.as_str(), "debit");
+    assert_eq!(EntrySide::parse("credit")?.as_str(), "credit");
+    assert_eq!(EntrySide::Debit.opposite(), EntrySide::Credit);
+    assert_eq!(EntrySide::Credit.opposite(), EntrySide::Debit);
+    assert!(matches!(
+        EntrySide::parse("sideways"),
+        Err(AccountingError::InvalidEntrySide(_))
+    ));
+
+    for env_raw in ["research", "simulated", "shadow", "live"] {
+        assert_eq!(LedgerEnvironment::parse(env_raw)?.as_str(), env_raw);
+    }
+    assert!(matches!(
+        LedgerEnvironment::parse("prod"),
+        Err(AccountingError::InvalidEnvironment(_))
+    ));
+
+    assert!(matches!(
+        LedgerAccount::new(
+            LedgerAccountId::parse("a1")?,
+            AccountType::Asset,
+            CurrencyCode::parse("USD")?,
+            "   ".to_string(),
+        ),
+        Err(AccountingError::InvalidField { field: "code", .. })
+    ));
+
+    let cash = acct("cash_usd", AccountType::Asset, "USD", "1010")?;
+    let eq = acct("contrib_usd", AccountType::Equity, "USD", "3010")?;
+    let valid_lines = vec![
+        line(&cash, EntrySide::Debit, usd("10.00", 2)?),
+        line(&eq, EntrySide::Credit, usd("10.00", 2)?),
+    ];
+
+    assert!(matches!(
+        post_journal(JournalEntryDraft {
+            entry_id: JournalEntryId::parse("je-bad-idem")?,
+            environment: LedgerEnvironment::Research,
+            idempotency_key: "   ".to_string(),
+            external_event_id: None,
+            effective_at: ts("2026-01-10T12:00:00Z")?,
+            recorded_at: ts("2026-01-10T12:00:01Z")?,
+            reverses_entry_id: None,
+            description: "bad idem".to_string(),
+            lines: valid_lines.clone(),
+            quantities: vec![],
+        }),
+        Err(AccountingError::InvalidField {
+            field: "idempotency_key",
+            ..
+        })
+    ));
+
+    assert!(matches!(
+        post_journal(JournalEntryDraft {
+            entry_id: JournalEntryId::parse("je-bad-ext")?,
+            environment: LedgerEnvironment::Research,
+            idempotency_key: "ok-idem".to_string(),
+            external_event_id: Some("   ".to_string()),
+            effective_at: ts("2026-01-10T12:00:00Z")?,
+            recorded_at: ts("2026-01-10T12:00:01Z")?,
+            reverses_entry_id: None,
+            description: "bad ext".to_string(),
+            lines: valid_lines.clone(),
+            quantities: vec![],
+        }),
+        Err(AccountingError::InvalidField {
+            field: "external_event_id",
+            ..
+        })
+    ));
+
+    assert!(matches!(
+        post_journal(JournalEntryDraft {
+            entry_id: JournalEntryId::parse("je-self-rev")?,
+            environment: LedgerEnvironment::Research,
+            idempotency_key: "ok-idem".to_string(),
+            external_event_id: None,
+            effective_at: ts("2026-01-10T12:00:00Z")?,
+            recorded_at: ts("2026-01-10T12:00:01Z")?,
+            reverses_entry_id: Some(JournalEntryId::parse("je-self-rev")?),
+            description: "self".to_string(),
+            lines: valid_lines.clone(),
+            quantities: vec![],
+        }),
+        Err(AccountingError::SelfReversal)
+    ));
+
+    let entry = post_journal(JournalEntryDraft {
+        entry_id: JournalEntryId::parse("je-canon")?,
+        environment: LedgerEnvironment::Research,
+        idempotency_key: "canon-1".to_string(),
+        external_event_id: Some("evt-1".to_string()),
+        effective_at: ts("2026-01-10T12:00:00Z")?,
+        recorded_at: ts("2026-01-10T12:00:01Z")?,
+        reverses_entry_id: None,
+        description: "canonical check".to_string(),
+        lines: valid_lines,
+        quantities: vec![],
+    })?;
+    let canon = maxfolio_accounting::to_canonical_entry(&entry);
+    assert_eq!(canon.content_hash, entry.content_hash);
+    assert_eq!(canon.lines.len(), 2);
+
+    // Widening FX conversion (target_scale >= product_scale) yields zero residual
+    let eur_ccy = CurrencyCode::parse("EUR")?;
+    let usd_ccy = CurrencyCode::parse("USD")?;
+    let rate = FxRate::new(eur_ccy, usd_ccy, FixedDecimal::parse("1.25", 2)?)?;
+    assert_eq!(rate.base(), eur_ccy);
+    assert_eq!(rate.quote(), usd_ccy);
+    assert_eq!(rate.rate().to_decimal_string(), "1.25");
+    let wide_policy = RoundingPolicy::new("fx-wide", RoundingMode::HalfUp, 6)?;
+    let wide = convert_fx(&eur("2.00", 2)?, &rate, &wide_policy)?;
+    assert_eq!(wide.target.to_decimal_string(), "2.500000");
+    assert_eq!(wide.residual_quote, "0.0000");
+
+    // Display impl coverage for error variants
+    let errors: Vec<AccountingError> = vec![
+        AccountingError::EmptyJournal,
+        AccountingError::InsufficientLines,
+        AccountingError::NonPositiveAmount,
+        AccountingError::CurrencyMismatch {
+            expected: usd_ccy,
+            actual: eur_ccy,
+        },
+        AccountingError::EnvironmentMismatch {
+            expected: LedgerEnvironment::Research,
+            actual: LedgerEnvironment::Live,
+        },
+        AccountingError::UnbalancedCurrency {
+            currency: usd_ccy,
+            debits: "10.00".to_string(),
+            credits: "9.00".to_string(),
+        },
+        AccountingError::InvalidAccountType("x".to_string()),
+        AccountingError::InvalidEntrySide("x".to_string()),
+        AccountingError::InvalidEnvironment("x".to_string()),
+        AccountingError::InvalidField {
+            field: "f",
+            reason: "r",
+        },
+        AccountingError::InvalidFxRate,
+        AccountingError::ZeroFxRate,
+        AccountingError::SameFxCurrency,
+        AccountingError::SelfReversal,
+        AccountingError::Overflow,
+    ];
+    for err in errors {
+        assert!(!err.to_string().is_empty());
+    }
+    Ok(())
+}
+
 proptest! {
     #[test]
     fn prop_balanced_entry_reversal_cancels_and_permutation_invariant(

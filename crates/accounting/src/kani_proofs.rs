@@ -10,7 +10,10 @@ use crate::{
 };
 
 fn sample_ts() -> Timestamp {
-    Timestamp::parse_rfc3339("2026-01-10T12:00:00Z").unwrap_or_else(|_| loop {})
+    let Ok(ts) = Timestamp::parse_rfc3339("2026-01-10T12:00:00Z") else {
+        panic!("hardcoded RFC 3339 timestamp must parse");
+    };
+    ts
 }
 
 fn format_cents_exact(cents: i64) -> String {

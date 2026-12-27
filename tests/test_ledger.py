@@ -450,3 +450,442 @@ def test_db_idempotent_deposit_reversal_rebuild_and_isolation() -> None:
     after_rev = rebuild_cash_balances("research")
     for row in after_rev:
         assert row.net_balance == "0.00"
+
+
+def test_ledger_api_routes_error_mapping(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import maxfolio.api as api_mod
+    from maxfolio.ledger import (
+        CashBalanceResponse,
+        JournalEntryResponse,
+        LedgerNotFoundError,
+    )
+
+    sample_entry = JournalEntryResponse(
+        entry_id="je-mock-1",
+        environment="research",
+        idempotency_key="idem-mock-1",
+        external_event_id=None,
+        effective_at="2026-01-10T12:00:00Z",
+        recorded_at="2026-01-10T12:00:01Z",
+        reverses_entry_id=None,
+        description="mock entry",
+        content_hash="a" * 64,
+        canonical_json="{}",
+        deduplicated=False,
+    )
+    sample_balance = CashBalanceResponse(
+        environment="research",
+        ledger_account_id="cash_usd",
+        currency="USD",
+        debit_total="100.00",
+        credit_total="0.00",
+        net_balance="100.00",
+        scale=2,
+        last_entry_id="je-mock-1",
+    )
+
+    client = TestClient(app)
+
+    with pytest.raises(ValueError, match="invalid currency code"):
+        create_ledger_account(
+            LedgerAccountDTO(
+                environment="research",
+                ledger_account_id="cash_bad",
+                account_type="asset",
+                currency="usd",
+                code="1010",
+            )
+        )
+    with pytest.raises(ValueError, match="code must be non-empty"):
+        create_ledger_account(
+            LedgerAccountDTO(
+                environment="research",
+                ledger_account_id="cash_bad",
+                account_type="asset",
+                currency="USD",
+                code="   ",
+            )
+        )
+
+    def _echo_acct(req: LedgerAccountDTO) -> LedgerAccountDTO:
+        return req
+
+    def _raise_conflict(*_args: object, **_kwargs: object) -> JournalEntryResponse:
+        raise LedgerConflictError("conflict")
+
+    def _raise_not_found(*_args: object, **_kwargs: object) -> JournalEntryResponse:
+        raise LedgerNotFoundError("missing")
+
+    def _raise_value(*_args: object, **_kwargs: object) -> JournalEntryResponse:
+        raise ValueError("bad")
+
+    def _return_entry(*_args: object, **_kwargs: object) -> JournalEntryResponse:
+        return sample_entry
+
+    def _return_none(*_args: object, **_kwargs: object) -> JournalEntryResponse | None:
+        return None
+
+    def _return_balances(
+        _env: str, ledger_account_id: str | None = None
+    ) -> list[CashBalanceResponse]:
+        _ = ledger_account_id
+        return [sample_balance]
+
+    def _rebuild_balances(_env: str) -> list[CashBalanceResponse]:
+        return [sample_balance]
+
+    acct_payload = {
+        "environment": "research",
+        "ledger_account_id": "cash_usd",
+        "account_type": "asset",
+        "currency": "USD",
+        "code": "1010",
+    }
+    monkeypatch.setattr(api_mod, "create_ledger_account", _echo_acct)
+    assert client.post("/api/v1/ledger/accounts", json=acct_payload).status_code == 200
+    monkeypatch.setattr(api_mod, "create_ledger_account", _raise_conflict)
+    assert client.post("/api/v1/ledger/accounts", json=acct_payload).status_code == 409
+    monkeypatch.setattr(api_mod, "create_ledger_account", _raise_value)
+    assert client.post("/api/v1/ledger/accounts", json=acct_payload).status_code == 422
+
+    je_payload = {
+        "entry_id": "je-mock-1",
+        "environment": "research",
+        "idempotency_key": "idem-mock-1",
+        "effective_at": "2026-01-10T12:00:00Z",
+        "recorded_at": "2026-01-10T12:00:01Z",
+        "description": "ok",
+        "lines": [
+            {
+                "account_id": "cash_usd",
+                "account_type": "asset",
+                "side": "debit",
+                "amount": "10.00",
+                "currency": "USD",
+                "scale": 2,
+            },
+            {
+                "account_id": "contrib_usd",
+                "account_type": "equity",
+                "side": "credit",
+                "amount": "10.00",
+                "currency": "USD",
+                "scale": 2,
+            },
+        ],
+    }
+    monkeypatch.setattr(api_mod, "post_journal_entry", _return_entry)
+    assert client.post("/api/v1/ledger/journals", json=je_payload).status_code == 200
+    monkeypatch.setattr(api_mod, "post_journal_entry", _raise_not_found)
+    assert client.post("/api/v1/ledger/journals", json=je_payload).status_code == 404
+    monkeypatch.setattr(api_mod, "post_journal_entry", _raise_conflict)
+    assert client.post("/api/v1/ledger/journals", json=je_payload).status_code == 409
+
+    monkeypatch.setattr(api_mod, "get_journal_entry", _return_entry)
+    assert client.get("/api/v1/ledger/journals/research/je-mock-1").status_code == 200
+    monkeypatch.setattr(api_mod, "get_journal_entry", _return_none)
+    assert client.get("/api/v1/ledger/journals/research/missing").status_code == 404
+
+    rev_payload = {
+        "reversal_id": "je-mock-1-rev",
+        "idempotency_key": "idem-rev-1",
+        "effective_at": "2026-01-10T13:00:00Z",
+        "recorded_at": "2026-01-10T13:00:01Z",
+        "description": "reverse",
+    }
+    monkeypatch.setattr(api_mod, "reverse_journal_entry", _return_entry)
+    assert (
+        client.post(
+            "/api/v1/ledger/journals/research/je-mock-1/reverse", json=rev_payload
+        ).status_code
+        == 200
+    )
+    monkeypatch.setattr(api_mod, "reverse_journal_entry", _raise_not_found)
+    assert (
+        client.post(
+            "/api/v1/ledger/journals/research/je-mock-1/reverse", json=rev_payload
+        ).status_code
+        == 404
+    )
+    monkeypatch.setattr(api_mod, "reverse_journal_entry", _raise_conflict)
+    assert (
+        client.post(
+            "/api/v1/ledger/journals/research/je-mock-1/reverse", json=rev_payload
+        ).status_code
+        == 409
+    )
+    monkeypatch.setattr(api_mod, "reverse_journal_entry", _raise_value)
+    assert (
+        client.post(
+            "/api/v1/ledger/journals/research/je-mock-1/reverse", json=rev_payload
+        ).status_code
+        == 422
+    )
+
+    monkeypatch.setattr(api_mod, "list_cash_balances", _return_balances)
+    assert client.get("/api/v1/ledger/balances/research").status_code == 200
+    monkeypatch.setattr(api_mod, "rebuild_cash_balances", _rebuild_balances)
+    assert client.post("/api/v1/ledger/balances/research/rebuild").status_code == 200
+
+
+def test_ledger_public_service_branches_with_fake_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from collections.abc import Sequence
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+    from typing import override
+
+    import maxfolio.ledger as ledger_mod
+    from maxfolio.db import (
+        CashBalanceProjectionRecord,
+        JournalEntryRecord,
+        LedgerAccountRecord,
+    )
+    from maxfolio.ledger import get_journal_entry, list_cash_balances
+
+    class _NoopCtx:
+        def __enter__(self) -> None:
+            return None
+
+        def __exit__(self, *_exc: object) -> None:
+            return None
+
+    class _FakeScalarResult:
+        def __init__(self, items: Sequence[object]) -> None:
+            self._items = items
+
+        def first(self) -> object | None:
+            return self._items[0] if self._items else None
+
+        def all(self) -> list[object]:
+            return list(self._items)
+
+        def one(self) -> object:
+            return self._items[0]
+
+    class _FakeExecResult:
+        def __init__(self, rows: Sequence[object]) -> None:
+            self._rows = rows
+
+        def all(self) -> list[object]:
+            return list(self._rows)
+
+    now = datetime(2026, 1, 10, 12, 0, tzinfo=UTC)
+    acct_cash = LedgerAccountRecord(
+        environment="research",
+        ledger_account_id="cash_usd",
+        account_type="asset",
+        currency="USD",
+        code="1010",
+        created_at=now,
+    )
+    acct_eq = LedgerAccountRecord(
+        environment="research",
+        ledger_account_id="contrib_usd",
+        account_type="equity",
+        currency="USD",
+        code="3010",
+        created_at=now,
+    )
+    accounts: dict[tuple[str, str], LedgerAccountRecord] = {
+        ("research", "cash_usd"): acct_cash,
+        ("research", "contrib_usd"): acct_eq,
+    }
+    entries: dict[tuple[str, str], JournalEntryRecord] = {}
+    projections: dict[tuple[str, str, str], CashBalanceProjectionRecord] = {}
+    line_rows: list[tuple[object, datetime]] = []
+    _ = override
+
+    class _FakeSession:
+        def __init__(self, _eng: object) -> None:
+            pass
+
+        def __enter__(self) -> _FakeSession:
+            return self
+
+        def __exit__(self, *_exc: object) -> None:
+            return None
+
+        def begin_nested(self) -> _NoopCtx:
+            return _NoopCtx()
+
+        def begin(self) -> _NoopCtx:
+            return _NoopCtx()
+
+        def commit(self) -> None:
+            return None
+
+        def flush(self) -> None:
+            return None
+
+        def add(self, obj: object) -> None:
+            if isinstance(obj, JournalEntryRecord):
+                entries[(obj.environment, obj.entry_id)] = obj
+            elif isinstance(obj, LedgerAccountRecord):
+                accounts[(obj.environment, obj.ledger_account_id)] = obj
+
+        def get(self, model: object, pk: object) -> object | None:
+            if isinstance(pk, tuple):
+                pk_t = cast(tuple[str, str], pk)
+                if model is LedgerAccountRecord:
+                    return accounts.get((pk_t[0], pk_t[1]))
+                if model is JournalEntryRecord:
+                    return entries.get((pk_t[0], pk_t[1]))
+            return None
+
+        def scalars(self, stmt: object) -> _FakeScalarResult:
+            sql = str(stmt)
+            if "FROM cash_balances" in sql:
+                return _FakeScalarResult(list(projections.values()))
+            if "FROM journal_entries" in sql:
+                compiled_obj: object = getattr(stmt, "compile", lambda: None)()
+                raw_params: object = (
+                    getattr(compiled_obj, "params", {})
+                    if compiled_obj is not None
+                    else {}
+                )
+                param_map: dict[str, object] = (
+                    cast(dict[str, object], raw_params)
+                    if isinstance(raw_params, dict)
+                    else {}
+                )
+                matched: list[object] = []
+                for row in entries.values():
+                    if (
+                        "idempotency_key_1" in param_map
+                        and row.idempotency_key != param_map["idempotency_key_1"]
+                    ):
+                        continue
+                    if (
+                        "reverses_entry_id_1" in param_map
+                        and row.reverses_entry_id != param_map["reverses_entry_id_1"]
+                    ):
+                        continue
+                    matched.append(row)
+                return _FakeScalarResult(matched)
+            return _FakeScalarResult([])
+
+        def execute(
+            self, stmt: object, _params: object | None = None
+        ) -> _FakeExecResult:
+            sql = str(stmt)
+            if "INSERT INTO cash_balances" in sql:
+                return _FakeExecResult([])
+            if "DELETE FROM cash_balances" in sql:
+                projections.clear()
+                return _FakeExecResult([])
+            if "FROM journal_lines" in sql:
+                return _FakeExecResult(line_rows)
+            return _FakeExecResult([])
+
+    monkeypatch.setattr(ledger_mod, "engine", lambda: SimpleNamespace())
+    monkeypatch.setattr(ledger_mod, "Session", _FakeSession)
+
+    # create_ledger_account happy path returns trimmed code
+    created = create_ledger_account(
+        LedgerAccountDTO(
+            environment="research",
+            ledger_account_id="cash_usd",
+            account_type="asset",
+            currency="USD",
+            code="  1010  ",
+        )
+    )
+    assert created.code == "1010"
+
+    # Seed projection rows for both accounts
+    for aid in ("cash_usd", "contrib_usd"):
+        projections[("research", aid, "USD")] = CashBalanceProjectionRecord(
+            environment="research",
+            ledger_account_id=aid,
+            currency="USD",
+            debit_total_str="0.00",
+            credit_total_str="0.00",
+            net_balance_str="0.00",
+            scale=2,
+            last_entry_id="je-init",
+            updated_at=now,
+        )
+
+    assert get_journal_entry("research", "missing") is None
+    assert len(list_cash_balances("research")) == 2
+    assert len(list_cash_balances("research", ledger_account_id="cash_usd")) == 2
+
+    deposit = PostJournalRequest(
+        entry_id="je-fake-1",
+        environment="research",
+        idempotency_key="idem-fake-1",
+        effective_at="2026-01-10T12:00:00Z",
+        recorded_at="2026-01-10T12:00:01Z",
+        description="Synthetic deposit",
+        lines=[
+            JournalLineDTO(
+                account_id="cash_usd",
+                account_type="asset",
+                side="debit",
+                amount="100.00",
+                currency="USD",
+                scale=2,
+            ),
+            JournalLineDTO(
+                account_id="contrib_usd",
+                account_type="equity",
+                side="credit",
+                amount="100.00",
+                currency="USD",
+                scale=2,
+            ),
+        ],
+        quantities=[
+            QuantityMovementDTO(
+                account_id="cash_usd",
+                instrument_id="SYNTH_VTI",
+                quantity="1.0000",
+                scale=4,
+            )
+        ],
+    )
+    first = post_journal_entry(deposit)
+    assert not first.deduplicated
+    assert get_journal_entry("research", "je-fake-1") is not None
+
+    # Repeated idempotent post returns deduplicated=True
+    second = post_journal_entry(deposit)
+    assert second.deduplicated
+
+    # Conflicting idempotency key raises LedgerConflictError
+    with pytest.raises(LedgerConflictError):
+        post_journal_entry(
+            deposit.model_copy(
+                update={"entry_id": "je-fake-2", "description": "Conflict"}
+            )
+        )
+
+    # Reverse succeeds, second reversal of same entry conflicts
+    rev = reverse_journal_entry(
+        "research",
+        "je-fake-1",
+        ReverseJournalRequest(
+            reversal_id="je-fake-1-rev",
+            idempotency_key="idem-fake-rev-1",
+            effective_at="2026-01-10T13:00:00Z",
+            recorded_at="2026-01-10T13:00:01Z",
+            description="Reverse",
+        ),
+    )
+    assert rev.reverses_entry_id == "je-fake-1"
+    with pytest.raises(LedgerConflictError):
+        reverse_journal_entry(
+            "research",
+            "je-fake-1",
+            ReverseJournalRequest(
+                reversal_id="je-fake-1-rev-2",
+                idempotency_key="idem-fake-rev-2",
+                effective_at="2026-01-10T14:00:00Z",
+                recorded_at="2026-01-10T14:00:01Z",
+                description="Reverse again",
+            ),
+        )

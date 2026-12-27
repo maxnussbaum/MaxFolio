@@ -173,6 +173,12 @@ def _zero_money_str(scale: int) -> str:
     return "0." + ("0" * scale)
 
 
+def _require_int(value: object, field: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"{field} must be an integer, got {type(value).__name__}")
+    return value
+
+
 def _row_to_entry_response(
     row: JournalEntryRecord, *, deduplicated: bool
 ) -> JournalEntryResponse:
@@ -358,7 +364,7 @@ def _persist_validated_entry(
                 side=str(line["side"]),
                 currency=str(line["currency"]),
                 amount_str=str(line["amount"]),
-                scale=int(str(line["scale"])),
+                scale=_require_int(line["scale"], "scale"),
                 memo=str(memo_raw) if memo_raw is not None else None,
             )
         )
@@ -376,7 +382,7 @@ def _persist_validated_entry(
             side=str(line["side"]),
             currency=str(line["currency"]),
             amount_str=str(line["amount"]),
-            scale=int(str(line["scale"])),
+            scale=_require_int(line["scale"], "scale"),
         )
 
     for idx, mov in enumerate(quantities):
@@ -388,7 +394,7 @@ def _persist_validated_entry(
                 ledger_account_id=str(mov["account_id"]),
                 instrument_id=str(mov["instrument_id"]),
                 quantity_str=str(mov["quantity"]),
-                scale=int(str(mov["scale"])),
+                scale=_require_int(mov["scale"], "scale"),
             )
         )
 
