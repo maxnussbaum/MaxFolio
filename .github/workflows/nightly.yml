@@ -26,36 +26,83 @@ jobs:
       - uses: ./.github/actions/ci-audit
 
   kani:
-    name: Kani Bounded Model Checking
+    name: Kani Bounded Model Checking (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check for Kani proof harnesses
+      - name: Discover Kani proof harnesses for shard
         id: detect
         shell: bash
         run: |
-          if grep -rn 'kani::proof' crates/ >/dev/null 2>&1; then
-            echo "has_harnesses=true" >> "$GITHUB_OUTPUT"
-          else
+          set -euo pipefail
+          mapfile -t harnesses < <(
+            grep -rn -A 3 'kani::proof' crates/ \
+              | grep -oE 'fn (prove_[A-Za-z0-9_]+|check_[A-Za-z0-9_]+|[A-Za-z0-9_]+)\s*\(' \
+              | sed -E 's/^fn ([A-Za-z0-9_]+)\s*\($/\1/' \
+              | sort -u
+          )
+          if [ "${#harnesses[@]}" -eq 0 ]; then
             echo "has_harnesses=false" >> "$GITHUB_OUTPUT"
             echo "No #[kani::proof] harnesses found in crates/; skipping Kani run."
+            exit 0
           fi
+          selected=()
+          idx=0
+          for h in "${harnesses[@]}"; do
+            if [ "$((idx % 4))" -eq "${{ matrix.shard }}" ]; then
+              selected+=("$h")
+            fi
+            idx=$((idx + 1))
+          done
+          if [ "${#selected[@]}" -eq 0 ]; then
+            echo "has_harnesses=false" >> "$GITHUB_OUTPUT"
+            echo "No harnesses assigned to shard ${{ matrix.shard }}; skipping."
+            exit 0
+          fi
+          echo "has_harnesses=true" >> "$GITHUB_OUTPUT"
+          echo "harnesses=${selected[*]}" >> "$GITHUB_OUTPUT"
+          echo "Shard ${{ matrix.shard }} harnesses (${#selected[@]}/${#harnesses[@]}): ${selected[*]}"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.detect.outputs.has_harnesses == 'true'
+        with:
+          path: |
+            ~/.cargo/bin/cargo-kani
+            ~/.cargo/bin/kani
+            ~/.kani
+            ~/.rustup/toolchains/beta-*
+          key: ${{ runner.os }}-kani-0.69.0-rust-1.90.0
       - name: Install pinned Rust toolchain and Kani
         if: steps.detect.outputs.has_harnesses == 'true'
         shell: bash
         run: |
           set -euo pipefail
           rustup toolchain install 1.90.0 --profile minimal
-          cargo install --locked kani-verifier --version 0.69.0
-          cargo kani setup
-      - name: Run Kani proofs
+          if ! command -v cargo-kani >/dev/null 2>&1; then
+            cargo install --locked kani-verifier --version 0.69.0
+          fi
+          if [ ! -d "$HOME/.kani/kani-0.69.0" ]; then
+            cargo kani setup
+          fi
+      - name: Run Kani proofs for shard
         if: steps.detect.outputs.has_harnesses == 'true'
+        shell: bash
         env:
           CI_REQUIRE_TOOLS: "1"
-        run: make kani-check
+          SHARD_HARNESSES: ${{ steps.detect.outputs.harnesses }}
+        run: |
+          set -euo pipefail
+          args=()
+          for h in ${SHARD_HARNESSES}; do
+            args+=(--harness "$h")
+          done
+          cargo kani --workspace --output-format terse -j "${args[@]}"
 
   mutation:
     name: Mutation Testing (Bounded Smoke)

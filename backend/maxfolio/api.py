@@ -552,8 +552,8 @@ def rebuild_environment_virtual_ownership(
 def reconcile_environment_virtual_ownership(
     environment: LedgerEnvironment,
     ledger_account_id: str | None = None,
-    policy_version: str = "1",
-    residual_mode: ResidualDistributionMode = "largest_remainder",
+    policy_version: str = Query(default="1", min_length=1, max_length=64),
+    residual_mode: ResidualDistributionMode = Query(default="largest_remainder"),
     money_scale: int = Query(default=2, ge=0, le=12),
     quantity_scale: int = Query(default=6, ge=0, le=12),
 ) -> ReconcileVirtualOwnershipResponse:

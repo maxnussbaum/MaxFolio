@@ -549,7 +549,7 @@ fn prove_kernel_borrowing_guard_fail_closed() {
             Err(AccountingError::BorrowingNotApproved { .. })
         ));
     } else {
-        assert_eq!(res, Ok(expected_next));
+        assert!(matches!(res, Ok(v) if v == expected_next));
     }
 }
 

@@ -3,7 +3,7 @@ export PYTHONPATH := $(CURDIR)/backend
 export PATH := $(CURDIR)/.venv/bin:$(PATH)
 export LIBRARY_PATH := $(shell python3 -c 'import sys;print(sys.base_prefix)' 2>/dev/null)/lib:$(LIBRARY_PATH)
 PY := backend tests migrations scripts
-.PHONY: help bootstrap setup doctor start stop status verify verify-fast verify-full verify-compose test test-integration test-python lint lint-python lint-rust lint-web typecheck typecheck-python typecheck-web governance-check privacy-check secrets-check roadmap roadmap-check roadmap-progress roadmap-next feature api-export api-generate api-check build web-build hooks db-migrate db-check native-build test-native bench-native smoke web-test public-release-check audit audit-rust audit-python audit-web coverage coverage-python coverage-rust coverage-web browser-smoke formal-check kani-check kani-check-fast mutate-check
+.PHONY: help bootstrap setup doctor start stop status verify verify-fast verify-full verify-compose test test-integration test-python lint lint-python lint-rust lint-web typecheck typecheck-python typecheck-web governance-check privacy-check secrets-check roadmap roadmap-check roadmap-progress roadmap-next feature api-export api-generate api-check build web-build hooks db-migrate db-check native-build test-native bench-native smoke web-test public-release-check audit audit-rust audit-python audit-web coverage coverage-python coverage-rust coverage-web browser-smoke formal-check kani-check mutate-check
 help:
 	@echo 'make bootstrap start | setup verify-fast verify | audit coverage formal-check | smoke | roadmap-next | feature FEATURE=M01a | public-release-check'
 bootstrap:
@@ -154,34 +154,6 @@ formal-check:
 		echo "ERROR: quint is required when CI_REQUIRE_TOOLS=1" >&2; exit 1; \
 	else \
 		echo "SKIP formal-check: install @informalsystems/quint"; \
-	fi
-kani-check-fast:
-	@if grep -rn 'kani::proof' crates/ >/dev/null 2>&1; then \
-		if command -v cargo-kani >/dev/null 2>&1; then \
-			cargo kani --workspace --output-format terse -j \
-				--harness prove_entry_side_opposite_involution \
-				--harness prove_fixed_decimal_invalid_scale_rejected \
-				--harness prove_fixed_decimal_zero_not_negative \
-				--harness prove_currency_code_rejects_non_uppercase_byte \
-				--harness prove_currency_code_accepts_uppercase_triples \
-				--harness prove_insufficient_lines_rejected \
-				--harness prove_replay_policy_rejects_invalid_scales \
-				--harness prove_fx_same_currency_rejected \
-				--harness prove_fx_non_positive_rate_rejected \
-				--harness prove_fx_positive_rate_accepted \
-				--harness prove_kernel_held_lot_sale_rejected \
-				--harness prove_kernel_non_positive_amount_rejected \
-				--harness prove_kernel_reservation_guard_no_over_reservation \
-				--harness prove_kernel_borrowing_guard_fail_closed \
-				--harness prove_kernel_balanced_pair_net_zero \
-				--harness prove_kernel_unbalanced_pair_nonzero; \
-		elif [ "$${CI_REQUIRE_TOOLS:-0}" = "1" ]; then \
-			echo "ERROR: cargo-kani is required when CI_REQUIRE_TOOLS=1 and harnesses exist" >&2; exit 1; \
-		else \
-			echo "SKIP kani-check-fast: install kani-verifier"; \
-		fi; \
-	else \
-		echo "SKIP kani-check-fast: no #[kani::proof] harnesses found in crates/"; \
 	fi
 kani-check:
 	@if grep -rn 'kani::proof' crates/ >/dev/null 2>&1; then \

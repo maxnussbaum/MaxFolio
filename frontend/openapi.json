@@ -3582,6 +3582,8 @@
             "required": false,
             "schema": {
               "default": "1",
+              "maxLength": 64,
+              "minLength": 1,
               "title": "Policy Version",
               "type": "string"
             }

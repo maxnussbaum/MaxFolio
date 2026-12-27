@@ -1035,6 +1035,10 @@ export type ListVirtualRoundingResidualsParams = {
 
 export type ReconcileVirtualOwnershipParams = {
   ledger_account_id?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
   policy_version?: string;
   residual_mode?: ReconcileVirtualOwnershipResidualMode;
   /**
