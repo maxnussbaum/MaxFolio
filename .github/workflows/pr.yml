@@ -132,11 +132,11 @@ jobs:
           if [ ! -d "$HOME/.kani/kani-0.69.0" ]; then
             cargo kani setup
           fi
-      - name: Run Kani proofs
+      - name: Run fast Kani proofs (full suite runs nightly)
         if: steps.changes.outputs.should_run == 'true'
         env:
           CI_REQUIRE_TOOLS: "1"
-        run: make kani-check
+        run: make kani-check-fast
 
   docker-build:
     name: Docker Build

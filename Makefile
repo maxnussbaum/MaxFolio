@@ -3,7 +3,7 @@ export PYTHONPATH := $(CURDIR)/backend
 export PATH := $(CURDIR)/.venv/bin:$(PATH)
 export LIBRARY_PATH := $(shell python3 -c 'import sys;print(sys.base_prefix)' 2>/dev/null)/lib:$(LIBRARY_PATH)
 PY := backend tests migrations scripts
-.PHONY: help bootstrap setup doctor start stop status verify verify-fast verify-full verify-compose test test-integration test-python lint lint-python lint-rust lint-web typecheck typecheck-python typecheck-web governance-check privacy-check secrets-check roadmap roadmap-check roadmap-progress roadmap-next feature api-export api-generate api-check build web-build hooks db-migrate db-check native-build test-native bench-native smoke web-test public-release-check audit audit-rust audit-python audit-web coverage coverage-python coverage-rust coverage-web browser-smoke formal-check kani-check mutate-check
+.PHONY: help bootstrap setup doctor start stop status verify verify-fast verify-full verify-compose test test-integration test-python lint lint-python lint-rust lint-web typecheck typecheck-python typecheck-web governance-check privacy-check secrets-check roadmap roadmap-check roadmap-progress roadmap-next feature api-export api-generate api-check build web-build hooks db-migrate db-check native-build test-native bench-native smoke web-test public-release-check audit audit-rust audit-python audit-web coverage coverage-python coverage-rust coverage-web browser-smoke formal-check kani-check kani-check-fast mutate-check
 help:
 	@echo 'make bootstrap start | setup verify-fast verify | audit coverage formal-check | smoke | roadmap-next | feature FEATURE=M01a | public-release-check'
 bootstrap:
