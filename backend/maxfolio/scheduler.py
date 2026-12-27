@@ -660,7 +660,11 @@ def preview_schedule_runs(
     prior_fingerprints: Mapping[str, str],
     prior_approval_hashes: Mapping[str, str],
 ) -> tuple[PlannedRunDTO, ...]:
-    """Pure deterministic schedule preview without database mutation (Q376)."""
+    """Pure deterministic schedule preview without database mutation (Q376).
+
+    Validates structural DAG acyclicity and emits runs in canonical topological
+    order; runtime upstream completion gating is enforced by the dispatcher.
+    """
     ordered = validate_dependency_graph(policies)
     planned: list[PlannedRunDTO] = []
 
@@ -1349,8 +1353,18 @@ def materialize_schedule_cycle(
     session: Session,
     payload: ScheduleCycleInputDTO,
 ) -> ScheduleCycleOutcomeDTO:
-    """Validate clock drift and idempotently materialize planned runs (Q371, Q377, Q385)."""
+    """Validate clock drift and idempotently materialize planned runs (Q371, Q377, Q385).
+
+    Strictly additive for existing ``(environment, task_key, slot_key)`` runs so replay
+    never overwrites progressed states. On clock-drift failure, appends a
+    ``clock_drift_blocked`` event and raises ``ClockDriftError`` (converted to
+    ``clock_drift_blocked=True`` by ``ScheduledPolicyWorkflow``).
+    """
     now_dt = _parse_utc(payload.processing_time)
+    session.execute(
+        text("SELECT pg_advisory_xact_lock(:key)"),
+        {"key": _env_advisory_lock_key(payload.environment)},
+    )
     try:
         check_clock_drift(
             payload.processing_time,
@@ -1569,7 +1583,7 @@ def transition_scheduled_run(
         )
 
     row.status = payload.target_status
-    if payload.approval_hash is not None:
+    if payload.target_status == "running" and payload.approval_hash is not None:
         row.approval_hash = payload.approval_hash
     row.updated_at = now_dt
 

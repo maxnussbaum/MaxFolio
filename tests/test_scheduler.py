@@ -858,6 +858,36 @@ def test_pg_materialize_idempotent_events_immutable_and_drift_blocked(
             )
         session.rollback()
 
+        fresh_hash = "e" * 64
+        started = transition_scheduled_run(
+            session,
+            RunTransitionInputDTO(
+                environment="simulated",
+                run_id=run_id,
+                target_status="running",
+                now=_ts(11, 3),
+                event_id="ev-run-start",
+                approval_hash=fresh_hash,
+                expected_fresh_approval_hash=fresh_hash,
+            ),
+        )
+        assert started.status == "running"
+        assert started.approval_hash == fresh_hash
+
+        completed = transition_scheduled_run(
+            session,
+            RunTransitionInputDTO(
+                environment="simulated",
+                run_id=run_id,
+                target_status="completed",
+                now=_ts(11, 4),
+                event_id="ev-run-complete",
+            ),
+        )
+        assert completed.status == "completed"
+        assert completed.approval_hash == fresh_hash
+        session.commit()
+
         # Environment isolation: live sees zero simulated policies/runs.
         assert (
             session.scalars(
