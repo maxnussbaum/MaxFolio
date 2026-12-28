@@ -16,6 +16,7 @@ from typing import Literal, Protocol, cast
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, tuple_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from maxfolio.calendars import load_calendar_layers, resolve_instrument_day
@@ -604,19 +605,26 @@ def ingest_price_chunk(
                 ).hexdigest()[:24]
             )
             if session.get(PriceQuarantineRecord, q_id) is None:
-                session.add(
-                    PriceQuarantineRecord(
-                        quarantine_id=q_id,
-                        provider_id=payload.provider_id,
-                        manifest_hash=payload.manifest_hash,
-                        schema_version=str(raw_bar.get("schema_version", "unknown")),
-                        reason_code=reason_obj["reason_code"],
-                        detail=reason_obj["detail"][:1024],
-                        payload_json=raw_bar,
-                        quarantined_at=now_dt,
-                    )
-                )
-                quarantined_count += 1
+                try:
+                    with session.begin_nested():
+                        session.add(
+                            PriceQuarantineRecord(
+                                quarantine_id=q_id,
+                                provider_id=payload.provider_id,
+                                manifest_hash=payload.manifest_hash,
+                                schema_version=str(
+                                    raw_bar.get("schema_version", "unknown")
+                                ),
+                                reason_code=reason_obj["reason_code"],
+                                detail=reason_obj["detail"][:1024],
+                                payload_json=raw_bar,
+                                quarantined_at=now_dt,
+                            )
+                        )
+                        session.flush()
+                    quarantined_count += 1
+                except IntegrityError:
+                    pass
             continue
         valid_bars.append((raw_bar, str(val["content_hash"])))
 
@@ -645,22 +653,27 @@ def ingest_price_chunk(
             ).hexdigest()[:24]
         )
         if session.get(PriceQuarantineRecord, q_id) is None:
-            session.add(
-                PriceQuarantineRecord(
-                    quarantine_id=q_id,
-                    provider_id=payload.provider_id,
-                    manifest_hash=payload.manifest_hash,
-                    schema_version=str(bar.get("schema_version", "unknown")),
-                    reason_code="intra_batch_conflict",
-                    detail=(
-                        f"Conflicting duplicate bar for {key[0]} {key[1]} "
-                        f"{key[2]} {key[3]} within same chunk"
-                    ),
-                    payload_json=bar,
-                    quarantined_at=now_dt,
-                )
-            )
-            quarantined_count += 1
+            try:
+                with session.begin_nested():
+                    session.add(
+                        PriceQuarantineRecord(
+                            quarantine_id=q_id,
+                            provider_id=payload.provider_id,
+                            manifest_hash=payload.manifest_hash,
+                            schema_version=str(bar.get("schema_version", "unknown")),
+                            reason_code="intra_batch_conflict",
+                            detail=(
+                                f"Conflicting duplicate bar for {key[0]} {key[1]} "
+                                f"{key[2]} {key[3]} within same chunk"
+                            ),
+                            payload_json=bar,
+                            quarantined_at=now_dt,
+                        )
+                    )
+                    session.flush()
+                quarantined_count += 1
+            except IntegrityError:
+                pass
     valid_bars = deduped_bars
 
     dataset_id: str | None = None
@@ -708,7 +721,8 @@ def ingest_price_chunk(
             # Batch-load already-stored raw bars sharing any logical key in this chunk (Q232)
             existing_by_key: dict[tuple[str, str, str, str], list[PriceBar]] = {}
             chunk_keys = list(seen_logical_keys.keys())
-            if chunk_keys:
+            for start in range(0, len(chunk_keys), 500):
+                key_batch = chunk_keys[start : start + 500]
                 for prev in session.scalars(
                     select(PriceBar).where(
                         tuple_(
@@ -716,7 +730,7 @@ def ingest_price_chunk(
                             PriceBar.granularity,
                             PriceBar.session_date,
                             PriceBar.venue_mic,
-                        ).in_(chunk_keys)
+                        ).in_(key_batch)
                     )
                 ):
                     p_key = (
@@ -764,9 +778,17 @@ def ingest_price_chunk(
                     content_hash=b_hash,
                 )
                 if session.get(PriceBar, bar_id) is None:
-                    session.add(new_bar_row)
-                    session.flush()
-                    bars_written += 1
+                    inserted = False
+                    try:
+                        with session.begin_nested():
+                            session.add(new_bar_row)
+                            session.flush()
+                        bars_written += 1
+                        inserted = True
+                    except IntegrityError:
+                        pass
+                    if not inserted:
+                        continue
 
                     for prev in existing_same_key:
                         if prev.bar_id == bar_id:
