@@ -71,7 +71,8 @@ from .holdings_macro import (
     MacroVintageView,
     VintageMode,
     YieldCurveResponse,
-    check_export_allowed,
+    check_holdings_export_allowed,
+    check_macro_export_allowed,
     get_holdings_coverage,
     get_macro_vintages,
     get_yield_curve,
@@ -2223,7 +2224,9 @@ def post_export_holdings_parquet(
 ) -> ParquetExportResultDTO:
     try:
         with Session(engine()) as session:
-            check_export_allowed(session)
+            check_holdings_export_allowed(
+                session, parent_instrument_id=payload.parent_instrument_id
+            )
             out_dir = default_parquet_root() / "holdings"
             paths = export_holdings_to_parquet(
                 session,
@@ -2381,7 +2384,7 @@ def post_export_macro_parquet(
 ) -> ParquetExportResultDTO:
     try:
         with Session(engine()) as session:
-            check_export_allowed(session)
+            check_macro_export_allowed(session, series_id=payload.series_id)
             out_dir = default_parquet_root() / "macro"
             paths = export_macro_to_parquet(
                 session,

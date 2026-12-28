@@ -340,6 +340,11 @@ def test_macro_vintages_yield_curve_and_parquet_duckdb(tmp_path: Path) -> None:
             as_of_known_at="2024-06-01T00:00:00Z",
         )
         assert len(h_rows) == 2
+        assert {r["child_instrument_id"] for r in h_rows} == {
+            "inst_synth_etf_a",
+            "inst_synth_etf_b",
+        }
+        assert {r["weight_str"] for r in h_rows} == {"0.6", "0.4"}
 
         m_files = export_macro_to_parquet(session, tmp_path / "macro")
         assert len(m_files) == 1
@@ -350,6 +355,8 @@ def test_macro_vintages_yield_curve_and_parquet_duckdb(tmp_path: Path) -> None:
         )
         assert len(m_rows) == 1
         assert m_rows[0]["release_kind"] == "first_release"
+        assert m_rows[0]["value_str"] == "3.2"
+        assert m_rows[0]["observation_period"] == "2024-05-01"
 
 
 def test_api_routes_and_retention_export_denial(
@@ -492,3 +499,101 @@ def test_api_routes_and_retention_export_denial(
             ),
         )
         session.commit()
+
+
+def test_api_export_success_and_error_codes(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from typing import cast
+
+    eng = _make_sqlite_engine()
+    with Session(eng) as session:
+        _seed_reference_rows(session)
+        ingest_holdings_fixture_pack(session, HOLDINGS_FIXTURE)
+        ingest_macro_fixture_pack(session, MACRO_FIXTURE)
+        session.add(
+            PriceRetentionPolicy(
+                policy_id="pol_allow_export",
+                provider_id="synth_prov_a",
+                retention_limit_days=365,
+                export_allowed=True,
+                redistribution_allowed=False,
+                effective_from="2024-01-01",
+                effective_until=None,
+                reason="Allow export in test",
+                manifest_hash="0" * 64,
+                known_at=datetime(2024, 1, 1, tzinfo=UTC),
+            )
+        )
+        session.commit()
+
+    monkeypatch.setattr(api, "engine", lambda: eng)
+    monkeypatch.setenv("MAXFOLIO_PARQUET_DIR", str(tmp_path / "parquet"))
+    client = TestClient(api.app)
+
+    # 200 successful Parquet exports
+    h_exp = client.post("/api/v1/holdings/export-parquet", json={})
+    assert h_exp.status_code == 200
+    h_body = cast(dict[str, object], h_exp.json())
+    assert h_body["file_count"] == 1
+    assert len(cast(list[str], h_body["files_written"])) == 1
+
+    m_exp = client.post("/api/v1/macro/export-parquet", json={})
+    assert m_exp.status_code == 200
+    m_body = cast(dict[str, object], m_exp.json())
+    assert m_body["file_count"] == 1
+    assert len(cast(list[str], m_body["files_written"])) == 1
+
+    # 404 missing macro series & missing instrument
+    assert client.get("/api/v1/macro/series/does_not_exist/vintages").status_code == 404
+    assert (
+        client.post(
+            "/api/v1/holdings/snapshots",
+            json={
+                "parent_instrument_id": "missing_inst",
+                "provider_id": "synth_prov_a",
+                "as_of_date": "2024-05-24",
+                "disclosure_source": "synth",
+                "effective_at": "2024-05-24T20:00:00Z",
+                "published_at": "2024-05-25T00:00:00Z",
+                "known_at": "2024-05-25T00:05:00Z",
+                "entries": [{"child_instrument_id": "x", "weight_str": "1.0"}],
+            },
+        ).status_code
+        == 404
+    )
+
+    # 409 conflicting macro series definition
+    assert (
+        client.post(
+            "/api/v1/macro/series",
+            json={
+                "series_id": "synth_cpi_yoy",
+                "series_kind": "economic_indicator",
+                "name": "Conflicting CPI Name",
+                "unit": "percent",
+                "frequency": "monthly",
+                "provider_id": "synth_prov_a",
+                "known_at": "2024-01-01T00:00:00Z",
+            },
+        ).status_code
+        == 409
+    )
+
+    # 422 invalid decimal on macro observation
+    assert (
+        client.post(
+            "/api/v1/macro/observations",
+            json={
+                "series_id": "synth_cpi_yoy",
+                "provider_id": "synth_prov_a",
+                "observation_period": "2024-06-01",
+                "value_str": "not-a-number",
+                "revision_number": 1,
+                "effective_at": "2024-06-30T00:00:00Z",
+                "published_at": "2024-07-12T12:30:00Z",
+                "known_at": "2024-07-12T12:35:00Z",
+            },
+        ).status_code
+        == 422
+    )

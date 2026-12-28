@@ -146,6 +146,26 @@ def check_export_allowed(session: Session, provider_id: str | None = None) -> No
             )
 
 
+def check_holdings_export_allowed(
+    session: Session, parent_instrument_id: str | None = None
+) -> None:
+    """Check export permission only for providers owning the holdings rows to export."""
+    stmt = select(HoldingsSnapshot.provider_id).distinct()
+    if parent_instrument_id is not None:
+        stmt = stmt.where(HoldingsSnapshot.parent_instrument_id == parent_instrument_id)
+    for provider_id in session.scalars(stmt).all():
+        check_export_allowed(session, provider_id=provider_id)
+
+
+def check_macro_export_allowed(session: Session, series_id: str | None = None) -> None:
+    """Check export permission only for providers owning the macro rows to export."""
+    stmt = select(MacroObservation.provider_id).distinct()
+    if series_id is not None:
+        stmt = stmt.where(MacroObservation.series_id == series_id)
+    for provider_id in session.scalars(stmt).all():
+        check_export_allowed(session, provider_id=provider_id)
+
+
 class HoldingEntryInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -493,7 +513,7 @@ def ingest_holdings_snapshot(
 
 
 def _load_all_snapshot_payloads(
-    session: Session, as_of_known_at: str | None = None
+    session: Session, as_of_known_at: datetime | None = None
 ) -> list[dict[str, object]]:
     stmt = select(HoldingsSnapshot).order_by(
         HoldingsSnapshot.as_of_date,
@@ -501,8 +521,7 @@ def _load_all_snapshot_payloads(
         HoldingsSnapshot.snapshot_id,
     )
     if as_of_known_at is not None:
-        cutoff = _parse_utc(as_of_known_at)
-        stmt = stmt.where(HoldingsSnapshot.known_at <= cutoff)
+        stmt = stmt.where(HoldingsSnapshot.known_at <= as_of_known_at)
     snaps = list(session.scalars(stmt).all())
     if not snaps:
         return []
@@ -582,8 +601,8 @@ def resolve_holdings_look_through(
     import maxfolio_native
 
     cutoff = as_of_known_at or _format_utc(datetime.now(UTC))
-    _ = _parse_utc(cutoff)
-    snapshots = _load_all_snapshot_payloads(session, as_of_known_at=cutoff)
+    cutoff_dt = _parse_utc(cutoff)
+    snapshots = _load_all_snapshot_payloads(session, as_of_known_at=cutoff_dt)
     try:
         raw_json = maxfolio_native.resolve_look_through_json(
             root_instrument_id,
@@ -607,8 +626,8 @@ def get_holdings_coverage(
     import maxfolio_native
 
     cutoff = as_of_known_at or _format_utc(datetime.now(UTC))
-    _ = _parse_utc(cutoff)
-    snapshots = _load_all_snapshot_payloads(session, as_of_known_at=cutoff)
+    cutoff_dt = _parse_utc(cutoff)
+    snapshots = _load_all_snapshot_payloads(session, as_of_known_at=cutoff_dt)
     try:
         raw_json = maxfolio_native.compute_holdings_coverage_json(
             json.dumps(instrument_ids),
