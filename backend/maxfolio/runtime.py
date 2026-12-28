@@ -22,6 +22,7 @@ from .activities import (
     evaluate_capability_health_activity,
     evaluate_freshness_activity,
     evaluate_mode_admission_activity,
+    ingest_price_chunk_activity,
     isolate_source_outage_activity,
     load_checkpoint_activity,
     mark_execution_unknown,
@@ -53,6 +54,7 @@ from .scheduler import ScheduleCycleInputDTO, ScheduleCycleOutcomeDTO
 from .workflow import (
     CheckpointableResilientWorkflow,
     IsolatedStrategyExecutionWorkflow,
+    PriceBackfillWorkflow,
     ReconciliationRecoveryWorkflow,
     RecoverableExecutionWorkflow,
     ScheduledPolicyWorkflow,
@@ -256,6 +258,7 @@ async def serve() -> None:
                     ScheduledPolicyWorkflow,
                     ReconciliationRecoveryWorkflow,
                     CheckpointableResilientWorkflow,
+                    PriceBackfillWorkflow,
                 ],
                 activities=[
                     record_check,
@@ -274,6 +277,7 @@ async def serve() -> None:
                     save_checkpoint_activity,
                     record_unresolved_failure_activity,
                     evaluate_capability_health_activity,
+                    ingest_price_chunk_activity,
                 ],
                 activity_executor=sys_pool,
             )

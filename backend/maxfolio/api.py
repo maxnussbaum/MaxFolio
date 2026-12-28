@@ -1,10 +1,12 @@
 import os
 from datetime import UTC, datetime
+from pathlib import Path as FilePath
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Path, Query
 from pydantic import BaseModel, ConfigDict, field_validator
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -29,7 +31,7 @@ from .calendars import (
     resolve_day,
     validate_and_hash_layer,
 )
-from .db import engine, lookup
+from .db import PriceConflict, PriceQuarantineRecord, engine, lookup
 from .degradation import (
     CheckpointDTO,
     Environment,
@@ -133,6 +135,34 @@ from .observability import (
     resume_emergency_stop,
     trigger_emergency_stop,
     upsert_alert_policy,
+)
+from .price_ingestion import (
+    BackfillInputDTO,
+    BackfillRunDTO,
+    CorporateActionInputDTO,
+    CoverageReportDTO,
+    FixturePriceBarSource,
+    Granularity,
+    PriceBarViewDTO,
+    PriceConflictValidationError,
+    PriceHistoryServiceError,
+    PriceNotFoundError,
+    PriceOverrideInputDTO,
+    ProxyLinkInputDTO,
+    RetentionDeniedError,
+    RetentionPolicyDTO,
+    RetentionPolicyInputDTO,
+    compute_coverage_report,
+    export_dataset_parquet_enforced,
+    get_ingestion_run,
+    list_retention_policies,
+    query_bitemporal_bars,
+    record_corporate_action,
+    record_price_override,
+    record_price_proxy_link,
+    record_retention_policy,
+    reverse_price_override,
+    run_backfill,
 )
 from .projections import (
     AppendPositionEventRequest,
@@ -1603,6 +1633,425 @@ def get_calendar_events(
                 calendar_id=calendar_id,
             )
     except CalendarError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+class ReverseOverrideRequestDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    reversal_id: str
+    reason: str
+    author: str
+    known_at: str
+
+
+class ExportParquetResponseDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    dataset_id: str
+    written_paths: list[str]
+
+
+class PriceConflictDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    conflict_id: str
+    instrument_id: str
+    existing_bar_id: str
+    candidate_bar_id: str
+    session_date: str
+    granularity: str
+    venue_mic: str
+    diff_json: list[dict[str, str]]
+    detected_at: str
+    resolution_status: str
+
+
+class PriceQuarantineDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    quarantine_id: str
+    provider_id: str
+    schema_version: str
+    reason_code: str
+    detail: str
+    quarantined_at: str
+
+
+@app.post(
+    "/api/v1/prices/retention-policies",
+    operation_id="createPriceRetentionPolicy",
+    responses={
+        409: {"description": "Conflicting policy_id"},
+        422: {"description": "Invalid retention policy"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_price_retention_policy(
+    payload: RetentionPolicyInputDTO,
+) -> RetentionPolicyDTO:
+    try:
+        with Session(engine()) as session:
+            res = record_retention_policy(session, payload)
+            session.commit()
+            return res
+    except PriceConflictValidationError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (PriceHistoryServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/prices/retention-policies",
+    operation_id="listPriceRetentionPolicies",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_price_retention_policies(
+    provider_id: Annotated[str | None, Query()] = None,
+) -> list[RetentionPolicyDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_retention_policies(session, provider_id=provider_id)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/prices/ingest/backfill",
+    operation_id="runPriceBackfill",
+    responses={
+        409: {"description": "Conflicting idempotency_key"},
+        422: {"description": "Invalid backfill request"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_price_backfill(payload: BackfillInputDTO) -> BackfillRunDTO:
+    default_fixture = (
+        FilePath(__file__).resolve().parents[2]
+        / "config/prices/synthetic_daily_bars_v1.toml"
+    )
+    fixture = FilePath(os.environ.get("MAXFOLIO_PRICE_FIXTURE", str(default_fixture)))
+    try:
+        source = FixturePriceBarSource(fixture)
+        with Session(engine()) as session:
+            res = run_backfill(session, payload, source)
+            session.commit()
+            return res
+    except PriceConflictValidationError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (PriceHistoryServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(422, f"Fixture file unavailable: {exc}") from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/prices/ingestion-runs/{run_id}",
+    operation_id="getPriceIngestionRun",
+    responses={
+        404: {"description": "Ingestion run not found"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def fetch_price_ingestion_run(run_id: str) -> BackfillRunDTO:
+    try:
+        with Session(engine()) as session:
+            return get_ingestion_run(session, run_id)
+    except PriceNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/prices/bars",
+    operation_id="listPriceBars",
+    responses={
+        422: {"description": "Invalid query"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_price_bars(
+    instrument_id: Annotated[str, Query()],
+    start_date: Annotated[str | None, Query()] = None,
+    end_date: Annotated[str | None, Query()] = None,
+    as_of_known_at: Annotated[str | None, Query()] = None,
+    as_of_date: Annotated[str | None, Query()] = None,
+    require_as_of: Annotated[bool, Query()] = False,
+    granularity: Annotated[Granularity, Query()] = "daily",
+    include_adjusted: Annotated[bool, Query()] = False,
+    adjustment_version: Annotated[str | None, Query()] = None,
+    include_proxy: Annotated[bool, Query()] = False,
+    backend: Annotated[Literal["postgres", "duckdb"], Query()] = "postgres",
+) -> list[PriceBarViewDTO]:
+    try:
+        with Session(engine()) as session:
+            return query_bitemporal_bars(
+                session,
+                instrument_id=instrument_id,
+                start_date=start_date,
+                end_date=end_date,
+                as_of_known_at=as_of_known_at,
+                as_of_date=as_of_date,
+                require_as_of=require_as_of,
+                granularity=granularity,
+                include_adjusted=include_adjusted,
+                adjustment_version=adjustment_version,
+                include_proxy=include_proxy,
+                backend=backend,
+            )
+    except (PriceHistoryServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/prices/datasets/{dataset_id}/export-parquet",
+    operation_id="exportPriceDatasetParquet",
+    responses={
+        403: {"description": "Export disallowed by retention policy"},
+        404: {"description": "Dataset not found"},
+        422: {"description": "Invalid date or timestamp"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_export_price_dataset_parquet(
+    dataset_id: str,
+    as_of_date: Annotated[str, Query(min_length=10, max_length=10)],
+    as_of_known_at: Annotated[str | None, Query()] = None,
+) -> ExportParquetResponseDTO:
+    try:
+        with Session(engine()) as session:
+            paths = export_dataset_parquet_enforced(
+                session,
+                dataset_id,
+                as_of_date=as_of_date,
+                as_of_known_at=as_of_known_at,
+            )
+            return ExportParquetResponseDTO(dataset_id=dataset_id, written_paths=paths)
+    except RetentionDeniedError as exc:
+        raise HTTPException(403, str(exc)) from exc
+    except PriceNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (PriceHistoryServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/prices/coverage/{instrument_id}",
+    operation_id="getPriceCoverage",
+    responses={
+        404: {"description": "Instrument not found"},
+        422: {"description": "Invalid date or timestamp"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def fetch_price_coverage(
+    instrument_id: str,
+    start_date: Annotated[str, Query()] = "2024-05-20",
+    end_date: Annotated[str, Query()] = "2024-05-31",
+    as_of_known_at: Annotated[str | None, Query()] = None,
+) -> CoverageReportDTO:
+    try:
+        with Session(engine()) as session:
+            return compute_coverage_report(
+                session,
+                instrument_id=instrument_id,
+                start_date=start_date,
+                end_date=end_date,
+                as_of_known_at=as_of_known_at,
+            )
+    except PriceNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (PriceHistoryServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/prices/conflicts",
+    operation_id="listPriceConflicts",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_price_conflicts(
+    instrument_id: Annotated[str | None, Query()] = None,
+) -> list[PriceConflictDTO]:
+    try:
+        with Session(engine()) as session:
+            stmt = select(PriceConflict).order_by(PriceConflict.detected_at.desc())
+            if instrument_id is not None:
+                stmt = stmt.where(PriceConflict.instrument_id == instrument_id)
+            rows = session.scalars(stmt).all()
+            return [
+                PriceConflictDTO(
+                    conflict_id=r.conflict_id,
+                    instrument_id=r.instrument_id,
+                    existing_bar_id=r.existing_bar_id,
+                    candidate_bar_id=r.candidate_bar_id,
+                    session_date=r.session_date,
+                    granularity=r.granularity,
+                    venue_mic=r.venue_mic,
+                    diff_json=r.diff_json,
+                    detected_at=(
+                        r.detected_at.astimezone(UTC)
+                        if r.detected_at.tzinfo is not None
+                        else r.detected_at.replace(tzinfo=UTC)
+                    )
+                    .isoformat()
+                    .replace("+00:00", "Z"),
+                    resolution_status=r.resolution_status,
+                )
+                for r in rows
+            ]
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/prices/quarantine",
+    operation_id="listPriceQuarantine",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_price_quarantine() -> list[PriceQuarantineDTO]:
+    try:
+        with Session(engine()) as session:
+            rows = session.scalars(
+                select(PriceQuarantineRecord).order_by(
+                    PriceQuarantineRecord.quarantined_at.desc()
+                )
+            ).all()
+            return [
+                PriceQuarantineDTO(
+                    quarantine_id=r.quarantine_id,
+                    provider_id=r.provider_id,
+                    schema_version=r.schema_version,
+                    reason_code=r.reason_code,
+                    detail=r.detail,
+                    quarantined_at=(
+                        r.quarantined_at.astimezone(UTC)
+                        if r.quarantined_at.tzinfo is not None
+                        else r.quarantined_at.replace(tzinfo=UTC)
+                    )
+                    .isoformat()
+                    .replace("+00:00", "Z"),
+                )
+                for r in rows
+            ]
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/prices/corporate-actions",
+    operation_id="createPriceCorporateAction",
+    responses={
+        409: {"description": "Conflicting action_id"},
+        422: {"description": "Invalid corporate action"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_price_corporate_action(
+    payload: CorporateActionInputDTO,
+) -> dict[str, object]:
+    try:
+        with Session(engine()) as session:
+            res = record_corporate_action(session, payload)
+            session.commit()
+            return res
+    except PriceConflictValidationError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (PriceHistoryServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/prices/proxy-links",
+    operation_id="createPriceProxyLink",
+    responses={
+        409: {"description": "Overlapping or cyclic proxy link"},
+        422: {"description": "Invalid proxy link or timestamp"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_price_proxy_link(payload: ProxyLinkInputDTO) -> dict[str, object]:
+    try:
+        with Session(engine()) as session:
+            res = record_price_proxy_link(session, payload)
+            session.commit()
+            return res
+    except PriceConflictValidationError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (PriceHistoryServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/prices/overrides",
+    operation_id="createPriceOverride",
+    responses={
+        409: {"description": "Conflicting override_id"},
+        422: {"description": "Invalid override"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_price_override(payload: PriceOverrideInputDTO) -> dict[str, object]:
+    try:
+        with Session(engine()) as session:
+            res = record_price_override(session, payload)
+            session.commit()
+            return res
+    except PriceConflictValidationError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (PriceHistoryServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/prices/overrides/{override_id}/reverse",
+    operation_id="reversePriceOverride",
+    responses={
+        404: {"description": "Override not found"},
+        409: {"description": "Conflicting reversal_id"},
+        422: {"description": "Invalid reversal"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_reverse_price_override(
+    override_id: str, payload: ReverseOverrideRequestDTO
+) -> dict[str, object]:
+    try:
+        with Session(engine()) as session:
+            res = reverse_price_override(
+                session,
+                override_id,
+                reversal_id=payload.reversal_id,
+                reason=payload.reason,
+                author=payload.author,
+                known_at=payload.known_at,
+            )
+            session.commit()
+            return res
+    except PriceNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except PriceConflictValidationError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (PriceHistoryServiceError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc

@@ -2593,6 +2593,455 @@ class MarketEventCalendar(Base):
     )
 
 
+class PriceRetentionPolicy(Base):
+    __tablename__ = "price_retention_policies"
+    __table_args__: tuple[Index, ...] = (
+        Index(
+            "ix_price_retention_policies_lookup",
+            "provider_id",
+            "effective_from",
+            "known_at",
+        ),
+    )
+
+    policy_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    provider_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("market_data_providers.provider_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    retention_limit_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    export_allowed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    redistribution_allowed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    effective_from: Mapped[str] = mapped_column(String(10), nullable=False)
+    effective_until: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    reason: Mapped[str] = mapped_column(String(512), nullable=False)
+    manifest_hash: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("data_manifests.manifest_hash", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class PriceDataset(Base):
+    __tablename__ = "price_datasets"
+
+    dataset_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    provider_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("market_data_providers.provider_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    manifest_hash: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("data_manifests.manifest_hash", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    content_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    schema_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    granularity: Mapped[str] = mapped_column(String(16), nullable=False)
+    intraday_justification: Mapped[str | None] = mapped_column(
+        String(512), nullable=True
+    )
+    is_synthetic: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    row_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    min_session_date: Mapped[str] = mapped_column(String(10), nullable=False)
+    max_session_date: Mapped[str] = mapped_column(String(10), nullable=False)
+    partition_key: Mapped[str] = mapped_column(String(16), nullable=False)
+    parquet_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class PriceBar(Base):
+    __tablename__ = "price_bars"
+    __table_args__: tuple[UniqueConstraint | Index, ...] = (
+        UniqueConstraint(
+            "dataset_id",
+            "instrument_id",
+            "granularity",
+            "session_date",
+            "venue_mic",
+            name="uq_price_bars_dataset_key",
+        ),
+        Index(
+            "ix_price_bars_lookup",
+            "instrument_id",
+            "granularity",
+            "session_date",
+            "known_at",
+        ),
+        Index(
+            "ix_price_bars_partition_year",
+            "partition_year",
+            "instrument_id",
+        ),
+    )
+
+    bar_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    dataset_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("price_datasets.dataset_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    instrument_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("instruments.instrument_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    provider_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("market_data_providers.provider_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    venue_mic: Mapped[str] = mapped_column(String(4), nullable=False)
+    granularity: Mapped[str] = mapped_column(String(16), nullable=False)
+    session_date: Mapped[str] = mapped_column(String(10), nullable=False)
+    open_str: Mapped[str] = mapped_column(String(48), nullable=False)
+    high_str: Mapped[str] = mapped_column(String(48), nullable=False)
+    low_str: Mapped[str] = mapped_column(String(48), nullable=False)
+    close_str: Mapped[str] = mapped_column(String(48), nullable=False)
+    volume_str: Mapped[str] = mapped_column(String(48), nullable=False)
+    currency: Mapped[str] = mapped_column(String(16), nullable=False)
+    bar_timestamp_utc: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    is_synthetic: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    partition_year: Mapped[int] = mapped_column(Integer, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class PriceCorporateAction(Base):
+    __tablename__ = "price_corporate_actions"
+
+    action_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    instrument_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("instruments.instrument_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    provider_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("market_data_providers.provider_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    manifest_hash: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("data_manifests.manifest_hash", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    action_kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    ex_date: Mapped[str] = mapped_column(String(10), nullable=False)
+    ratio_num_str: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    ratio_den_str: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    cash_amount_str: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    currency: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    content_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class PriceAdjustmentFactor(Base):
+    __tablename__ = "price_adjustment_factors"
+    __table_args__: tuple[UniqueConstraint, ...] = (
+        UniqueConstraint(
+            "instrument_id",
+            "adjustment_version",
+            "session_date",
+            name="uq_price_adjustment_factors_key",
+        ),
+    )
+
+    factor_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    instrument_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("instruments.instrument_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    manifest_hash: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("data_manifests.manifest_hash", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    adjustment_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    session_date: Mapped[str] = mapped_column(String(10), nullable=False)
+    basis_date: Mapped[str] = mapped_column(String(10), nullable=False)
+    split_factor_str: Mapped[str] = mapped_column(String(48), nullable=False)
+    total_return_factor_str: Mapped[str] = mapped_column(String(48), nullable=False)
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class PriceProxyLink(Base):
+    __tablename__ = "price_proxy_links"
+
+    proxy_link_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    instrument_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("instruments.instrument_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    proxy_instrument_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("instruments.instrument_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    manifest_hash: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("data_manifests.manifest_hash", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    effective_from: Mapped[str] = mapped_column(String(10), nullable=False)
+    effective_until: Mapped[str] = mapped_column(String(10), nullable=False)
+    scale_factor_str: Mapped[str] = mapped_column(String(48), nullable=False)
+    known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    reason: Mapped[str] = mapped_column(String(512), nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class PriceConflict(Base):
+    __tablename__ = "price_conflicts"
+    __table_args__: tuple[UniqueConstraint | Index, ...] = (
+        UniqueConstraint(
+            "existing_bar_id",
+            "candidate_bar_id",
+            name="uq_price_conflicts_pair",
+        ),
+        Index(
+            "ix_price_conflicts_instrument_id",
+            "instrument_id",
+            "session_date",
+        ),
+        Index(
+            "ix_price_conflicts_candidate_bar_id",
+            "candidate_bar_id",
+        ),
+    )
+
+    conflict_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    instrument_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("instruments.instrument_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    existing_bar_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("price_bars.bar_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    candidate_bar_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("price_bars.bar_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    session_date: Mapped[str] = mapped_column(String(10), nullable=False)
+    granularity: Mapped[str] = mapped_column(String(16), nullable=False)
+    venue_mic: Mapped[str] = mapped_column(String(4), nullable=False)
+    diff_json: Mapped[list[dict[str, str]]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    detected_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    resolution_status: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default="unresolved",
+        server_default=text("'unresolved'"),
+    )
+
+
+class PriceOverride(Base):
+    __tablename__ = "price_overrides"
+    __table_args__: tuple[Index, ...] = (
+        Index("ix_price_overrides_target_bar_id", "target_bar_id"),
+        Index("ix_price_overrides_target_conflict_id", "target_conflict_id"),
+        Index("ix_price_overrides_reverses_override_id", "reverses_override_id"),
+    )
+
+    override_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    instrument_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("instruments.instrument_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    target_bar_id: Mapped[str | None] = mapped_column(
+        String(128),
+        ForeignKey("price_bars.bar_id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    target_conflict_id: Mapped[str | None] = mapped_column(
+        String(128),
+        ForeignKey("price_conflicts.conflict_id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    reverses_override_id: Mapped[str | None] = mapped_column(
+        String(128),
+        ForeignKey("price_overrides.override_id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    override_kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    replacement_payload_json: Mapped[dict[str, object] | None] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=True
+    )
+    reason: Mapped[str] = mapped_column(String(512), nullable=False)
+    author: Mapped[str] = mapped_column(String(128), nullable=False)
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class PriceQuarantineRecord(Base):
+    __tablename__ = "price_quarantine_records"
+
+    quarantine_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    provider_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("market_data_providers.provider_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    manifest_hash: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("data_manifests.manifest_hash", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    schema_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    reason_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    detail: Mapped[str] = mapped_column(String(1024), nullable=False)
+    payload_json: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    quarantined_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class PriceIngestionRun(Base):
+    __tablename__ = "price_ingestion_runs"
+
+    run_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    idempotency_key: Mapped[str] = mapped_column(
+        String(128), unique=True, nullable=False
+    )
+    provider_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("market_data_providers.provider_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    manifest_hash: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("data_manifests.manifest_hash", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    granularity: Mapped[str] = mapped_column(String(16), nullable=False)
+    start_date: Mapped[str] = mapped_column(String(10), nullable=False)
+    end_date: Mapped[str] = mapped_column(String(10), nullable=False)
+    chunks_total: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    chunks_completed: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    bars_ingested: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    conflicts_detected: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    quarantined_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class PriceIngestionCheckpoint(Base):
+    __tablename__ = "price_ingestion_checkpoints"
+
+    run_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("price_ingestion_runs.run_id", ondelete="RESTRICT"),
+        primary_key=True,
+    )
+    instrument_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("instruments.instrument_id", ondelete="RESTRICT"),
+        primary_key=True,
+    )
+    chunk_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    chunk_start_date: Mapped[str] = mapped_column(String(10), nullable=False)
+    chunk_end_date: Mapped[str] = mapped_column(String(10), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    dataset_id: Mapped[str | None] = mapped_column(
+        String(128),
+        ForeignKey("price_datasets.dataset_id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    bars_written: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    completed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)

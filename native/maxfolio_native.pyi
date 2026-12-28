@@ -378,3 +378,35 @@ def compute_settlement_date_json(
     layers_json: str,
     settlement_calendar_id: str,
 ) -> str: ...
+def validate_price_bar_json(raw_json: str, expected_schema_version: str) -> str: ...
+def validate_granularity_policy_json(
+    granularity: str,
+    intraday_justification: str | None = None,
+) -> str: ...
+def compute_dataset_content_hash_json(bar_hashes_json: str) -> str: ...
+def detect_price_bar_conflict_json(existing_json: str, candidate_json: str) -> str: ...
+def compute_split_adjustment_factors_json(
+    session_closes_json: str,
+    actions_json: str,
+    basis_date: str,
+) -> str: ...
+def classify_price_gaps_json(
+    days_json: str,
+    observed_dates_json: str,
+    halted_dates_json: str,
+    synthetic_dates_json: str,
+    inception_date: str | None = None,
+) -> str: ...
+def validate_proxy_links_json(links_json: str) -> str: ...
+def evaluate_retention_policy_json(
+    policy_json: str,
+    as_of_date: str,
+    session_date: str,
+    request_kind: str,
+) -> str: ...
+def compute_adaptive_poll_interval_json(
+    health_status: str,
+    consecutive_failures: int,
+    base_seconds: int,
+    max_seconds: int,
+) -> str: ...

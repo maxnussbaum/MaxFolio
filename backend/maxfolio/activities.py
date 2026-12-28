@@ -87,6 +87,11 @@ from .leases import (
     renew_lease,
 )
 from .outcomes import IdempotencyConflictError, OutboxConflictError, StaleFenceError
+from .price_ingestion import (
+    PriceChunkInputDTO,
+    PriceChunkOutcomeDTO,
+    ingest_price_chunk,
+)
 from .reconciliation import (
     RECONCILIATION_BLOCKED_ERROR_TYPE,
     STALE_DATA_ERROR_TYPE,
@@ -529,3 +534,26 @@ def record_mode_audit_event_activity(payload: ModeAuditEventInputDTO) -> bool:
         except _NON_RETRYABLE_ERRORS as exc:
             session.rollback()
             _raise_typed(exc)
+
+
+@activity.defn
+def ingest_price_chunk_activity(
+    payload: PriceChunkInputDTO,
+) -> PriceChunkOutcomeDTO:
+    """Idempotent DB-backed price chunk ingestion activity for PriceBackfillWorkflow."""
+    with Session(engine()) as session:
+        try:
+            outcome = ingest_price_chunk(session, payload)
+            session.commit()
+            return outcome
+        except _NON_RETRYABLE_ERRORS as exc:
+            session.rollback()
+            _raise_typed(exc)
+        except ValueError as exc:
+            session.rollback()
+            raise ApplicationError(
+                str(exc), type="PriceValidationError", non_retryable=True
+            ) from exc
+        except Exception:
+            session.rollback()
+            raise

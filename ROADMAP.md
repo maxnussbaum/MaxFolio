@@ -240,11 +240,13 @@ Evidence config/calendars/xnys_2024_fixture.toml · config/calendars/us_settleme
 
 ### M07b · Ingest versioned price histories
 
-Data · P1 · L · **planned** · Issue #38 · Epics E07
+Data · P1 · L · **verified-local** · Issue #38 · Epics E07
 
 Resume interrupted imports without duplicates. Preserve publication cutoffs, raw prices, splits, proxy status and permitted retention.
 
 Requires M07a. Decisions 180-181 211-217 231-238.
+
+Evidence crates/domain/src/price_history.rs · migrations/versions/0015_price_histories.py · backend/maxfolio/price_store.py · backend/maxfolio/price_ingestion.py · config/prices/synthetic_daily_bars_v1.toml · frontend/src/MarketsPanel.tsx · tests/test_price_histories.py
 
 ### M07c · Load holdings and macro vintages
 

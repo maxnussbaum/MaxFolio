@@ -353,6 +353,163 @@
         "title": "AppendVirtualOwnershipEventRequest",
         "type": "object"
       },
+      "BackfillInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "chunk_days": {
+            "default": 7,
+            "title": "Chunk Days",
+            "type": "integer"
+          },
+          "end_date": {
+            "title": "End Date",
+            "type": "string"
+          },
+          "granularity": {
+            "default": "daily",
+            "enum": [
+              "daily",
+              "minute_1",
+              "minute_5",
+              "hour_1"
+            ],
+            "title": "Granularity",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "instrument_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Instrument Ids",
+            "type": "array"
+          },
+          "intraday_justification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intraday Justification"
+          },
+          "manifest_hash": {
+            "title": "Manifest Hash",
+            "type": "string"
+          },
+          "processed_at": {
+            "title": "Processed At",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "start_date": {
+            "title": "Start Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "idempotency_key",
+          "provider_id",
+          "manifest_hash",
+          "instrument_ids",
+          "start_date",
+          "end_date",
+          "processed_at"
+        ],
+        "title": "BackfillInputDTO",
+        "type": "object"
+      },
+      "BackfillRunDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "bars_ingested": {
+            "title": "Bars Ingested",
+            "type": "integer"
+          },
+          "checkpoints": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Checkpoints",
+            "type": "array"
+          },
+          "chunks_completed": {
+            "title": "Chunks Completed",
+            "type": "integer"
+          },
+          "chunks_total": {
+            "title": "Chunks Total",
+            "type": "integer"
+          },
+          "conflicts_detected": {
+            "title": "Conflicts Detected",
+            "type": "integer"
+          },
+          "end_date": {
+            "title": "End Date",
+            "type": "string"
+          },
+          "granularity": {
+            "title": "Granularity",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "quarantined_count": {
+            "title": "Quarantined Count",
+            "type": "integer"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "start_date": {
+            "title": "Start Date",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "idempotency_key",
+          "provider_id",
+          "status",
+          "granularity",
+          "start_date",
+          "end_date",
+          "chunks_total",
+          "chunks_completed",
+          "bars_ingested",
+          "conflicts_detected",
+          "quarantined_count",
+          "checkpoints"
+        ],
+        "title": "BackfillRunDTO",
+        "type": "object"
+      },
       "CalendarBindingDTO": {
         "additionalProperties": false,
         "properties": {
@@ -1220,6 +1377,203 @@
         "title": "CompiledStrategyIrResponse",
         "type": "object"
       },
+      "CorporateActionInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "title": "Action Id",
+            "type": "string"
+          },
+          "action_kind": {
+            "enum": [
+              "split",
+              "reverse_split",
+              "cash_dividend"
+            ],
+            "title": "Action Kind",
+            "type": "string"
+          },
+          "cash_amount_str": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash Amount Str"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "ex_date": {
+            "title": "Ex Date",
+            "type": "string"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "manifest_hash": {
+            "title": "Manifest Hash",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "ratio_den_str": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio Den Str"
+          },
+          "ratio_num_str": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio Num Str"
+          }
+        },
+        "required": [
+          "action_id",
+          "instrument_id",
+          "provider_id",
+          "manifest_hash",
+          "action_kind",
+          "ex_date",
+          "effective_at",
+          "known_at"
+        ],
+        "title": "CorporateActionInputDTO",
+        "type": "object"
+      },
+      "CoverageReportDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of_known_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of Known At"
+          },
+          "completeness_ratio": {
+            "title": "Completeness Ratio",
+            "type": "number"
+          },
+          "downstream_impact": {
+            "additionalProperties": true,
+            "title": "Downstream Impact",
+            "type": "object"
+          },
+          "end_date": {
+            "title": "End Date",
+            "type": "string"
+          },
+          "expected_open_sessions": {
+            "title": "Expected Open Sessions",
+            "type": "integer"
+          },
+          "gaps": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Gaps",
+            "type": "array"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "observed_sessions": {
+            "title": "Observed Sessions",
+            "type": "integer"
+          },
+          "proxy_session_count": {
+            "title": "Proxy Session Count",
+            "type": "integer"
+          },
+          "quarantined_record_count": {
+            "title": "Quarantined Record Count",
+            "type": "integer"
+          },
+          "start_date": {
+            "title": "Start Date",
+            "type": "string"
+          },
+          "synthetic_bar_count": {
+            "title": "Synthetic Bar Count",
+            "type": "integer"
+          },
+          "unresolved_conflict_count": {
+            "title": "Unresolved Conflict Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "instrument_id",
+          "start_date",
+          "end_date",
+          "as_of_known_at",
+          "expected_open_sessions",
+          "observed_sessions",
+          "completeness_ratio",
+          "synthetic_bar_count",
+          "proxy_session_count",
+          "unresolved_conflict_count",
+          "quarantined_record_count",
+          "gaps",
+          "downstream_impact"
+        ],
+        "title": "CoverageReportDTO",
+        "type": "object"
+      },
       "DecisionEnvelopeResponse": {
         "additionalProperties": false,
         "properties": {
@@ -1680,6 +2034,28 @@
           "events"
         ],
         "title": "EmergencyStopsResponseDTO",
+        "type": "object"
+      },
+      "ExportParquetResponseDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "written_paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Written Paths",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "written_paths"
+        ],
+        "title": "ExportParquetResponseDTO",
         "type": "object"
       },
       "ExternalBrokerSnapshotDTO": {
@@ -4301,6 +4677,337 @@
         "title": "PostJournalRequest",
         "type": "object"
       },
+      "PriceBarViewDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "adjusted_close_str": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adjusted Close Str"
+          },
+          "applied_override_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied Override Id"
+          },
+          "bar_id": {
+            "title": "Bar Id",
+            "type": "string"
+          },
+          "close_str": {
+            "title": "Close Str",
+            "type": "string"
+          },
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "granularity": {
+            "title": "Granularity",
+            "type": "string"
+          },
+          "high_str": {
+            "title": "High Str",
+            "type": "string"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "is_proxy": {
+            "default": false,
+            "title": "Is Proxy",
+            "type": "boolean"
+          },
+          "is_synthetic": {
+            "title": "Is Synthetic",
+            "type": "boolean"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "low_str": {
+            "title": "Low Str",
+            "type": "string"
+          },
+          "open_str": {
+            "title": "Open Str",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "proxy_source_instrument_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proxy Source Instrument Id"
+          },
+          "session_date": {
+            "title": "Session Date",
+            "type": "string"
+          },
+          "total_return_close_str": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Return Close Str"
+          },
+          "venue_mic": {
+            "title": "Venue Mic",
+            "type": "string"
+          },
+          "volume_str": {
+            "title": "Volume Str",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bar_id",
+          "dataset_id",
+          "instrument_id",
+          "provider_id",
+          "venue_mic",
+          "granularity",
+          "session_date",
+          "open_str",
+          "high_str",
+          "low_str",
+          "close_str",
+          "volume_str",
+          "currency",
+          "effective_at",
+          "known_at",
+          "is_synthetic",
+          "content_hash"
+        ],
+        "title": "PriceBarViewDTO",
+        "type": "object"
+      },
+      "PriceConflictDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_bar_id": {
+            "title": "Candidate Bar Id",
+            "type": "string"
+          },
+          "conflict_id": {
+            "title": "Conflict Id",
+            "type": "string"
+          },
+          "detected_at": {
+            "title": "Detected At",
+            "type": "string"
+          },
+          "diff_json": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Diff Json",
+            "type": "array"
+          },
+          "existing_bar_id": {
+            "title": "Existing Bar Id",
+            "type": "string"
+          },
+          "granularity": {
+            "title": "Granularity",
+            "type": "string"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "resolution_status": {
+            "title": "Resolution Status",
+            "type": "string"
+          },
+          "session_date": {
+            "title": "Session Date",
+            "type": "string"
+          },
+          "venue_mic": {
+            "title": "Venue Mic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conflict_id",
+          "instrument_id",
+          "existing_bar_id",
+          "candidate_bar_id",
+          "session_date",
+          "granularity",
+          "venue_mic",
+          "diff_json",
+          "detected_at",
+          "resolution_status"
+        ],
+        "title": "PriceConflictDTO",
+        "type": "object"
+      },
+      "PriceOverrideInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "override_id": {
+            "title": "Override Id",
+            "type": "string"
+          },
+          "override_kind": {
+            "enum": [
+              "replace_bar",
+              "suppress_bar",
+              "accept_conflict",
+              "manual_adjustment"
+            ],
+            "title": "Override Kind",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "replacement_payload_json": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replacement Payload Json"
+          },
+          "target_bar_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Bar Id"
+          },
+          "target_conflict_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Conflict Id"
+          }
+        },
+        "required": [
+          "override_id",
+          "instrument_id",
+          "override_kind",
+          "reason",
+          "author",
+          "effective_at",
+          "known_at"
+        ],
+        "title": "PriceOverrideInputDTO",
+        "type": "object"
+      },
+      "PriceQuarantineDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "quarantine_id": {
+            "title": "Quarantine Id",
+            "type": "string"
+          },
+          "quarantined_at": {
+            "title": "Quarantined At",
+            "type": "string"
+          },
+          "reason_code": {
+            "title": "Reason Code",
+            "type": "string"
+          },
+          "schema_version": {
+            "title": "Schema Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quarantine_id",
+          "provider_id",
+          "schema_version",
+          "reason_code",
+          "detail",
+          "quarantined_at"
+        ],
+        "title": "PriceQuarantineDTO",
+        "type": "object"
+      },
       "PrivacySelfCheckDTO": {
         "properties": {
           "allowlisted_key_count": {
@@ -4328,6 +5035,60 @@
           "allowlisted_key_count"
         ],
         "title": "PrivacySelfCheckDTO",
+        "type": "object"
+      },
+      "ProxyLinkInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "effective_from": {
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_until": {
+            "title": "Effective Until",
+            "type": "string"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "manifest_hash": {
+            "title": "Manifest Hash",
+            "type": "string"
+          },
+          "proxy_instrument_id": {
+            "title": "Proxy Instrument Id",
+            "type": "string"
+          },
+          "proxy_link_id": {
+            "title": "Proxy Link Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "scale_factor_str": {
+            "title": "Scale Factor Str",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proxy_link_id",
+          "instrument_id",
+          "proxy_instrument_id",
+          "manifest_hash",
+          "effective_from",
+          "effective_until",
+          "scale_factor_str",
+          "known_at",
+          "reason"
+        ],
+        "title": "ProxyLinkInputDTO",
         "type": "object"
       },
       "QuantityMovementDTO": {
@@ -5064,6 +5825,153 @@
         "title": "ResumeEmergencyStopRequest",
         "type": "object"
       },
+      "RetentionPolicyDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "effective_from": {
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
+          },
+          "export_allowed": {
+            "title": "Export Allowed",
+            "type": "boolean"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "manifest_hash": {
+            "title": "Manifest Hash",
+            "type": "string"
+          },
+          "policy_id": {
+            "title": "Policy Id",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "redistribution_allowed": {
+            "title": "Redistribution Allowed",
+            "type": "boolean"
+          },
+          "retention_limit_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Limit Days"
+          }
+        },
+        "required": [
+          "policy_id",
+          "provider_id",
+          "export_allowed",
+          "redistribution_allowed",
+          "effective_from",
+          "reason",
+          "manifest_hash",
+          "known_at",
+          "created_at"
+        ],
+        "title": "RetentionPolicyDTO",
+        "type": "object"
+      },
+      "RetentionPolicyInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "effective_from": {
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
+          },
+          "export_allowed": {
+            "title": "Export Allowed",
+            "type": "boolean"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "manifest_hash": {
+            "title": "Manifest Hash",
+            "type": "string"
+          },
+          "policy_id": {
+            "title": "Policy Id",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "redistribution_allowed": {
+            "title": "Redistribution Allowed",
+            "type": "boolean"
+          },
+          "retention_limit_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Limit Days"
+          }
+        },
+        "required": [
+          "policy_id",
+          "provider_id",
+          "export_allowed",
+          "redistribution_allowed",
+          "effective_from",
+          "reason",
+          "manifest_hash",
+          "known_at"
+        ],
+        "title": "RetentionPolicyInputDTO",
+        "type": "object"
+      },
       "ReverseJournalRequest": {
         "additionalProperties": false,
         "properties": {
@@ -5102,6 +6010,35 @@
           "description"
         ],
         "title": "ReverseJournalRequest",
+        "type": "object"
+      },
+      "ReverseOverrideRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reversal_id": {
+            "title": "Reversal Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reversal_id",
+          "reason",
+          "author",
+          "known_at"
+        ],
+        "title": "ReverseOverrideRequestDTO",
         "type": "object"
       },
       "RulePackSubmitRequest": {
@@ -9936,6 +10873,745 @@
           }
         },
         "summary": "Post Simulate Telemetry"
+      }
+    },
+    "/api/v1/prices/bars": {
+      "get": {
+        "operationId": "listPriceBars",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "instrument_id",
+            "required": true,
+            "schema": {
+              "title": "Instrument Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start Date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End Date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of_known_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of Known At"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of Date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "require_as_of",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Require As Of",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "granularity",
+            "required": false,
+            "schema": {
+              "default": "daily",
+              "enum": [
+                "daily",
+                "minute_1",
+                "minute_5",
+                "hour_1"
+              ],
+              "title": "Granularity",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_adjusted",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Adjusted",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "adjustment_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Adjustment Version"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_proxy",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Proxy",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "backend",
+            "required": false,
+            "schema": {
+              "default": "postgres",
+              "enum": [
+                "postgres",
+                "duckdb"
+              ],
+              "title": "Backend",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PriceBarViewDTO"
+                  },
+                  "title": "Response Listpricebars",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid query"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Price Bars"
+      }
+    },
+    "/api/v1/prices/conflicts": {
+      "get": {
+        "operationId": "listPriceConflicts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "instrument_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Instrument Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PriceConflictDTO"
+                  },
+                  "title": "Response Listpriceconflicts",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Price Conflicts"
+      }
+    },
+    "/api/v1/prices/corporate-actions": {
+      "post": {
+        "operationId": "createPriceCorporateAction",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorporateActionInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Createpricecorporateaction",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Conflicting action_id"
+          },
+          "422": {
+            "description": "Invalid corporate action"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Price Corporate Action"
+      }
+    },
+    "/api/v1/prices/coverage/{instrument_id}": {
+      "get": {
+        "operationId": "getPriceCoverage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instrument_id",
+            "required": true,
+            "schema": {
+              "title": "Instrument Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start_date",
+            "required": false,
+            "schema": {
+              "default": "2024-05-20",
+              "title": "Start Date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end_date",
+            "required": false,
+            "schema": {
+              "default": "2024-05-31",
+              "title": "End Date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of_known_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of Known At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverageReportDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Instrument not found"
+          },
+          "422": {
+            "description": "Invalid date or timestamp"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Fetch Price Coverage"
+      }
+    },
+    "/api/v1/prices/datasets/{dataset_id}/export-parquet": {
+      "post": {
+        "operationId": "exportPriceDatasetParquet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of_date",
+            "required": true,
+            "schema": {
+              "maxLength": 10,
+              "minLength": 10,
+              "title": "As Of Date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of_known_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of Known At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportParquetResponseDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Export disallowed by retention policy"
+          },
+          "404": {
+            "description": "Dataset not found"
+          },
+          "422": {
+            "description": "Invalid date or timestamp"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Export Price Dataset Parquet"
+      }
+    },
+    "/api/v1/prices/ingest/backfill": {
+      "post": {
+        "operationId": "runPriceBackfill",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackfillInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillRunDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Conflicting idempotency_key"
+          },
+          "422": {
+            "description": "Invalid backfill request"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Price Backfill"
+      }
+    },
+    "/api/v1/prices/ingestion-runs/{run_id}": {
+      "get": {
+        "operationId": "getPriceIngestionRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillRunDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Ingestion run not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Fetch Price Ingestion Run"
+      }
+    },
+    "/api/v1/prices/overrides": {
+      "post": {
+        "operationId": "createPriceOverride",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceOverrideInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Createpriceoverride",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Conflicting override_id"
+          },
+          "422": {
+            "description": "Invalid override"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Price Override"
+      }
+    },
+    "/api/v1/prices/overrides/{override_id}/reverse": {
+      "post": {
+        "operationId": "reversePriceOverride",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "override_id",
+            "required": true,
+            "schema": {
+              "title": "Override Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReverseOverrideRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Reversepriceoverride",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Override not found"
+          },
+          "409": {
+            "description": "Conflicting reversal_id"
+          },
+          "422": {
+            "description": "Invalid reversal"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Reverse Price Override"
+      }
+    },
+    "/api/v1/prices/proxy-links": {
+      "post": {
+        "operationId": "createPriceProxyLink",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProxyLinkInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Createpriceproxylink",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Overlapping or cyclic proxy link"
+          },
+          "422": {
+            "description": "Invalid proxy link or timestamp"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Price Proxy Link"
+      }
+    },
+    "/api/v1/prices/quarantine": {
+      "get": {
+        "operationId": "listPriceQuarantine",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PriceQuarantineDTO"
+                  },
+                  "title": "Response Listpricequarantine",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Price Quarantine"
+      }
+    },
+    "/api/v1/prices/retention-policies": {
+      "get": {
+        "operationId": "listPriceRetentionPolicies",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "provider_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RetentionPolicyDTO"
+                  },
+                  "title": "Response Listpriceretentionpolicies",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Price Retention Policies"
+      },
+      "post": {
+        "operationId": "createPriceRetentionPolicy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetentionPolicyInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionPolicyDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Conflicting policy_id"
+          },
+          "422": {
+            "description": "Invalid retention policy"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Price Retention Policy"
       }
     },
     "/api/v1/reconciliation/{environment}/blocks": {
