@@ -470,11 +470,13 @@ Requires M08b, M10b, M23a. Decisions 107 134-135 171 416.
 
 ### M23a · Harden owner access
 
-Readiness · P0 · L · **planned** · Issue #52 · Epics E05
+Readiness · P0 · L · **verified-local** · Issue #52 · Epics E05
 
 Require authentication for remote access. Deny research credentials, redact logs and verify persistent lockdown.
 
 Requires M04c, M05a. Decisions 401-438.
+
+Evidence backend/maxfolio/security.py · backend/maxfolio/api.py · migrations/versions/0017_owner_access_security.py · tests/test_security.py · tests/test_security_api.py · infra/postgres-init/01-roles.sh · compose.yaml · infra/site.conf · scripts/verify_compose.py · tests/test_compose_verify.py · formal/owner_access_lockdown.qnt · frontend/src/SettingsPanel.tsx · frontend/src/SettingsPanel.test.tsx · docs/THREAT_MODEL.md · docs/OPERATIONS.md · SECURITY.md
 
 ### M23b · Restore encrypted backups
 

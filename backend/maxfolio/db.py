@@ -3263,6 +3263,210 @@ class MacroObservation(Base):
     )
 
 
+class OwnerAccountRecord(Base):
+    __tablename__ = "owner_accounts"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "singleton_key = 'owner'",
+            name="ck_owner_accounts_singleton",
+        ),
+        CheckConstraint(
+            "reauth_window_seconds >= 30 AND reauth_window_seconds <= 3600",
+            name="ck_owner_accounts_reauth_window",
+        ),
+        CheckConstraint(
+            "failed_attempts >= 0",
+            name="ck_owner_accounts_failed_attempts_nonneg",
+        ),
+    )
+
+    singleton_key: Mapped[str] = mapped_column(String(16), primary_key=True)
+    password_hash: Mapped[str] = mapped_column(String(256), nullable=False)
+    auth_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    reauth_window_seconds: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=300
+    )
+    failed_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    locked_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    bootstrap_completed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class OwnerRecoveryCodeRecord(Base):
+    __tablename__ = "owner_recovery_codes"
+
+    code_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    code_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    used_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class AuthSessionRecord(Base):
+    __tablename__ = "auth_sessions"
+    __table_args__: tuple[Index, ...] = (
+        Index("ix_auth_sessions_active", "revoked_at", "expires_at"),
+    )
+
+    session_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    client_label: Mapped[str] = mapped_column(String(128), nullable=False)
+    is_remote: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    reauthenticated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class MachineIdentityRecord(Base):
+    __tablename__ = "machine_identities"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live', 'system')",
+            name="ck_machine_identities_env",
+        ),
+        Index("ix_machine_identities_env_revoked", "environment", "revoked_at"),
+    )
+
+    identity_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    scopes_json: Mapped[list[str]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_used_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class VaultSecretRecord(Base):
+    __tablename__ = "vault_secrets"
+    __table_args__: tuple[CheckConstraint | UniqueConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live', 'system')",
+            name="ck_vault_secrets_env",
+        ),
+        CheckConstraint(
+            "status IN ('active', 'rotated', 'revoked')",
+            name="ck_vault_secrets_status",
+        ),
+        CheckConstraint(
+            "key_version >= 1",
+            name="ck_vault_secrets_key_version_pos",
+        ),
+        UniqueConstraint(
+            "name",
+            "environment",
+            "key_version",
+            name="uq_vault_secrets_name_env_version",
+        ),
+        Index("ix_vault_secrets_env_status", "environment", "status"),
+    )
+
+    secret_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    purpose: Mapped[str] = mapped_column(String(64), nullable=False)
+    key_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    nonce_b64: Mapped[str] = mapped_column(String(64), nullable=False)
+    ciphertext_b64: Mapped[str] = mapped_column(String(4096), nullable=False)
+    aad_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    rotated_from_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class SecurityLockdownRecord(Base):
+    __tablename__ = "security_lockdowns"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "lockdown_key = 'global'",
+            name="ck_security_lockdowns_key",
+        ),
+    )
+
+    lockdown_key: Mapped[str] = mapped_column(String(16), primary_key=True)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    reason: Mapped[str] = mapped_column(String(256), nullable=False, default="")
+    triggered_by: Mapped[str] = mapped_column(String(128), nullable=False, default="")
+    triggered_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    cleared_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    cleared_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class SecurityAuditEventRecord(Base):
+    __tablename__ = "security_audit_events"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live', 'system')",
+            name="ck_security_audit_events_env",
+        ),
+        CheckConstraint(
+            "outcome IN ('allowed', 'denied', 'recorded')",
+            name="ck_security_audit_events_outcome",
+        ),
+        Index(
+            "ix_security_audit_events_type_created",
+            "event_type",
+            "created_at",
+        ),
+    )
+
+    event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    actor_kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    actor_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(16), nullable=False)
+    reason_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    redacted_metadata_json: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    correlation_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)

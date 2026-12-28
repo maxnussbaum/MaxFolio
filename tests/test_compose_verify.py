@@ -418,3 +418,132 @@ def test_cli_check_receipts(tmp_path: Path) -> None:
     )
     assert bad_result.returncode != 0
     assert bad_result.stderr.strip()
+
+
+def _valid_role_env() -> dict[str, str]:
+    return {
+        "DB_ADMIN_PASSWORD": "synthetic-admin-secret-value-001",
+        "MIGRATE_DB_PASSWORD": "synthetic-migrate-secret-value-002",
+        "APP_DB_PASSWORD": "synthetic-app-secret-value-003",
+        "TEMPORAL_DB_PASSWORD": "synthetic-temporal-secret-value-004",
+        "MAXFOLIO_VAULT_MASTER_KEY": "synthetic-vault-master-key-005",
+    }
+
+
+def test_validate_role_separation_accepts_distinct_non_empty_values() -> None:
+    verify_compose.validate_role_separation(_valid_role_env())
+
+
+@pytest.mark.parametrize(
+    "missing_key",
+    list(verify_compose.REQUIRED_ROLE_ENV_KEYS),
+)
+def test_validate_role_separation_rejects_missing_key(missing_key: str) -> None:
+    env_map = _valid_role_env()
+    del env_map[missing_key]
+    with pytest.raises(ValueError, match=missing_key):
+        verify_compose.validate_role_separation(env_map)
+
+
+@pytest.mark.parametrize(
+    "empty_key",
+    list(verify_compose.REQUIRED_ROLE_ENV_KEYS),
+)
+def test_validate_role_separation_rejects_empty_value(empty_key: str) -> None:
+    env_map = _valid_role_env()
+    env_map[empty_key] = "   "
+    with pytest.raises(ValueError, match=empty_key):
+        verify_compose.validate_role_separation(env_map)
+
+
+def test_validate_role_separation_rejects_duplicate_and_never_echoes_secret() -> None:
+    env_map = _valid_role_env()
+    shared_secret = "do-not-ever-echo-this-secret-value"
+    env_map["MIGRATE_DB_PASSWORD"] = shared_secret
+    env_map["APP_DB_PASSWORD"] = shared_secret
+    with pytest.raises(ValueError) as exc_info:
+        verify_compose.validate_role_separation(env_map)
+    message = str(exc_info.value)
+    assert "MIGRATE_DB_PASSWORD" in message
+    assert "APP_DB_PASSWORD" in message
+    assert shared_secret not in message
+
+
+def test_parse_env_file_handles_comments_blanks_and_quotes() -> None:
+    raw = (
+        "# Local synthetic settings\n"
+        "\n"
+        "DB_ADMIN_PASSWORD=alpha\n"
+        "MIGRATE_DB_PASSWORD='beta'\n"
+        'APP_DB_PASSWORD="gamma"\n'
+        "TEMPORAL_DB_PASSWORD=delta\n"
+        "MAXFOLIO_VAULT_MASTER_KEY=epsilon\n"
+    )
+    parsed = verify_compose.parse_env_file(raw)
+    assert parsed["DB_ADMIN_PASSWORD"] == "alpha"
+    assert parsed["MIGRATE_DB_PASSWORD"] == "beta"
+    assert parsed["APP_DB_PASSWORD"] == "gamma"
+    assert parsed["TEMPORAL_DB_PASSWORD"] == "delta"
+    assert parsed["MAXFOLIO_VAULT_MASTER_KEY"] == "epsilon"
+
+
+def test_cli_check_roles_file_and_stdin(tmp_path: Path) -> None:
+    env_map = _valid_role_env()
+    env_text = "".join(f"{key}={value}\n" for key, value in env_map.items())
+    env_file = tmp_path / ".env"
+    env_file.write_text(env_text, encoding="utf-8")
+
+    file_ok = subprocess.run(
+        [sys.executable, str(SCRIPT), "--check-roles", "--env-file", str(env_file)],
+        text=True,
+        capture_output=True,
+    )
+    assert file_ok.returncode == 0, file_ok.stderr
+
+    stdin_ok = subprocess.run(
+        [sys.executable, str(SCRIPT), "--check-roles", "--env-file", "-"],
+        input=env_text,
+        text=True,
+        capture_output=True,
+    )
+    assert stdin_ok.returncode == 0, stdin_ok.stderr
+
+    shared_secret = "never-print-this-duplicate-secret"
+    bad_map = dict(env_map)
+    bad_map["DB_ADMIN_PASSWORD"] = shared_secret
+    bad_map["TEMPORAL_DB_PASSWORD"] = shared_secret
+    bad_text = "".join(f"{key}={value}\n" for key, value in bad_map.items())
+    bad_result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--check-roles", "--env-file", "-"],
+        input=bad_text,
+        text=True,
+        capture_output=True,
+    )
+    assert bad_result.returncode != 0
+    assert "DB_ADMIN_PASSWORD" in bad_result.stderr
+    assert "TEMPORAL_DB_PASSWORD" in bad_result.stderr
+    assert shared_secret not in bad_result.stderr
+
+
+def test_compose_yaml_declares_distinct_roles_and_init_script() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    compose_text = (repo_root / "compose.yaml").read_text(encoding="utf-8")
+    for role in ("maxfolio_migrate", "maxfolio_app", "maxfolio_temporal"):
+        assert role in compose_text, f"missing role {role} in compose.yaml"
+    for var_name in (
+        "DB_ADMIN_PASSWORD",
+        "MIGRATE_DB_PASSWORD",
+        "APP_DB_PASSWORD",
+        "TEMPORAL_DB_PASSWORD",
+    ):
+        assert var_name in compose_text, f"missing {var_name} in compose.yaml"
+    assert (
+        "./infra/postgres-init/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro"
+        in compose_text
+    )
+    assert "internal: true" in compose_text
+    assert '"127.0.0.1:8080:8080"' in compose_text
+
+    init_script = repo_root / "infra" / "postgres-init" / "01-roles.sh"
+    assert init_script.is_file()
+    assert init_script.stat().st_mode & 0o111, "01-roles.sh must be executable"

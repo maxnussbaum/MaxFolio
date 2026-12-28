@@ -1,11 +1,13 @@
 name: maxfolio
+x-app-env: &app-env
+  MAXFOLIO_DATABASE_URL: postgresql+psycopg://maxfolio_app:${APP_DB_PASSWORD:?run make bootstrap}@db:5432/maxfolio
+  MAXFOLIO_TEMPORAL: temporal:7233
+  MAXFOLIO_PROFILE: local
 x-app: &app
   image: maxfolio-backend:local
   build: {context: ., dockerfile: infra/Dockerfile}
   environment:
-    MAXFOLIO_DATABASE_URL: postgresql+psycopg://maxfolio:${DB_PASSWORD:?run make bootstrap}@db:5432/maxfolio
-    MAXFOLIO_TEMPORAL: temporal:7233
-    MAXFOLIO_PROFILE: local
+    <<: *app-env
   networks: [internal]
 services:
   db:
@@ -13,11 +15,17 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: maxfolio
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?run make bootstrap}
-    volumes: [pgdata:/var/lib/postgresql/data]
+      POSTGRES_DB: maxfolio
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?run make bootstrap}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?run make bootstrap}
+      MIGRATE_DB_PASSWORD: ${MIGRATE_DB_PASSWORD:?run make bootstrap}
+      TEMPORAL_DB_PASSWORD: ${TEMPORAL_DB_PASSWORD:?run make bootstrap}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres-init/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
     networks: [internal]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U maxfolio"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U maxfolio -d maxfolio"]
       interval: 3s
       timeout: 3s
       retries: 30
@@ -30,13 +38,16 @@ services:
     environment:
       DB: postgres12
       DB_PORT: "5432"
-      POSTGRES_USER: maxfolio
-      POSTGRES_PWD: ${DB_PASSWORD:?run make bootstrap}
+      POSTGRES_USER: maxfolio_temporal
+      POSTGRES_PWD: ${TEMPORAL_DB_PASSWORD:?run make bootstrap}
       POSTGRES_SEEDS: db
       DBNAME: temporal
       VISIBILITY_DBNAME: temporal_visibility
   migrate:
     <<: *app
+    environment:
+      <<: *app-env
+      MAXFOLIO_DATABASE_URL: postgresql+psycopg://maxfolio_migrate:${MIGRATE_DB_PASSWORD:?run make bootstrap}@db:5432/maxfolio
     depends_on:
       db: {condition: service_healthy}
     command: ["alembic","upgrade","head"]

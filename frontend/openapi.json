@@ -353,6 +353,56 @@
         "title": "AppendVirtualOwnershipEventRequest",
         "type": "object"
       },
+      "AuthSessionDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "client_label": {
+            "title": "Client Label",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "string"
+          },
+          "is_remote": {
+            "title": "Is Remote",
+            "type": "boolean"
+          },
+          "reauthenticated_at": {
+            "title": "Reauthenticated At",
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "client_label",
+          "is_remote",
+          "reauthenticated_at",
+          "expires_at",
+          "created_at"
+        ],
+        "title": "AuthSessionDTO",
+        "type": "object"
+      },
       "BackfillInputDTO": {
         "additionalProperties": false,
         "properties": {
@@ -508,6 +558,48 @@
           "checkpoints"
         ],
         "title": "BackfillRunDTO",
+        "type": "object"
+      },
+      "BootstrapOwnerRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "maxLength": 256,
+            "minLength": 12,
+            "title": "Password",
+            "type": "string"
+          },
+          "require_auth": {
+            "default": true,
+            "title": "Require Auth",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "BootstrapOwnerRequestDTO",
+        "type": "object"
+      },
+      "BootstrapOwnerResultDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/OwnerAccountStatusDTO"
+          },
+          "recovery_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Recovery Codes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "account",
+          "recovery_codes"
+        ],
+        "title": "BootstrapOwnerResultDTO",
         "type": "object"
       },
       "CalendarBindingDTO": {
@@ -1347,6 +1439,29 @@
         "title": "CheckpointDTO",
         "type": "object"
       },
+      "ClearLockdownRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmation_phrase": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Confirmation Phrase",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirmation_phrase",
+          "reason"
+        ],
+        "title": "ClearLockdownRequestDTO",
+        "type": "object"
+      },
       "CompiledStrategyIrResponse": {
         "additionalProperties": false,
         "properties": {
@@ -1572,6 +1687,128 @@
           "downstream_impact"
         ],
         "title": "CoverageReportDTO",
+        "type": "object"
+      },
+      "CreateMachineIdentityRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Scopes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "environment",
+          "scopes"
+        ],
+        "title": "CreateMachineIdentityRequestDTO",
+        "type": "object"
+      },
+      "CreateMachineIdentityResponseDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "identity": {
+            "$ref": "#/components/schemas/MachineIdentityDTO"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "identity"
+        ],
+        "title": "CreateMachineIdentityResponseDTO",
+        "type": "object"
+      },
+      "CredentialAccessCheckRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "caller_environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Caller Environment",
+            "type": "string"
+          },
+          "caller_role": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Caller Role",
+            "type": "string"
+          },
+          "secret_environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Secret Environment",
+            "type": "string"
+          },
+          "secret_purpose": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Secret Purpose",
+            "type": "string"
+          }
+        },
+        "required": [
+          "caller_environment",
+          "caller_role",
+          "secret_environment",
+          "secret_purpose"
+        ],
+        "title": "CredentialAccessCheckRequestDTO",
+        "type": "object"
+      },
+      "CredentialAccessCheckResponseDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "allowed",
+          "reason"
+        ],
+        "title": "CredentialAccessCheckResponseDTO",
         "type": "object"
       },
       "DecisionEnvelopeResponse": {
@@ -2968,6 +3205,38 @@
         "title": "HoldingsSnapshotView",
         "type": "object"
       },
+      "HouseholdVisibilityPolicyDTO": {
+        "additionalProperties": false,
+        "description": "Minimal Q408 visibility contract while keeping single-owner model (Q407).",
+        "properties": {
+          "multi_owner_enabled": {
+            "const": false,
+            "default": false,
+            "title": "Multi Owner Enabled",
+            "type": "boolean"
+          },
+          "owner_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Owner Id",
+            "type": "string"
+          },
+          "visibility": {
+            "default": "owner_only",
+            "enum": [
+              "owner_only",
+              "household_readonly_planned"
+            ],
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "owner_id"
+        ],
+        "title": "HouseholdVisibilityPolicyDTO",
+        "type": "object"
+      },
       "IncidentDTO": {
         "properties": {
           "actionable_hint": {
@@ -3917,6 +4186,98 @@
         "title": "LocalDiagnosticsDTO",
         "type": "object"
       },
+      "LockdownStatusDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "cleared_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleared At"
+          },
+          "cleared_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleared By"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "triggered_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Triggered At"
+          },
+          "triggered_by": {
+            "title": "Triggered By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "active",
+          "reason",
+          "triggered_by"
+        ],
+        "title": "LockdownStatusDTO",
+        "type": "object"
+      },
+      "LoginOwnerRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "client_label": {
+            "default": "web-ui",
+            "maxLength": 128,
+            "title": "Client Label",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "LoginOwnerRequestDTO",
+        "type": "object"
+      },
+      "LoginOwnerResponseDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/AuthSessionDTO"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "title": "LoginOwnerResponseDTO",
+        "type": "object"
+      },
       "LookThroughResponse": {
         "additionalProperties": false,
         "properties": {
@@ -3983,6 +4344,77 @@
           "used_snapshot_ids"
         ],
         "title": "LookThroughResponse",
+        "type": "object"
+      },
+      "MachineIdentityDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "string"
+          },
+          "identity_id": {
+            "title": "Identity Id",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "identity_id",
+          "name",
+          "environment",
+          "scopes",
+          "expires_at",
+          "created_at"
+        ],
+        "title": "MachineIdentityDTO",
         "type": "object"
       },
       "MacroObservationCreate": {
@@ -4982,6 +5414,52 @@
         "title": "OperationalEventDTO",
         "type": "object"
       },
+      "OwnerAccountStatusDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "auth_required": {
+            "title": "Auth Required",
+            "type": "boolean"
+          },
+          "bootstrap_completed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bootstrap Completed At"
+          },
+          "bootstrapped": {
+            "title": "Bootstrapped",
+            "type": "boolean"
+          },
+          "locked_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Until"
+          },
+          "reauth_window_seconds": {
+            "title": "Reauth Window Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bootstrapped",
+          "auth_required",
+          "reauth_window_seconds"
+        ],
+        "title": "OwnerAccountStatusDTO",
+        "type": "object"
+      },
       "ParquetExportResultDTO": {
         "additionalProperties": false,
         "properties": {
@@ -5958,6 +6436,22 @@
         "title": "QuantityMovementDTO",
         "type": "object"
       },
+      "ReauthOwnerRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "ReauthOwnerRequestDTO",
+        "type": "object"
+      },
       "RebuildProjectionsRequest": {
         "additionalProperties": false,
         "properties": {
@@ -6352,6 +6846,29 @@
           "recorded_at"
         ],
         "title": "RecordEvidenceRequest",
+        "type": "object"
+      },
+      "RecoverOwnerRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "new_password": {
+            "maxLength": 256,
+            "minLength": 12,
+            "title": "New Password",
+            "type": "string"
+          },
+          "recovery_code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Recovery Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recovery_code",
+          "new_password"
+        ],
+        "title": "RecoverOwnerRequestDTO",
         "type": "object"
       },
       "ReplayPolicyDTO": {
@@ -6936,6 +7453,22 @@
         "title": "ReverseOverrideRequestDTO",
         "type": "object"
       },
+      "RotateSecretRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "new_plaintext": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "New Plaintext",
+            "type": "string"
+          }
+        },
+        "required": [
+          "new_plaintext"
+        ],
+        "title": "RotateSecretRequestDTO",
+        "type": "object"
+      },
       "RulePackSubmitRequest": {
         "additionalProperties": false,
         "properties": {
@@ -7022,6 +7555,161 @@
           "snapshot"
         ],
         "title": "RunReconciliationRequest",
+        "type": "object"
+      },
+      "SecurityAuditEventDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "actor_id": {
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "actor_kind": {
+            "title": "Actor Kind",
+            "type": "string"
+          },
+          "correlation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation Id"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "allowed",
+              "denied",
+              "recorded"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "reason_code": {
+            "title": "Reason Code",
+            "type": "string"
+          },
+          "redacted_metadata": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "title": "Redacted Metadata",
+            "type": "object"
+          }
+        },
+        "required": [
+          "event_id",
+          "event_type",
+          "actor_kind",
+          "actor_id",
+          "environment",
+          "outcome",
+          "reason_code",
+          "redacted_metadata",
+          "created_at"
+        ],
+        "title": "SecurityAuditEventDTO",
+        "type": "object"
+      },
+      "SecurityStatusDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "active_machine_identity_count": {
+            "title": "Active Machine Identity Count",
+            "type": "integer"
+          },
+          "active_secret_count": {
+            "title": "Active Secret Count",
+            "type": "integer"
+          },
+          "active_session_count": {
+            "title": "Active Session Count",
+            "type": "integer"
+          },
+          "auth_mode": {
+            "enum": [
+              "local_optional",
+              "required"
+            ],
+            "title": "Auth Mode",
+            "type": "string"
+          },
+          "auth_required": {
+            "title": "Auth Required",
+            "type": "boolean"
+          },
+          "bootstrapped": {
+            "title": "Bootstrapped",
+            "type": "boolean"
+          },
+          "household_visibility": {
+            "$ref": "#/components/schemas/HouseholdVisibilityPolicyDTO"
+          },
+          "lockdown": {
+            "$ref": "#/components/schemas/LockdownStatusDTO"
+          },
+          "remote_access_requires_auth": {
+            "title": "Remote Access Requires Auth",
+            "type": "boolean"
+          },
+          "research_credential_isolation": {
+            "const": "fail_closed",
+            "default": "fail_closed",
+            "title": "Research Credential Isolation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "auth_mode",
+          "bootstrapped",
+          "auth_required",
+          "remote_access_requires_auth",
+          "lockdown",
+          "active_session_count",
+          "active_machine_identity_count",
+          "active_secret_count",
+          "household_visibility"
+        ],
+        "title": "SecurityStatusDTO",
         "type": "object"
       },
       "SessionWindowDTO": {
@@ -7807,6 +8495,22 @@
         "title": "TriggerEmergencyStopRequest",
         "type": "object"
       },
+      "TriggerLockdownRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "TriggerLockdownRequestDTO",
+        "type": "object"
+      },
       "UndisclosedNodeView": {
         "additionalProperties": false,
         "properties": {
@@ -8070,6 +8774,84 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VaultSecretMetadataDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "key_version": {
+            "title": "Key Version",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "rotated_from_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotated From Id"
+          },
+          "secret_id": {
+            "title": "Secret Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "rotated",
+              "revoked"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret_id",
+          "name",
+          "environment",
+          "purpose",
+          "key_version",
+          "status",
+          "created_at"
+        ],
+        "title": "VaultSecretMetadataDTO",
         "type": "object"
       },
       "VirtualAllocationPolicyDTO": {
@@ -13937,6 +14719,706 @@
           }
         },
         "summary": "Fetch Rule Pack"
+      }
+    },
+    "/api/v1/security/audit-events": {
+      "get": {
+        "operationId": "listSecurityAuditEvents",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SecurityAuditEventDTO"
+                  },
+                  "title": "Response Listsecurityauditevents",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Owner session required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Security Audit Events Route"
+      }
+    },
+    "/api/v1/security/bootstrap": {
+      "post": {
+        "operationId": "bootstrapOwner",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BootstrapOwnerRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BootstrapOwnerResultDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Bootstrap is loopback-only"
+          },
+          "409": {
+            "description": "Owner already bootstrapped"
+          },
+          "422": {
+            "description": "Invalid password policy"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Bootstrap Owner Route"
+      }
+    },
+    "/api/v1/security/check-credential-access": {
+      "post": {
+        "operationId": "checkCredentialAccess",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredentialAccessCheckRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialAccessCheckResponseDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Check Credential Access Route"
+      }
+    },
+    "/api/v1/security/lockdown/clear": {
+      "post": {
+        "operationId": "clearSecurityLockdown",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClearLockdownRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LockdownStatusDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Step-up re-authentication required"
+          },
+          "422": {
+            "description": "Invalid confirmation phrase or reason"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Clear Lockdown Route"
+      }
+    },
+    "/api/v1/security/lockdown/trigger": {
+      "post": {
+        "operationId": "triggerSecurityLockdown",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerLockdownRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LockdownStatusDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Owner session required"
+          },
+          "422": {
+            "description": "Invalid reason"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Trigger Lockdown Route"
+      }
+    },
+    "/api/v1/security/login": {
+      "post": {
+        "operationId": "loginOwner",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginOwnerRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginOwnerResponseDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Invalid credentials or account locked"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Login Owner Route"
+      }
+    },
+    "/api/v1/security/logout": {
+      "post": {
+        "operationId": "logoutOwner",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Logoutowner",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Logout Owner Route"
+      }
+    },
+    "/api/v1/security/machine-identities": {
+      "get": {
+        "operationId": "listMachineIdentities",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MachineIdentityDTO"
+                  },
+                  "title": "Response Listmachineidentities",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Owner session required"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Machine Identities Route"
+      },
+      "post": {
+        "operationId": "createMachineIdentity",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMachineIdentityRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateMachineIdentityResponseDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Credential isolation denied or step-up required"
+          },
+          "422": {
+            "description": "Invalid scope"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Create Machine Identity Route"
+      }
+    },
+    "/api/v1/security/machine-identities/{identity_id}/revoke": {
+      "post": {
+        "operationId": "revokeMachineIdentity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Identity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineIdentityDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Owner session required"
+          },
+          "404": {
+            "description": "Machine identity not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Revoke Machine Identity Route"
+      }
+    },
+    "/api/v1/security/reauth": {
+      "post": {
+        "operationId": "reauthenticateOwner",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReauthOwnerRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Invalid credentials or missing session"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Reauth Owner Route"
+      }
+    },
+    "/api/v1/security/recover": {
+      "post": {
+        "operationId": "recoverOwnerAccess",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoverOwnerRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerAccountStatusDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Invalid or already-used recovery code"
+          },
+          "422": {
+            "description": "Invalid password policy"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Recover Owner Route"
+      }
+    },
+    "/api/v1/security/secrets": {
+      "get": {
+        "operationId": "listVaultSecretsMetadata",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VaultSecretMetadataDTO"
+                  },
+                  "title": "Response Listvaultsecretsmetadata",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Owner session required"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Vault Secrets Route"
+      }
+    },
+    "/api/v1/security/secrets/{secret_id}/revoke": {
+      "post": {
+        "operationId": "revokeVaultSecret",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "secret_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Secret Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultSecretMetadataDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Step-up required"
+          },
+          "404": {
+            "description": "Secret not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Revoke Vault Secret Route"
+      }
+    },
+    "/api/v1/security/secrets/{secret_id}/rotate": {
+      "post": {
+        "operationId": "rotateVaultSecret",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "secret_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Secret Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RotateSecretRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultSecretMetadataDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Step-up required or vault key unavailable"
+          },
+          "404": {
+            "description": "Secret not found or revoked"
+          },
+          "422": {
+            "description": "Invalid secret value"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Rotate Vault Secret Route"
+      }
+    },
+    "/api/v1/security/sessions": {
+      "get": {
+        "operationId": "listSecuritySessions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuthSessionDTO"
+                  },
+                  "title": "Response Listsecuritysessions",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Owner session required"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Security Sessions Route"
+      }
+    },
+    "/api/v1/security/sessions/{session_id}/revoke": {
+      "post": {
+        "operationId": "revokeSecuritySession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Owner session required"
+          },
+          "404": {
+            "description": "Session not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Revoke Security Session Route"
+      }
+    },
+    "/api/v1/security/status": {
+      "get": {
+        "operationId": "getSecurityStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityStatusDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Security Status Route"
       }
     },
     "/api/v1/sleeves": {

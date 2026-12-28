@@ -10,6 +10,7 @@ import type { CommandItem } from './domain/search'
 import { MarketsPanel } from './MarketsPanel'
 import { OperationsPanel } from './OperationsPanel'
 import { OverviewPanel } from './OverviewPanel'
+import { SettingsPanel } from './SettingsPanel'
 import './style.css'
 
 const modules = [
@@ -27,7 +28,7 @@ const modules = [
   'Settings',
 ] as const
 
-type ActiveView = 'home' | 'markets' | 'operations'
+type ActiveView = 'home' | 'markets' | 'operations' | 'settings'
 
 function ShellInner({ status }: { status: string }) {
   const { prefs, setTheme, setDensity, togglePrivacyMask, resetPreferences } = usePreferences()
@@ -50,6 +51,7 @@ function ShellInner({ status }: { status: string }) {
       { id: 'nav-overview', label: 'Go to Overview', group: 'Navigation', keywords: ['home', 'summary', 'fixtures'], disabled: false },
       { id: 'nav-markets', label: 'Go to Markets', group: 'Navigation', keywords: ['prices', 'holdings', 'macro'], disabled: false },
       { id: 'nav-operations', label: 'Go to Operations', group: 'Navigation', keywords: ['incidents', 'diagnostics', 'stop'], disabled: false },
+      { id: 'nav-settings', label: 'Go to Settings', group: 'Navigation', keywords: ['security', 'auth', 'lockdown', 'sessions', 'vault'], disabled: false },
       { id: 'nav-portfolio', label: 'Portfolio (planned)', group: 'Navigation', keywords: ['positions'], disabled: true },
       { id: 'theme-system', label: 'Theme: System', group: 'Appearance', keywords: ['auto', 'appearance'], disabled: false },
       { id: 'theme-light', label: 'Theme: Light', group: 'Appearance', keywords: ['day', 'appearance'], disabled: false },
@@ -92,6 +94,9 @@ function ShellInner({ status }: { status: string }) {
         case 'nav-operations':
           setActiveView('operations')
           break
+        case 'nav-settings':
+          setActiveView('settings')
+          break
         case 'theme-system':
           setTheme('system')
           break
@@ -121,7 +126,13 @@ function ShellInner({ status }: { status: string }) {
   )
 
   const viewLabel =
-    activeView === 'operations' ? 'Operations' : activeView === 'markets' ? 'Markets' : 'Overview'
+    activeView === 'operations'
+      ? 'Operations'
+      : activeView === 'markets'
+        ? 'Markets'
+        : activeView === 'settings'
+          ? 'Settings'
+          : 'Overview'
   const breadcrumbs: BreadcrumbItem[] =
     activeView === 'home'
       ? [{ label: 'Maxfolio' }, { label: 'Overview' }]
@@ -149,8 +160,15 @@ function ShellInner({ status }: { status: string }) {
             const isOverview = name === 'Overview'
             const isOps = name === 'Operations'
             const isMarkets = name === 'Markets'
-            const enabled = isOverview || isOps || isMarkets
-            const targetView: ActiveView = isOps ? 'operations' : isMarkets ? 'markets' : 'home'
+            const isSettings = name === 'Settings'
+            const enabled = isOverview || isOps || isMarkets || isSettings
+            const targetView: ActiveView = isOps
+              ? 'operations'
+              : isMarkets
+                ? 'markets'
+                : isSettings
+                  ? 'settings'
+                  : 'home'
             return (
               <button
                 key={name}
@@ -225,6 +243,8 @@ function ShellInner({ status }: { status: string }) {
           <OperationsPanel />
         ) : activeView === 'markets' ? (
           <MarketsPanel />
+        ) : activeView === 'settings' ? (
+          <SettingsPanel />
         ) : (
           <OverviewPanel />
         )}

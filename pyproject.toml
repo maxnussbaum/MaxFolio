@@ -6,7 +6,8 @@ classifiers = ["Private :: Do Not Upload"]
 dependencies = [
  "fastapi>=0.168.4,<1", "uvicorn>=0.35,<1", "sqlalchemy>=2.0,<2.2",
  "alembic>=1.15,<2", "psycopg[binary]>=3.3.10,<4", "temporalio>=1.15,<2",
- "pydantic>=2.10,<3", "pyarrow>=23.0.1,<24", "duckdb>=1.1,<2"
+ "pydantic>=2.10,<3", "pyarrow>=23.0.1,<24", "duckdb>=1.1,<2",
+ "argon2-cffi>=23.1,<26", "cryptography>=50,<52"
 ]
 [project.optional-dependencies]
 providers = ["alpaca-py==0.45.0","publicdotcom-py==0.2.2"]
@@ -40,6 +41,7 @@ source_paths = [
     "backend/maxfolio/reconciliation.py",
     "backend/maxfolio/projections.py",
     "backend/maxfolio/degradation.py",
+    "backend/maxfolio/security.py",
 ]
 pytest_add_cli_args_test_selection = [
     "tests/test_ledger.py",
@@ -51,6 +53,7 @@ pytest_add_cli_args_test_selection = [
     "tests/test_reconciliation.py",
     "tests/test_projections.py",
     "tests/test_degradation.py",
+    "tests/test_security.py",
 ]
 also_copy = ["backend/maxfolio/"]
 
