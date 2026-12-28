@@ -2152,6 +2152,155 @@ fn compute_settlement_date_json(
         .map_err(|err| PyValueError::new_err(format!("failed to serialize settlement date: {err}")))
 }
 
+#[pyfunction]
+fn validate_price_bar_json(raw_json: &str, expected_schema_version: &str) -> PyResult<String> {
+    let res = maxfolio_domain::price_history::validate_price_bar_json(
+        raw_json,
+        expected_schema_version,
+    );
+    serde_json::to_string(&res)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize validation result: {err}")))
+}
+
+#[pyfunction]
+fn validate_granularity_policy_json(
+    granularity: &str,
+    intraday_justification: Option<&str>,
+) -> PyResult<String> {
+    let gran: maxfolio_domain::price_history::BarGranularity =
+        serde_json::from_value(serde_json::Value::String(granularity.to_string()))
+            .map_err(|err| PyValueError::new_err(format!("invalid granularity: {err}")))?;
+    maxfolio_domain::price_history::validate_granularity_policy(gran, intraday_justification)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&serde_json::json!({ "valid": true, "granularity": gran.as_str() }))
+        .map_err(|err| PyValueError::new_err(err.to_string()))
+}
+
+#[pyfunction]
+fn compute_dataset_content_hash_json(bar_hashes_json: &str) -> PyResult<String> {
+    let hashes: Vec<String> = serde_json::from_str(bar_hashes_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid bar_hashes JSON: {err}")))?;
+    Ok(maxfolio_domain::price_history::compute_dataset_content_hash(&hashes))
+}
+
+#[pyfunction]
+fn detect_price_bar_conflict_json(existing_json: &str, candidate_json: &str) -> PyResult<String> {
+    let existing: maxfolio_domain::price_history::RawPriceBarInput =
+        serde_json::from_str(existing_json)
+            .map_err(|err| PyValueError::new_err(format!("invalid existing bar JSON: {err}")))?;
+    let candidate: maxfolio_domain::price_history::RawPriceBarInput =
+        serde_json::from_str(candidate_json)
+            .map_err(|err| PyValueError::new_err(format!("invalid candidate bar JSON: {err}")))?;
+    let res = maxfolio_domain::price_history::detect_bar_conflict(&existing, &candidate)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&res)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize conflict result: {err}")))
+}
+
+#[pyfunction]
+fn compute_split_adjustment_factors_json(
+    session_closes_json: &str,
+    actions_json: &str,
+    basis_date: &str,
+) -> PyResult<String> {
+    let closes: Vec<maxfolio_domain::price_history::SessionClose> =
+        serde_json::from_str(session_closes_json)
+            .map_err(|err| PyValueError::new_err(format!("invalid session_closes JSON: {err}")))?;
+    let actions: Vec<maxfolio_domain::price_history::CorporateActionInput> =
+        serde_json::from_str(actions_json)
+            .map_err(|err| PyValueError::new_err(format!("invalid actions JSON: {err}")))?;
+    let factors = maxfolio_domain::price_history::compute_split_adjustment_factors(
+        &closes,
+        &actions,
+        basis_date,
+    )
+    .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&factors)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize factors: {err}")))
+}
+
+#[pyfunction]
+fn classify_price_gaps_json(
+    days_json: &str,
+    observed_dates_json: &str,
+    halted_dates_json: &str,
+    synthetic_dates_json: &str,
+    inception_date: Option<&str>,
+) -> PyResult<String> {
+    let days: Vec<maxfolio_domain::price_history::CalendarDayExpectation> =
+        serde_json::from_str(days_json)
+            .map_err(|err| PyValueError::new_err(format!("invalid days JSON: {err}")))?;
+    let observed: Vec<String> = serde_json::from_str(observed_dates_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid observed_dates JSON: {err}")))?;
+    let halted: Vec<String> = serde_json::from_str(halted_dates_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid halted_dates JSON: {err}")))?;
+    let synthetic: Vec<String> = serde_json::from_str(synthetic_dates_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid synthetic_dates JSON: {err}")))?;
+    let gaps = maxfolio_domain::price_history::classify_price_gaps(
+        &days,
+        &observed,
+        &halted,
+        &synthetic,
+        inception_date,
+    )
+    .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&gaps)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize gaps: {err}")))
+}
+
+#[pyfunction]
+fn validate_proxy_links_json(links_json: &str) -> PyResult<String> {
+    let links: Vec<maxfolio_domain::price_history::ProxyLinkInput> =
+        serde_json::from_str(links_json)
+            .map_err(|err| PyValueError::new_err(format!("invalid proxy_links JSON: {err}")))?;
+    maxfolio_domain::price_history::validate_proxy_links(&links)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&serde_json::json!({ "valid": true, "count": links.len() }))
+        .map_err(|err| PyValueError::new_err(err.to_string()))
+}
+
+#[pyfunction]
+fn evaluate_retention_policy_json(
+    policy_json: &str,
+    as_of_date: &str,
+    session_date: &str,
+    request_kind: &str,
+) -> PyResult<String> {
+    let policy: maxfolio_domain::price_history::RetentionPolicyInput =
+        serde_json::from_str(policy_json)
+            .map_err(|err| PyValueError::new_err(format!("invalid retention policy JSON: {err}")))?;
+    let kind: maxfolio_domain::price_history::RetentionRequestKind =
+        serde_json::from_value(serde_json::Value::String(request_kind.to_string()))
+            .map_err(|err| PyValueError::new_err(format!("invalid request_kind: {err}")))?;
+    let decision = maxfolio_domain::price_history::evaluate_retention_policy(
+        &policy,
+        as_of_date,
+        session_date,
+        kind,
+    )
+    .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&decision)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize retention decision: {err}")))
+}
+
+#[pyfunction]
+fn compute_adaptive_poll_interval_json(
+    health_status: &str,
+    consecutive_failures: u32,
+    base_seconds: u64,
+    max_seconds: u64,
+) -> PyResult<String> {
+    let decision = maxfolio_domain::price_history::compute_adaptive_poll_interval(
+        health_status,
+        consecutive_failures,
+        base_seconds,
+        max_seconds,
+    )
+    .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&decision)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize poll decision: {err}")))
+}
+
 #[pymodule]
 fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("VERSION", maxfolio_domain::VERSION)?;
@@ -2217,5 +2366,14 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(resolve_calendar_day_json, m)?)?;
     m.add_function(wrap_pyfunction!(resolve_instrument_day_json, m)?)?;
     m.add_function(wrap_pyfunction!(compute_settlement_date_json, m)?)?;
+    m.add_function(wrap_pyfunction!(validate_price_bar_json, m)?)?;
+    m.add_function(wrap_pyfunction!(validate_granularity_policy_json, m)?)?;
+    m.add_function(wrap_pyfunction!(compute_dataset_content_hash_json, m)?)?;
+    m.add_function(wrap_pyfunction!(detect_price_bar_conflict_json, m)?)?;
+    m.add_function(wrap_pyfunction!(compute_split_adjustment_factors_json, m)?)?;
+    m.add_function(wrap_pyfunction!(classify_price_gaps_json, m)?)?;
+    m.add_function(wrap_pyfunction!(validate_proxy_links_json, m)?)?;
+    m.add_function(wrap_pyfunction!(evaluate_retention_policy_json, m)?)?;
+    m.add_function(wrap_pyfunction!(compute_adaptive_poll_interval_json, m)?)?;
     Ok(())
 }

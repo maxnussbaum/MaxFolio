@@ -390,11 +390,19 @@ epic = "Data"
 title = "Ingest versioned price histories"
 priority = "P1"
 size = "L"
-status = "planned"
+status = "verified-local"
 dependencies = ["M07a"]
 requirements = "180-181 211-217 231-238"
 acceptance = "Resume interrupted imports without duplicates. Preserve publication cutoffs, raw prices, splits, proxy status and permitted retention."
-evidence = []
+evidence = [
+  "crates/domain/src/price_history.rs",
+  "migrations/versions/0015_price_histories.py",
+  "backend/maxfolio/price_store.py",
+  "backend/maxfolio/price_ingestion.py",
+  "config/prices/synthetic_daily_bars_v1.toml",
+  "frontend/src/MarketsPanel.tsx",
+  "tests/test_price_histories.py",
+]
 github_issue = 38
 
 [[feature]]

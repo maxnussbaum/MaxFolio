@@ -152,3 +152,18 @@ Migration `0014_instrument_master_and_calendars.py` adds the instrument master, 
 
 `instruments`, `instrument_symbol_mappings`, `instrument_calendar_bindings`, `calendar_snapshots`, and `market_event_calendar` enforce append-only immutability via `BEFORE UPDATE OR DELETE` triggers (`prevent_m07a_mutation()`). Static historical calendar packs live under `config/calendars/` (TOML/JSON).
 
+## Migration 0015: Versioned Price Histories (`M07b`)
+
+Migration `0015_price_histories.py` adds versioned price datasets, raw OHLCV bars, corporate actions, cumulative adjustment factors, historical proxy links, conflicting observation preservation, reversible overrides, schema quarantine, checkpointed ingestion runs, and provider retention/export policies (`Q180`–`Q181`, `Q211`–`Q217`, `Q231`–`Q238`):
+
+- `price_retention_policies` (`policy_id` PK; FK `provider_id -> market_data_providers`) — explicit `retention_limit_days`, `export_allowed`, and `redistribution_allowed` enforced fail-closed on read/export APIs. Append-only.
+- `price_datasets` (`dataset_id` PK; unique `content_hash`) — immutable SHA-256 hash-pinned datasets with `schema_version`, `granularity` (`daily` default; intraday requires non-empty `intraday_justification`), `is_synthetic`, and `partition_key`. Append-only.
+- `price_bars` (`bar_id` PK; unique `(dataset_id, instrument_id, granularity, session_date, venue_mic)`) — raw OHLCV decimal strings with `bar_timestamp_utc`, `effective_at`, `known_at`, `published_at`, `is_synthetic`, and `partition_year`. Append-only.
+- `price_corporate_actions` (`action_id` PK; unique `content_hash`) & `price_adjustment_factors` (`factor_id` PK; unique `(instrument_id, adjustment_version, session_date)`) — immutable split, reverse-split, and cash-dividend records plus versioned cumulative adjustment factors. Append-only.
+- `price_proxy_links` (`proxy_link_id` PK) — dated historical proxy links validated fail-closed for non-overlap and cycle freedom in Rust (`crates/domain/src/price_history.rs`). Append-only.
+- `price_conflicts` (`conflict_id` PK) — preserves differing raw observations across providers/revisions with field-level `diff_json` and `resolution_status`.
+- `price_overrides` (`override_id` PK) — append-only reversible overrides (`reverses_override_id`) requiring non-empty `reason` and `author`.
+- `price_quarantine_records` (`quarantine_id` PK) — incompatible schema payloads quarantined without aborting valid bars. Append-only.
+- `price_ingestion_runs` & `price_ingestion_checkpoints` (`(run_id, instrument_id, chunk_key)` PK) — idempotent resumable chunked backfills wrapped by Temporal `PriceBackfillWorkflow`.
+
+Hive-partitioned Parquet cache/export (`pyarrow`) and read-only DuckDB analytical queries (`backend/maxfolio/price_store.py`) complement PostgreSQL (`ADR 003`). Synthetic fixture packs live under `config/prices/`.

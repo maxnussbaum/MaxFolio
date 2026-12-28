@@ -6,7 +6,7 @@ classifiers = ["Private :: Do Not Upload"]
 dependencies = [
  "fastapi>=0.168.4,<1", "uvicorn>=0.35,<1", "sqlalchemy>=2.0,<2.2",
  "alembic>=1.15,<2", "psycopg[binary]>=3.3.10,<4", "temporalio>=1.15,<2",
- "pydantic>=2.10,<3"
+ "pydantic>=2.10,<3", "pyarrow>=17,<20", "duckdb>=1.1,<2"
 ]
 [project.optional-dependencies]
 providers = ["alpaca-py==0.45.0","publicdotcom-py==0.2.2"]

@@ -297,6 +297,48 @@ export interface AppendVirtualOwnershipEventRequest {
   sequence_no: number;
 }
 
+export type BackfillInputDTOGranularity = typeof BackfillInputDTOGranularity[keyof typeof BackfillInputDTOGranularity];
+
+
+export const BackfillInputDTOGranularity = {
+  daily: 'daily',
+  minute_1: 'minute_1',
+  minute_5: 'minute_5',
+  hour_1: 'hour_1',
+} as const;
+
+export interface BackfillInputDTO {
+  chunk_days?: number;
+  end_date: string;
+  granularity?: BackfillInputDTOGranularity;
+  idempotency_key: string;
+  instrument_ids: string[];
+  intraday_justification?: string | null;
+  manifest_hash: string;
+  processed_at: string;
+  provider_id: string;
+  run_id: string;
+  start_date: string;
+}
+
+export type BackfillRunDTOCheckpointsItem = { [key: string]: unknown };
+
+export interface BackfillRunDTO {
+  bars_ingested: number;
+  checkpoints: BackfillRunDTOCheckpointsItem[];
+  chunks_completed: number;
+  chunks_total: number;
+  conflicts_detected: number;
+  end_date: string;
+  granularity: string;
+  idempotency_key: string;
+  provider_id: string;
+  quarantined_count: number;
+  run_id: string;
+  start_date: string;
+  status: string;
+}
+
 export interface CalendarBindingDTO {
   bank_calendar_id: string;
   binding_id: string;
@@ -639,6 +681,51 @@ export interface CompiledStrategyIrResponse {
   version: string;
 }
 
+export type CorporateActionInputDTOActionKind = typeof CorporateActionInputDTOActionKind[keyof typeof CorporateActionInputDTOActionKind];
+
+
+export const CorporateActionInputDTOActionKind = {
+  split: 'split',
+  reverse_split: 'reverse_split',
+  cash_dividend: 'cash_dividend',
+} as const;
+
+export interface CorporateActionInputDTO {
+  action_id: string;
+  action_kind: CorporateActionInputDTOActionKind;
+  cash_amount_str?: string | null;
+  currency?: string | null;
+  effective_at: string;
+  ex_date: string;
+  instrument_id: string;
+  known_at: string;
+  manifest_hash: string;
+  provider_id: string;
+  published_at?: string | null;
+  ratio_den_str?: string | null;
+  ratio_num_str?: string | null;
+}
+
+export type CoverageReportDTODownstreamImpact = { [key: string]: unknown };
+
+export type CoverageReportDTOGapsItem = {[key: string]: string};
+
+export interface CoverageReportDTO {
+  as_of_known_at: string | null;
+  completeness_ratio: number;
+  downstream_impact: CoverageReportDTODownstreamImpact;
+  end_date: string;
+  expected_open_sessions: number;
+  gaps: CoverageReportDTOGapsItem[];
+  instrument_id: string;
+  observed_sessions: number;
+  proxy_session_count: number;
+  quarantined_record_count: number;
+  start_date: string;
+  synthetic_bar_count: number;
+  unresolved_conflict_count: number;
+}
+
 export type DecisionEnvelopeResponseEnvelope = { [key: string]: unknown };
 
 export type DecisionEnvelopeResponseExecutionMode = typeof DecisionEnvelopeResponseExecutionMode[keyof typeof DecisionEnvelopeResponseExecutionMode];
@@ -799,6 +886,11 @@ export interface EmergencyStopEventDTO {
 export interface EmergencyStopsResponseDTO {
   events: EmergencyStopEventDTO[];
   stops: EmergencyStopDTO[];
+}
+
+export interface ExportParquetResponseDTO {
+  dataset_id: string;
+  written_paths: string[];
 }
 
 export type ExternalBrokerSnapshotDTOCompletenessFlag = typeof ExternalBrokerSnapshotDTOCompletenessFlag[keyof typeof ExternalBrokerSnapshotDTOCompletenessFlag];
@@ -2059,6 +2151,92 @@ export interface PostJournalRequest {
   recorded_at: string;
 }
 
+export interface PriceBarViewDTO {
+  adjusted_close_str?: string | null;
+  applied_override_id?: string | null;
+  bar_id: string;
+  close_str: string;
+  content_hash: string;
+  currency: string;
+  dataset_id: string;
+  effective_at: string;
+  granularity: string;
+  high_str: string;
+  instrument_id: string;
+  is_proxy?: boolean;
+  is_synthetic: boolean;
+  known_at: string;
+  low_str: string;
+  open_str: string;
+  provider_id: string;
+  proxy_source_instrument_id?: string | null;
+  session_date: string;
+  total_return_close_str?: string | null;
+  venue_mic: string;
+  volume_str: string;
+}
+
+export type PriceConflictDTODiffJsonItem = {[key: string]: string};
+
+export interface PriceConflictDTO {
+  candidate_bar_id: string;
+  conflict_id: string;
+  detected_at: string;
+  diff_json: PriceConflictDTODiffJsonItem[];
+  existing_bar_id: string;
+  granularity: string;
+  instrument_id: string;
+  resolution_status: string;
+  session_date: string;
+  venue_mic: string;
+}
+
+export type PriceOverrideInputDTOOverrideKind = typeof PriceOverrideInputDTOOverrideKind[keyof typeof PriceOverrideInputDTOOverrideKind];
+
+
+export const PriceOverrideInputDTOOverrideKind = {
+  replace_bar: 'replace_bar',
+  suppress_bar: 'suppress_bar',
+  accept_conflict: 'accept_conflict',
+  manual_adjustment: 'manual_adjustment',
+} as const;
+
+export type PriceOverrideInputDTOReplacementPayloadJson = { [key: string]: unknown } | null;
+
+export interface PriceOverrideInputDTO {
+  author: string;
+  effective_at: string;
+  instrument_id: string;
+  known_at: string;
+  override_id: string;
+  override_kind: PriceOverrideInputDTOOverrideKind;
+  reason: string;
+  replacement_payload_json?: PriceOverrideInputDTOReplacementPayloadJson;
+  target_bar_id?: string | null;
+  target_conflict_id?: string | null;
+}
+
+export interface PriceQuarantineDTO {
+  detail: string;
+  provider_id: string;
+  quarantine_id: string;
+  quarantined_at: string;
+  reason_code: string;
+  schema_version: string;
+}
+
+export interface ProxyLinkInputDTO {
+  effective_from: string;
+  effective_until: string;
+  instrument_id: string;
+  known_at: string;
+  manifest_hash: string;
+  proxy_instrument_id: string;
+  proxy_link_id: string;
+  reason: string;
+  scale_factor_str: string;
+}
+
 export interface RebuildProjectionsRequest {
   policy?: ReplayPolicyDTO;
 }
@@ -2276,6 +2454,33 @@ export interface ResumeEmergencyStopRequest {
   scope: ResumeEmergencyStopRequestScope;
 }
 
+export interface RetentionPolicyDTO {
+  created_at: string;
+  effective_from: string;
+  effective_until?: string | null;
+  export_allowed: boolean;
+  known_at: string;
+  manifest_hash: string;
+  policy_id: string;
+  provider_id: string;
+  reason: string;
+  redistribution_allowed: boolean;
+  retention_limit_days?: number | null;
+}
+
+export interface RetentionPolicyInputDTO {
+  effective_from: string;
+  effective_until?: string | null;
+  export_allowed: boolean;
+  known_at: string;
+  manifest_hash: string;
+  policy_id: string;
+  provider_id: string;
+  reason: string;
+  redistribution_allowed: boolean;
+  retention_limit_days?: number | null;
+}
+
 export interface ReverseJournalRequest {
   /**
      * @minLength 1
@@ -2293,6 +2498,13 @@ export interface ReverseJournalRequest {
      * @minLength 1
      * @maxLength 128
      */
+  reversal_id: string;
+}
+
+export interface ReverseOverrideRequestDTO {
+  author: string;
+  known_at: string;
+  reason: string;
   reversal_id: string;
 }
 
@@ -3226,6 +3438,68 @@ export const ListIncidentsStatus = {
   acknowledged: 'acknowledged',
   resolved: 'resolved',
 } as const;
+
+export type ListPriceBarsParams = {
+  instrument_id: string;
+  start_date?: string | null;
+  end_date?: string | null;
+  as_of_known_at?: string | null;
+  as_of_date?: string;
+  granularity?: ListPriceBarsGranularity;
+  include_adjusted?: boolean;
+  adjustment_version?: string | null;
+  include_proxy?: boolean;
+  backend?: ListPriceBarsBackend;
+};
+
+export type ListPriceBarsGranularity = typeof ListPriceBarsGranularity[keyof typeof ListPriceBarsGranularity];
+
+
+export const ListPriceBarsGranularity = {
+  daily: 'daily',
+  minute_1: 'minute_1',
+  minute_5: 'minute_5',
+  hour_1: 'hour_1',
+} as const;
+
+export type ListPriceBarsBackend = typeof ListPriceBarsBackend[keyof typeof ListPriceBarsBackend];
+
+
+export const ListPriceBarsBackend = {
+  postgres: 'postgres',
+  duckdb: 'duckdb',
+} as const;
+
+export type ListPriceConflictsParams = {
+  instrument_id?: string | null;
+};
+
+export type CreatePriceCorporateAction200 = { [key: string]: unknown };
+
+export type GetPriceCoverageParams = {
+  start_date?: string;
+  end_date?: string;
+  as_of_known_at?: string | null;
+};
+
+export type ExportPriceDatasetParquetParams = {
+  /**
+   * @minLength 10
+   * @maxLength 10
+   */
+  as_of_date: string;
+  as_of_known_at?: string | null;
+};
+
+export type CreatePriceOverride200 = { [key: string]: unknown };
+
+export type ReversePriceOverride200 = { [key: string]: unknown };
+
+export type CreatePriceProxyLink200 = { [key: string]: unknown };
+
+export type ListPriceRetentionPoliciesParams = {
+  provider_id?: string | null;
+};
 
 export type ListDiscrepanciesParams = {
   status?: ListDiscrepanciesStatus;
@@ -10548,6 +10822,1596 @@ export const useSimulateTelemetryEvent = <TError = HTTPValidationError,
         TContext
       > => {
       return useMutation(getSimulateTelemetryEventMutationOptions(options), queryClient);
+    }
+
+export type listPriceBarsResponse200 = {
+  data: PriceBarViewDTO[]
+  status: 200
+}
+
+export type listPriceBarsResponse422 = {
+  data: void
+  status: 422
+}
+
+export type listPriceBarsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listPriceBarsResponseSuccess = (listPriceBarsResponse200) & {
+  headers: Headers;
+};
+export type listPriceBarsResponseError = (listPriceBarsResponse422 | listPriceBarsResponse503) & {
+  headers: Headers;
+};
+
+export type listPriceBarsResponse = (listPriceBarsResponseSuccess | listPriceBarsResponseError)
+
+export const getListPriceBarsUrl = (params: ListPriceBarsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/prices/bars?${stringifiedParams}` : `/api/v1/prices/bars`
+}
+
+/**
+ * @summary Get Price Bars
+ */
+export const listPriceBars = async (params: ListPriceBarsParams, options?: RequestInit): Promise<listPriceBarsResponse> => {
+
+  const res = await fetch(getListPriceBarsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listPriceBarsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listPriceBarsResponse
+}
+
+
+
+
+
+export const getListPriceBarsQueryKey = (params?: ListPriceBarsParams,) => {
+    const queryKey = [
+    `/api/v1/prices/bars`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listPriceBars>>, void>;
+    }
+
+
+export const getListPriceBarsQueryOptions = <TData = Awaited<ReturnType<typeof listPriceBars>>, TError = void>(params: ListPriceBarsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceBars>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPriceBarsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPriceBars>>> = ({ signal }) => listPriceBars(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPriceBars>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceBars>>, TError> }
+}
+
+export type ListPriceBarsQueryResult = NonNullable<Awaited<ReturnType<typeof listPriceBars>>>
+export type ListPriceBarsQueryError = void
+
+
+/** @summary Get Price Bars */
+export function useListPriceBars<TData = Awaited<ReturnType<typeof listPriceBars>>, TError = void>(
+ params: ListPriceBarsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceBars>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPriceBars>>,
+          TError,
+          Awaited<ReturnType<typeof listPriceBars>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceBars>>, TError> }
+/** @summary Get Price Bars */
+export function useListPriceBars<TData = Awaited<ReturnType<typeof listPriceBars>>, TError = void>(
+ params: ListPriceBarsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceBars>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPriceBars>>,
+          TError,
+          Awaited<ReturnType<typeof listPriceBars>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceBars>>, TError> }
+/** @summary Get Price Bars */
+export function useListPriceBars<TData = Awaited<ReturnType<typeof listPriceBars>>, TError = void>(
+ params: ListPriceBarsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceBars>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceBars>>, TError> }
+/** @summary Get Price Bars */
+export function useListPriceBars<TData = Awaited<ReturnType<typeof listPriceBars>>, TError = void>(
+ params: ListPriceBarsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceBars>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceBars>>, TError> } {
+
+  const queryOptions = getListPriceBarsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceBars>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listPriceConflictsResponse200 = {
+  data: PriceConflictDTO[]
+  status: 200
+}
+
+export type listPriceConflictsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listPriceConflictsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listPriceConflictsResponseSuccess = (listPriceConflictsResponse200) & {
+  headers: Headers;
+};
+export type listPriceConflictsResponseError = (listPriceConflictsResponse422 | listPriceConflictsResponse503) & {
+  headers: Headers;
+};
+
+export type listPriceConflictsResponse = (listPriceConflictsResponseSuccess | listPriceConflictsResponseError)
+
+export const getListPriceConflictsUrl = (params?: ListPriceConflictsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/prices/conflicts?${stringifiedParams}` : `/api/v1/prices/conflicts`
+}
+
+/**
+ * @summary Get Price Conflicts
+ */
+export const listPriceConflicts = async (params?: ListPriceConflictsParams, options?: RequestInit): Promise<listPriceConflictsResponse> => {
+
+  const res = await fetch(getListPriceConflictsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listPriceConflictsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listPriceConflictsResponse
+}
+
+
+
+
+
+export const getListPriceConflictsQueryKey = (params?: ListPriceConflictsParams,) => {
+    const queryKey = [
+    `/api/v1/prices/conflicts`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listPriceConflicts>>, HTTPValidationError | void>;
+    }
+
+
+export const getListPriceConflictsQueryOptions = <TData = Awaited<ReturnType<typeof listPriceConflicts>>, TError = HTTPValidationError | void>(params?: ListPriceConflictsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceConflicts>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPriceConflictsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPriceConflicts>>> = ({ signal }) => listPriceConflicts(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPriceConflicts>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceConflicts>>, TError> }
+}
+
+export type ListPriceConflictsQueryResult = NonNullable<Awaited<ReturnType<typeof listPriceConflicts>>>
+export type ListPriceConflictsQueryError = HTTPValidationError | void
+
+
+/** @summary Get Price Conflicts */
+export function useListPriceConflicts<TData = Awaited<ReturnType<typeof listPriceConflicts>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListPriceConflictsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceConflicts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPriceConflicts>>,
+          TError,
+          Awaited<ReturnType<typeof listPriceConflicts>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceConflicts>>, TError> }
+/** @summary Get Price Conflicts */
+export function useListPriceConflicts<TData = Awaited<ReturnType<typeof listPriceConflicts>>, TError = HTTPValidationError | void>(
+ params?: ListPriceConflictsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceConflicts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPriceConflicts>>,
+          TError,
+          Awaited<ReturnType<typeof listPriceConflicts>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceConflicts>>, TError> }
+/** @summary Get Price Conflicts */
+export function useListPriceConflicts<TData = Awaited<ReturnType<typeof listPriceConflicts>>, TError = HTTPValidationError | void>(
+ params?: ListPriceConflictsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceConflicts>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceConflicts>>, TError> }
+/** @summary Get Price Conflicts */
+export function useListPriceConflicts<TData = Awaited<ReturnType<typeof listPriceConflicts>>, TError = HTTPValidationError | void>(
+ params?: ListPriceConflictsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceConflicts>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceConflicts>>, TError> } {
+
+  const queryOptions = getListPriceConflictsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceConflicts>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createPriceCorporateActionResponse200 = {
+  data: CreatePriceCorporateAction200
+  status: 200
+}
+
+export type createPriceCorporateActionResponse422 = {
+  data: void
+  status: 422
+}
+
+export type createPriceCorporateActionResponse503 = {
+  data: void
+  status: 503
+}
+
+export type createPriceCorporateActionResponseSuccess = (createPriceCorporateActionResponse200) & {
+  headers: Headers;
+};
+export type createPriceCorporateActionResponseError = (createPriceCorporateActionResponse422 | createPriceCorporateActionResponse503) & {
+  headers: Headers;
+};
+
+export type createPriceCorporateActionResponse = (createPriceCorporateActionResponseSuccess | createPriceCorporateActionResponseError)
+
+export const getCreatePriceCorporateActionUrl = () => {
+
+
+
+
+  return `/api/v1/prices/corporate-actions`
+}
+
+/**
+ * @summary Post Price Corporate Action
+ */
+export const createPriceCorporateAction = async (corporateActionInputDTO: CorporateActionInputDTO, options?: RequestInit): Promise<createPriceCorporateActionResponse> => {
+
+  const res = await fetch(getCreatePriceCorporateActionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(corporateActionInputDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createPriceCorporateActionResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createPriceCorporateActionResponse
+}
+
+
+
+
+
+export const getCreatePriceCorporateActionMutationKey = () => ['createPriceCorporateAction'] as const;
+
+export const getCreatePriceCorporateActionMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPriceCorporateAction>>, TError,CreatePriceCorporateActionMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof createPriceCorporateAction>>, TError,CreatePriceCorporateActionMutationVariables, TContext> => {
+
+const mutationKey = getCreatePriceCorporateActionMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPriceCorporateAction>>, CreatePriceCorporateActionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPriceCorporateAction(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePriceCorporateActionMutationResult = NonNullable<Awaited<ReturnType<typeof createPriceCorporateAction>>>
+    export type CreatePriceCorporateActionMutationBody = CorporateActionInputDTO
+    export type CreatePriceCorporateActionMutationError = void
+    export type CreatePriceCorporateActionMutationVariables = {data: CorporateActionInputDTO}
+
+    /** @summary Post Price Corporate Action */
+export const useCreatePriceCorporateAction = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPriceCorporateAction>>, TError,CreatePriceCorporateActionMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createPriceCorporateAction>>,
+        TError,
+        CreatePriceCorporateActionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreatePriceCorporateActionMutationOptions(options), queryClient);
+    }
+
+export type getPriceCoverageResponse200 = {
+  data: CoverageReportDTO
+  status: 200
+}
+
+export type getPriceCoverageResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getPriceCoverageResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getPriceCoverageResponse503 = {
+  data: void
+  status: 503
+}
+
+export type getPriceCoverageResponseSuccess = (getPriceCoverageResponse200) & {
+  headers: Headers;
+};
+export type getPriceCoverageResponseError = (getPriceCoverageResponse404 | getPriceCoverageResponse422 | getPriceCoverageResponse503) & {
+  headers: Headers;
+};
+
+export type getPriceCoverageResponse = (getPriceCoverageResponseSuccess | getPriceCoverageResponseError)
+
+export const getGetPriceCoverageUrl = (instrumentId: string,
+    params?: GetPriceCoverageParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/prices/coverage/${instrumentId}?${stringifiedParams}` : `/api/v1/prices/coverage/${instrumentId}`
+}
+
+/**
+ * @summary Fetch Price Coverage
+ */
+export const getPriceCoverage = async (instrumentId: string,
+    params?: GetPriceCoverageParams, options?: RequestInit): Promise<getPriceCoverageResponse> => {
+
+  const res = await fetch(getGetPriceCoverageUrl(instrumentId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getPriceCoverageResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getPriceCoverageResponse
+}
+
+
+
+
+
+export const getGetPriceCoverageQueryKey = (instrumentId: string,
+    params?: GetPriceCoverageParams,) => {
+    const queryKey = [
+    `/api/v1/prices/coverage/${instrumentId}`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPriceCoverage>>, void | HTTPValidationError>;
+    }
+
+
+export const getGetPriceCoverageQueryOptions = <TData = Awaited<ReturnType<typeof getPriceCoverage>>, TError = void | HTTPValidationError>(instrumentId: string,
+    params?: GetPriceCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceCoverage>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPriceCoverageQueryKey(instrumentId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPriceCoverage>>> = ({ signal }) => getPriceCoverage(instrumentId,params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: instrumentId !== null && instrumentId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPriceCoverage>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPriceCoverage>>, TError> }
+}
+
+export type GetPriceCoverageQueryResult = NonNullable<Awaited<ReturnType<typeof getPriceCoverage>>>
+export type GetPriceCoverageQueryError = void | HTTPValidationError
+
+
+/** @summary Fetch Price Coverage */
+export function useGetPriceCoverage<TData = Awaited<ReturnType<typeof getPriceCoverage>>, TError = void | HTTPValidationError>(
+ instrumentId: string,
+    params: undefined |  GetPriceCoverageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceCoverage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPriceCoverage>>,
+          TError,
+          Awaited<ReturnType<typeof getPriceCoverage>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPriceCoverage>>, TError> }
+/** @summary Fetch Price Coverage */
+export function useGetPriceCoverage<TData = Awaited<ReturnType<typeof getPriceCoverage>>, TError = void | HTTPValidationError>(
+ instrumentId: string,
+    params?: GetPriceCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceCoverage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPriceCoverage>>,
+          TError,
+          Awaited<ReturnType<typeof getPriceCoverage>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPriceCoverage>>, TError> }
+/** @summary Fetch Price Coverage */
+export function useGetPriceCoverage<TData = Awaited<ReturnType<typeof getPriceCoverage>>, TError = void | HTTPValidationError>(
+ instrumentId: string,
+    params?: GetPriceCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceCoverage>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPriceCoverage>>, TError> }
+/** @summary Fetch Price Coverage */
+export function useGetPriceCoverage<TData = Awaited<ReturnType<typeof getPriceCoverage>>, TError = void | HTTPValidationError>(
+ instrumentId: string,
+    params?: GetPriceCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceCoverage>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPriceCoverage>>, TError> } {
+
+  const queryOptions = getGetPriceCoverageQueryOptions(instrumentId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPriceCoverage>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type exportPriceDatasetParquetResponse200 = {
+  data: ExportParquetResponseDTO
+  status: 200
+}
+
+export type exportPriceDatasetParquetResponse403 = {
+  data: void
+  status: 403
+}
+
+export type exportPriceDatasetParquetResponse404 = {
+  data: void
+  status: 404
+}
+
+export type exportPriceDatasetParquetResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type exportPriceDatasetParquetResponse503 = {
+  data: void
+  status: 503
+}
+
+export type exportPriceDatasetParquetResponseSuccess = (exportPriceDatasetParquetResponse200) & {
+  headers: Headers;
+};
+export type exportPriceDatasetParquetResponseError = (exportPriceDatasetParquetResponse403 | exportPriceDatasetParquetResponse404 | exportPriceDatasetParquetResponse422 | exportPriceDatasetParquetResponse503) & {
+  headers: Headers;
+};
+
+export type exportPriceDatasetParquetResponse = (exportPriceDatasetParquetResponseSuccess | exportPriceDatasetParquetResponseError)
+
+export const getExportPriceDatasetParquetUrl = (datasetId: string,
+    params: ExportPriceDatasetParquetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/prices/datasets/${datasetId}/export-parquet?${stringifiedParams}` : `/api/v1/prices/datasets/${datasetId}/export-parquet`
+}
+
+/**
+ * @summary Post Export Price Dataset Parquet
+ */
+export const exportPriceDatasetParquet = async (datasetId: string,
+    params: ExportPriceDatasetParquetParams, options?: RequestInit): Promise<exportPriceDatasetParquetResponse> => {
+
+  const res = await fetch(getExportPriceDatasetParquetUrl(datasetId,params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: exportPriceDatasetParquetResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as exportPriceDatasetParquetResponse
+}
+
+
+
+
+
+export const getExportPriceDatasetParquetMutationKey = () => ['exportPriceDatasetParquet'] as const;
+
+export const getExportPriceDatasetParquetMutationOptions = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof exportPriceDatasetParquet>>, TError,ExportPriceDatasetParquetMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof exportPriceDatasetParquet>>, TError,ExportPriceDatasetParquetMutationVariables, TContext> => {
+
+const mutationKey = getExportPriceDatasetParquetMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof exportPriceDatasetParquet>>, ExportPriceDatasetParquetMutationVariables> = (props) => {
+          const {datasetId,params} = props ?? {};
+
+          return  exportPriceDatasetParquet(datasetId,params,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ExportPriceDatasetParquetMutationResult = NonNullable<Awaited<ReturnType<typeof exportPriceDatasetParquet>>>
+
+    export type ExportPriceDatasetParquetMutationError = void | HTTPValidationError
+    export type ExportPriceDatasetParquetMutationVariables = {datasetId: string;params: ExportPriceDatasetParquetParams}
+
+    /** @summary Post Export Price Dataset Parquet */
+export const useExportPriceDatasetParquet = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof exportPriceDatasetParquet>>, TError,ExportPriceDatasetParquetMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof exportPriceDatasetParquet>>,
+        TError,
+        ExportPriceDatasetParquetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getExportPriceDatasetParquetMutationOptions(options), queryClient);
+    }
+
+export type runPriceBackfillResponse200 = {
+  data: BackfillRunDTO
+  status: 200
+}
+
+export type runPriceBackfillResponse422 = {
+  data: void
+  status: 422
+}
+
+export type runPriceBackfillResponse503 = {
+  data: void
+  status: 503
+}
+
+export type runPriceBackfillResponseSuccess = (runPriceBackfillResponse200) & {
+  headers: Headers;
+};
+export type runPriceBackfillResponseError = (runPriceBackfillResponse422 | runPriceBackfillResponse503) & {
+  headers: Headers;
+};
+
+export type runPriceBackfillResponse = (runPriceBackfillResponseSuccess | runPriceBackfillResponseError)
+
+export const getRunPriceBackfillUrl = () => {
+
+
+
+
+  return `/api/v1/prices/ingest/backfill`
+}
+
+/**
+ * @summary Post Price Backfill
+ */
+export const runPriceBackfill = async (backfillInputDTO: BackfillInputDTO, options?: RequestInit): Promise<runPriceBackfillResponse> => {
+
+  const res = await fetch(getRunPriceBackfillUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(backfillInputDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: runPriceBackfillResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as runPriceBackfillResponse
+}
+
+
+
+
+
+export const getRunPriceBackfillMutationKey = () => ['runPriceBackfill'] as const;
+
+export const getRunPriceBackfillMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runPriceBackfill>>, TError,RunPriceBackfillMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof runPriceBackfill>>, TError,RunPriceBackfillMutationVariables, TContext> => {
+
+const mutationKey = getRunPriceBackfillMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runPriceBackfill>>, RunPriceBackfillMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  runPriceBackfill(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RunPriceBackfillMutationResult = NonNullable<Awaited<ReturnType<typeof runPriceBackfill>>>
+    export type RunPriceBackfillMutationBody = BackfillInputDTO
+    export type RunPriceBackfillMutationError = void
+    export type RunPriceBackfillMutationVariables = {data: BackfillInputDTO}
+
+    /** @summary Post Price Backfill */
+export const useRunPriceBackfill = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runPriceBackfill>>, TError,RunPriceBackfillMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof runPriceBackfill>>,
+        TError,
+        RunPriceBackfillMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRunPriceBackfillMutationOptions(options), queryClient);
+    }
+
+export type getPriceIngestionRunResponse200 = {
+  data: BackfillRunDTO
+  status: 200
+}
+
+export type getPriceIngestionRunResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getPriceIngestionRunResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getPriceIngestionRunResponse503 = {
+  data: void
+  status: 503
+}
+
+export type getPriceIngestionRunResponseSuccess = (getPriceIngestionRunResponse200) & {
+  headers: Headers;
+};
+export type getPriceIngestionRunResponseError = (getPriceIngestionRunResponse404 | getPriceIngestionRunResponse422 | getPriceIngestionRunResponse503) & {
+  headers: Headers;
+};
+
+export type getPriceIngestionRunResponse = (getPriceIngestionRunResponseSuccess | getPriceIngestionRunResponseError)
+
+export const getGetPriceIngestionRunUrl = (runId: string,) => {
+
+
+
+
+  return `/api/v1/prices/ingestion-runs/${runId}`
+}
+
+/**
+ * @summary Fetch Price Ingestion Run
+ */
+export const getPriceIngestionRun = async (runId: string, options?: RequestInit): Promise<getPriceIngestionRunResponse> => {
+
+  const res = await fetch(getGetPriceIngestionRunUrl(runId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getPriceIngestionRunResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getPriceIngestionRunResponse
+}
+
+
+
+
+
+export const getGetPriceIngestionRunQueryKey = (runId: string,) => {
+    const queryKey = [
+    `/api/v1/prices/ingestion-runs/${runId}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPriceIngestionRun>>, void | HTTPValidationError>;
+    }
+
+
+export const getGetPriceIngestionRunQueryOptions = <TData = Awaited<ReturnType<typeof getPriceIngestionRun>>, TError = void | HTTPValidationError>(runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceIngestionRun>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPriceIngestionRunQueryKey(runId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPriceIngestionRun>>> = ({ signal }) => getPriceIngestionRun(runId, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: runId !== null && runId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPriceIngestionRun>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPriceIngestionRun>>, TError> }
+}
+
+export type GetPriceIngestionRunQueryResult = NonNullable<Awaited<ReturnType<typeof getPriceIngestionRun>>>
+export type GetPriceIngestionRunQueryError = void | HTTPValidationError
+
+
+/** @summary Fetch Price Ingestion Run */
+export function useGetPriceIngestionRun<TData = Awaited<ReturnType<typeof getPriceIngestionRun>>, TError = void | HTTPValidationError>(
+ runId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceIngestionRun>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPriceIngestionRun>>,
+          TError,
+          Awaited<ReturnType<typeof getPriceIngestionRun>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPriceIngestionRun>>, TError> }
+/** @summary Fetch Price Ingestion Run */
+export function useGetPriceIngestionRun<TData = Awaited<ReturnType<typeof getPriceIngestionRun>>, TError = void | HTTPValidationError>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceIngestionRun>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPriceIngestionRun>>,
+          TError,
+          Awaited<ReturnType<typeof getPriceIngestionRun>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPriceIngestionRun>>, TError> }
+/** @summary Fetch Price Ingestion Run */
+export function useGetPriceIngestionRun<TData = Awaited<ReturnType<typeof getPriceIngestionRun>>, TError = void | HTTPValidationError>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceIngestionRun>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPriceIngestionRun>>, TError> }
+/** @summary Fetch Price Ingestion Run */
+export function useGetPriceIngestionRun<TData = Awaited<ReturnType<typeof getPriceIngestionRun>>, TError = void | HTTPValidationError>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceIngestionRun>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPriceIngestionRun>>, TError> } {
+
+  const queryOptions = getGetPriceIngestionRunQueryOptions(runId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPriceIngestionRun>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createPriceOverrideResponse200 = {
+  data: CreatePriceOverride200
+  status: 200
+}
+
+export type createPriceOverrideResponse422 = {
+  data: void
+  status: 422
+}
+
+export type createPriceOverrideResponse503 = {
+  data: void
+  status: 503
+}
+
+export type createPriceOverrideResponseSuccess = (createPriceOverrideResponse200) & {
+  headers: Headers;
+};
+export type createPriceOverrideResponseError = (createPriceOverrideResponse422 | createPriceOverrideResponse503) & {
+  headers: Headers;
+};
+
+export type createPriceOverrideResponse = (createPriceOverrideResponseSuccess | createPriceOverrideResponseError)
+
+export const getCreatePriceOverrideUrl = () => {
+
+
+
+
+  return `/api/v1/prices/overrides`
+}
+
+/**
+ * @summary Post Price Override
+ */
+export const createPriceOverride = async (priceOverrideInputDTO: PriceOverrideInputDTO, options?: RequestInit): Promise<createPriceOverrideResponse> => {
+
+  const res = await fetch(getCreatePriceOverrideUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(priceOverrideInputDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createPriceOverrideResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createPriceOverrideResponse
+}
+
+
+
+
+
+export const getCreatePriceOverrideMutationKey = () => ['createPriceOverride'] as const;
+
+export const getCreatePriceOverrideMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPriceOverride>>, TError,CreatePriceOverrideMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof createPriceOverride>>, TError,CreatePriceOverrideMutationVariables, TContext> => {
+
+const mutationKey = getCreatePriceOverrideMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPriceOverride>>, CreatePriceOverrideMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPriceOverride(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePriceOverrideMutationResult = NonNullable<Awaited<ReturnType<typeof createPriceOverride>>>
+    export type CreatePriceOverrideMutationBody = PriceOverrideInputDTO
+    export type CreatePriceOverrideMutationError = void
+    export type CreatePriceOverrideMutationVariables = {data: PriceOverrideInputDTO}
+
+    /** @summary Post Price Override */
+export const useCreatePriceOverride = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPriceOverride>>, TError,CreatePriceOverrideMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createPriceOverride>>,
+        TError,
+        CreatePriceOverrideMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreatePriceOverrideMutationOptions(options), queryClient);
+    }
+
+export type reversePriceOverrideResponse200 = {
+  data: ReversePriceOverride200
+  status: 200
+}
+
+export type reversePriceOverrideResponse404 = {
+  data: void
+  status: 404
+}
+
+export type reversePriceOverrideResponse422 = {
+  data: void
+  status: 422
+}
+
+export type reversePriceOverrideResponse503 = {
+  data: void
+  status: 503
+}
+
+export type reversePriceOverrideResponseSuccess = (reversePriceOverrideResponse200) & {
+  headers: Headers;
+};
+export type reversePriceOverrideResponseError = (reversePriceOverrideResponse404 | reversePriceOverrideResponse422 | reversePriceOverrideResponse503) & {
+  headers: Headers;
+};
+
+export type reversePriceOverrideResponse = (reversePriceOverrideResponseSuccess | reversePriceOverrideResponseError)
+
+export const getReversePriceOverrideUrl = (overrideId: string,) => {
+
+
+
+
+  return `/api/v1/prices/overrides/${overrideId}/reverse`
+}
+
+/**
+ * @summary Post Reverse Price Override
+ */
+export const reversePriceOverride = async (overrideId: string,
+    reverseOverrideRequestDTO: ReverseOverrideRequestDTO, options?: RequestInit): Promise<reversePriceOverrideResponse> => {
+
+  const res = await fetch(getReversePriceOverrideUrl(overrideId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reverseOverrideRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: reversePriceOverrideResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as reversePriceOverrideResponse
+}
+
+
+
+
+
+export const getReversePriceOverrideMutationKey = () => ['reversePriceOverride'] as const;
+
+export const getReversePriceOverrideMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reversePriceOverride>>, TError,ReversePriceOverrideMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof reversePriceOverride>>, TError,ReversePriceOverrideMutationVariables, TContext> => {
+
+const mutationKey = getReversePriceOverrideMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reversePriceOverride>>, ReversePriceOverrideMutationVariables> = (props) => {
+          const {overrideId,data} = props ?? {};
+
+          return  reversePriceOverride(overrideId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReversePriceOverrideMutationResult = NonNullable<Awaited<ReturnType<typeof reversePriceOverride>>>
+    export type ReversePriceOverrideMutationBody = ReverseOverrideRequestDTO
+    export type ReversePriceOverrideMutationError = void
+    export type ReversePriceOverrideMutationVariables = {overrideId: string;data: ReverseOverrideRequestDTO}
+
+    /** @summary Post Reverse Price Override */
+export const useReversePriceOverride = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reversePriceOverride>>, TError,ReversePriceOverrideMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reversePriceOverride>>,
+        TError,
+        ReversePriceOverrideMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReversePriceOverrideMutationOptions(options), queryClient);
+    }
+
+export type createPriceProxyLinkResponse200 = {
+  data: CreatePriceProxyLink200
+  status: 200
+}
+
+export type createPriceProxyLinkResponse409 = {
+  data: void
+  status: 409
+}
+
+export type createPriceProxyLinkResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type createPriceProxyLinkResponse503 = {
+  data: void
+  status: 503
+}
+
+export type createPriceProxyLinkResponseSuccess = (createPriceProxyLinkResponse200) & {
+  headers: Headers;
+};
+export type createPriceProxyLinkResponseError = (createPriceProxyLinkResponse409 | createPriceProxyLinkResponse422 | createPriceProxyLinkResponse503) & {
+  headers: Headers;
+};
+
+export type createPriceProxyLinkResponse = (createPriceProxyLinkResponseSuccess | createPriceProxyLinkResponseError)
+
+export const getCreatePriceProxyLinkUrl = () => {
+
+
+
+
+  return `/api/v1/prices/proxy-links`
+}
+
+/**
+ * @summary Post Price Proxy Link
+ */
+export const createPriceProxyLink = async (proxyLinkInputDTO: ProxyLinkInputDTO, options?: RequestInit): Promise<createPriceProxyLinkResponse> => {
+
+  const res = await fetch(getCreatePriceProxyLinkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(proxyLinkInputDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createPriceProxyLinkResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createPriceProxyLinkResponse
+}
+
+
+
+
+
+export const getCreatePriceProxyLinkMutationKey = () => ['createPriceProxyLink'] as const;
+
+export const getCreatePriceProxyLinkMutationOptions = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPriceProxyLink>>, TError,CreatePriceProxyLinkMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof createPriceProxyLink>>, TError,CreatePriceProxyLinkMutationVariables, TContext> => {
+
+const mutationKey = getCreatePriceProxyLinkMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPriceProxyLink>>, CreatePriceProxyLinkMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPriceProxyLink(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePriceProxyLinkMutationResult = NonNullable<Awaited<ReturnType<typeof createPriceProxyLink>>>
+    export type CreatePriceProxyLinkMutationBody = ProxyLinkInputDTO
+    export type CreatePriceProxyLinkMutationError = void | HTTPValidationError
+    export type CreatePriceProxyLinkMutationVariables = {data: ProxyLinkInputDTO}
+
+    /** @summary Post Price Proxy Link */
+export const useCreatePriceProxyLink = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPriceProxyLink>>, TError,CreatePriceProxyLinkMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createPriceProxyLink>>,
+        TError,
+        CreatePriceProxyLinkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreatePriceProxyLinkMutationOptions(options), queryClient);
+    }
+
+export type listPriceQuarantineResponse200 = {
+  data: PriceQuarantineDTO[]
+  status: 200
+}
+
+export type listPriceQuarantineResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listPriceQuarantineResponseSuccess = (listPriceQuarantineResponse200) & {
+  headers: Headers;
+};
+export type listPriceQuarantineResponseError = (listPriceQuarantineResponse503) & {
+  headers: Headers;
+};
+
+export type listPriceQuarantineResponse = (listPriceQuarantineResponseSuccess | listPriceQuarantineResponseError)
+
+export const getListPriceQuarantineUrl = () => {
+
+
+
+
+  return `/api/v1/prices/quarantine`
+}
+
+/**
+ * @summary Get Price Quarantine
+ */
+export const listPriceQuarantine = async ( options?: RequestInit): Promise<listPriceQuarantineResponse> => {
+
+  const res = await fetch(getListPriceQuarantineUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listPriceQuarantineResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listPriceQuarantineResponse
+}
+
+
+
+
+
+export const getListPriceQuarantineQueryKey = () => {
+    const queryKey = [
+    `/api/v1/prices/quarantine`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listPriceQuarantine>>, void>;
+    }
+
+
+export const getListPriceQuarantineQueryOptions = <TData = Awaited<ReturnType<typeof listPriceQuarantine>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceQuarantine>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPriceQuarantineQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPriceQuarantine>>> = ({ signal }) => listPriceQuarantine({ ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPriceQuarantine>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceQuarantine>>, TError> }
+}
+
+export type ListPriceQuarantineQueryResult = NonNullable<Awaited<ReturnType<typeof listPriceQuarantine>>>
+export type ListPriceQuarantineQueryError = void
+
+
+/** @summary Get Price Quarantine */
+export function useListPriceQuarantine<TData = Awaited<ReturnType<typeof listPriceQuarantine>>, TError = void>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceQuarantine>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPriceQuarantine>>,
+          TError,
+          Awaited<ReturnType<typeof listPriceQuarantine>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceQuarantine>>, TError> }
+/** @summary Get Price Quarantine */
+export function useListPriceQuarantine<TData = Awaited<ReturnType<typeof listPriceQuarantine>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceQuarantine>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPriceQuarantine>>,
+          TError,
+          Awaited<ReturnType<typeof listPriceQuarantine>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceQuarantine>>, TError> }
+/** @summary Get Price Quarantine */
+export function useListPriceQuarantine<TData = Awaited<ReturnType<typeof listPriceQuarantine>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceQuarantine>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceQuarantine>>, TError> }
+/** @summary Get Price Quarantine */
+export function useListPriceQuarantine<TData = Awaited<ReturnType<typeof listPriceQuarantine>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceQuarantine>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceQuarantine>>, TError> } {
+
+  const queryOptions = getListPriceQuarantineQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceQuarantine>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listPriceRetentionPoliciesResponse200 = {
+  data: RetentionPolicyDTO[]
+  status: 200
+}
+
+export type listPriceRetentionPoliciesResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listPriceRetentionPoliciesResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listPriceRetentionPoliciesResponseSuccess = (listPriceRetentionPoliciesResponse200) & {
+  headers: Headers;
+};
+export type listPriceRetentionPoliciesResponseError = (listPriceRetentionPoliciesResponse422 | listPriceRetentionPoliciesResponse503) & {
+  headers: Headers;
+};
+
+export type listPriceRetentionPoliciesResponse = (listPriceRetentionPoliciesResponseSuccess | listPriceRetentionPoliciesResponseError)
+
+export const getListPriceRetentionPoliciesUrl = (params?: ListPriceRetentionPoliciesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/prices/retention-policies?${stringifiedParams}` : `/api/v1/prices/retention-policies`
+}
+
+/**
+ * @summary Get Price Retention Policies
+ */
+export const listPriceRetentionPolicies = async (params?: ListPriceRetentionPoliciesParams, options?: RequestInit): Promise<listPriceRetentionPoliciesResponse> => {
+
+  const res = await fetch(getListPriceRetentionPoliciesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listPriceRetentionPoliciesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listPriceRetentionPoliciesResponse
+}
+
+
+
+
+
+export const getListPriceRetentionPoliciesQueryKey = (params?: ListPriceRetentionPoliciesParams,) => {
+    const queryKey = [
+    `/api/v1/prices/retention-policies`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listPriceRetentionPolicies>>, HTTPValidationError | void>;
+    }
+
+
+export const getListPriceRetentionPoliciesQueryOptions = <TData = Awaited<ReturnType<typeof listPriceRetentionPolicies>>, TError = HTTPValidationError | void>(params?: ListPriceRetentionPoliciesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceRetentionPolicies>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPriceRetentionPoliciesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPriceRetentionPolicies>>> = ({ signal }) => listPriceRetentionPolicies(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPriceRetentionPolicies>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceRetentionPolicies>>, TError> }
+}
+
+export type ListPriceRetentionPoliciesQueryResult = NonNullable<Awaited<ReturnType<typeof listPriceRetentionPolicies>>>
+export type ListPriceRetentionPoliciesQueryError = HTTPValidationError | void
+
+
+/** @summary Get Price Retention Policies */
+export function useListPriceRetentionPolicies<TData = Awaited<ReturnType<typeof listPriceRetentionPolicies>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListPriceRetentionPoliciesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceRetentionPolicies>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPriceRetentionPolicies>>,
+          TError,
+          Awaited<ReturnType<typeof listPriceRetentionPolicies>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceRetentionPolicies>>, TError> }
+/** @summary Get Price Retention Policies */
+export function useListPriceRetentionPolicies<TData = Awaited<ReturnType<typeof listPriceRetentionPolicies>>, TError = HTTPValidationError | void>(
+ params?: ListPriceRetentionPoliciesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceRetentionPolicies>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPriceRetentionPolicies>>,
+          TError,
+          Awaited<ReturnType<typeof listPriceRetentionPolicies>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceRetentionPolicies>>, TError> }
+/** @summary Get Price Retention Policies */
+export function useListPriceRetentionPolicies<TData = Awaited<ReturnType<typeof listPriceRetentionPolicies>>, TError = HTTPValidationError | void>(
+ params?: ListPriceRetentionPoliciesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceRetentionPolicies>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceRetentionPolicies>>, TError> }
+/** @summary Get Price Retention Policies */
+export function useListPriceRetentionPolicies<TData = Awaited<ReturnType<typeof listPriceRetentionPolicies>>, TError = HTTPValidationError | void>(
+ params?: ListPriceRetentionPoliciesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceRetentionPolicies>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceRetentionPolicies>>, TError> } {
+
+  const queryOptions = getListPriceRetentionPoliciesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPriceRetentionPolicies>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createPriceRetentionPolicyResponse200 = {
+  data: RetentionPolicyDTO
+  status: 200
+}
+
+export type createPriceRetentionPolicyResponse422 = {
+  data: void
+  status: 422
+}
+
+export type createPriceRetentionPolicyResponse503 = {
+  data: void
+  status: 503
+}
+
+export type createPriceRetentionPolicyResponseSuccess = (createPriceRetentionPolicyResponse200) & {
+  headers: Headers;
+};
+export type createPriceRetentionPolicyResponseError = (createPriceRetentionPolicyResponse422 | createPriceRetentionPolicyResponse503) & {
+  headers: Headers;
+};
+
+export type createPriceRetentionPolicyResponse = (createPriceRetentionPolicyResponseSuccess | createPriceRetentionPolicyResponseError)
+
+export const getCreatePriceRetentionPolicyUrl = () => {
+
+
+
+
+  return `/api/v1/prices/retention-policies`
+}
+
+/**
+ * @summary Post Price Retention Policy
+ */
+export const createPriceRetentionPolicy = async (retentionPolicyInputDTO: RetentionPolicyInputDTO, options?: RequestInit): Promise<createPriceRetentionPolicyResponse> => {
+
+  const res = await fetch(getCreatePriceRetentionPolicyUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(retentionPolicyInputDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createPriceRetentionPolicyResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createPriceRetentionPolicyResponse
+}
+
+
+
+
+
+export const getCreatePriceRetentionPolicyMutationKey = () => ['createPriceRetentionPolicy'] as const;
+
+export const getCreatePriceRetentionPolicyMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPriceRetentionPolicy>>, TError,CreatePriceRetentionPolicyMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof createPriceRetentionPolicy>>, TError,CreatePriceRetentionPolicyMutationVariables, TContext> => {
+
+const mutationKey = getCreatePriceRetentionPolicyMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPriceRetentionPolicy>>, CreatePriceRetentionPolicyMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPriceRetentionPolicy(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePriceRetentionPolicyMutationResult = NonNullable<Awaited<ReturnType<typeof createPriceRetentionPolicy>>>
+    export type CreatePriceRetentionPolicyMutationBody = RetentionPolicyInputDTO
+    export type CreatePriceRetentionPolicyMutationError = void
+    export type CreatePriceRetentionPolicyMutationVariables = {data: RetentionPolicyInputDTO}
+
+    /** @summary Post Price Retention Policy */
+export const useCreatePriceRetentionPolicy = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPriceRetentionPolicy>>, TError,CreatePriceRetentionPolicyMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createPriceRetentionPolicy>>,
+        TError,
+        CreatePriceRetentionPolicyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreatePriceRetentionPolicyMutationOptions(options), queryClient);
     }
 
 export type listOperationBlocksResponse200 = {

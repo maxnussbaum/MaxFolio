@@ -8,6 +8,7 @@ pub mod decision;
 pub mod execution_mode;
 pub mod identity;
 pub mod instrument;
+pub mod price_history;
 pub mod rule_pack;
 pub mod sleeve;
 pub mod snapshot;

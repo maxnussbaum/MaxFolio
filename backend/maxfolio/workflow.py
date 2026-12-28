@@ -12,6 +12,7 @@ with workflow.unsafe.imports_passed_through():
         enforce_port_isolation_activity,
         evaluate_freshness_activity,
         evaluate_mode_admission_activity,
+        ingest_price_chunk_activity,
         isolate_source_outage_activity,
         load_checkpoint_activity,
         mark_execution_unknown,
@@ -56,6 +57,10 @@ with workflow.unsafe.imports_passed_through():
         OwnershipOutcomeDTO,
         ReconcileInputDTO,
         RecoverCommitInputDTO,
+    )
+    from .price_ingestion import (
+        PriceChunkInputDTO,
+        PriceChunkOutcomeDTO,
     )
     from .reconciliation import (
         FreshnessActivityInputDTO,
@@ -815,3 +820,63 @@ class IsolatedStrategyExecutionWorkflow:
             config_snapshot_id=payload.config_snapshot_id,
             partition_ref=payload.partition_ref,
         )
+
+
+@workflow.defn
+class PriceBackfillWorkflow:
+    """Checkpointed, drain-aware Temporal wrapper for progressive price history backfills (M07b, Q211, Q234)."""
+
+    def __init__(self) -> None:
+        self._drain_requested = False
+        self._drain_reason = ""
+        self._completed_chunks: list[str] = []
+        self._bars_written = 0
+        self._conflicts_detected = 0
+        self._quarantined_count = 0
+
+    @workflow.signal
+    def request_drain(self, reason: str = "operator_drain") -> None:
+        self._drain_requested = True
+        self._drain_reason = reason
+
+    @workflow.query
+    def get_progress(self) -> dict[str, object]:
+        return {
+            "drain_requested": self._drain_requested,
+            "drain_reason": self._drain_reason,
+            "completed_chunks": list(self._completed_chunks),
+            "bars_written": self._bars_written,
+            "conflicts_detected": self._conflicts_detected,
+            "quarantined_count": self._quarantined_count,
+        }
+
+    @workflow.run
+    async def run(self, chunks: list[PriceChunkInputDTO]) -> dict[str, object]:
+        for chunk in chunks:
+            if self._drain_requested:
+                return {
+                    "status": "paused",
+                    "drain_reason": self._drain_reason,
+                    "completed_chunks": list(self._completed_chunks),
+                    "bars_written": self._bars_written,
+                    "conflicts_detected": self._conflicts_detected,
+                    "quarantined_count": self._quarantined_count,
+                }
+            outcome: PriceChunkOutcomeDTO = await workflow.execute_activity(
+                ingest_price_chunk_activity,
+                chunk,
+                start_to_close_timeout=timedelta(seconds=30),
+                retry_policy=to_temporal_retry_policy("checkpoint"),
+            )
+            self._completed_chunks.append(f"{outcome.instrument_id}:{outcome.chunk_key}")
+            self._bars_written += outcome.bars_written
+            self._conflicts_detected += outcome.conflicts_detected
+            self._quarantined_count += outcome.quarantined_count
+
+        return {
+            "status": "completed",
+            "completed_chunks": list(self._completed_chunks),
+            "bars_written": self._bars_written,
+            "conflicts_detected": self._conflicts_detected,
+            "quarantined_count": self._quarantined_count,
+        }
