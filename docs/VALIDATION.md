@@ -127,3 +127,16 @@ Measured locally:
   - `python -m pytest -q` — 438 passed, 34 skipped (Docker/PostgreSQL integration tests skipped when local Postgres is not started)
   - `sha256sum -c migrations/checksums.sha256` — 0001–0006 OK
   - `make api-check` — PASS (deterministic OpenAPI/Orval regeneration)
+
+## M00e — Maintain contributor-facing documentation (`verified-local`)
+
+- **Guard tests (`tests/test_docs.py`):** Added TDD checks covering required `Q574`–`Q599` public-boundary/governance files, `PolyForm Noncommercial 1.0.0` license and `Copyright 2026 Max Nussbaum` notice invariants, `0.1.0` version parity across `Cargo.toml`/`pyproject.toml`/`frontend/package.json`, internal relative markdown links, documented `make <target>` references against `Makefile`, PR template issue-link/contributor-terms requirement, and stale-claim regression guards.
+- **Doc refresh:** Updated `README.md`, `PROJECT_CONTEXT.md`, `docs/PROMPTS.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/ARCHITECTURE.md`, and `docs/DATA_MODEL.md` (adding migrations `0011`–`0013` tables) to reflect current `0.1.0` repository state while keeping `execution: "disabled"` and loopback-only local scope explicit.
+- **Generated references:** Updated `M00e` in `roadmap/features.toml` to `verified-local` with evidence paths and regenerated `ROADMAP.md`, `REQUIREMENTS.md`, and `FEATURES.md` via `make roadmap`.
+- **Clean-export & local verification:**
+  - `pytest tests/test_docs.py tests/test_guards.py tests/test_roadmap.py tests/test_architecture.py -v` — 57 passed.
+  - `make roadmap-check && make privacy-check` — PASS.
+  - `python3 scripts/architecture.py && sha256sum -c migrations/checksums.sha256` — 0001–0013 OK.
+  - Clean `git archive HEAD` export verified with `make doctor`, `make roadmap-check`, and `python3 scripts/privacy.py --tree` (PASS).
+  - Environmental skips in this VM: `gitleaks` (required locally for `make secrets-check` / `make public-release-check`; enforced by CI `ci-governance` with pinned `v8.28.0`), `.venv` (not pre-built in this VM; full `make verify build` runs in PR CI), and live Docker Compose startup (`M00c` already verified in `main.yml`).
+
