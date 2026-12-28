@@ -134,9 +134,22 @@ def _ensure_manifest(session: Session, manifest_hash: str, description: str) -> 
     return manifest_hash
 
 
-def check_export_allowed(session: Session, provider_id: str | None = None) -> None:
-    """Fail-closed check against explicit `price_retention_policies.export_allowed`."""
-    stmt = select(PriceRetentionPolicy)
+def check_export_allowed(
+    session: Session,
+    provider_id: str | None = None,
+    as_of_date: str | None = None,
+) -> None:
+    """Fail-closed check against active `price_retention_policies.export_allowed`.
+
+    If any active policy (matching `effective_from <= as_of_date <= effective_until`)
+    for the target provider sets `export_allowed = False`, export is denied.
+    """
+    check_date = as_of_date or datetime.now(UTC).date().isoformat()
+    stmt = select(PriceRetentionPolicy).where(
+        PriceRetentionPolicy.effective_from <= check_date,
+        (PriceRetentionPolicy.effective_until.is_(None))
+        | (PriceRetentionPolicy.effective_until >= check_date),
+    )
     if provider_id is not None:
         stmt = stmt.where(PriceRetentionPolicy.provider_id == provider_id)
     for policy in session.scalars(stmt).all():
