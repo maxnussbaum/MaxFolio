@@ -3317,6 +3317,16 @@ def _default_backup_dir() -> FilePath:
     return FilePath(os.environ.get("MAXFOLIO_BACKUP_DIR", ".maxfolio/backups"))
 
 
+def _recovery_actor_id(request: Request, session: Session) -> str:
+    """Resolve authenticated session or machine identity ID for audit attribution."""
+    auth_sess, auth_ident = _resolve_authenticated_session(request, session)
+    if auth_sess is not None:
+        return auth_sess.session_id
+    if auth_ident is not None:
+        return auth_ident.identity_id
+    return "operator"
+
+
 @app.get(
     "/api/v1/recovery/status",
     operation_id="getRecoveryStatus",
@@ -3372,10 +3382,14 @@ def get_backup_policy_route(
         503: {"description": "Persistence unavailable"},
     },
 )
-def put_backup_policy_route(payload: BackupPolicyInput) -> BackupPolicyDTO:
+def put_backup_policy_route(
+    request: Request, payload: BackupPolicyInput
+) -> BackupPolicyDTO:
     try:
         with Session(engine()) as session:
-            return upsert_backup_policy(session, payload, actor_id="operator")
+            return upsert_backup_policy(
+                session, payload, actor_id=_recovery_actor_id(request, session)
+            )
     except (RecoveryGateError, BackupCryptoError) as exc:
         raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
@@ -3406,7 +3420,9 @@ def get_backups_route(
         503: {"description": "Persistence unavailable"},
     },
 )
-def post_create_backup_route(payload: CreateBackupRequestDTO) -> BackupRecordDTO:
+def post_create_backup_route(
+    request: Request, payload: CreateBackupRequestDTO
+) -> BackupRecordDTO:
     try:
         with Session(engine()) as session:
             return create_encrypted_backup(
@@ -3419,7 +3435,7 @@ def post_create_backup_route(payload: CreateBackupRequestDTO) -> BackupRecordDTO
                 wal_lsn=payload.wal_lsn,
                 wal_segment=payload.wal_segment,
                 source_host=payload.source_host,
-                actor_id="operator",
+                actor_id=_recovery_actor_id(request, session),
             )
     except (BackupKeyConfigError, BackupCryptoError, BackupDestinationError) as exc:
         raise HTTPException(422, str(exc)) from exc
@@ -3436,14 +3452,14 @@ def post_create_backup_route(payload: CreateBackupRequestDTO) -> BackupRecordDTO
         503: {"description": "Persistence unavailable"},
     },
 )
-def post_verify_backup_route(backup_id: str) -> BackupRecordDTO:
+def post_verify_backup_route(request: Request, backup_id: str) -> BackupRecordDTO:
     try:
         with Session(engine()) as session:
             return verify_backup_manifest(
                 session,
                 backup_id=backup_id,
                 key_provider=EnvBackupKeyProvider(),
-                actor_id="operator",
+                actor_id=_recovery_actor_id(request, session),
             )
     except RecoveryGateError as exc:
         raise HTTPException(404, str(exc)) from exc
@@ -3477,7 +3493,9 @@ def get_restore_drills_route(
         503: {"description": "Persistence unavailable"},
     },
 )
-def post_run_restore_drill_route(payload: RunRestoreDrillRequestDTO) -> RestoreDrillDTO:
+def post_run_restore_drill_route(
+    request: Request, payload: RunRestoreDrillRequestDTO
+) -> RestoreDrillDTO:
     try:
         with Session(engine()) as session:
             return run_isolated_restore_drill(
@@ -3486,13 +3504,14 @@ def post_run_restore_drill_route(payload: RunRestoreDrillRequestDTO) -> RestoreD
                 target_environment=payload.target_environment,
                 isolated_target=payload.isolated_target,
                 key_provider=EnvBackupKeyProvider(),
-                actor_id="operator",
+                actor_id=_recovery_actor_id(request, session),
             )
     except (
         RecoveryGateError,
         BackupKeyConfigError,
         BackupCryptoError,
         BackupDestinationError,
+        ValueError,
     ) as exc:
         raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
@@ -3507,7 +3526,9 @@ def post_run_restore_drill_route(payload: RunRestoreDrillRequestDTO) -> RestoreD
         503: {"description": "Persistence unavailable"},
     },
 )
-def post_reconcile_gate_route(payload: ReconcileGateRequestDTO) -> RecoveryGateDTO:
+def post_reconcile_gate_route(
+    request: Request, payload: ReconcileGateRequestDTO
+) -> RecoveryGateDTO:
     try:
         with Session(engine()) as session:
             return complete_post_restore_reconciliation(
@@ -3516,7 +3537,7 @@ def post_reconcile_gate_route(payload: ReconcileGateRequestDTO) -> RecoveryGateD
                 drill_id=payload.drill_id,
                 confirmation_phrase=payload.confirmation_phrase,
                 reason=payload.reason,
-                actor_id="operator",
+                actor_id=_recovery_actor_id(request, session),
             )
     except RecoveryGateError as exc:
         raise HTTPException(422, str(exc)) from exc
@@ -3533,6 +3554,7 @@ def post_reconcile_gate_route(payload: ReconcileGateRequestDTO) -> RecoveryGateD
     },
 )
 def post_acquire_host_ownership_route(
+    request: Request,
     payload: HostOwnershipAcquireRequestDTO,
 ) -> HostOwnershipLeaseDTO:
     try:
@@ -3542,7 +3564,7 @@ def post_acquire_host_ownership_route(
                 environment=payload.environment,
                 owner_host_id=payload.owner_host_id,
                 ttl_seconds=payload.ttl_seconds,
-                actor_id="operator",
+                actor_id=_recovery_actor_id(request, session),
             )
     except HostOwnershipError as exc:
         raise HTTPException(409, str(exc)) from exc
@@ -3559,6 +3581,7 @@ def post_acquire_host_ownership_route(
     },
 )
 def post_handover_host_ownership_route(
+    request: Request,
     payload: HostOwnershipHandoverRequestDTO,
 ) -> HostOwnershipLeaseDTO:
     try:
@@ -3570,7 +3593,7 @@ def post_handover_host_ownership_route(
                 new_host_id=payload.new_host_id,
                 expected_fencing_token=payload.expected_fencing_token,
                 ttl_seconds=payload.ttl_seconds,
-                actor_id="operator",
+                actor_id=_recovery_actor_id(request, session),
             )
     except HostOwnershipError as exc:
         raise HTTPException(409, str(exc)) from exc
@@ -3603,6 +3626,7 @@ def get_deployment_gates_route(
     },
 )
 def post_create_deployment_gate_route(
+    request: Request,
     payload: CreateDeploymentGateRequestDTO,
 ) -> DeploymentGateDTO:
     try:
@@ -3615,7 +3639,7 @@ def post_create_deployment_gate_route(
                 schema_revision=payload.schema_revision,
                 rollback_version=payload.rollback_version,
                 rollback_backup_id=payload.rollback_backup_id,
-                actor_id="operator",
+                actor_id=_recovery_actor_id(request, session),
             )
     except DeploymentGateError as exc:
         raise HTTPException(422, str(exc)) from exc
@@ -3631,13 +3655,15 @@ def post_create_deployment_gate_route(
         503: {"description": "Persistence unavailable"},
     },
 )
-def post_drain_deployment_gate_route(gate_id: str) -> DeploymentGateDTO:
+def post_drain_deployment_gate_route(
+    request: Request, gate_id: str
+) -> DeploymentGateDTO:
     try:
         with Session(engine()) as session:
             return mark_deployment_drained(
                 session,
                 gate_id=gate_id,
-                actor_id="operator",
+                actor_id=_recovery_actor_id(request, session),
                 set_recovery_gate_draining=True,
             )
     except DeploymentGateError as exc:
@@ -3655,7 +3681,7 @@ def post_drain_deployment_gate_route(gate_id: str) -> DeploymentGateDTO:
     },
 )
 def post_approve_deployment_gate_route(
-    gate_id: str, payload: ApproveDeploymentGateRequestDTO
+    request: Request, gate_id: str, payload: ApproveDeploymentGateRequestDTO
 ) -> DeploymentGateDTO:
     try:
         with Session(engine()) as session:
@@ -3663,7 +3689,7 @@ def post_approve_deployment_gate_route(
                 session,
                 gate_id=gate_id,
                 confirmation_phrase=payload.confirmation_phrase,
-                actor_id="operator",
+                actor_id=_recovery_actor_id(request, session),
             )
     except DeploymentGateError as exc:
         raise HTTPException(422, str(exc)) from exc

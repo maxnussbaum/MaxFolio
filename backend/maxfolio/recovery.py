@@ -1187,6 +1187,10 @@ def upsert_backup_policy(
 # ---------------------------------------------------------------------------
 
 
+_MAX_MOUNT_FILES = 200
+_MAX_FILE_HASH_BYTES = 16 * 1024 * 1024
+
+
 def _collect_file_mount_inventory(mounts: list[str]) -> list[dict[str, object]]:
     entries: list[dict[str, object]] = []
     for mount in mounts:
@@ -1195,18 +1199,42 @@ def _collect_file_mount_inventory(mounts: list[str]) -> list[dict[str, object]]:
             entries.append({"path": mount, "exists": False, "file_count": 0})
             continue
         if p.is_file():
-            entries.append(
-                {
-                    "path": mount,
-                    "exists": True,
-                    "file_count": 1,
-                    "sha256": _sha256_hex(p.read_bytes()),
-                }
-            )
+            if p.stat().st_size > _MAX_FILE_HASH_BYTES:
+                entries.append(
+                    {
+                        "path": mount,
+                        "exists": True,
+                        "file_count": 1,
+                        "hashed_count": 0,
+                        "skipped_oversize": 1,
+                    }
+                )
+            else:
+                entries.append(
+                    {
+                        "path": mount,
+                        "exists": True,
+                        "file_count": 1,
+                        "hashed_count": 1,
+                        "sha256": _sha256_hex(p.read_bytes()),
+                    }
+                )
             continue
-        files = sorted(f for f in p.rglob("*") if f.is_file())
+        files: list[Path] = []
+        truncated = False
+        for candidate in p.rglob("*"):
+            if not candidate.is_file():
+                continue
+            if len(files) >= _MAX_MOUNT_FILES:
+                truncated = True
+                break
+            files.append(candidate)
         file_hashes: dict[str, str] = {}
-        for f in files[:200]:
+        skipped_oversize = 0
+        for f in sorted(files):
+            if f.stat().st_size > _MAX_FILE_HASH_BYTES:
+                skipped_oversize += 1
+                continue
             rel = str(f.relative_to(p))
             file_hashes[rel] = _sha256_hex(f.read_bytes())
         entries.append(
@@ -1214,6 +1242,9 @@ def _collect_file_mount_inventory(mounts: list[str]) -> list[dict[str, object]]:
                 "path": mount,
                 "exists": True,
                 "file_count": len(files),
+                "hashed_count": len(file_hashes),
+                "skipped_oversize": skipped_oversize,
+                "truncated": truncated,
                 "hashes": file_hashes,
             }
         )
@@ -1548,7 +1579,13 @@ def run_isolated_restore_drill(
     drill_id = _new_id("drill")
     bundle = _load_bundle_for_record(backup)
     plaintext = decrypt_backup_bundle(bundle=bundle, key_provider=key_provider)
-    snapshot = cast(dict[str, object], json.loads(plaintext.decode("utf-8")))
+    try:
+        decoded_obj = cast(object, json.loads(plaintext.decode("utf-8")))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise RecoveryGateError("backup payload is not valid JSON") from exc
+    if not isinstance(decoded_obj, dict):
+        raise RecoveryGateError("backup payload must be a JSON object")
+    snapshot = cast(dict[str, object], decoded_obj)
 
     # Q389: verify core snapshot integrity before analytics or downstream resume
     integrity_passed = (
