@@ -3,11 +3,17 @@ x-app-env: &app-env
   MAXFOLIO_DATABASE_URL: postgresql+psycopg://maxfolio_app:${APP_DB_PASSWORD:?run make bootstrap}@db:5432/maxfolio
   MAXFOLIO_TEMPORAL: temporal:7233
   MAXFOLIO_PROFILE: local
+  MAXFOLIO_DATA_DIR: ${MAXFOLIO_DATA_DIR:-/var/lib/maxfolio/data}
+  MAXFOLIO_BACKUP_DIR: ${MAXFOLIO_BACKUP_DIR:-/var/lib/maxfolio/backups}
+  MAXFOLIO_WAL_ARCHIVE_ENABLED: ${MAXFOLIO_WAL_ARCHIVE_ENABLED:-0}
 x-app: &app
   image: maxfolio-backend:local
   build: {context: ., dockerfile: infra/Dockerfile}
   environment:
     <<: *app-env
+  volumes:
+    - appdata:/var/lib/maxfolio/data
+    - backupdata:/var/lib/maxfolio/backups
   networks: [internal]
 services:
   db:
@@ -43,6 +49,7 @@ services:
       POSTGRES_SEEDS: db
       DBNAME: temporal
       VISIBILITY_DBNAME: temporal_visibility
+      SKIP_DB_CREATE: "true"
   migrate:
     <<: *app
     environment:
@@ -81,3 +88,5 @@ networks:
   edge: {}
 volumes:
   pgdata: {}
+  appdata: {}
+  backupdata: {}

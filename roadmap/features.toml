@@ -801,11 +801,11 @@ epic = "Readiness"
 title = "Restore encrypted backups"
 priority = "P0"
 size = "L"
-status = "planned"
+status = "verified-local"
 dependencies = ["M23a"]
 requirements = "365-368 386-400"
 acceptance = "Restore isolated PostgreSQL and workflow state, verify manifests and require reconciliation before side effects."
-evidence = []
+evidence = ["backend/maxfolio/recovery.py","backend/maxfolio/api.py","backend/maxfolio/db.py","migrations/versions/0018_backup_restore_recovery.py","tests/test_recovery.py","tests/test_recovery_api.py","scripts/backup_restore.py","compose.yaml","formal/backup_restore_recovery.qnt","frontend/src/MaintenancePanel.tsx","frontend/src/MaintenancePanel.test.tsx","frontend/src/OperationsPanel.tsx","docs/OPERATIONS.md","docs/DECISIONS.md"]
 github_issue = 53
 
 [[feature]]

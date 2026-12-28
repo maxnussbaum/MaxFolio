@@ -543,6 +543,7 @@ def test_compose_yaml_declares_distinct_roles_and_init_script() -> None:
     )
     assert "internal: true" in compose_text
     assert '"127.0.0.1:8080:8080"' in compose_text
+    assert 'SKIP_DB_CREATE: "true"' in compose_text
 
     init_script = repo_root / "infra" / "postgres-init" / "01-roles.sh"
     assert init_script.is_file()

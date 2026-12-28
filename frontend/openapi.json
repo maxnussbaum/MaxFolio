@@ -353,6 +353,20 @@
         "title": "AppendVirtualOwnershipEventRequest",
         "type": "object"
       },
+      "ApproveDeploymentGateRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmation_phrase": {
+            "title": "Confirmation Phrase",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirmation_phrase"
+        ],
+        "title": "ApproveDeploymentGateRequestDTO",
+        "type": "object"
+      },
       "AuthSessionDTO": {
         "additionalProperties": false,
         "properties": {
@@ -558,6 +572,323 @@
           "checkpoints"
         ],
         "title": "BackfillRunDTO",
+        "type": "object"
+      },
+      "BackupPolicyDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "chunk_size_bytes": {
+            "title": "Chunk Size Bytes",
+            "type": "integer"
+          },
+          "cipher_suite": {
+            "enum": [
+              "aes-256-gcm",
+              "chacha20-poly1305"
+            ],
+            "title": "Cipher Suite",
+            "type": "string"
+          },
+          "destinations": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Destinations",
+            "type": "array"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "file_mounts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "File Mounts",
+            "type": "array"
+          },
+          "retention_days": {
+            "title": "Retention Days",
+            "type": "integer"
+          },
+          "rpo_tier": {
+            "enum": [
+              "standard",
+              "enhanced",
+              "pitr"
+            ],
+            "title": "Rpo Tier",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "wal_enabled": {
+            "title": "Wal Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "environment",
+          "cipher_suite",
+          "chunk_size_bytes",
+          "retention_days",
+          "rpo_tier",
+          "wal_enabled",
+          "file_mounts",
+          "destinations",
+          "updated_at"
+        ],
+        "title": "BackupPolicyDTO",
+        "type": "object"
+      },
+      "BackupPolicyInput": {
+        "additionalProperties": false,
+        "properties": {
+          "chunk_size_bytes": {
+            "default": 65536,
+            "maximum": 16777216.0,
+            "minimum": 1024.0,
+            "title": "Chunk Size Bytes",
+            "type": "integer"
+          },
+          "cipher_suite": {
+            "default": "aes-256-gcm",
+            "enum": [
+              "aes-256-gcm",
+              "chacha20-poly1305"
+            ],
+            "title": "Cipher Suite",
+            "type": "string"
+          },
+          "destinations": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Destinations",
+            "type": "array"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "file_mounts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "File Mounts",
+            "type": "array"
+          },
+          "retention_days": {
+            "default": 30,
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Retention Days",
+            "type": "integer"
+          },
+          "rpo_tier": {
+            "default": "standard",
+            "enum": [
+              "standard",
+              "enhanced",
+              "pitr"
+            ],
+            "title": "Rpo Tier",
+            "type": "string"
+          },
+          "wal_enabled": {
+            "default": false,
+            "title": "Wal Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "environment"
+        ],
+        "title": "BackupPolicyInput",
+        "type": "object"
+      },
+      "BackupRecordDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "backup_id": {
+            "title": "Backup Id",
+            "type": "string"
+          },
+          "bundle_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bundle Path"
+          },
+          "chunk_count": {
+            "title": "Chunk Count",
+            "type": "integer"
+          },
+          "chunk_size_bytes": {
+            "title": "Chunk Size Bytes",
+            "type": "integer"
+          },
+          "cipher_suite": {
+            "enum": [
+              "aes-256-gcm",
+              "chacha20-poly1305"
+            ],
+            "title": "Cipher Suite",
+            "type": "string"
+          },
+          "ciphertext_sha256": {
+            "title": "Ciphertext Sha256",
+            "type": "string"
+          },
+          "components": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "content_sha256": {
+            "title": "Content Sha256",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "destination_statuses": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Destination Statuses",
+            "type": "array"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "kek_id": {
+            "title": "Kek Id",
+            "type": "string"
+          },
+          "manifest_hmac": {
+            "title": "Manifest Hmac",
+            "type": "string"
+          },
+          "rpo_tier": {
+            "enum": [
+              "standard",
+              "enhanced",
+              "pitr"
+            ],
+            "title": "Rpo Tier",
+            "type": "string"
+          },
+          "schema_revision": {
+            "title": "Schema Revision",
+            "type": "string"
+          },
+          "source_host": {
+            "title": "Source Host",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "created",
+              "verified",
+              "failed",
+              "rotated"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "wal_lsn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wal Lsn"
+          },
+          "wal_segment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wal Segment"
+          }
+        },
+        "required": [
+          "backup_id",
+          "environment",
+          "status",
+          "cipher_suite",
+          "kek_id",
+          "schema_revision",
+          "content_sha256",
+          "ciphertext_sha256",
+          "chunk_count",
+          "chunk_size_bytes",
+          "manifest_hmac",
+          "rpo_tier",
+          "wal_lsn",
+          "wal_segment",
+          "components",
+          "destination_statuses",
+          "source_host",
+          "bundle_path",
+          "created_at",
+          "verified_at"
+        ],
+        "title": "BackupRecordDTO",
         "type": "object"
       },
       "BootstrapOwnerRequestDTO": {
@@ -1689,6 +2020,126 @@
         "title": "CoverageReportDTO",
         "type": "object"
       },
+      "CreateBackupRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "environment": {
+            "default": "simulated",
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "schema_revision": {
+            "default": "0018",
+            "title": "Schema Revision",
+            "type": "string"
+          },
+          "source_host": {
+            "default": "local",
+            "title": "Source Host",
+            "type": "string"
+          },
+          "wal_lsn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wal Lsn"
+          },
+          "wal_segment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wal Segment"
+          },
+          "workflow_states": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Workflow States",
+            "type": "array"
+          }
+        },
+        "title": "CreateBackupRequestDTO",
+        "type": "object"
+      },
+      "CreateDeploymentGateRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "architectures": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Architectures",
+            "type": "array"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "image_version": {
+            "title": "Image Version",
+            "type": "string"
+          },
+          "rollback_backup_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rollback Backup Id"
+          },
+          "rollback_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rollback Version"
+          },
+          "schema_revision": {
+            "default": "0018",
+            "title": "Schema Revision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "image_version",
+          "architectures"
+        ],
+        "title": "CreateDeploymentGateRequestDTO",
+        "type": "object"
+      },
       "CreateMachineIdentityRequestDTO": {
         "additionalProperties": false,
         "properties": {
@@ -1906,6 +2357,131 @@
           "envelope"
         ],
         "title": "DecisionSubmitRequest",
+        "type": "object"
+      },
+      "DeploymentGateDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_phrase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Phrase"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "architectures": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Architectures",
+            "type": "array"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "drain_completed": {
+            "title": "Drain Completed",
+            "type": "boolean"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "gate_id": {
+            "title": "Gate Id",
+            "type": "string"
+          },
+          "image_version": {
+            "title": "Image Version",
+            "type": "string"
+          },
+          "rollback_backup_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rollback Backup Id"
+          },
+          "rollback_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rollback Version"
+          },
+          "schema_revision": {
+            "title": "Schema Revision",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "drained",
+              "approved",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "gate_id",
+          "environment",
+          "image_version",
+          "architectures",
+          "schema_revision",
+          "drain_completed",
+          "rollback_version",
+          "rollback_backup_id",
+          "approval_phrase",
+          "approved_by",
+          "status",
+          "created_at",
+          "approved_at"
+        ],
+        "title": "DeploymentGateDTO",
         "type": "object"
       },
       "DiscrepancyResponse": {
@@ -3203,6 +3779,146 @@
           "entries"
         ],
         "title": "HoldingsSnapshotView",
+        "type": "object"
+      },
+      "HostOwnershipAcquireRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "owner_host_id": {
+            "title": "Owner Host Id",
+            "type": "string"
+          },
+          "ttl_seconds": {
+            "default": 300,
+            "maximum": 86400.0,
+            "minimum": 30.0,
+            "title": "Ttl Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "environment",
+          "owner_host_id"
+        ],
+        "title": "HostOwnershipAcquireRequestDTO",
+        "type": "object"
+      },
+      "HostOwnershipHandoverRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "current_host_id": {
+            "title": "Current Host Id",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "expected_fencing_token": {
+            "minimum": 1.0,
+            "title": "Expected Fencing Token",
+            "type": "integer"
+          },
+          "new_host_id": {
+            "title": "New Host Id",
+            "type": "string"
+          },
+          "ttl_seconds": {
+            "default": 300,
+            "maximum": 86400.0,
+            "minimum": 30.0,
+            "title": "Ttl Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "environment",
+          "current_host_id",
+          "new_host_id",
+          "expected_fencing_token"
+        ],
+        "title": "HostOwnershipHandoverRequestDTO",
+        "type": "object"
+      },
+      "HostOwnershipLeaseDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "acquired_at": {
+            "title": "Acquired At",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "string"
+          },
+          "fencing_token": {
+            "title": "Fencing Token",
+            "type": "integer"
+          },
+          "handover_approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover Approved By"
+          },
+          "lease_status": {
+            "enum": [
+              "active",
+              "handed_over",
+              "released"
+            ],
+            "title": "Lease Status",
+            "type": "string"
+          },
+          "owner_host_id": {
+            "title": "Owner Host Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "owner_host_id",
+          "fencing_token",
+          "lease_status",
+          "handover_approved_by",
+          "acquired_at",
+          "expires_at"
+        ],
+        "title": "HostOwnershipLeaseDTO",
         "type": "object"
       },
       "HouseholdVisibilityPolicyDTO": {
@@ -6592,6 +7308,42 @@
         "title": "RebuildVirtualOwnershipResponse",
         "type": "object"
       },
+      "ReconcileGateRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmation_phrase": {
+            "title": "Confirmation Phrase",
+            "type": "string"
+          },
+          "drill_id": {
+            "title": "Drill Id",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "drill_id",
+          "confirmation_phrase",
+          "reason"
+        ],
+        "title": "ReconcileGateRequestDTO",
+        "type": "object"
+      },
       "ReconcileVirtualOwnershipResponse": {
         "additionalProperties": false,
         "properties": {
@@ -6869,6 +7621,194 @@
           "new_password"
         ],
         "title": "RecoverOwnerRequestDTO",
+        "type": "object"
+      },
+      "RecoveryAuditEventDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "actor_id": {
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "allowed",
+              "denied",
+              "recorded"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "reason_code": {
+            "title": "Reason Code",
+            "type": "string"
+          },
+          "redacted_metadata": {
+            "additionalProperties": true,
+            "title": "Redacted Metadata",
+            "type": "object"
+          }
+        },
+        "required": [
+          "event_id",
+          "event_type",
+          "actor_id",
+          "environment",
+          "outcome",
+          "reason_code",
+          "redacted_metadata",
+          "created_at"
+        ],
+        "title": "RecoveryAuditEventDTO",
+        "type": "object"
+      },
+      "RecoveryGateDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "backup_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Id"
+          },
+          "drill_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drill Id"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "reconciliation_required",
+              "draining",
+              "migrating"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "updated_by": {
+            "title": "Updated By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "status",
+          "reason",
+          "backup_id",
+          "drill_id",
+          "updated_by",
+          "updated_at"
+        ],
+        "title": "RecoveryGateDTO",
+        "type": "object"
+      },
+      "RecoveryStatusDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "gate": {
+            "$ref": "#/components/schemas/RecoveryGateDTO"
+          },
+          "latest_backup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BackupRecordDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latest_drill": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RestoreDrillDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "policy": {
+            "$ref": "#/components/schemas/BackupPolicyDTO"
+          },
+          "startup_validation": {
+            "$ref": "#/components/schemas/StartupValidationDTO"
+          }
+        },
+        "required": [
+          "environment",
+          "gate",
+          "policy",
+          "latest_backup",
+          "latest_drill",
+          "startup_validation"
+        ],
+        "title": "RecoveryStatusDTO",
         "type": "object"
       },
       "ReplayPolicyDTO": {
@@ -7181,6 +8121,141 @@
           "source_paths"
         ],
         "title": "ResolvedLeafView",
+        "type": "object"
+      },
+      "RestoreDrillDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "analytics_deferred_until_verified": {
+            "title": "Analytics Deferred Until Verified",
+            "type": "boolean"
+          },
+          "backup_id": {
+            "title": "Backup Id",
+            "type": "string"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "drill_id": {
+            "title": "Drill Id",
+            "type": "string"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason"
+          },
+          "integrity_passed": {
+            "title": "Integrity Passed",
+            "type": "boolean"
+          },
+          "isolated_target": {
+            "title": "Isolated Target",
+            "type": "boolean"
+          },
+          "manifest_verified": {
+            "title": "Manifest Verified",
+            "type": "boolean"
+          },
+          "reconciled_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciled At"
+          },
+          "reconciliation_required": {
+            "title": "Reconciliation Required",
+            "type": "boolean"
+          },
+          "safe_workflows_resumed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Safe Workflows Resumed",
+            "type": "array"
+          },
+          "source_environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Source Environment",
+            "type": "string"
+          },
+          "started_at": {
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "failed",
+              "reconciled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Target Environment",
+            "type": "string"
+          },
+          "unsafe_workflows_held": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unsafe Workflows Held",
+            "type": "array"
+          }
+        },
+        "required": [
+          "drill_id",
+          "backup_id",
+          "source_environment",
+          "target_environment",
+          "isolated_target",
+          "status",
+          "manifest_verified",
+          "integrity_passed",
+          "analytics_deferred_until_verified",
+          "reconciliation_required",
+          "safe_workflows_resumed",
+          "unsafe_workflows_held",
+          "failure_reason",
+          "started_at",
+          "completed_at",
+          "reconciled_at"
+        ],
+        "title": "RestoreDrillDTO",
         "type": "object"
       },
       "ResumeEmergencyStopRequest": {
@@ -7555,6 +8630,37 @@
           "snapshot"
         ],
         "title": "RunReconciliationRequest",
+        "type": "object"
+      },
+      "RunRestoreDrillRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "backup_id": {
+            "title": "Backup Id",
+            "type": "string"
+          },
+          "isolated_target": {
+            "default": true,
+            "title": "Isolated Target",
+            "type": "boolean"
+          },
+          "target_environment": {
+            "default": "simulated",
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Target Environment",
+            "type": "string"
+          }
+        },
+        "required": [
+          "backup_id"
+        ],
+        "title": "RunRestoreDrillRequestDTO",
         "type": "object"
       },
       "SecurityAuditEventDTO": {
@@ -7980,6 +9086,71 @@
           "queue_dropped"
         ],
         "title": "SimulateTelemetryResponse",
+        "type": "object"
+      },
+      "StartupValidationDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "backup_key_configured": {
+            "title": "Backup Key Configured",
+            "type": "boolean"
+          },
+          "backup_key_distinct_from_vault": {
+            "title": "Backup Key Distinct From Vault",
+            "type": "boolean"
+          },
+          "blockers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "checked_at": {
+            "title": "Checked At",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live",
+              "system"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "gate_status": {
+            "enum": [
+              "open",
+              "reconciliation_required",
+              "draining",
+              "migrating"
+            ],
+            "title": "Gate Status",
+            "type": "string"
+          },
+          "ready_for_side_effects": {
+            "title": "Ready For Side Effects",
+            "type": "boolean"
+          },
+          "schema_matches": {
+            "title": "Schema Matches",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "environment",
+          "schema_matches",
+          "backup_key_configured",
+          "backup_key_distinct_from_vault",
+          "gate_status",
+          "ready_for_side_effects",
+          "blockers",
+          "checked_at"
+        ],
+        "title": "StartupValidationDTO",
         "type": "object"
       },
       "Status": {
@@ -14627,6 +15798,762 @@
           }
         },
         "summary": "Fetch Reconciliation Runs"
+      }
+    },
+    "/api/v1/recovery/audit-events": {
+      "get": {
+        "operationId": "listRecoveryAuditEvents",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "research",
+                    "simulated",
+                    "shadow",
+                    "live",
+                    "system"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecoveryAuditEventDTO"
+                  },
+                  "title": "Response Listrecoveryauditevents",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Recovery Audit Events Route"
+      }
+    },
+    "/api/v1/recovery/backups": {
+      "get": {
+        "operationId": "listBackups",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "research",
+                    "simulated",
+                    "shadow",
+                    "live",
+                    "system"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BackupRecordDTO"
+                  },
+                  "title": "Response Listbackups",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Backups Route"
+      },
+      "post": {
+        "operationId": "createEncryptedBackup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBackupRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupRecordDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Backup configuration or crypto error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Create Backup Route"
+      }
+    },
+    "/api/v1/recovery/backups/{backup_id}/verify": {
+      "post": {
+        "operationId": "verifyBackupManifest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "backup_id",
+            "required": true,
+            "schema": {
+              "title": "Backup Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupRecordDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Backup not found"
+          },
+          "422": {
+            "description": "Manifest or crypto verification failed"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Verify Backup Route"
+      }
+    },
+    "/api/v1/recovery/deployment-gates": {
+      "get": {
+        "operationId": "listDeploymentGates",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "research",
+                    "simulated",
+                    "shadow",
+                    "live",
+                    "system"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeploymentGateDTO"
+                  },
+                  "title": "Response Listdeploymentgates",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Deployment Gates Route"
+      },
+      "post": {
+        "operationId": "createDeploymentGate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDeploymentGateRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentGateDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Deployment gate validation failed"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Create Deployment Gate Route"
+      }
+    },
+    "/api/v1/recovery/deployment-gates/{gate_id}/approve": {
+      "post": {
+        "operationId": "approveDeploymentGate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gate_id",
+            "required": true,
+            "schema": {
+              "title": "Gate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveDeploymentGateRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentGateDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Approval denied"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Approve Deployment Gate Route"
+      }
+    },
+    "/api/v1/recovery/deployment-gates/{gate_id}/drain": {
+      "post": {
+        "operationId": "markDeploymentDrained",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gate_id",
+            "required": true,
+            "schema": {
+              "title": "Gate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentGateDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Deployment gate not found"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Drain Deployment Gate Route"
+      }
+    },
+    "/api/v1/recovery/drills": {
+      "get": {
+        "operationId": "listRestoreDrills",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "research",
+                    "simulated",
+                    "shadow",
+                    "live",
+                    "system"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RestoreDrillDTO"
+                  },
+                  "title": "Response Listrestoredrills",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Restore Drills Route"
+      },
+      "post": {
+        "operationId": "runRestoreDrill",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRestoreDrillRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreDrillDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Restore drill failed closed"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Run Restore Drill Route"
+      }
+    },
+    "/api/v1/recovery/host-ownership/acquire": {
+      "post": {
+        "operationId": "acquireHostOwnership",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HostOwnershipAcquireRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostOwnershipLeaseDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Environment already owned"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Acquire Host Ownership Route"
+      }
+    },
+    "/api/v1/recovery/host-ownership/handover": {
+      "post": {
+        "operationId": "handoverHostOwnership",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HostOwnershipHandoverRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostOwnershipLeaseDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Fencing token mismatch or wrong owner"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Handover Host Ownership Route"
+      }
+    },
+    "/api/v1/recovery/policies": {
+      "get": {
+        "operationId": "getBackupPolicy",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "default": "simulated",
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live",
+                "system"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupPolicyDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Backup Policy Route"
+      },
+      "put": {
+        "operationId": "upsertBackupPolicy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupPolicyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupPolicyDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid policy"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Put Backup Policy Route"
+      }
+    },
+    "/api/v1/recovery/reconcile": {
+      "post": {
+        "operationId": "reconcileRecoveryGate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconcileGateRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryGateDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Reconciliation gate denied"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Reconcile Gate Route"
+      }
+    },
+    "/api/v1/recovery/status": {
+      "get": {
+        "operationId": "getRecoveryStatus",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "default": "simulated",
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live",
+                "system"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryStatusDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Recovery Status Route"
       }
     },
     "/api/v1/rule-packs": {

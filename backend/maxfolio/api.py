@@ -249,6 +249,42 @@ from .reconciliation import (
     set_position_designation,
     upsert_freshness_policy,
 )
+from .recovery import (
+    BackupCryptoError,
+    BackupDestinationError,
+    BackupKeyConfigError,
+    BackupPolicyDTO,
+    BackupPolicyInput,
+    BackupRecordDTO,
+    DeploymentGateDTO,
+    DeploymentGateError,
+    EnvBackupKeyProvider,
+    HostOwnershipError,
+    HostOwnershipLeaseDTO,
+    RecoveryAuditEventDTO,
+    RecoveryEnvironment,
+    RecoveryGateDTO,
+    RecoveryGateError,
+    RestoreDrillDTO,
+    StartupValidationDTO,
+    acquire_host_ownership,
+    approve_deployment_gate,
+    complete_post_restore_reconciliation,
+    create_deployment_gate,
+    create_encrypted_backup,
+    get_backup_policy,
+    get_recovery_gate,
+    handover_host_ownership,
+    list_backups,
+    list_deployment_gates,
+    list_recovery_audit_events,
+    list_restore_drills,
+    mark_deployment_drained,
+    run_isolated_restore_drill,
+    upsert_backup_policy,
+    validate_startup_state,
+    verify_backup_manifest,
+)
 from .security import (
     SESSION_COOKIE_NAME,
     AuthenticationError,
@@ -3196,3 +3232,484 @@ def post_check_credential_access_route(
         except (KeyError, SQLAlchemyError):
             pass
         return CredentialAccessCheckResponseDTO(allowed=False, reason=str(exc))
+
+
+# ---------------------------------------------------------------------------
+# M23b: Encrypted Backups, Manifests, Restore Drills, Reconciliation & Gates
+# ---------------------------------------------------------------------------
+
+
+class RecoveryStatusDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    environment: RecoveryEnvironment
+    gate: RecoveryGateDTO
+    policy: BackupPolicyDTO
+    latest_backup: BackupRecordDTO | None
+    latest_drill: RestoreDrillDTO | None
+    startup_validation: StartupValidationDTO
+
+
+class CreateBackupRequestDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    environment: RecoveryEnvironment = "simulated"
+    schema_revision: str = "0018"
+    wal_lsn: str | None = None
+    wal_segment: str | None = None
+    source_host: str = "local"
+    workflow_states: list[dict[str, object]] = Field(default_factory=list)
+
+
+class RunRestoreDrillRequestDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    backup_id: str
+    target_environment: RecoveryEnvironment = "simulated"
+    isolated_target: bool = True
+
+
+class ReconcileGateRequestDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    environment: RecoveryEnvironment
+    drill_id: str
+    confirmation_phrase: str
+    reason: str
+
+
+class HostOwnershipAcquireRequestDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    environment: RecoveryEnvironment
+    owner_host_id: str
+    ttl_seconds: int = Field(default=300, ge=30, le=86400)
+
+
+class HostOwnershipHandoverRequestDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    environment: RecoveryEnvironment
+    current_host_id: str
+    new_host_id: str
+    expected_fencing_token: int = Field(ge=1)
+    ttl_seconds: int = Field(default=300, ge=30, le=86400)
+
+
+class CreateDeploymentGateRequestDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    environment: RecoveryEnvironment
+    image_version: str
+    architectures: list[str]
+    schema_revision: str = "0018"
+    rollback_version: str | None = None
+    rollback_backup_id: str | None = None
+
+
+class ApproveDeploymentGateRequestDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    confirmation_phrase: str
+
+
+def _default_backup_dir() -> FilePath:
+    return FilePath(os.environ.get("MAXFOLIO_BACKUP_DIR", ".maxfolio/backups"))
+
+
+def _recovery_actor_id(request: Request, session: Session) -> str:
+    """Resolve authenticated session or machine identity ID for audit attribution."""
+    auth_sess, auth_ident = _resolve_authenticated_session(request, session)
+    if auth_sess is not None:
+        return auth_sess.session_id
+    if auth_ident is not None:
+        return auth_ident.identity_id
+    return "operator"
+
+
+@app.get(
+    "/api/v1/recovery/status",
+    operation_id="getRecoveryStatus",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_recovery_status_route(
+    environment: Annotated[RecoveryEnvironment, Query()] = "simulated",
+) -> RecoveryStatusDTO:
+    try:
+        with Session(engine()) as session:
+            gate = get_recovery_gate(session, environment)
+            policy = get_backup_policy(session, environment)
+            backups = list_backups(session, environment=environment, limit=1)
+            drills = list_restore_drills(session, environment=environment, limit=1)
+            startup = validate_startup_state(
+                session,
+                environment=environment,
+                expected_schema_revision="0018",
+                backup_key_provider=EnvBackupKeyProvider(),
+            )
+            return RecoveryStatusDTO(
+                environment=environment,
+                gate=gate,
+                policy=policy,
+                latest_backup=backups[0] if backups else None,
+                latest_drill=drills[0] if drills else None,
+                startup_validation=startup,
+            )
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/recovery/policies",
+    operation_id="getBackupPolicy",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_backup_policy_route(
+    environment: Annotated[RecoveryEnvironment, Query()] = "simulated",
+) -> BackupPolicyDTO:
+    try:
+        with Session(engine()) as session:
+            return get_backup_policy(session, environment)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.put(
+    "/api/v1/recovery/policies",
+    operation_id="upsertBackupPolicy",
+    responses={
+        422: {"description": "Invalid policy"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def put_backup_policy_route(
+    request: Request, payload: BackupPolicyInput
+) -> BackupPolicyDTO:
+    try:
+        with Session(engine()) as session:
+            return upsert_backup_policy(
+                session, payload, actor_id=_recovery_actor_id(request, session)
+            )
+    except (RecoveryGateError, BackupCryptoError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/recovery/backups",
+    operation_id="listBackups",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_backups_route(
+    environment: Annotated[RecoveryEnvironment | None, Query()] = None,
+    limit: int = Query(default=50, ge=1, le=200),
+) -> list[BackupRecordDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_backups(session, environment=environment, limit=limit)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/recovery/backups",
+    operation_id="createEncryptedBackup",
+    responses={
+        422: {"description": "Backup configuration or crypto error"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_create_backup_route(
+    request: Request, payload: CreateBackupRequestDTO
+) -> BackupRecordDTO:
+    try:
+        with Session(engine()) as session:
+            return create_encrypted_backup(
+                session,
+                environment=payload.environment,
+                key_provider=EnvBackupKeyProvider(),
+                local_backup_dir=_default_backup_dir(),
+                workflow_states=payload.workflow_states,
+                schema_revision=payload.schema_revision,
+                wal_lsn=payload.wal_lsn,
+                wal_segment=payload.wal_segment,
+                source_host=payload.source_host,
+                actor_id=_recovery_actor_id(request, session),
+            )
+    except (BackupKeyConfigError, BackupCryptoError, BackupDestinationError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/recovery/backups/{backup_id}/verify",
+    operation_id="verifyBackupManifest",
+    responses={
+        404: {"description": "Backup not found"},
+        422: {"description": "Manifest or crypto verification failed"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_verify_backup_route(request: Request, backup_id: str) -> BackupRecordDTO:
+    try:
+        with Session(engine()) as session:
+            return verify_backup_manifest(
+                session,
+                backup_id=backup_id,
+                key_provider=EnvBackupKeyProvider(),
+                actor_id=_recovery_actor_id(request, session),
+            )
+    except RecoveryGateError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (BackupKeyConfigError, BackupCryptoError, BackupDestinationError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/recovery/drills",
+    operation_id="listRestoreDrills",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_restore_drills_route(
+    environment: Annotated[RecoveryEnvironment | None, Query()] = None,
+    limit: int = Query(default=50, ge=1, le=200),
+) -> list[RestoreDrillDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_restore_drills(session, environment=environment, limit=limit)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/recovery/drills",
+    operation_id="runRestoreDrill",
+    responses={
+        422: {"description": "Restore drill failed closed"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_run_restore_drill_route(
+    request: Request, payload: RunRestoreDrillRequestDTO
+) -> RestoreDrillDTO:
+    try:
+        with Session(engine()) as session:
+            return run_isolated_restore_drill(
+                session,
+                backup_id=payload.backup_id,
+                target_environment=payload.target_environment,
+                isolated_target=payload.isolated_target,
+                key_provider=EnvBackupKeyProvider(),
+                actor_id=_recovery_actor_id(request, session),
+            )
+    except (
+        RecoveryGateError,
+        BackupKeyConfigError,
+        BackupCryptoError,
+        BackupDestinationError,
+        ValueError,
+    ) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/recovery/reconcile",
+    operation_id="reconcileRecoveryGate",
+    responses={
+        422: {"description": "Reconciliation gate denied"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_reconcile_gate_route(
+    request: Request, payload: ReconcileGateRequestDTO
+) -> RecoveryGateDTO:
+    try:
+        with Session(engine()) as session:
+            return complete_post_restore_reconciliation(
+                session,
+                environment=payload.environment,
+                drill_id=payload.drill_id,
+                confirmation_phrase=payload.confirmation_phrase,
+                reason=payload.reason,
+                actor_id=_recovery_actor_id(request, session),
+            )
+    except RecoveryGateError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/recovery/host-ownership/acquire",
+    operation_id="acquireHostOwnership",
+    responses={
+        409: {"description": "Environment already owned"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_acquire_host_ownership_route(
+    request: Request,
+    payload: HostOwnershipAcquireRequestDTO,
+) -> HostOwnershipLeaseDTO:
+    try:
+        with Session(engine()) as session:
+            return acquire_host_ownership(
+                session,
+                environment=payload.environment,
+                owner_host_id=payload.owner_host_id,
+                ttl_seconds=payload.ttl_seconds,
+                actor_id=_recovery_actor_id(request, session),
+            )
+    except HostOwnershipError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/recovery/host-ownership/handover",
+    operation_id="handoverHostOwnership",
+    responses={
+        409: {"description": "Fencing token mismatch or wrong owner"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_handover_host_ownership_route(
+    request: Request,
+    payload: HostOwnershipHandoverRequestDTO,
+) -> HostOwnershipLeaseDTO:
+    try:
+        with Session(engine()) as session:
+            return handover_host_ownership(
+                session,
+                environment=payload.environment,
+                current_host_id=payload.current_host_id,
+                new_host_id=payload.new_host_id,
+                expected_fencing_token=payload.expected_fencing_token,
+                ttl_seconds=payload.ttl_seconds,
+                actor_id=_recovery_actor_id(request, session),
+            )
+    except HostOwnershipError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/recovery/deployment-gates",
+    operation_id="listDeploymentGates",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_deployment_gates_route(
+    environment: Annotated[RecoveryEnvironment | None, Query()] = None,
+    limit: int = Query(default=50, ge=1, le=200),
+) -> list[DeploymentGateDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_deployment_gates(session, environment=environment, limit=limit)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/recovery/deployment-gates",
+    operation_id="createDeploymentGate",
+    responses={
+        422: {"description": "Deployment gate validation failed"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_create_deployment_gate_route(
+    request: Request,
+    payload: CreateDeploymentGateRequestDTO,
+) -> DeploymentGateDTO:
+    try:
+        with Session(engine()) as session:
+            return create_deployment_gate(
+                session,
+                environment=payload.environment,
+                image_version=payload.image_version,
+                architectures=payload.architectures,
+                schema_revision=payload.schema_revision,
+                rollback_version=payload.rollback_version,
+                rollback_backup_id=payload.rollback_backup_id,
+                actor_id=_recovery_actor_id(request, session),
+            )
+    except DeploymentGateError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/recovery/deployment-gates/{gate_id}/drain",
+    operation_id="markDeploymentDrained",
+    responses={
+        422: {"description": "Deployment gate not found"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_drain_deployment_gate_route(
+    request: Request, gate_id: str
+) -> DeploymentGateDTO:
+    try:
+        with Session(engine()) as session:
+            return mark_deployment_drained(
+                session,
+                gate_id=gate_id,
+                actor_id=_recovery_actor_id(request, session),
+                set_recovery_gate_draining=True,
+            )
+    except DeploymentGateError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/recovery/deployment-gates/{gate_id}/approve",
+    operation_id="approveDeploymentGate",
+    responses={
+        422: {"description": "Approval denied"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_approve_deployment_gate_route(
+    request: Request, gate_id: str, payload: ApproveDeploymentGateRequestDTO
+) -> DeploymentGateDTO:
+    try:
+        with Session(engine()) as session:
+            return approve_deployment_gate(
+                session,
+                gate_id=gate_id,
+                confirmation_phrase=payload.confirmation_phrase,
+                actor_id=_recovery_actor_id(request, session),
+            )
+    except DeploymentGateError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/recovery/audit-events",
+    operation_id="listRecoveryAuditEvents",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_recovery_audit_events_route(
+    environment: Annotated[RecoveryEnvironment | None, Query()] = None,
+    limit: int = Query(default=100, ge=1, le=500),
+) -> list[RecoveryAuditEventDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_recovery_audit_events(
+                session, environment=environment, limit=limit
+            )
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
