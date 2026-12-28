@@ -11110,6 +11110,11 @@ export type createPriceCorporateActionResponse200 = {
   status: 200
 }
 
+export type createPriceCorporateActionResponse409 = {
+  data: void
+  status: 409
+}
+
 export type createPriceCorporateActionResponse422 = {
   data: void
   status: 422
@@ -11123,7 +11128,7 @@ export type createPriceCorporateActionResponse503 = {
 export type createPriceCorporateActionResponseSuccess = (createPriceCorporateActionResponse200) & {
   headers: Headers;
 };
-export type createPriceCorporateActionResponseError = (createPriceCorporateActionResponse422 | createPriceCorporateActionResponse503) & {
+export type createPriceCorporateActionResponseError = (createPriceCorporateActionResponse409 | createPriceCorporateActionResponse422 | createPriceCorporateActionResponse503) & {
   headers: Headers;
 };
 
@@ -11488,6 +11493,11 @@ export type runPriceBackfillResponse200 = {
   status: 200
 }
 
+export type runPriceBackfillResponse409 = {
+  data: void
+  status: 409
+}
+
 export type runPriceBackfillResponse422 = {
   data: void
   status: 422
@@ -11501,7 +11511,7 @@ export type runPriceBackfillResponse503 = {
 export type runPriceBackfillResponseSuccess = (runPriceBackfillResponse200) & {
   headers: Headers;
 };
-export type runPriceBackfillResponseError = (runPriceBackfillResponse422 | runPriceBackfillResponse503) & {
+export type runPriceBackfillResponseError = (runPriceBackfillResponse409 | runPriceBackfillResponse422 | runPriceBackfillResponse503) & {
   headers: Headers;
 };
 
@@ -11842,6 +11852,11 @@ export type reversePriceOverrideResponse404 = {
   status: 404
 }
 
+export type reversePriceOverrideResponse409 = {
+  data: void
+  status: 409
+}
+
 export type reversePriceOverrideResponse422 = {
   data: void
   status: 422
@@ -11855,7 +11870,7 @@ export type reversePriceOverrideResponse503 = {
 export type reversePriceOverrideResponseSuccess = (reversePriceOverrideResponse200) & {
   headers: Headers;
 };
-export type reversePriceOverrideResponseError = (reversePriceOverrideResponse404 | reversePriceOverrideResponse422 | reversePriceOverrideResponse503) & {
+export type reversePriceOverrideResponseError = (reversePriceOverrideResponse404 | reversePriceOverrideResponse409 | reversePriceOverrideResponse422 | reversePriceOverrideResponse503) & {
   headers: Headers;
 };
 
@@ -12322,6 +12337,11 @@ export type createPriceRetentionPolicyResponse200 = {
   status: 200
 }
 
+export type createPriceRetentionPolicyResponse409 = {
+  data: void
+  status: 409
+}
+
 export type createPriceRetentionPolicyResponse422 = {
   data: void
   status: 422
@@ -12335,7 +12355,7 @@ export type createPriceRetentionPolicyResponse503 = {
 export type createPriceRetentionPolicyResponseSuccess = (createPriceRetentionPolicyResponse200) & {
   headers: Headers;
 };
-export type createPriceRetentionPolicyResponseError = (createPriceRetentionPolicyResponse422 | createPriceRetentionPolicyResponse503) & {
+export type createPriceRetentionPolicyResponseError = (createPriceRetentionPolicyResponse409 | createPriceRetentionPolicyResponse422 | createPriceRetentionPolicyResponse503) & {
   headers: Headers;
 };
 

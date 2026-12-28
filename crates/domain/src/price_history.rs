@@ -683,9 +683,10 @@ pub fn compute_split_adjustment_factors(
     let mut cum_tr = Decimal::ONE;
 
     // Walk backwards from most recent date, applying every action with ex_date strictly
-    // after `d` (and <= prev upper bound) so actions on missing/non-trading dates are never dropped.
+    // after `d` (and <= prev upper bound) so actions on missing/non-trading dates or
+    // trailing dates <= basis_date are never dropped.
     let mut upper_bound: Option<NaiveDate> = None;
-    for (idx, &d) in ordered_dates.iter().enumerate().rev() {
+    for &d in ordered_dates.iter().rev() {
         let mut s_step = Decimal::ONE;
         let mut div_step = Decimal::ZERO;
         for (&ex, &s_mult) in split_ratios.iter().rev() {
@@ -698,23 +699,20 @@ pub fn compute_split_adjustment_factors(
                 div_step += amt;
             }
         }
-        if upper_bound.is_some() {
-            cum_split *= s_step;
-            cum_tr *= s_step;
-            if div_step > Decimal::ZERO
-                && let Some(&close_d) = closes_by_date.get(&d)
-            {
-                if close_d <= div_step {
-                    return Err(PriceHistoryError::InvalidOhlcBounds(format!(
-                        "cash dividend ({div_step}) must be strictly less than prior close ({close_d}) on {}",
-                        d.format("%Y-%m-%d")
-                    )));
-                }
-                let tr_mult = (close_d - div_step) / close_d;
-                cum_tr *= tr_mult;
+        cum_split *= s_step;
+        cum_tr *= s_step;
+        if div_step > Decimal::ZERO
+            && let Some(&close_d) = closes_by_date.get(&d)
+        {
+            if close_d <= div_step {
+                return Err(PriceHistoryError::InvalidOhlcBounds(format!(
+                    "cash dividend ({div_step}) must be strictly less than prior close ({close_d}) on {}",
+                    d.format("%Y-%m-%d")
+                )));
             }
+            let tr_mult = (close_d - div_step) / close_d;
+            cum_tr *= tr_mult;
         }
-        let _ = idx;
         results.push(AdjustmentFactorPoint {
             session_date: d.format("%Y-%m-%d").to_string(),
             split_factor_str: cum_split.round_dp(12).normalize().to_string(),

@@ -11133,6 +11133,9 @@
             },
             "description": "Successful Response"
           },
+          "409": {
+            "description": "Conflicting action_id"
+          },
           "422": {
             "description": "Invalid corporate action"
           },
@@ -11323,6 +11326,9 @@
             },
             "description": "Successful Response"
           },
+          "409": {
+            "description": "Conflicting idempotency_key"
+          },
           "422": {
             "description": "Invalid backfill request"
           },
@@ -11456,6 +11462,9 @@
           },
           "404": {
             "description": "Override not found"
+          },
+          "409": {
+            "description": "Conflicting reversal_id"
           },
           "422": {
             "description": "Invalid reversal"
@@ -11612,6 +11621,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "409": {
+            "description": "Conflicting policy_id"
           },
           "422": {
             "description": "Invalid retention policy"

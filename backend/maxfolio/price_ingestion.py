@@ -1064,6 +1064,20 @@ def compute_and_store_adjustment_factors(
 def record_price_proxy_link(
     session: Session, payload: ProxyLinkInputDTO
 ) -> dict[str, object]:
+    import maxfolio_native
+
+    c_hash = _sha256_canonical(payload.model_dump(mode="json"))
+    existing_link = session.get(PriceProxyLink, payload.proxy_link_id)
+    if existing_link is not None:
+        if existing_link.content_hash != c_hash:
+            raise PriceConflictValidationError(
+                f"proxy_link_id {payload.proxy_link_id!r} already exists with different payload"
+            )
+        return {
+            "proxy_link_id": payload.proxy_link_id,
+            "content_hash": existing_link.content_hash,
+        }
+
     existing_links = list(session.scalars(select(PriceProxyLink)))
     candidate_list: list[dict[str, str]] = [
         {
@@ -1086,24 +1100,12 @@ def record_price_proxy_link(
             "scale_factor_str": payload.scale_factor_str,
         }
     )
-    import maxfolio_native
 
     try:
         maxfolio_native.validate_proxy_links_json(json.dumps(candidate_list))
     except ValueError as exc:
         raise PriceConflictValidationError(str(exc)) from exc
 
-    c_hash = _sha256_canonical(payload.model_dump(mode="json"))
-    existing_link = session.get(PriceProxyLink, payload.proxy_link_id)
-    if existing_link is not None:
-        if existing_link.content_hash != c_hash:
-            raise PriceConflictValidationError(
-                f"proxy_link_id {payload.proxy_link_id!r} already exists with different payload"
-            )
-        return {
-            "proxy_link_id": payload.proxy_link_id,
-            "content_hash": existing_link.content_hash,
-        }
     session.add(
         PriceProxyLink(
             proxy_link_id=payload.proxy_link_id,
@@ -1231,6 +1233,8 @@ def reverse_price_override(
 ) -> dict[str, object]:
     if not reason.strip():
         raise PriceHistoryServiceError("reversal reason must be non-empty")
+    if not author.strip():
+        raise PriceHistoryServiceError("reversal author must be non-empty")
     target = session.get(PriceOverride, override_id)
     if target is None:
         raise PriceNotFoundError(f"override not found: {override_id}")

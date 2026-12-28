@@ -940,3 +940,44 @@ def test_second_review_regressions(db_session: Session, tmp_path: Path) -> None:
         export_dataset_parquet_enforced(
             db_session, ds.dataset_id, as_of_date="2024-05-25", root_dir=tmp_path
         )
+
+    # 6. Trailing ex_date (max(session_dates) < ex_date <= basis_date) must adjust prior bars
+    trailing_json = maxfolio_native.compute_split_adjustment_factors_json(
+        json.dumps(
+            [
+                {"session_date": "2024-05-23", "close_str": "200.00"},
+                {"session_date": "2024-05-24", "close_str": "100.00"},
+            ]
+        ),
+        json.dumps(
+            [
+                {
+                    "action_kind": "split",
+                    "ex_date": "2024-05-28",
+                    "ratio_num_str": "2",
+                    "ratio_den_str": "1",
+                }
+            ]
+        ),
+        "2024-05-28",
+    )
+    trailing = cast(list[dict[str, str]], json.loads(trailing_json))
+    assert trailing[0]["split_factor_str"] == "0.5"
+    assert trailing[1]["split_factor_str"] == "0.5"
+
+    # 7. Identical record_price_proxy_link retry must be idempotent (no self-overlap)
+    px_payload = ProxyLinkInputDTO(
+        proxy_link_id="px_idem_retry",
+        instrument_id="inst_synth_eq",
+        proxy_instrument_id="inst_synth_old_proxy",
+        manifest_hash=MANIFEST_HASH,
+        effective_from="2024-05-01",
+        effective_until="2024-05-23",
+        scale_factor_str="2",
+        known_at="2024-05-01T00:00:00Z",
+        reason="Idempotent retry test",
+    )
+    first_px = record_price_proxy_link(db_session, px_payload)
+    db_session.commit()
+    second_px = record_price_proxy_link(db_session, px_payload)
+    assert first_px == second_px

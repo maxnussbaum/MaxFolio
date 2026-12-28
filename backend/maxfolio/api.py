@@ -1684,6 +1684,7 @@ class PriceQuarantineDTO(BaseModel):
     "/api/v1/prices/retention-policies",
     operation_id="createPriceRetentionPolicy",
     responses={
+        409: {"description": "Conflicting policy_id"},
         422: {"description": "Invalid retention policy"},
         503: {"description": "Persistence unavailable"},
     },
@@ -1696,6 +1697,8 @@ def post_price_retention_policy(
             res = record_retention_policy(session, payload)
             session.commit()
             return res
+    except PriceConflictValidationError as exc:
+        raise HTTPException(409, str(exc)) from exc
     except PriceHistoryServiceError as exc:
         raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
@@ -1721,6 +1724,7 @@ def get_price_retention_policies(
     "/api/v1/prices/ingest/backfill",
     operation_id="runPriceBackfill",
     responses={
+        409: {"description": "Conflicting idempotency_key"},
         422: {"description": "Invalid backfill request"},
         503: {"description": "Persistence unavailable"},
     },
@@ -1737,6 +1741,8 @@ def post_price_backfill(payload: BackfillInputDTO) -> BackfillRunDTO:
             res = run_backfill(session, payload, source)
             session.commit()
             return res
+    except PriceConflictValidationError as exc:
+        raise HTTPException(409, str(exc)) from exc
     except (PriceHistoryServiceError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
@@ -1929,6 +1935,7 @@ def get_price_quarantine() -> list[PriceQuarantineDTO]:
     "/api/v1/prices/corporate-actions",
     operation_id="createPriceCorporateAction",
     responses={
+        409: {"description": "Conflicting action_id"},
         422: {"description": "Invalid corporate action"},
         503: {"description": "Persistence unavailable"},
     },
@@ -1941,6 +1948,8 @@ def post_price_corporate_action(
             res = record_corporate_action(session, payload)
             session.commit()
             return res
+    except PriceConflictValidationError as exc:
+        raise HTTPException(409, str(exc)) from exc
     except (PriceHistoryServiceError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
@@ -1995,6 +2004,7 @@ def post_price_override(payload: PriceOverrideInputDTO) -> dict[str, object]:
     operation_id="reversePriceOverride",
     responses={
         404: {"description": "Override not found"},
+        409: {"description": "Conflicting reversal_id"},
         422: {"description": "Invalid reversal"},
         503: {"description": "Persistence unavailable"},
     },
@@ -2016,6 +2026,8 @@ def post_reverse_price_override(
             return res
     except PriceNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
+    except PriceConflictValidationError as exc:
+        raise HTTPException(409, str(exc)) from exc
     except PriceHistoryServiceError as exc:
         raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
