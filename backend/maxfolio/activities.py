@@ -549,3 +549,11 @@ def ingest_price_chunk_activity(
         except _NON_RETRYABLE_ERRORS as exc:
             session.rollback()
             _raise_typed(exc)
+        except ValueError as exc:
+            session.rollback()
+            raise ApplicationError(
+                str(exc), type="PriceValidationError", non_retryable=True
+            ) from exc
+        except Exception:
+            session.rollback()
+            raise

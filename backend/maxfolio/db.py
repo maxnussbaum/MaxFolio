@@ -2653,6 +2653,16 @@ class PriceDataset(Base):
 
 class PriceBar(Base):
     __tablename__ = "price_bars"
+    __table_args__: tuple[UniqueConstraint, ...] = (
+        UniqueConstraint(
+            "dataset_id",
+            "instrument_id",
+            "granularity",
+            "session_date",
+            "venue_mic",
+            name="uq_price_bars_dataset_key",
+        ),
+    )
 
     bar_id: Mapped[str] = mapped_column(String(128), primary_key=True)
     dataset_id: Mapped[str] = mapped_column(

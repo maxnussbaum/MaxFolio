@@ -1720,7 +1720,11 @@ def get_price_retention_policies(
     responses={422: {"description": "Invalid backfill request"}, 503: {"description": "Persistence unavailable"}},
 )
 def post_price_backfill(payload: BackfillInputDTO) -> BackfillRunDTO:
-    fixture = FilePath("config/prices/synthetic_daily_bars_v1.toml")
+    default_fixture = (
+        FilePath(__file__).resolve().parents[2]
+        / "config/prices/synthetic_daily_bars_v1.toml"
+    )
+    fixture = FilePath(os.environ.get("MAXFOLIO_PRICE_FIXTURE", str(default_fixture)))
     try:
         source = FixturePriceBarSource(fixture)
         with Session(engine()) as session:
@@ -1758,7 +1762,8 @@ def get_price_bars(
     start_date: Annotated[str | None, Query()] = None,
     end_date: Annotated[str | None, Query()] = None,
     as_of_known_at: Annotated[str | None, Query()] = None,
-    as_of_date: Annotated[str, Query()] = "2024-12-31",
+    as_of_date: Annotated[str | None, Query()] = None,
+    require_as_of: Annotated[bool, Query()] = False,
     granularity: Annotated[Granularity, Query()] = "daily",
     include_adjusted: Annotated[bool, Query()] = False,
     adjustment_version: Annotated[str | None, Query()] = None,
@@ -1774,6 +1779,7 @@ def get_price_bars(
                 end_date=end_date,
                 as_of_known_at=as_of_known_at,
                 as_of_date=as_of_date,
+                require_as_of=require_as_of,
                 granularity=granularity,
                 include_adjusted=include_adjusted,
                 adjustment_version=adjustment_version,

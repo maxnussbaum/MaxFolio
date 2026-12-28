@@ -10941,9 +10941,25 @@
             "name": "as_of_date",
             "required": false,
             "schema": {
-              "default": "2024-12-31",
-              "title": "As Of Date",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of Date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "require_as_of",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Require As Of",
+              "type": "boolean"
             }
           },
           {

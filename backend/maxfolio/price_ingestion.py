@@ -809,6 +809,9 @@ def run_backfill(
         chunks_total=total_chunks,
     )
     run.chunks_total = total_chunks
+    if run.status in ("running", "paused"):
+        run.start_date = min(run.start_date, payload.start_date)
+        run.end_date = max(run.end_date, payload.end_date)
     run.status = "running"
 
     processed_now = 0
@@ -943,6 +946,8 @@ def compute_and_store_adjustment_factors(
                 PriceBar.instrument_id == instrument_id,
                 PriceBar.granularity == "daily",
                 PriceBar.known_at <= known_dt,
+                PriceBar.effective_at <= known_dt,
+                (PriceBar.published_at.is_(None) | (PriceBar.published_at <= known_dt)),
             )
             .order_by(PriceBar.session_date, PriceBar.known_at, PriceBar.bar_id)
         )
@@ -960,6 +965,11 @@ def compute_and_store_adjustment_factors(
             .where(
                 PriceCorporateAction.instrument_id == instrument_id,
                 PriceCorporateAction.known_at <= known_dt,
+                PriceCorporateAction.effective_at <= known_dt,
+                (
+                    PriceCorporateAction.published_at.is_(None)
+                    | (PriceCorporateAction.published_at <= known_dt)
+                ),
             )
             .order_by(PriceCorporateAction.ex_date)
         )
@@ -1212,7 +1222,8 @@ def query_bitemporal_bars(
     start_date: str | None = None,
     end_date: str | None = None,
     as_of_known_at: str | None = None,
-    as_of_date: str = "2024-12-31",
+    as_of_date: str | None = None,
+    require_as_of: bool = False,
     granularity: Granularity = "daily",
     include_adjusted: bool = False,
     adjustment_version: str | None = None,
@@ -1221,6 +1232,28 @@ def query_bitemporal_bars(
     parquet_root: Path | None = None,
 ) -> list[PriceBarViewDTO]:
     """Query raw/adjusted/proxied bars with strict bitemporal cutoff and retention enforcement."""
+    if require_as_of and as_of_known_at is None:
+        raise PriceHistoryServiceError(
+            "as_of_known_at is required when require_as_of=True to prevent lookahead bias"
+        )
+    effective_as_of_date = (
+        as_of_date
+        if as_of_date is not None
+        else (
+            _parse_utc(as_of_known_at).date().isoformat()
+            if as_of_known_at is not None
+            else "9999-12-31"
+        )
+    )
+    policy_cache: dict[str, PriceRetentionPolicy | None] = {}
+
+    def _cached_policy(provider_id: str) -> PriceRetentionPolicy | None:
+        if provider_id not in policy_cache:
+            policy_cache[provider_id] = _active_retention_policy(
+                session, provider_id, effective_as_of_date, as_of_known_at
+            )
+        return policy_cache[provider_id]
+
     if backend == "duckdb":
         if include_adjusted or include_proxy:
             raise PriceHistoryServiceError(
@@ -1237,10 +1270,10 @@ def query_bitemporal_bars(
         )
         views: list[PriceBarViewDTO] = []
         for dr in duck_rows:
-            pol = _active_retention_policy(
-                session, dr["provider_id"], as_of_date, as_of_known_at
+            pol = _cached_policy(dr["provider_id"])
+            allowed, _ = _check_retention(
+                pol, effective_as_of_date, dr["session_date"], "read"
             )
-            allowed, _ = _check_retention(pol, as_of_date, dr["session_date"], "read")
             if not allowed:
                 continue
             views.append(
@@ -1275,7 +1308,12 @@ def query_bitemporal_bars(
     if end_date is not None:
         stmt = stmt.where(PriceBar.session_date <= end_date)
     if as_of_known_at is not None:
-        stmt = stmt.where(PriceBar.known_at <= _parse_utc(as_of_known_at))
+        cutoff_dt = _parse_utc(as_of_known_at)
+        stmt = stmt.where(
+            PriceBar.known_at <= cutoff_dt,
+            PriceBar.effective_at <= cutoff_dt,
+            (PriceBar.published_at.is_(None) | (PriceBar.published_at <= cutoff_dt)),
+        )
     bars = list(
         session.scalars(
             stmt.order_by(PriceBar.session_date, PriceBar.known_at, PriceBar.bar_id)
@@ -1321,10 +1359,10 @@ def query_bitemporal_bars(
     out: list[PriceBarViewDTO] = []
     observed_dates: set[str] = set()
     for b in bars:
-        pol = _active_retention_policy(
-            session, b.provider_id, as_of_date, as_of_known_at
+        pol = _cached_policy(b.provider_id)
+        allowed, _ = _check_retention(
+            pol, effective_as_of_date, b.session_date, "read"
         )
-        allowed, _ = _check_retention(pol, as_of_date, b.session_date, "read")
         if not allowed:
             continue
 
@@ -1412,8 +1450,14 @@ def query_bitemporal_bars(
                 PriceBar.session_date < p_end,
             )
             if as_of_known_at is not None:
+                p_cutoff = _parse_utc(as_of_known_at)
                 proxy_stmt = proxy_stmt.where(
-                    PriceBar.known_at <= _parse_utc(as_of_known_at)
+                    PriceBar.known_at <= p_cutoff,
+                    PriceBar.effective_at <= p_cutoff,
+                    (
+                        PriceBar.published_at.is_(None)
+                        | (PriceBar.published_at <= p_cutoff)
+                    ),
                 )
             proxy_bars = list(
                 session.scalars(
@@ -1426,10 +1470,10 @@ def query_bitemporal_bars(
             for pb in proxy_bars:
                 if pb.session_date in observed_dates:
                     continue
-                pol = _active_retention_policy(
-                    session, pb.provider_id, as_of_date, as_of_known_at
+                pol = _cached_policy(pb.provider_id)
+                allowed, _ = _check_retention(
+                    pol, effective_as_of_date, pb.session_date, "read"
                 )
-                allowed, _ = _check_retention(pol, as_of_date, pb.session_date, "read")
                 if not allowed:
                     continue
                 out.append(
@@ -1538,15 +1582,42 @@ def compute_coverage_report(
 
     conflict_stmt = select(PriceConflict).where(
         PriceConflict.instrument_id == instrument_id,
-        PriceConflict.resolution_status == "unresolved",
         PriceConflict.session_date >= start_date,
         PriceConflict.session_date <= end_date,
     )
     if as_of_known_at is not None:
-        conflict_stmt = conflict_stmt.where(
-            PriceConflict.detected_at <= _parse_utc(as_of_known_at)
+        cov_cutoff = _parse_utc(as_of_known_at)
+        conflict_stmt = conflict_stmt.where(PriceConflict.detected_at <= cov_cutoff)
+        all_conflicts = list(session.scalars(conflict_stmt))
+        ov_rows = list(
+            session.scalars(
+                select(PriceOverride).where(
+                    PriceOverride.instrument_id == instrument_id,
+                    PriceOverride.target_conflict_id.is_not(None),
+                    PriceOverride.known_at <= cov_cutoff,
+                )
+            )
         )
-    conflicts = list(session.scalars(conflict_stmt))
+        rev_ids = {
+            r.reverses_override_id
+            for r in ov_rows
+            if r.reverses_override_id is not None
+        }
+        resolved_conflict_ids = {
+            r.target_conflict_id
+            for r in ov_rows
+            if r.target_conflict_id is not None
+            and r.reverses_override_id is None
+            and r.override_id not in rev_ids
+        }
+        conflicts = [
+            c for c in all_conflicts if c.conflict_id not in resolved_conflict_ids
+        ]
+    else:
+        conflict_stmt = conflict_stmt.where(
+            PriceConflict.resolution_status == "unresolved"
+        )
+        conflicts = list(session.scalars(conflict_stmt))
 
     quar_stmt = select(PriceQuarantineRecord)
     if as_of_known_at is not None:

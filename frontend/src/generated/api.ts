@@ -3444,7 +3444,8 @@ export type ListPriceBarsParams = {
   start_date?: string | null;
   end_date?: string | null;
   as_of_known_at?: string | null;
-  as_of_date?: string;
+  as_of_date?: string | null;
+  require_as_of?: boolean;
   granularity?: ListPriceBarsGranularity;
   include_adjusted?: boolean;
   adjustment_version?: string | null;

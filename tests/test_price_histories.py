@@ -679,3 +679,123 @@ def test_review_regressions_fail_closed(
         as_of_known_at="2024-05-24T17:05:00+00:00",
     )
     assert [r["session_date"] for r in duck_offset] == ["2024-05-23", "2024-05-24"]
+
+
+def test_lookahead_bias_guards(db_session: Session) -> None:
+    from maxfolio.price_ingestion import PriceHistoryServiceError
+
+    # 1. Bar claiming known_at < effective_at must be quarantined at ingestion
+    time_travel_bar: dict[str, object] = {
+        "schema_version": "1.0",
+        "instrument_id": "inst_synth_eq",
+        "provider_id": "synth_prov_a",
+        "venue_mic": "XNYS",
+        "granularity": "daily",
+        "session_date": "2024-05-24",
+        "open_str": "100.00",
+        "high_str": "102.00",
+        "low_str": "99.00",
+        "close_str": "101.00",
+        "volume_str": "1000",
+        "currency": "USD",
+        "bar_timestamp_utc": "2024-05-24T20:00:00Z",
+        "effective_at": "2024-05-24T20:00:00Z",
+        "known_at": "2024-05-24T19:00:00Z",
+        "is_synthetic": True,
+    }
+    outcome = ingest_price_chunk(
+        db_session,
+        PriceChunkInputDTO(
+            run_id="r_la_1",
+            idempotency_key="ik_la_1",
+            provider_id="synth_prov_a",
+            manifest_hash=MANIFEST_HASH,
+            instrument_id="inst_synth_eq",
+            chunk_key="c1",
+            chunk_start_date="2024-05-24",
+            chunk_end_date="2024-05-24",
+            raw_bars=[time_travel_bar],
+            processed_at="2024-05-25T00:00:00Z",
+        ),
+    )
+    assert outcome.bars_written == 0
+    assert outcome.quarantined_count == 1
+
+    # 2. require_as_of=True without as_of_known_at fails closed
+    with pytest.raises(PriceHistoryServiceError, match="lookahead bias"):
+        query_bitemporal_bars(
+            db_session,
+            instrument_id="inst_synth_eq",
+            require_as_of=True,
+        )
+
+    # 3. Conflict resolved by override at t2 must STILL appear unresolved at t1 < t2
+    bar_a = dict(time_travel_bar)
+    bar_a["known_at"] = "2024-05-24T20:05:00Z"
+    bar_b = dict(bar_a)
+    bar_b["provider_id"] = "synth_prov_b"
+    bar_b["close_str"] = "101.50"
+    ingest_price_chunk(
+        db_session,
+        PriceChunkInputDTO(
+            run_id="r_la_2",
+            idempotency_key="ik_la_2",
+            provider_id="synth_prov_a",
+            manifest_hash=MANIFEST_HASH,
+            instrument_id="inst_synth_eq",
+            chunk_key="c1",
+            chunk_start_date="2024-05-24",
+            chunk_end_date="2024-05-24",
+            raw_bars=[bar_a],
+            processed_at="2024-05-24T20:10:00Z",
+        ),
+    )
+    ingest_price_chunk(
+        db_session,
+        PriceChunkInputDTO(
+            run_id="r_la_3",
+            idempotency_key="ik_la_3",
+            provider_id="synth_prov_b",
+            manifest_hash=MANIFEST_HASH,
+            instrument_id="inst_synth_eq",
+            chunk_key="c1",
+            chunk_start_date="2024-05-24",
+            chunk_end_date="2024-05-24",
+            raw_bars=[bar_b],
+            processed_at="2024-05-24T20:15:00Z",
+        ),
+    )
+    conflict = db_session.scalar(select(PriceConflict))
+    assert conflict is not None
+    record_price_override(
+        db_session,
+        PriceOverrideInputDTO(
+            override_id="ov_la",
+            instrument_id="inst_synth_eq",
+            target_conflict_id=conflict.conflict_id,
+            override_kind="accept_conflict",
+            reason="Resolved later",
+            author="operator",
+            effective_at="2024-05-24T20:00:00Z",
+            known_at="2024-05-26T00:00:00Z",
+        ),
+    )
+    db_session.commit()
+
+    cov_before = compute_coverage_report(
+        db_session,
+        instrument_id="inst_synth_eq",
+        start_date="2024-05-24",
+        end_date="2024-05-24",
+        as_of_known_at="2024-05-25T00:00:00Z",
+    )
+    assert cov_before.unresolved_conflict_count == 1
+
+    cov_after = compute_coverage_report(
+        db_session,
+        instrument_id="inst_synth_eq",
+        start_date="2024-05-24",
+        end_date="2024-05-24",
+        as_of_known_at="2024-05-27T00:00:00Z",
+    )
+    assert cov_after.unresolved_conflict_count == 0

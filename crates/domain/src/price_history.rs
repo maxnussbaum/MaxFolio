@@ -376,6 +376,26 @@ fn validate_bar_semantics(bar: &RawPriceBarInput) -> Result<(), PriceHistoryErro
     if bar.known_at.trim().is_empty() {
         return Err(PriceHistoryError::EmptyField("known_at"));
     }
+    let eff_dt = chrono::DateTime::parse_from_rfc3339(bar.effective_at.trim())
+        .map_err(|_| PriceHistoryError::InvalidDate(bar.effective_at.clone()))?;
+    let known_dt = chrono::DateTime::parse_from_rfc3339(bar.known_at.trim())
+        .map_err(|_| PriceHistoryError::InvalidDate(bar.known_at.clone()))?;
+    if eff_dt > known_dt {
+        return Err(PriceHistoryError::InvalidEffectiveRange {
+            from: bar.effective_at.clone(),
+            until: bar.known_at.clone(),
+        });
+    }
+    if let Some(ref pub_raw) = bar.published_at {
+        let pub_dt = chrono::DateTime::parse_from_rfc3339(pub_raw.trim())
+            .map_err(|_| PriceHistoryError::InvalidDate(pub_raw.clone()))?;
+        if pub_dt > known_dt {
+            return Err(PriceHistoryError::InvalidEffectiveRange {
+                from: pub_raw.clone(),
+                until: bar.known_at.clone(),
+            });
+        }
+    }
     InstrumentId::parse(&bar.instrument_id)
         .map_err(|e| PriceHistoryError::InvalidInstrumentId(e.to_string()))?;
     VenueMic::parse(&bar.venue_mic)

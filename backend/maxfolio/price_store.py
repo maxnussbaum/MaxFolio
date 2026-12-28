@@ -88,6 +88,7 @@ def _build_parquet_schema(pa: _PyArrowModule) -> _ArrowSchema:
             ("currency", pa.string()),
             ("effective_at", pa.string()),
             ("known_at", pa.string()),
+            ("published_at", pa.string()),
             ("is_synthetic", pa.bool_()),
             ("partition_year", pa.int32()),
             ("content_hash", pa.string()),
@@ -158,6 +159,10 @@ def export_dataset_to_parquet(
                 "currency": [b.currency for b in group],
                 "effective_at": [_fmt_utc(b.effective_at) for b in group],
                 "known_at": [_fmt_utc(b.known_at) for b in group],
+                "published_at": [
+                    _fmt_utc(b.published_at) if b.published_at is not None else ""
+                    for b in group
+                ],
                 "is_synthetic": [b.is_synthetic for b in group],
                 "partition_year": [b.partition_year for b in group],
                 "content_hash": [b.content_hash for b in group],
@@ -181,7 +186,7 @@ def query_prices_duckdb(
 ) -> list[DuckDbBarRow]:
     """Read-only analytical query over Hive-partitioned Parquet price files via DuckDB."""
     glob_pattern = str(root_dir / "**" / "*.parquet")
-    if not list(root_dir.rglob("*.parquet")):
+    if next(root_dir.rglob("*.parquet"), None) is None:
         return []
 
     clauses: list[str] = ["1 = 1"]
@@ -200,6 +205,12 @@ def query_prices_duckdb(
         params.append(end_date)
     if as_of_known_at is not None:
         clauses.append("CAST(known_at AS TIMESTAMPTZ) <= CAST(? AS TIMESTAMPTZ)")
+        params.append(as_of_known_at)
+        clauses.append("CAST(effective_at AS TIMESTAMPTZ) <= CAST(? AS TIMESTAMPTZ)")
+        params.append(as_of_known_at)
+        clauses.append(
+            "(published_at = '' OR published_at IS NULL OR CAST(published_at AS TIMESTAMPTZ) <= CAST(? AS TIMESTAMPTZ))"
+        )
         params.append(as_of_known_at)
 
     where_sql = " AND ".join(clauses)
