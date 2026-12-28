@@ -958,6 +958,7 @@ def record_incident(
     *,
     now_utc: datetime | None = None,
     email_sink: SimulatedEmailSink | None = None,
+    commit: bool = True,
 ) -> IncidentDTO:
     ts = _ensure_utc(now_utc or datetime.now(tz=UTC))
     policy = get_alert_policy(session, req.environment)
@@ -1032,8 +1033,12 @@ def record_incident(
         if row.occurrence_count >= policy.escalation_threshold_count:
             expected_level = row.occurrence_count // policy.escalation_threshold_count
             if expected_level > row.escalation_level:
+                steps = expected_level - row.escalation_level
                 row.escalation_level = expected_level
-                row.severity = _escalate_severity(_narrow_severity(row.severity))
+                new_sev = _narrow_severity(row.severity)
+                for _ in range(steps):
+                    new_sev = _escalate_severity(new_sev)
+                row.severity = new_sev
         suppressed, supp_reason = _should_suppress_alert(
             policy=policy,
             severity=_narrow_severity(row.severity),
@@ -1047,7 +1052,10 @@ def record_incident(
 
     if row is None:
         raise RuntimeError("Internal error: incident row was not initialized")
-    session.commit()
+    if commit:
+        session.commit()
+    else:
+        session.flush()
 
     if not row.alert_suppressed and email_sink is not None and policy.email_enabled:
         email_sink.send(
@@ -1221,6 +1229,7 @@ def evaluate_heartbeats(
                     correlation_id=row.correlation_id,
                 ),
                 now_utc=ts,
+                commit=False,
             )
             if email_sink is not None:
                 sent = email_sink.send(
@@ -1236,7 +1245,7 @@ def evaluate_heartbeats(
                 if sent:
                     row.missed_alert_sent = True
                     row.updated_at = ts
-                    session.commit()
+            session.commit()
         statuses.append(
             HeartbeatStatusDTO(
                 environment=environment,
