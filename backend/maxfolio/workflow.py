@@ -868,7 +868,9 @@ class PriceBackfillWorkflow:
                 start_to_close_timeout=timedelta(seconds=30),
                 retry_policy=to_temporal_retry_policy("checkpoint"),
             )
-            self._completed_chunks.append(f"{outcome.instrument_id}:{outcome.chunk_key}")
+            self._completed_chunks.append(
+                f"{outcome.instrument_id}:{outcome.chunk_key}"
+            )
             self._bars_written += outcome.bars_written
             self._conflicts_detected += outcome.conflicts_detected
             self._quarantined_count += outcome.quarantined_count

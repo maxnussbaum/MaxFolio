@@ -2154,12 +2154,11 @@ fn compute_settlement_date_json(
 
 #[pyfunction]
 fn validate_price_bar_json(raw_json: &str, expected_schema_version: &str) -> PyResult<String> {
-    let res = maxfolio_domain::price_history::validate_price_bar_json(
-        raw_json,
-        expected_schema_version,
-    );
-    serde_json::to_string(&res)
-        .map_err(|err| PyValueError::new_err(format!("failed to serialize validation result: {err}")))
+    let res =
+        maxfolio_domain::price_history::validate_price_bar_json(raw_json, expected_schema_version);
+    serde_json::to_string(&res).map_err(|err| {
+        PyValueError::new_err(format!("failed to serialize validation result: {err}"))
+    })
 }
 
 #[pyfunction]
@@ -2210,9 +2209,7 @@ fn compute_split_adjustment_factors_json(
         serde_json::from_str(actions_json)
             .map_err(|err| PyValueError::new_err(format!("invalid actions JSON: {err}")))?;
     let factors = maxfolio_domain::price_history::compute_split_adjustment_factors(
-        &closes,
-        &actions,
-        basis_date,
+        &closes, &actions, basis_date,
     )
     .map_err(|err| PyValueError::new_err(err.to_string()))?;
     serde_json::to_string(&factors)
@@ -2267,8 +2264,9 @@ fn evaluate_retention_policy_json(
     request_kind: &str,
 ) -> PyResult<String> {
     let policy: maxfolio_domain::price_history::RetentionPolicyInput =
-        serde_json::from_str(policy_json)
-            .map_err(|err| PyValueError::new_err(format!("invalid retention policy JSON: {err}")))?;
+        serde_json::from_str(policy_json).map_err(|err| {
+            PyValueError::new_err(format!("invalid retention policy JSON: {err}"))
+        })?;
     let kind: maxfolio_domain::price_history::RetentionRequestKind =
         serde_json::from_value(serde_json::Value::String(request_kind.to_string()))
             .map_err(|err| PyValueError::new_err(format!("invalid request_kind: {err}")))?;
@@ -2279,8 +2277,9 @@ fn evaluate_retention_policy_json(
         kind,
     )
     .map_err(|err| PyValueError::new_err(err.to_string()))?;
-    serde_json::to_string(&decision)
-        .map_err(|err| PyValueError::new_err(format!("failed to serialize retention decision: {err}")))
+    serde_json::to_string(&decision).map_err(|err| {
+        PyValueError::new_err(format!("failed to serialize retention decision: {err}"))
+    })
 }
 
 #[pyfunction]

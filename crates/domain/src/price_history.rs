@@ -23,12 +23,24 @@ pub const PRICE_BAR_SCHEMA_VERSION: &str = "1.0";
 pub enum PriceHistoryError {
     EmptyField(&'static str),
     InvalidDate(String),
-    InvalidDecimal { field: &'static str, value: String },
-    NonPositiveValue { field: &'static str, value: String },
-    NegativeValue { field: &'static str, value: String },
+    InvalidDecimal {
+        field: &'static str,
+        value: String,
+    },
+    NonPositiveValue {
+        field: &'static str,
+        value: String,
+    },
+    NegativeValue {
+        field: &'static str,
+        value: String,
+    },
     InvalidOhlcBounds(String),
     IntradayJustificationRequired(String),
-    InvalidEffectiveRange { from: String, until: String },
+    InvalidEffectiveRange {
+        from: String,
+        until: String,
+    },
     OverlappingProxyLink {
         instrument_id: String,
         first_link_id: String,
@@ -199,7 +211,14 @@ fn parse_iso_date(raw: &str) -> Result<NaiveDate, PriceHistoryError> {
         .map_err(|_| PriceHistoryError::InvalidDate(raw.to_string()))
 }
 
-fn canonical_bar_hash(bar: &RawPriceBarInput, o: Decimal, h: Decimal, l: Decimal, c: Decimal, v: Decimal) -> String {
+fn canonical_bar_hash(
+    bar: &RawPriceBarInput,
+    o: Decimal,
+    h: Decimal,
+    l: Decimal,
+    c: Decimal,
+    v: Decimal,
+) -> String {
     let canonical = serde_json::json!({
         "schema_version": bar.schema_version,
         "instrument_id": bar.instrument_id,
@@ -224,7 +243,10 @@ fn canonical_bar_hash(bar: &RawPriceBarInput, o: Decimal, h: Decimal, l: Decimal
 
 /// Validate a raw JSON price bar payload. Never panics; incompatible payloads return
 /// `valid = false` with a structured `QuarantineReason` (Q237).
-pub fn validate_price_bar_json(raw_json: &str, expected_schema_version: &str) -> BarSchemaValidationResult {
+pub fn validate_price_bar_json(
+    raw_json: &str,
+    expected_schema_version: &str,
+) -> BarSchemaValidationResult {
     let value: serde_json::Value = match serde_json::from_str(raw_json) {
         Ok(v) => v,
         Err(err) => {
@@ -296,7 +318,9 @@ pub fn validate_price_bar_json(raw_json: &str, expected_schema_version: &str) ->
             content_hash: None,
             quarantine_reason: Some(QuarantineReason {
                 reason_code: "schema_version_mismatch".to_string(),
-                detail: format!("expected schema_version {expected_schema_version:?}, got {schema_ver:?}"),
+                detail: format!(
+                    "expected schema_version {expected_schema_version:?}, got {schema_ver:?}"
+                ),
             }),
         };
     }
@@ -1042,7 +1066,9 @@ pub fn compute_adaptive_poll_interval(
             return Ok(AdaptivePollDecision {
                 mode: "outage_backoff".to_string(),
                 next_interval_seconds: max_seconds,
-                reason: format!("unknown source health state {other:?}; failing closed to max backoff"),
+                reason: format!(
+                    "unknown source health state {other:?}; failing closed to max backoff"
+                ),
             });
         }
     };
@@ -1092,7 +1118,9 @@ mod tests {
         let res = validate_price_bar_json(&bad_ver, PRICE_BAR_SCHEMA_VERSION);
         assert!(!res.valid);
         assert_eq!(
-            res.quarantine_reason.as_ref().map(|r| r.reason_code.as_str()),
+            res.quarantine_reason
+                .as_ref()
+                .map(|r| r.reason_code.as_str()),
             Some("schema_version_mismatch")
         );
 
@@ -1103,7 +1131,9 @@ mod tests {
         let res2 = validate_price_bar_json(&val.to_string(), PRICE_BAR_SCHEMA_VERSION);
         assert!(!res2.valid);
         assert_eq!(
-            res2.quarantine_reason.as_ref().map(|r| r.reason_code.as_str()),
+            res2.quarantine_reason
+                .as_ref()
+                .map(|r| r.reason_code.as_str()),
             Some("unexpected_field")
         );
     }
@@ -1116,7 +1146,9 @@ mod tests {
         let res = validate_price_bar_json(&json, PRICE_BAR_SCHEMA_VERSION);
         assert!(!res.valid);
         assert_eq!(
-            res.quarantine_reason.as_ref().map(|r| r.reason_code.as_str()),
+            res.quarantine_reason
+                .as_ref()
+                .map(|r| r.reason_code.as_str()),
             Some("intraday_justification_missing")
         );
         bar.intraday_justification = Some("intraday liquidity study".to_string());
@@ -1132,7 +1164,9 @@ mod tests {
         let res = validate_price_bar_json(&json, PRICE_BAR_SCHEMA_VERSION);
         assert!(!res.valid);
         assert_eq!(
-            res.quarantine_reason.as_ref().map(|r| r.reason_code.as_str()),
+            res.quarantine_reason
+                .as_ref()
+                .map(|r| r.reason_code.as_str()),
             Some("invalid_ohlc_bounds")
         );
     }
@@ -1140,9 +1174,18 @@ mod tests {
     #[test]
     fn split_and_dividend_adjustment_factors_match_exact_decimal() {
         let closes = vec![
-            SessionClose { session_date: "2024-05-23".into(), close_str: "200.00".into() },
-            SessionClose { session_date: "2024-05-24".into(), close_str: "100.00".into() },
-            SessionClose { session_date: "2024-05-28".into(), close_str: "102.00".into() },
+            SessionClose {
+                session_date: "2024-05-23".into(),
+                close_str: "200.00".into(),
+            },
+            SessionClose {
+                session_date: "2024-05-24".into(),
+                close_str: "100.00".into(),
+            },
+            SessionClose {
+                session_date: "2024-05-28".into(),
+                close_str: "102.00".into(),
+            },
         ];
         let actions = vec![
             CorporateActionInput {
@@ -1187,11 +1230,26 @@ mod tests {
     #[test]
     fn gap_classification_distinguishes_holiday_early_halt_missing_synthetic() {
         let days = vec![
-            CalendarDayExpectation { date: "2024-05-22".into(), status: "open".into() },
-            CalendarDayExpectation { date: "2024-05-23".into(), status: "open".into() },
-            CalendarDayExpectation { date: "2024-05-24".into(), status: "early_close".into() },
-            CalendarDayExpectation { date: "2024-05-27".into(), status: "closed".into() },
-            CalendarDayExpectation { date: "2024-05-28".into(), status: "open".into() },
+            CalendarDayExpectation {
+                date: "2024-05-22".into(),
+                status: "open".into(),
+            },
+            CalendarDayExpectation {
+                date: "2024-05-23".into(),
+                status: "open".into(),
+            },
+            CalendarDayExpectation {
+                date: "2024-05-24".into(),
+                status: "early_close".into(),
+            },
+            CalendarDayExpectation {
+                date: "2024-05-27".into(),
+                status: "closed".into(),
+            },
+            CalendarDayExpectation {
+                date: "2024-05-28".into(),
+                status: "open".into(),
+            },
         ];
         let gaps = classify_price_gaps(
             &days,
@@ -1264,10 +1322,46 @@ mod tests {
             export_allowed: false,
             redistribution_allowed: false,
         };
-        assert!(!evaluate_retention_policy(&policy, "2024-06-01", "2024-04-01", RetentionRequestKind::Read).unwrap().allowed);
-        assert!(evaluate_retention_policy(&policy, "2024-06-01", "2024-05-20", RetentionRequestKind::Read).unwrap().allowed);
-        assert!(!evaluate_retention_policy(&policy, "2024-06-01", "2024-05-20", RetentionRequestKind::Export).unwrap().allowed);
-        assert!(!evaluate_retention_policy(&policy, "2024-06-01", "2024-05-20", RetentionRequestKind::Redistribute).unwrap().allowed);
+        assert!(
+            !evaluate_retention_policy(
+                &policy,
+                "2024-06-01",
+                "2024-04-01",
+                RetentionRequestKind::Read
+            )
+            .unwrap()
+            .allowed
+        );
+        assert!(
+            evaluate_retention_policy(
+                &policy,
+                "2024-06-01",
+                "2024-05-20",
+                RetentionRequestKind::Read
+            )
+            .unwrap()
+            .allowed
+        );
+        assert!(
+            !evaluate_retention_policy(
+                &policy,
+                "2024-06-01",
+                "2024-05-20",
+                RetentionRequestKind::Export
+            )
+            .unwrap()
+            .allowed
+        );
+        assert!(
+            !evaluate_retention_policy(
+                &policy,
+                "2024-06-01",
+                "2024-05-20",
+                RetentionRequestKind::Redistribute
+            )
+            .unwrap()
+            .allowed
+        );
     }
 
     #[test]

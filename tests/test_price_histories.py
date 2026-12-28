@@ -342,7 +342,9 @@ def test_conflicting_observations_quarantine_and_reversible_override(
         instrument_id="inst_synth_eq",
         as_of_known_at="2024-05-25T02:00:00Z",
     )
-    assert any(b.close_str == "100.25" and b.applied_override_id == "ov_1" for b in bars_ov)
+    assert any(
+        b.close_str == "100.25" and b.applied_override_id == "ov_1" for b in bars_ov
+    )
 
     reverse_price_override(
         db_session,
@@ -573,9 +575,7 @@ def test_intraday_policy_and_adaptive_polling(db_session: Session) -> None:
     assert missing_plan["next_interval_seconds"] == 300
 
 
-def test_review_regressions_fail_closed(
-    db_session: Session, tmp_path: Path
-) -> None:
+def test_review_regressions_fail_closed(db_session: Session, tmp_path: Path) -> None:
     from maxfolio.price_ingestion import PriceHistoryServiceError
 
     source = FixturePriceBarSource(FIXTURE_PATH)

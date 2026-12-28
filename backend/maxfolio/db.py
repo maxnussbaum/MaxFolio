@@ -2636,16 +2636,22 @@ class PriceDataset(Base):
     content_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     schema_version: Mapped[str] = mapped_column(String(32), nullable=False)
     granularity: Mapped[str] = mapped_column(String(16), nullable=False)
-    intraday_justification: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    intraday_justification: Mapped[str | None] = mapped_column(
+        String(512), nullable=True
+    )
     is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     row_count: Mapped[int] = mapped_column(Integer, nullable=False)
     min_session_date: Mapped[str] = mapped_column(String(10), nullable=False)
     max_session_date: Mapped[str] = mapped_column(String(10), nullable=False)
     partition_key: Mapped[str] = mapped_column(String(16), nullable=False)
     parquet_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
-    effective_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -2689,10 +2695,16 @@ class PriceBar(Base):
     close_str: Mapped[str] = mapped_column(String(48), nullable=False)
     volume_str: Mapped[str] = mapped_column(String(48), nullable=False)
     currency: Mapped[str] = mapped_column(String(16), nullable=False)
-    bar_timestamp_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    effective_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    bar_timestamp_utc: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     partition_year: Mapped[int] = mapped_column(Integer, nullable=False)
     content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -2726,9 +2738,13 @@ class PriceCorporateAction(Base):
     ratio_den_str: Mapped[str | None] = mapped_column(String(48), nullable=True)
     cash_amount_str: Mapped[str | None] = mapped_column(String(48), nullable=True)
     currency: Mapped[str | None] = mapped_column(String(16), nullable=True)
-    effective_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     content_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -2754,7 +2770,9 @@ class PriceAdjustmentFactor(Base):
     basis_date: Mapped[str] = mapped_column(String(10), nullable=False)
     split_factor_str: Mapped[str] = mapped_column(String(48), nullable=False)
     total_return_factor_str: Mapped[str] = mapped_column(String(48), nullable=False)
-    effective_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
@@ -2817,7 +2835,9 @@ class PriceConflict(Base):
     diff_json: Mapped[list[dict[str, str]]] = mapped_column(
         JSONB().with_variant(JSON(), "sqlite"), nullable=False
     )
-    detected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    detected_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     resolution_status: Mapped[str] = mapped_column(
         String(32), nullable=False, default="unresolved"
     )
@@ -2853,7 +2873,9 @@ class PriceOverride(Base):
     )
     reason: Mapped[str] = mapped_column(String(512), nullable=False)
     author: Mapped[str] = mapped_column(String(128), nullable=False)
-    effective_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
@@ -2881,14 +2903,18 @@ class PriceQuarantineRecord(Base):
     payload_json: Mapped[dict[str, object]] = mapped_column(
         JSONB().with_variant(JSON(), "sqlite"), nullable=False
     )
-    quarantined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    quarantined_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class PriceIngestionRun(Base):
     __tablename__ = "price_ingestion_runs"
 
     run_id: Mapped[str] = mapped_column(String(128), primary_key=True)
-    idempotency_key: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(
+        String(128), unique=True, nullable=False
+    )
     provider_id: Mapped[str] = mapped_column(
         String(128),
         ForeignKey("market_data_providers.provider_id", ondelete="RESTRICT"),
@@ -2908,9 +2934,15 @@ class PriceIngestionRun(Base):
     bars_ingested: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     conflicts_detected: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     quarantined_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class PriceIngestionCheckpoint(Base):
@@ -2937,7 +2969,9 @@ class PriceIngestionCheckpoint(Base):
     )
     bars_written: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    completed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 @cache

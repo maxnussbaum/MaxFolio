@@ -9,7 +9,9 @@ down_revision = "0014"
 
 _GRANULARITIES = "('daily', 'minute_1', 'minute_5', 'hour_1')"
 _ACTION_KINDS = "('split', 'reverse_split', 'cash_dividend')"
-_OVERRIDE_KINDS = "('replace_bar', 'suppress_bar', 'accept_conflict', 'manual_adjustment')"
+_OVERRIDE_KINDS = (
+    "('replace_bar', 'suppress_bar', 'accept_conflict', 'manual_adjustment')"
+)
 _CONFLICT_STATUSES = "('unresolved', 'resolved_by_override')"
 _RUN_STATUSES = "('running', 'paused', 'completed', 'failed')"
 _CHECKPOINT_STATUSES = "('completed', 'failed')"
@@ -476,18 +478,39 @@ def upgrade() -> None:
     op.create_table(
         "price_ingestion_runs",
         sa.Column("run_id", sa.String(length=128), primary_key=True),
-        sa.Column("idempotency_key", sa.String(length=128), nullable=False, unique=True),
+        sa.Column(
+            "idempotency_key", sa.String(length=128), nullable=False, unique=True
+        ),
         sa.Column("provider_id", sa.String(length=128), nullable=False),
         sa.Column("manifest_hash", sa.String(length=64), nullable=False),
         sa.Column("status", sa.String(length=32), nullable=False),
         sa.Column("granularity", sa.String(length=16), nullable=False),
         sa.Column("start_date", sa.String(length=10), nullable=False),
         sa.Column("end_date", sa.String(length=10), nullable=False),
-        sa.Column("chunks_total", sa.Integer(), nullable=False, server_default=sa.text("0")),
-        sa.Column("chunks_completed", sa.Integer(), nullable=False, server_default=sa.text("0")),
-        sa.Column("bars_ingested", sa.Integer(), nullable=False, server_default=sa.text("0")),
-        sa.Column("conflicts_detected", sa.Integer(), nullable=False, server_default=sa.text("0")),
-        sa.Column("quarantined_count", sa.Integer(), nullable=False, server_default=sa.text("0")),
+        sa.Column(
+            "chunks_total", sa.Integer(), nullable=False, server_default=sa.text("0")
+        ),
+        sa.Column(
+            "chunks_completed",
+            sa.Integer(),
+            nullable=False,
+            server_default=sa.text("0"),
+        ),
+        sa.Column(
+            "bars_ingested", sa.Integer(), nullable=False, server_default=sa.text("0")
+        ),
+        sa.Column(
+            "conflicts_detected",
+            sa.Integer(),
+            nullable=False,
+            server_default=sa.text("0"),
+        ),
+        sa.Column(
+            "quarantined_count",
+            sa.Integer(),
+            nullable=False,
+            server_default=sa.text("0"),
+        ),
         sa.Column("started_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("completed_at", sa.DateTime(timezone=True), nullable=True),
@@ -522,7 +545,9 @@ def upgrade() -> None:
         sa.Column("chunk_end_date", sa.String(length=10), nullable=False),
         sa.Column("status", sa.String(length=32), nullable=False),
         sa.Column("dataset_id", sa.String(length=128), nullable=True),
-        sa.Column("bars_written", sa.Integer(), nullable=False, server_default=sa.text("0")),
+        sa.Column(
+            "bars_written", sa.Integer(), nullable=False, server_default=sa.text("0")
+        ),
         sa.Column("content_hash", sa.String(length=64), nullable=True),
         sa.Column("completed_at", sa.DateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint(
@@ -600,7 +625,9 @@ def downgrade() -> None:
     op.drop_table("price_ingestion_checkpoints")
     op.drop_table("price_ingestion_runs")
     op.drop_table("price_quarantine_records")
-    op.drop_index("ix_price_overrides_reverses_override_id", table_name="price_overrides")
+    op.drop_index(
+        "ix_price_overrides_reverses_override_id", table_name="price_overrides"
+    )
     op.drop_index("ix_price_overrides_target_conflict_id", table_name="price_overrides")
     op.drop_index("ix_price_overrides_target_bar_id", table_name="price_overrides")
     op.drop_table("price_overrides")

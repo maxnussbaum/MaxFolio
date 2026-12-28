@@ -1683,7 +1683,10 @@ class PriceQuarantineDTO(BaseModel):
 @app.post(
     "/api/v1/prices/retention-policies",
     operation_id="createPriceRetentionPolicy",
-    responses={422: {"description": "Invalid retention policy"}, 503: {"description": "Persistence unavailable"}},
+    responses={
+        422: {"description": "Invalid retention policy"},
+        503: {"description": "Persistence unavailable"},
+    },
 )
 def post_price_retention_policy(
     payload: RetentionPolicyInputDTO,
@@ -1717,7 +1720,10 @@ def get_price_retention_policies(
 @app.post(
     "/api/v1/prices/ingest/backfill",
     operation_id="runPriceBackfill",
-    responses={422: {"description": "Invalid backfill request"}, 503: {"description": "Persistence unavailable"}},
+    responses={
+        422: {"description": "Invalid backfill request"},
+        503: {"description": "Persistence unavailable"},
+    },
 )
 def post_price_backfill(payload: BackfillInputDTO) -> BackfillRunDTO:
     default_fixture = (
@@ -1740,7 +1746,10 @@ def post_price_backfill(payload: BackfillInputDTO) -> BackfillRunDTO:
 @app.get(
     "/api/v1/prices/ingestion-runs/{run_id}",
     operation_id="getPriceIngestionRun",
-    responses={404: {"description": "Ingestion run not found"}, 503: {"description": "Persistence unavailable"}},
+    responses={
+        404: {"description": "Ingestion run not found"},
+        503: {"description": "Persistence unavailable"},
+    },
 )
 def fetch_price_ingestion_run(run_id: str) -> BackfillRunDTO:
     try:
@@ -1755,7 +1764,10 @@ def fetch_price_ingestion_run(run_id: str) -> BackfillRunDTO:
 @app.get(
     "/api/v1/prices/bars",
     operation_id="listPriceBars",
-    responses={422: {"description": "Invalid query"}, 503: {"description": "Persistence unavailable"}},
+    responses={
+        422: {"description": "Invalid query"},
+        503: {"description": "Persistence unavailable"},
+    },
 )
 def get_price_bars(
     instrument_id: Annotated[str, Query()],
@@ -1826,7 +1838,10 @@ def post_export_price_dataset_parquet(
 @app.get(
     "/api/v1/prices/coverage/{instrument_id}",
     operation_id="getPriceCoverage",
-    responses={404: {"description": "Instrument not found"}, 503: {"description": "Persistence unavailable"}},
+    responses={
+        404: {"description": "Instrument not found"},
+        503: {"description": "Persistence unavailable"},
+    },
 )
 def fetch_price_coverage(
     instrument_id: str,
@@ -1913,7 +1928,10 @@ def get_price_quarantine() -> list[PriceQuarantineDTO]:
 @app.post(
     "/api/v1/prices/corporate-actions",
     operation_id="createPriceCorporateAction",
-    responses={422: {"description": "Invalid corporate action"}, 503: {"description": "Persistence unavailable"}},
+    responses={
+        422: {"description": "Invalid corporate action"},
+        503: {"description": "Persistence unavailable"},
+    },
 )
 def post_price_corporate_action(
     payload: CorporateActionInputDTO,
@@ -1932,7 +1950,10 @@ def post_price_corporate_action(
 @app.post(
     "/api/v1/prices/proxy-links",
     operation_id="createPriceProxyLink",
-    responses={409: {"description": "Overlapping or cyclic proxy link"}, 503: {"description": "Persistence unavailable"}},
+    responses={
+        409: {"description": "Overlapping or cyclic proxy link"},
+        503: {"description": "Persistence unavailable"},
+    },
 )
 def post_price_proxy_link(payload: ProxyLinkInputDTO) -> dict[str, object]:
     try:
@@ -1949,7 +1970,10 @@ def post_price_proxy_link(payload: ProxyLinkInputDTO) -> dict[str, object]:
 @app.post(
     "/api/v1/prices/overrides",
     operation_id="createPriceOverride",
-    responses={422: {"description": "Invalid override"}, 503: {"description": "Persistence unavailable"}},
+    responses={
+        422: {"description": "Invalid override"},
+        503: {"description": "Persistence unavailable"},
+    },
 )
 def post_price_override(payload: PriceOverrideInputDTO) -> dict[str, object]:
     try:
@@ -1966,7 +1990,11 @@ def post_price_override(payload: PriceOverrideInputDTO) -> dict[str, object]:
 @app.post(
     "/api/v1/prices/overrides/{override_id}/reverse",
     operation_id="reversePriceOverride",
-    responses={404: {"description": "Override not found"}, 422: {"description": "Invalid reversal"}, 503: {"description": "Persistence unavailable"}},
+    responses={
+        404: {"description": "Override not found"},
+        422: {"description": "Invalid reversal"},
+        503: {"description": "Persistence unavailable"},
+    },
 )
 def post_reverse_price_override(
     override_id: str, payload: ReverseOverrideRequestDTO

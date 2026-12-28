@@ -104,7 +104,9 @@ def default_parquet_root() -> Path:
 
 
 def _fmt_utc(value: datetime) -> str:
-    utc = value.astimezone(UTC) if value.tzinfo is not None else value.replace(tzinfo=UTC)
+    utc = (
+        value.astimezone(UTC) if value.tzinfo is not None else value.replace(tzinfo=UTC)
+    )
     return utc.isoformat().replace("+00:00", "Z")
 
 

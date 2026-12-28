@@ -14,7 +14,6 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Literal, Protocol, cast
 
-import maxfolio_native
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -69,11 +68,15 @@ class PriceNotFoundError(PriceHistoryServiceError):
 
 
 def _parse_utc(raw: str) -> datetime:
+    import maxfolio_native
+
     canonical = maxfolio_native.Timestamp(raw).to_rfc3339()
     return datetime.fromisoformat(canonical.replace("Z", "+00:00")).astimezone(UTC)
 
 
 def _format_utc(value: datetime) -> str:
+    import maxfolio_native
+
     utc = (
         value.astimezone(UTC) if value.tzinfo is not None else value.replace(tzinfo=UTC)
     )
@@ -437,6 +440,8 @@ def _check_retention(
         if request_kind in ("export", "redistribute"):
             return False, f"no explicit retention policy grants {request_kind} rights"
         return True, "no explicit retention policy for read"
+    import maxfolio_native
+
     policy_json = json.dumps(
         {
             "retention_limit_days": policy.retention_limit_days,
@@ -529,6 +534,8 @@ def ingest_price_chunk(
     session: Session, payload: PriceChunkInputDTO
 ) -> PriceChunkOutcomeDTO:
     """Ingest a single chunk idempotently with checkpointing, quarantine, and conflict detection."""
+    import maxfolio_native
+
     maxfolio_native.validate_granularity_policy_json(
         payload.granularity, payload.intraday_justification
     )
@@ -572,9 +579,12 @@ def ingest_price_chunk(
         val = cast(dict[str, object], json.loads(val_raw))
         if not bool(val["valid"]):
             reason_obj = cast(dict[str, str], val["quarantine_reason"])
-            q_id = "q_" + hashlib.sha256(
-                f"{run.run_id}:{payload.instrument_id}:{payload.chunk_key}:{idx}:{raw_json}".encode()
-            ).hexdigest()[:24]
+            q_id = (
+                "q_"
+                + hashlib.sha256(
+                    f"{run.run_id}:{payload.instrument_id}:{payload.chunk_key}:{idx}:{raw_json}".encode()
+                ).hexdigest()[:24]
+            )
             if session.get(PriceQuarantineRecord, q_id) is None:
                 session.add(
                     PriceQuarantineRecord(
@@ -711,9 +721,12 @@ def ingest_price_chunk(
                         )
                         cmp_res = cast(dict[str, object], json.loads(cmp_raw))
                         if bool(cmp_res["has_conflict"]):
-                            c_id = "cnf_" + hashlib.sha256(
-                                f"{prev.bar_id}:{bar_id}".encode()
-                            ).hexdigest()[:24]
+                            c_id = (
+                                "cnf_"
+                                + hashlib.sha256(
+                                    f"{prev.bar_id}:{bar_id}".encode()
+                                ).hexdigest()[:24]
+                            )
                             if session.get(PriceConflict, c_id) is None:
                                 session.add(
                                     PriceConflict(
@@ -984,14 +997,19 @@ def compute_and_store_adjustment_factors(
         }
         for a in actions
     ]
+    import maxfolio_native
+
     raw_factors = maxfolio_native.compute_split_adjustment_factors_json(
         json.dumps(session_closes), json.dumps(action_dicts), basis_date
     )
     factors = cast(list[dict[str, str]], json.loads(raw_factors))
     for pt in factors:
-        f_id = "adj_" + hashlib.sha256(
-            f"{instrument_id}:{adjustment_version}:{pt['session_date']}".encode()
-        ).hexdigest()[:24]
+        f_id = (
+            "adj_"
+            + hashlib.sha256(
+                f"{instrument_id}:{adjustment_version}:{pt['session_date']}".encode()
+            ).hexdigest()[:24]
+        )
         if session.get(PriceAdjustmentFactor, f_id) is None:
             c_hash = _sha256_canonical(
                 {
@@ -1045,6 +1063,8 @@ def record_price_proxy_link(
             "scale_factor_str": payload.scale_factor_str,
         }
     )
+    import maxfolio_native
+
     try:
         maxfolio_native.validate_proxy_links_json(json.dumps(candidate_list))
     except ValueError as exc:
@@ -1325,7 +1345,9 @@ def query_bitemporal_bars(
     if as_of_known_at is not None:
         ov_stmt = ov_stmt.where(PriceOverride.known_at <= _parse_utc(as_of_known_at))
     all_overrides = list(
-        session.scalars(ov_stmt.order_by(PriceOverride.known_at, PriceOverride.override_id))
+        session.scalars(
+            ov_stmt.order_by(PriceOverride.known_at, PriceOverride.override_id)
+        )
     )
     reversed_ids = {
         ov.reverses_override_id
@@ -1360,9 +1382,7 @@ def query_bitemporal_bars(
     observed_dates: set[str] = set()
     for b in bars:
         pol = _cached_policy(b.provider_id)
-        allowed, _ = _check_retention(
-            pol, effective_as_of_date, b.session_date, "read"
-        )
+        allowed, _ = _check_retention(pol, effective_as_of_date, b.session_date, "read")
         if not allowed:
             continue
 
@@ -1439,8 +1459,14 @@ def query_bitemporal_bars(
             p_stmt = p_stmt.where(PriceProxyLink.known_at <= _parse_utc(as_of_known_at))
         links = list(session.scalars(p_stmt.order_by(PriceProxyLink.effective_from)))
         for lnk in links:
-            p_start = max(start_date, lnk.effective_from) if start_date else lnk.effective_from
-            p_end = min(end_date, lnk.effective_until) if end_date else lnk.effective_until
+            p_start = (
+                max(start_date, lnk.effective_from)
+                if start_date
+                else lnk.effective_from
+            )
+            p_end = (
+                min(end_date, lnk.effective_until) if end_date else lnk.effective_until
+            )
             if p_end <= p_start:
                 continue
             proxy_stmt = select(PriceBar).where(
@@ -1569,7 +1595,11 @@ def compute_coverage_report(
         day_expectations.append({"date": d_str, "status": status})
         cur += timedelta(days=1)
 
-    expected_open = sum(1 for d in day_expectations if d["status"] in ("open", "early_close"))
+    expected_open = sum(
+        1 for d in day_expectations if d["status"] in ("open", "early_close")
+    )
+    import maxfolio_native
+
     raw_gaps = maxfolio_native.classify_price_gaps_json(
         json.dumps(day_expectations),
         json.dumps(observed_dates),
@@ -1669,6 +1699,8 @@ def compute_source_poll_plan(
     """Compute adaptive transport & polling plan reusing M04b SourceHealthState (Q213)."""
     health = session.get(SourceHealthState, (environment, source_key))
     status = health.health_state if health is not None else "unknown"
+    import maxfolio_native
+
     raw = maxfolio_native.compute_adaptive_poll_interval_json(
         status, consecutive_failures, base_seconds, max_seconds
     )
