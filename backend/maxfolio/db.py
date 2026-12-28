@@ -2595,6 +2595,14 @@ class MarketEventCalendar(Base):
 
 class PriceRetentionPolicy(Base):
     __tablename__ = "price_retention_policies"
+    __table_args__: tuple[Index, ...] = (
+        Index(
+            "ix_price_retention_policies_lookup",
+            "provider_id",
+            "effective_from",
+            "known_at",
+        ),
+    )
 
     policy_id: Mapped[str] = mapped_column(String(128), primary_key=True)
     provider_id: Mapped[str] = mapped_column(
@@ -2639,7 +2647,9 @@ class PriceDataset(Base):
     intraday_justification: Mapped[str | None] = mapped_column(
         String(512), nullable=True
     )
-    is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_synthetic: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     row_count: Mapped[int] = mapped_column(Integer, nullable=False)
     min_session_date: Mapped[str] = mapped_column(String(10), nullable=False)
     max_session_date: Mapped[str] = mapped_column(String(10), nullable=False)
@@ -2659,7 +2669,7 @@ class PriceDataset(Base):
 
 class PriceBar(Base):
     __tablename__ = "price_bars"
-    __table_args__: tuple[UniqueConstraint, ...] = (
+    __table_args__: tuple[UniqueConstraint | Index, ...] = (
         UniqueConstraint(
             "dataset_id",
             "instrument_id",
@@ -2667,6 +2677,18 @@ class PriceBar(Base):
             "session_date",
             "venue_mic",
             name="uq_price_bars_dataset_key",
+        ),
+        Index(
+            "ix_price_bars_lookup",
+            "instrument_id",
+            "granularity",
+            "session_date",
+            "known_at",
+        ),
+        Index(
+            "ix_price_bars_partition_year",
+            "partition_year",
+            "instrument_id",
         ),
     )
 
@@ -2705,7 +2727,9 @@ class PriceBar(Base):
     published_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-    is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_synthetic: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     partition_year: Mapped[int] = mapped_column(Integer, nullable=False)
     content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
@@ -2753,6 +2777,14 @@ class PriceCorporateAction(Base):
 
 class PriceAdjustmentFactor(Base):
     __tablename__ = "price_adjustment_factors"
+    __table_args__: tuple[UniqueConstraint, ...] = (
+        UniqueConstraint(
+            "instrument_id",
+            "adjustment_version",
+            "session_date",
+            name="uq_price_adjustment_factors_key",
+        ),
+    )
 
     factor_id: Mapped[str] = mapped_column(String(128), primary_key=True)
     instrument_id: Mapped[str] = mapped_column(
@@ -2812,6 +2844,22 @@ class PriceProxyLink(Base):
 
 class PriceConflict(Base):
     __tablename__ = "price_conflicts"
+    __table_args__: tuple[UniqueConstraint | Index, ...] = (
+        UniqueConstraint(
+            "existing_bar_id",
+            "candidate_bar_id",
+            name="uq_price_conflicts_pair",
+        ),
+        Index(
+            "ix_price_conflicts_instrument_id",
+            "instrument_id",
+            "session_date",
+        ),
+        Index(
+            "ix_price_conflicts_candidate_bar_id",
+            "candidate_bar_id",
+        ),
+    )
 
     conflict_id: Mapped[str] = mapped_column(String(128), primary_key=True)
     instrument_id: Mapped[str] = mapped_column(
@@ -2839,12 +2887,20 @@ class PriceConflict(Base):
         DateTime(timezone=True), nullable=False
     )
     resolution_status: Mapped[str] = mapped_column(
-        String(32), nullable=False, default="unresolved"
+        String(32),
+        nullable=False,
+        default="unresolved",
+        server_default=text("'unresolved'"),
     )
 
 
 class PriceOverride(Base):
     __tablename__ = "price_overrides"
+    __table_args__: tuple[Index, ...] = (
+        Index("ix_price_overrides_target_bar_id", "target_bar_id"),
+        Index("ix_price_overrides_target_conflict_id", "target_conflict_id"),
+        Index("ix_price_overrides_reverses_override_id", "reverses_override_id"),
+    )
 
     override_id: Mapped[str] = mapped_column(String(128), primary_key=True)
     instrument_id: Mapped[str] = mapped_column(
@@ -2929,11 +2985,21 @@ class PriceIngestionRun(Base):
     granularity: Mapped[str] = mapped_column(String(16), nullable=False)
     start_date: Mapped[str] = mapped_column(String(10), nullable=False)
     end_date: Mapped[str] = mapped_column(String(10), nullable=False)
-    chunks_total: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    chunks_completed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    bars_ingested: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    conflicts_detected: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    quarantined_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    chunks_total: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    chunks_completed: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    bars_ingested: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    conflicts_detected: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    quarantined_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
@@ -2967,7 +3033,9 @@ class PriceIngestionCheckpoint(Base):
         ForeignKey("price_datasets.dataset_id", ondelete="RESTRICT"),
         nullable=True,
     )
-    bars_written: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    bars_written: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
     content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     completed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
