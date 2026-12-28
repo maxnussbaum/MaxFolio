@@ -1,5 +1,8 @@
 #!/bin/sh
 set -eu
 make governance-check
+make api-check
 make lint-python
+make typecheck
 cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
