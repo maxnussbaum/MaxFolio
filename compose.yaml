@@ -49,6 +49,7 @@ services:
       POSTGRES_SEEDS: db
       DBNAME: temporal
       VISIBILITY_DBNAME: temporal_visibility
+      SKIP_DB_CREATE: "true"
   migrate:
     <<: *app
     environment:

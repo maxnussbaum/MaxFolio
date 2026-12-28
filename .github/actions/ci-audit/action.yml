@@ -37,7 +37,10 @@ runs:
         set -euo pipefail
         pip install uv==0.13.15 pip-audit==2.9.0
         npm install -g pnpm@11.25.0
-        rustup toolchain install 1.90.0 --profile minimal
+        if ! rustup run 1.90.0 rustc --version >/dev/null 2>&1; then
+          rustup toolchain uninstall 1.90.0 >/dev/null 2>&1 || true
+          rustup toolchain install 1.90.0 --profile minimal
+        fi
         if ! command -v cargo-deny >/dev/null 2>&1; then
           cargo install --locked cargo-deny --version 0.21.0
         fi
