@@ -36,11 +36,12 @@ REQUIRED_FILES = (
 
 MARKDOWN_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 MAKE_TARGET_DEF_RE = re.compile(r"^([A-Za-z0-9_.-]+)\s*:(?!=)", re.MULTILINE)
-MAKE_CMD_RE = re.compile(r"\bmake\s+([a-z][a-z0-9-]*)")
+MAKE_CMD_RE = re.compile(r"\bmake\s+([a-z][a-z0-9_-]*)")
 
 
 def _as_mapping(value: object) -> dict[str, object]:
-    assert isinstance(value, dict), f"Expected mapping, got {type(value).__name__}"
+    if not isinstance(value, dict):
+        raise TypeError(f"Expected mapping, got {type(value).__name__}")
     return cast(dict[str, object], value)
 
 
@@ -69,7 +70,7 @@ def _markdown_doc_files() -> list[Path]:
             "AGENTS.md",
         )
     ]
-    files.extend(sorted((ROOT / "docs").glob("*.md")))
+    files.extend(sorted((ROOT / "docs").rglob("*.md")))
     return files
 
 
