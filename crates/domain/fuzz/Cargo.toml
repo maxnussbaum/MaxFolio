@@ -1,0 +1,29 @@
+[package]
+name = "maxfolio-domain-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+members = ["."]
+
+[dependencies]
+libfuzzer-sys = "0.4.13"
+maxfolio-domain = { path = ".." }
+
+[[bin]]
+name = "parse_rule_pack"
+path = "fuzz_targets/parse_rule_pack.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "compile_strategy_dsl"
+path = "fuzz_targets/compile_strategy_dsl.rs"
+test = false
+doc = false
+bench = false

@@ -1,0 +1,17 @@
+	{
+  "schema_version": "1.0.0",
+  "pack_id": "rp-stress-synth-2026",
+  "kind": "stress_scenario",
+  "effective_from": "2026-01-01T00:00:00Z",
+  "effective_until": "2027-01-01T00:00:00Z",
+  "provenance_source": "synthetic-fuzz-seed",
+  "provenance_citation": "internal-fixture",
+  "is_synthetic_template": true,
+  "payload": {
+    "kind": "stress_scenario",
+    "scenario_name": "equity_drawdown_20pct",
+    "equity_shock_bps": -2000,
+    "bond_shock_bps": 300,
+    "cash_shock_bps": 0
+  }
+}

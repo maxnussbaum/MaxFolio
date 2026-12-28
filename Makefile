@@ -3,14 +3,14 @@ export PYTHONPATH := $(CURDIR)/backend
 export PATH := $(CURDIR)/.venv/bin:$(PATH)
 export LIBRARY_PATH := $(shell python3 -c 'import sys;print(sys.base_prefix)' 2>/dev/null)/lib:$(LIBRARY_PATH)
 PY := backend tests migrations scripts
-.PHONY: help bootstrap setup doctor start stop status verify verify-fast verify-full verify-compose test test-integration test-python lint lint-python lint-rust lint-web typecheck typecheck-python typecheck-web governance-check privacy-check secrets-check roadmap roadmap-check roadmap-progress roadmap-next feature api-export api-generate api-check build web-build hooks db-migrate db-check native-build test-native bench-native smoke web-test public-release-check audit audit-rust audit-python audit-web coverage coverage-python coverage-rust coverage-web browser-smoke formal-check kani-check kani-check-fast mutate-check
+.PHONY: help bootstrap setup doctor start stop status verify verify-fast verify-full verify-compose test test-integration test-python lint lint-python lint-rust lint-web typecheck typecheck-python typecheck-web governance-check privacy-check secrets-check roadmap roadmap-check roadmap-progress roadmap-next feature api-export api-generate api-check build web-build hooks db-migrate db-check native-build test-native bench-native smoke web-test public-release-check audit audit-rust audit-python audit-web coverage coverage-python coverage-rust coverage-web browser-smoke formal-check kani-check kani-check-fast mutate-check mutate-python fuzz-check
 help:
 	@echo 'make bootstrap start | setup verify-fast verify | audit coverage formal-check | smoke | roadmap-next | feature FEATURE=M01a | public-release-check'
 bootstrap:
 	python3 scripts/bootstrap.py
 doctor:
 	@for tool in python3 uv cargo rustc node pnpm docker git gitleaks; do command -v $$tool || echo "Missing (required) $$tool"; done
-	@for tool in cargo-deny cargo-audit cargo-llvm-cov pip-audit quint cargo-kani cargo-mutants; do command -v $$tool || echo "Missing (optional/CI) $$tool"; done
+	@for tool in cargo-deny cargo-audit cargo-llvm-cov pip-audit quint cargo-kani cargo-mutants cargo-fuzz mutmut; do command -v $$tool || echo "Missing (optional/CI) $$tool"; done
 setup:
 	uv sync --locked --inexact
 	pnpm --dir frontend install --frozen-lockfile
@@ -218,6 +218,34 @@ mutate-check:
 		echo "ERROR: cargo-mutants is required when CI_REQUIRE_TOOLS=1" >&2; exit 1; \
 	else \
 		echo "SKIP mutate-check: install cargo-mutants"; \
+	fi
+mutate-python:
+	env -u PYTHONPATH python scripts/run_mutmut.py
+FUZZ_DIR ?= $(CURDIR)/crates/domain/fuzz
+FUZZ_MAX_TOTAL_TIME ?= 60
+FUZZ_JOBS ?= 1
+FUZZ_TOOLCHAIN ?=
+FUZZ_TARGET ?=
+fuzz-check:
+	@if command -v cargo-fuzz >/dev/null 2>&1; then \
+		set -euo pipefail; \
+		tc=""; \
+		if [ -n "$(FUZZ_TOOLCHAIN)" ]; then tc="+$(FUZZ_TOOLCHAIN)"; fi; \
+		if [ -n "$(FUZZ_TARGET)" ]; then \
+			targets="$(FUZZ_TARGET)"; \
+		else \
+			targets="parse_rule_pack compile_strategy_dsl"; \
+		fi; \
+		jobs_arg=""; \
+		if [ "$(FUZZ_JOBS)" -gt 1 ]; then jobs_arg="-jobs=$(FUZZ_JOBS)"; fi; \
+		for t in $$targets; do \
+			echo "Fuzzing $$t (max_total_time=$(FUZZ_MAX_TOTAL_TIME)s, jobs=$(FUZZ_JOBS))"; \
+			cargo $$tc fuzz run --fuzz-dir "$(FUZZ_DIR)" "$$t" -- -max_total_time=$(FUZZ_MAX_TOTAL_TIME) $$jobs_arg; \
+		done; \
+	elif [ "$${CI_REQUIRE_TOOLS:-0}" = "1" ]; then \
+		echo "ERROR: cargo-fuzz is required when CI_REQUIRE_TOOLS=1" >&2; exit 1; \
+	else \
+		echo "SKIP fuzz-check: install cargo-fuzz and a nightly Rust toolchain"; \
 	fi
 web-build:
 	pnpm --dir frontend build

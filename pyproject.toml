@@ -29,3 +29,28 @@ enableTypeIgnoreComments = false
 reportImplicitOverride = "error"
 [tool.ruff.lint]
 select = ["F","E4","E7","E9","I","ANN","B","UP","RUF100"]
+[tool.mutmut]
+source_paths = [
+    "backend/maxfolio/ledger.py",
+    "backend/maxfolio/outcomes.py",
+    "backend/maxfolio/virtual_ownership.py",
+    "backend/maxfolio/sleeves.py",
+    "backend/maxfolio/execution_modes.py",
+    "backend/maxfolio/reconciliation.py",
+    "backend/maxfolio/projections.py",
+    "backend/maxfolio/degradation.py",
+]
+pytest_add_cli_args_test_selection = [
+    "tests/test_ledger.py",
+    "tests/test_outcomes.py",
+    "tests/test_virtual_ownership.py",
+    "tests/test_sleeves_and_decisions.py",
+    "tests/test_api_fuzz.py",
+    "tests/test_execution_modes.py",
+    "tests/test_reconciliation.py",
+    "tests/test_projections.py",
+    "tests/test_degradation.py",
+]
+also_copy = ["backend/maxfolio/"]
+
+

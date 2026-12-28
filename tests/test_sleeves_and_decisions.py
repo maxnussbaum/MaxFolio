@@ -135,7 +135,21 @@ def test_rule_pack_parsing_and_overlap_check() -> None:
     rp = parse_rule_pack_payload(RulePackSubmitRequest(raw=toml_pack, format="toml"))
     assert rp.pack_id == "rp-stress-synth-2026"
     assert rp.kind == "stress_scenario"
+    assert rp.effective_from == "2026-01-01T00:00:00Z"
+    assert rp.effective_until == "2027-01-01T00:00:00Z"
+    assert rp.provenance_source == "synthetic-fixture"
+    assert rp.is_synthetic_template is True
     assert len(rp.content_hash) == 64
+
+    open_ended = "\n".join(
+        line
+        for line in toml_pack.splitlines()
+        if not line.startswith("effective_until")
+    )
+    rp_open = parse_rule_pack_payload(
+        RulePackSubmitRequest(raw=open_ended, format="toml")
+    )
+    assert rp_open.effective_until is None
 
     with pytest.raises(ValueError, match="overlapping"):
         maxfolio_native.validate_rule_pack_set(json.dumps([rp.pack, rp.pack]))
@@ -162,6 +176,7 @@ def test_strategy_dsl_compiles_and_rejects_unknown_fields() -> None:
         )
     )
     assert ir.strategy_id == "strat-three-fund-synth"
+    assert ir.version == "0.1.0"
     assert len(ir.content_hash) == 64
 
     with pytest.raises(ValueError, match="execution mode"):
@@ -193,6 +208,14 @@ def test_decision_envelope_build_verify_and_tamper_rejection() -> None:
     canonical = maxfolio_native.build_decision_envelope_json(json.dumps(draft))
     envelope = _load_json_dict(canonical)
     validated = validate_decision_payload(envelope)
+    assert validated.decision_id == "dec-fixture-001"
+    assert validated.portfolio_id == "pf-synth-1"
+    assert validated.sleeve_id == "slv-default"
+    assert validated.instance_id == "inst-default"
+    assert validated.strategy_id == "strat-three-fund-synth"
+    assert validated.input_snapshot_id == "snap-synth-1"
+    assert validated.input_snapshot_hash == "b" * 64
+    assert validated.strategy_dsl_hash == "a" * 64
     assert validated.decision_kind == "do_nothing"
     assert validated.content_hash == envelope["content_hash"]
 

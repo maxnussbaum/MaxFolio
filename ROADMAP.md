@@ -556,11 +556,13 @@ Evidence tests/test_docs.py · README.md · PROJECT_CONTEXT.md · CONTRIBUTING.m
 
 ### M00f · Wire cargo-fuzz and mutmut verification gates
 
-Foundation · P1 · M · **planned** · Issue #119
+Foundation · P1 · M · **verified-local** · Issue #119
 
 Add bounded cargo-fuzz targets for declarative rule-pack and Strategy DSL parsers plus Hypothesis boundary fuzzing, and wire mutmut alongside cargo-mutants in nightly.yml with uploaded survivor artifacts.
 
 Requires M00d, M01d. Decisions 670 672.
+
+Evidence crates/domain/fuzz/Cargo.toml · crates/domain/fuzz/fuzz_targets/parse_rule_pack.rs · crates/domain/fuzz/fuzz_targets/compile_strategy_dsl.rs · tests/test_api_fuzz.py · scripts/run_mutmut.py · tests/test_run_mutmut.py · tests/test_sleeves_and_decisions.py · .github/workflows/nightly.yml · docs/TESTING.md
 
 ### M00g · Prove critical Rust invariants with Verus
 
