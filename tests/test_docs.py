@@ -6,6 +6,7 @@ import json
 import re
 import tomllib
 from pathlib import Path
+from typing import cast
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -36,6 +37,11 @@ REQUIRED_FILES = (
 MARKDOWN_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 MAKE_TARGET_DEF_RE = re.compile(r"^([A-Za-z0-9_.-]+)\s*:(?!=)", re.MULTILINE)
 MAKE_CMD_RE = re.compile(r"\bmake\s+([a-z][a-z0-9-]*)")
+
+
+def _as_mapping(value: object) -> dict[str, object]:
+    assert isinstance(value, dict), f"Expected mapping, got {type(value).__name__}"
+    return cast(dict[str, object], value)
 
 
 def _makefile_targets() -> set[str]:
@@ -89,12 +95,19 @@ def test_licensing_and_attribution_invariants() -> None:
 
 
 def test_version_parity_across_manifests() -> None:
-    cargo = tomllib.loads((ROOT / "Cargo.toml").read_text())
-    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text())
-    package_json = json.loads((ROOT / "frontend/package.json").read_text())
+    cargo = _as_mapping(tomllib.loads((ROOT / "Cargo.toml").read_text()))
+    cargo_workspace = _as_mapping(cargo["workspace"])
+    cargo_package = _as_mapping(cargo_workspace["package"])
 
-    assert cargo["workspace"]["package"]["version"] == "0.1.0"
-    assert pyproject["project"]["version"] == "0.1.0"
+    pyproject = _as_mapping(tomllib.loads((ROOT / "pyproject.toml").read_text()))
+    pyproject_project = _as_mapping(pyproject["project"])
+
+    package_json = _as_mapping(
+        cast(object, json.loads((ROOT / "frontend/package.json").read_text()))
+    )
+
+    assert cargo_package["version"] == "0.1.0"
+    assert pyproject_project["version"] == "0.1.0"
     assert package_json["version"] == "0.1.0"
 
 
@@ -151,7 +164,9 @@ def test_no_stale_foundation_claims() -> None:
 
     assert "M00c and M00d remain open" not in project_context
     assert "twelve intentionally disabled sections" not in readme
-    assert "The only persisted application object is a verification receipt" not in readme
+    assert (
+        "The only persisted application object is a verification receipt" not in readme
+    )
     assert "Inspect M00c" not in prompts
     assert "two FastAPI GET routes" not in architecture
     assert "PyO3 extension exposes only the Rust release version" not in architecture

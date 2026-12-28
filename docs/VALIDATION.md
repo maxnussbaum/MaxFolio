@@ -135,8 +135,9 @@ Measured locally:
 - **Generated references:** Updated `M00e` in `roadmap/features.toml` to `verified-local` with evidence paths and regenerated `ROADMAP.md`, `REQUIREMENTS.md`, and `FEATURES.md` via `make roadmap`.
 - **Clean-export & local verification:**
   - `pytest tests/test_docs.py tests/test_guards.py tests/test_roadmap.py tests/test_architecture.py -v` — 57 passed.
+  - `ruff check tests/test_docs.py && ruff format --check tests/test_docs.py` — PASS.
   - `make roadmap-check && make privacy-check` — PASS.
   - `python3 scripts/architecture.py && sha256sum -c migrations/checksums.sha256` — 0001–0013 OK.
-  - Clean `git archive HEAD` export verified with `make doctor`, `make roadmap-check`, and `python3 scripts/privacy.py --tree` (PASS).
-  - Environmental skips in this VM: `gitleaks` (required locally for `make secrets-check` / `make public-release-check`; enforced by CI `ci-governance` with pinned `v8.28.0`), `.venv` (not pre-built in this VM; full `make verify build` runs in PR CI), and live Docker Compose startup (`M00c` already verified in `main.yml`).
+  - Clean `git archive HEAD` export verified with `make doctor`, `make roadmap-check`, `python3 scripts/privacy.py --tree`, and `pytest tests/test_docs.py` (PASS).
+  - Environmental skips in this VM: `gitleaks` (required locally for `make secrets-check` / `make public-release-check`; enforced by CI `ci-governance` with pinned `v8.28.0`), `.venv` / `basedpyright` (not pre-built in this VM; full `make verify build` and strict `basedpyright` run in PR CI), and live Docker Compose startup (`M00c` already verified in `main.yml`).
 
