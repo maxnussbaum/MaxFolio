@@ -616,9 +616,52 @@ def ingest_price_chunk(
                         quarantined_at=now_dt,
                     )
                 )
-            quarantined_count += 1
+                quarantined_count += 1
             continue
         valid_bars.append((raw_bar, str(val["content_hash"])))
+
+    # Deduplicate intra-batch logical keys so uq_price_bars_dataset_key is never violated
+    deduped_bars: list[tuple[dict[str, object], str]] = []
+    seen_logical_keys: dict[tuple[str, str, str, str], str] = {}
+    for idx, (bar, b_hash) in enumerate(valid_bars):
+        key = (
+            str(bar["instrument_id"]),
+            str(bar["granularity"]),
+            str(bar["session_date"]),
+            str(bar["venue_mic"]),
+        )
+        prev_hash = seen_logical_keys.get(key)
+        if prev_hash is None:
+            seen_logical_keys[key] = b_hash
+            deduped_bars.append((bar, b_hash))
+            continue
+        if prev_hash == b_hash:
+            continue
+        raw_json = json.dumps(bar, sort_keys=True, separators=(",", ":"))
+        q_id = (
+            "q_"
+            + hashlib.sha256(
+                f"{run.run_id}:{payload.instrument_id}:{payload.chunk_key}:dup:{idx}:{raw_json}".encode()
+            ).hexdigest()[:24]
+        )
+        if session.get(PriceQuarantineRecord, q_id) is None:
+            session.add(
+                PriceQuarantineRecord(
+                    quarantine_id=q_id,
+                    provider_id=payload.provider_id,
+                    manifest_hash=payload.manifest_hash,
+                    schema_version=str(bar.get("schema_version", "unknown")),
+                    reason_code="intra_batch_conflict",
+                    detail=(
+                        f"Conflicting duplicate bar for {key[0]} {key[1]} "
+                        f"{key[2]} {key[3]} within same chunk"
+                    ),
+                    payload_json=bar,
+                    quarantined_at=now_dt,
+                )
+            )
+            quarantined_count += 1
+    valid_bars = deduped_bars
 
     dataset_id: str | None = None
     dataset_hash: str | None = None
@@ -1531,6 +1574,7 @@ def query_bitemporal_bars(
         if as_of_known_at is not None:
             p_stmt = p_stmt.where(PriceProxyLink.known_at <= _parse_utc(as_of_known_at))
         links = list(session.scalars(p_stmt.order_by(PriceProxyLink.effective_from)))
+        active_windows: list[tuple[PriceProxyLink, str, str]] = []
         for lnk in links:
             p_start = (
                 max(start_date, lnk.effective_from)
@@ -1540,13 +1584,21 @@ def query_bitemporal_bars(
             p_end = (
                 min(end_date, lnk.effective_until) if end_date else lnk.effective_until
             )
-            if p_end <= p_start:
-                continue
+            if p_end > p_start:
+                active_windows.append((lnk, p_start, p_end))
+
+        bars_by_proxy: dict[str, list[PriceBar]] = {}
+        if active_windows:
+            proxy_ids = sorted(
+                {lnk.proxy_instrument_id for lnk, _, _ in active_windows}
+            )
+            min_start = min(p_start for _, p_start, _ in active_windows)
+            max_end = max(p_end for _, _, p_end in active_windows)
             proxy_stmt = select(PriceBar).where(
-                PriceBar.instrument_id == lnk.proxy_instrument_id,
+                PriceBar.instrument_id.in_(proxy_ids),
                 PriceBar.granularity == granularity,
-                PriceBar.session_date >= p_start,
-                PriceBar.session_date < p_end,
+                PriceBar.session_date >= min_start,
+                PriceBar.session_date < max_end,
             )
             if as_of_known_at is not None:
                 p_cutoff = _parse_utc(as_of_known_at)
@@ -1558,15 +1610,18 @@ def query_bitemporal_bars(
                         | (PriceBar.published_at <= p_cutoff)
                     ),
                 )
-            proxy_bars = list(
-                session.scalars(
-                    proxy_stmt.order_by(
-                        PriceBar.session_date, PriceBar.known_at, PriceBar.bar_id
-                    )
+            for pb in session.scalars(
+                proxy_stmt.order_by(
+                    PriceBar.session_date, PriceBar.known_at, PriceBar.bar_id
                 )
-            )
+            ):
+                bars_by_proxy.setdefault(pb.instrument_id, []).append(pb)
+
+        for lnk, p_start, p_end in active_windows:
             scale = Decimal(lnk.scale_factor_str)
-            for pb in proxy_bars:
+            for pb in bars_by_proxy.get(lnk.proxy_instrument_id, []):
+                if pb.session_date < p_start or pb.session_date >= p_end:
+                    continue
                 if pb.session_date in observed_dates:
                     continue
                 if not _retention_allowed(pb.provider_id, pb.session_date):

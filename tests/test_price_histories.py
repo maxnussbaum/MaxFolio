@@ -1078,3 +1078,158 @@ def test_final_review_followups(
         client.post("/api/v1/prices/corporate-actions", json=act_conflict).status_code
         == 409
     )
+
+
+def test_robin_review_fixes(
+    db_session: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import hashlib
+    import json
+    from datetime import timedelta, timezone
+
+    from fastapi.testclient import TestClient
+    from maxfolio import api
+    from maxfolio.db import PriceBar, PriceConflict, PriceQuarantineRecord
+
+    def _bar(
+        session_date: str = "2024-05-24",
+        close_str: str = "100.00",
+        schema_version: str = "1.0",
+    ) -> dict[str, object]:
+        return {
+            "schema_version": schema_version,
+            "instrument_id": "inst_synth_eq",
+            "provider_id": "synth_prov_a",
+            "venue_mic": "XNYS",
+            "granularity": "daily",
+            "session_date": session_date,
+            "open_str": "100.00",
+            "high_str": "105.00",
+            "low_str": "99.00",
+            "close_str": close_str,
+            "volume_str": "1000",
+            "currency": "USD",
+            "bar_timestamp_utc": f"{session_date}T17:00:00Z",
+            "effective_at": f"{session_date}T17:00:00Z",
+            "known_at": f"{session_date}T17:05:00Z",
+            "is_synthetic": True,
+        }
+
+    # 1. Pre-existing quarantine record must not inflate quarantined_count on retry
+    bad_bar = _bar(schema_version="99.0")
+    bad_json = json.dumps(bad_bar, sort_keys=True, separators=(",", ":"))
+    q_id = (
+        "q_"
+        + hashlib.sha256(
+            f"r_qretry:inst_synth_eq:c_q1:0:{bad_json}".encode()
+        ).hexdigest()[:24]
+    )
+    db_session.add(
+        PriceQuarantineRecord(
+            quarantine_id=q_id,
+            provider_id="synth_prov_a",
+            manifest_hash=MANIFEST_HASH,
+            schema_version="99.0",
+            reason_code="unsupported_schema_version",
+            detail="already persisted",
+            payload_json=bad_bar,
+            quarantined_at=datetime(2024, 5, 25, tzinfo=UTC),
+        )
+    )
+    db_session.flush()
+
+    q_out = ingest_price_chunk(
+        db_session,
+        PriceChunkInputDTO(
+            run_id="r_qretry",
+            idempotency_key="ik_qretry",
+            provider_id="synth_prov_a",
+            manifest_hash=MANIFEST_HASH,
+            instrument_id="inst_synth_eq",
+            chunk_key="c_q1",
+            chunk_start_date="2024-05-24",
+            chunk_end_date="2024-05-24",
+            raw_bars=[bad_bar],
+            processed_at="2024-05-25T00:00:00Z",
+        ),
+    )
+    assert q_out.quarantined_count == 0
+
+    # 2. Intra-batch duplicate logical key with different content_hash must not hit UNIQUE violation
+    bar_a = _bar(session_date="2024-05-28", close_str="101.00")
+    bar_b = _bar(session_date="2024-05-28", close_str="102.00")
+    dup_out = ingest_price_chunk(
+        db_session,
+        PriceChunkInputDTO(
+            run_id="r_intrabatch",
+            idempotency_key="ik_intrabatch",
+            provider_id="synth_prov_a",
+            manifest_hash=MANIFEST_HASH,
+            instrument_id="inst_synth_eq",
+            chunk_key="c_dup",
+            chunk_start_date="2024-05-28",
+            chunk_end_date="2024-05-28",
+            raw_bars=[bar_a, bar_b],
+            processed_at="2024-05-29T00:00:00Z",
+        ),
+    )
+    assert dup_out.bars_written == 1
+    assert dup_out.quarantined_count == 1
+    q_records = list(
+        db_session.scalars(
+            select(PriceQuarantineRecord).where(
+                PriceQuarantineRecord.reason_code == "intra_batch_conflict"
+            )
+        )
+    )
+    assert len(q_records) == 1
+
+    # 3. Conflict API normalizes non-UTC offset timestamps to canonical UTC 'Z'
+    api_eng = create_engine(f"sqlite:///{tmp_path / 'robin_api.db'}")
+    Base.metadata.create_all(api_eng)
+    with Session(api_eng) as s:
+        _seed_base(s)
+        ingest_price_chunk(
+            s,
+            PriceChunkInputDTO(
+                run_id="r_cnf_tz",
+                idempotency_key="ik_cnf_tz",
+                provider_id="synth_prov_a",
+                manifest_hash=MANIFEST_HASH,
+                instrument_id="inst_synth_eq",
+                chunk_key="c_tz",
+                chunk_start_date="2024-05-24",
+                chunk_end_date="2024-05-24",
+                raw_bars=[_bar(close_str="100.50")],
+                processed_at="2024-05-25T00:00:00Z",
+            ),
+        )
+        bar_id = s.scalars(select(PriceBar.bar_id)).first()
+        assert bar_id is not None
+        tz_plus2 = timezone(timedelta(hours=2))
+        s.add(
+            PriceConflict(
+                conflict_id="cnf_tz_test",
+                instrument_id="inst_synth_eq",
+                existing_bar_id=bar_id,
+                candidate_bar_id=bar_id,
+                session_date="2024-05-24",
+                granularity="daily",
+                venue_mic="XNYS",
+                diff_json=[],
+                detected_at=datetime(2024, 5, 25, 14, 0, 0, tzinfo=tz_plus2),
+                resolution_status="unresolved",
+            )
+        )
+        s.commit()
+
+    monkeypatch.setattr(api, "engine", lambda: api_eng)
+    client = TestClient(api.app)
+    resp = client.get("/api/v1/prices/conflicts")
+    assert resp.status_code == 200
+    from typing import cast
+
+    rows = cast(list[dict[str, object]], resp.json())
+    assert len(rows) == 1
+    # SQLite drops tzinfo on DateTime(timezone=True) roundtrip; assert canonical UTC 'Z' suffix
+    assert rows[0]["detected_at"] == "2024-05-25T14:00:00Z"

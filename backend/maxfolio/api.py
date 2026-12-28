@@ -1900,7 +1900,13 @@ def get_price_conflicts(
                     granularity=r.granularity,
                     venue_mic=r.venue_mic,
                     diff_json=r.diff_json,
-                    detected_at=r.detected_at.isoformat().replace("+00:00", "Z"),
+                    detected_at=(
+                        r.detected_at.astimezone(UTC)
+                        if r.detected_at.tzinfo is not None
+                        else r.detected_at.replace(tzinfo=UTC)
+                    )
+                    .isoformat()
+                    .replace("+00:00", "Z"),
                     resolution_status=r.resolution_status,
                 )
                 for r in rows

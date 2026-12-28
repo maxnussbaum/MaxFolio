@@ -29,6 +29,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - Check every check-then-insert / check-then-update path for races. Require row locks (`SELECT ... FOR UPDATE`), advisory locks, or nested savepoints (`session.begin_nested()`) plus `IntegrityError` handling where appropriate.
 - Does every idempotency check compare **all** semantic and optional metadata fields (not just primary IDs or payload hash)?
 - Do concurrent duplicate writes honor the documented retry contract (returning idempotently vs. raising a domain conflict error) without leaking raw DB errors?
+- In batch ingestion loops, deduplicate intra-batch logical keys before flushing to UNIQUE-constrained tables (quarantining/recording conflicts instead of crashing the whole chunk), and increment outcome counters (`quarantined_count`, `bars_written`, etc.) only inside the deduplication guard so retries never double-count.
 
 ### 3. Error Translation & Driver Fragility
 - Flag raw substring matching on DB/driver error messages when structured error metadata exists (e.g., `psycopg` `diag.constraint_name` or SQLSTATE codes). Fall back to message matching only when structured metadata is `None`.
