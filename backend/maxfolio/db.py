@@ -3467,6 +3467,292 @@ class SecurityAuditEventRecord(Base):
     )
 
 
+class BackupPolicyRecord(Base):
+    __tablename__ = "backup_policies"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live', 'system')",
+            name="ck_backup_policies_env",
+        ),
+        CheckConstraint(
+            "cipher_suite IN ('aes-256-gcm', 'chacha20-poly1305')",
+            name="ck_backup_policies_cipher",
+        ),
+        CheckConstraint(
+            "chunk_size_bytes >= 1024 AND chunk_size_bytes <= 16777216",
+            name="ck_backup_policies_chunk_size",
+        ),
+        CheckConstraint(
+            "retention_days >= 1 AND retention_days <= 3650",
+            name="ck_backup_policies_retention",
+        ),
+        CheckConstraint(
+            "rpo_tier IN ('standard', 'enhanced', 'pitr')",
+            name="ck_backup_policies_rpo_tier",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    cipher_suite: Mapped[str] = mapped_column(String(32), nullable=False)
+    chunk_size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    retention_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    rpo_tier: Mapped[str] = mapped_column(String(16), nullable=False)
+    wal_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    file_mounts_json: Mapped[list[str]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    destinations_json: Mapped[list[dict[str, object]]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class BackupRecord(Base):
+    __tablename__ = "backup_records"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live', 'system')",
+            name="ck_backup_records_env",
+        ),
+        CheckConstraint(
+            "status IN ('created', 'verified', 'failed', 'rotated')",
+            name="ck_backup_records_status",
+        ),
+        CheckConstraint(
+            "cipher_suite IN ('aes-256-gcm', 'chacha20-poly1305')",
+            name="ck_backup_records_cipher",
+        ),
+        CheckConstraint(
+            "rpo_tier IN ('standard', 'enhanced', 'pitr')",
+            name="ck_backup_records_rpo_tier",
+        ),
+        CheckConstraint(
+            "chunk_count >= 1",
+            name="ck_backup_records_chunk_count_pos",
+        ),
+        Index("ix_backup_records_env_created", "environment", "created_at"),
+    )
+
+    backup_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    cipher_suite: Mapped[str] = mapped_column(String(32), nullable=False)
+    kek_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    schema_revision: Mapped[str] = mapped_column(String(32), nullable=False)
+    content_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    ciphertext_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    chunk_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    chunk_size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    manifest_hmac: Mapped[str] = mapped_column(String(64), nullable=False)
+    wrapped_dek_b64: Mapped[str] = mapped_column(String(512), nullable=False)
+    wrap_nonce_b64: Mapped[str] = mapped_column(String(64), nullable=False)
+    nonce_prefix_b64: Mapped[str] = mapped_column(String(32), nullable=False)
+    rpo_tier: Mapped[str] = mapped_column(String(16), nullable=False)
+    wal_lsn: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    wal_segment: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    components_json: Mapped[list[str]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    destination_statuses_json: Mapped[list[dict[str, object]]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    source_host: Mapped[str] = mapped_column(String(128), nullable=False)
+    bundle_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class RestoreDrillRecord(Base):
+    __tablename__ = "restore_drills"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "source_environment IN ('research', 'simulated', 'shadow', 'live', 'system')",
+            name="ck_restore_drills_source_env",
+        ),
+        CheckConstraint(
+            "target_environment IN ('research', 'simulated', 'shadow', 'live', 'system')",
+            name="ck_restore_drills_target_env",
+        ),
+        CheckConstraint(
+            "status IN ('completed', 'failed', 'reconciled')",
+            name="ck_restore_drills_status",
+        ),
+        Index(
+            "ix_restore_drills_target_started",
+            "target_environment",
+            "started_at",
+        ),
+        Index(
+            "ix_restore_drills_backup_id",
+            "backup_id",
+        ),
+    )
+
+    drill_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    backup_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("backup_records.backup_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    source_environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    target_environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    isolated_target: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    manifest_verified: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    integrity_passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    analytics_deferred_until_verified: Mapped[bool] = mapped_column(
+        Boolean, nullable=False
+    )
+    reconciliation_required: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    safe_workflows_resumed_json: Mapped[list[str]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    unsafe_workflows_held_json: Mapped[list[str]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    failure_reason: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    reconciled_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class RecoveryGateRecord(Base):
+    __tablename__ = "recovery_gates"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live', 'system')",
+            name="ck_recovery_gates_env",
+        ),
+        CheckConstraint(
+            "status IN ('open', 'reconciliation_required', 'draining', 'migrating')",
+            name="ck_recovery_gates_status",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    reason: Mapped[str] = mapped_column(String(256), nullable=False)
+    backup_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    drill_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    updated_by: Mapped[str] = mapped_column(String(128), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class HostOwnershipLeaseRecord(Base):
+    __tablename__ = "host_ownership_leases"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live', 'system')",
+            name="ck_host_ownership_leases_env",
+        ),
+        CheckConstraint(
+            "lease_status IN ('active', 'handed_over', 'released')",
+            name="ck_host_ownership_leases_status",
+        ),
+        CheckConstraint(
+            "fencing_token >= 1",
+            name="ck_host_ownership_leases_token_pos",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    owner_host_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    fencing_token: Mapped[int] = mapped_column(Integer, nullable=False)
+    lease_status: Mapped[str] = mapped_column(String(16), nullable=False)
+    handover_approved_by: Mapped[str | None] = mapped_column(
+        String(128), nullable=True
+    )
+    acquired_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class DeploymentGateRecord(Base):
+    __tablename__ = "deployment_gates"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live', 'system')",
+            name="ck_deployment_gates_env",
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'drained', 'approved', 'rejected')",
+            name="ck_deployment_gates_status",
+        ),
+        Index("ix_deployment_gates_env_created", "environment", "created_at"),
+    )
+
+    gate_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    image_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    architectures_json: Mapped[list[str]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    schema_revision: Mapped[str] = mapped_column(String(32), nullable=False)
+    drain_completed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    rollback_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    rollback_backup_id: Mapped[str | None] = mapped_column(
+        String(128), nullable=True
+    )
+    approval_phrase: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    approved_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    approved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class RecoveryAuditEventRecord(Base):
+    __tablename__ = "recovery_audit_events"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live', 'system')",
+            name="ck_recovery_audit_events_env",
+        ),
+        CheckConstraint(
+            "outcome IN ('allowed', 'denied', 'recorded')",
+            name="ck_recovery_audit_events_outcome",
+        ),
+        Index(
+            "ix_recovery_audit_events_env_created",
+            "environment",
+            "created_at",
+        ),
+    )
+
+    event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    actor_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(16), nullable=False)
+    reason_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    redacted_metadata_json: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)

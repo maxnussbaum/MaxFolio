@@ -480,11 +480,13 @@ Evidence backend/maxfolio/security.py · backend/maxfolio/api.py · migrations/v
 
 ### M23b · Restore encrypted backups
 
-Readiness · P0 · L · **planned** · Issue #53 · Epics E05
+Readiness · P0 · L · **verified-local** · Issue #53 · Epics E05
 
 Restore isolated PostgreSQL and workflow state, verify manifests and require reconciliation before side effects.
 
 Requires M23a. Decisions 365-368 386-400.
+
+Evidence backend/maxfolio/recovery.py · backend/maxfolio/api.py · backend/maxfolio/db.py · migrations/versions/0018_backup_restore_recovery.py · tests/test_recovery.py · tests/test_recovery_api.py · scripts/backup_restore.py · compose.yaml · formal/backup_restore_recovery.qnt · frontend/src/MaintenancePanel.tsx · frontend/src/MaintenancePanel.test.tsx · frontend/src/OperationsPanel.tsx · docs/OPERATIONS.md · docs/DECISIONS.md
 
 ### M23c · Report health and incidents
 

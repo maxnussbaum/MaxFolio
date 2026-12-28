@@ -297,6 +297,10 @@ export interface AppendVirtualOwnershipEventRequest {
   sequence_no: number;
 }
 
+export interface ApproveDeploymentGateRequestDTO {
+  confirmation_phrase: string;
+}
+
 export interface AuthSessionDTO {
   client_label: string;
   created_at: string;
@@ -347,6 +351,160 @@ export interface BackfillRunDTO {
   run_id: string;
   start_date: string;
   status: string;
+}
+
+export type BackupPolicyDTOCipherSuite = typeof BackupPolicyDTOCipherSuite[keyof typeof BackupPolicyDTOCipherSuite];
+
+
+export const BackupPolicyDTOCipherSuite = {
+  'aes-256-gcm': 'aes-256-gcm',
+  'chacha20-poly1305': 'chacha20-poly1305',
+} as const;
+
+export type BackupPolicyDTODestinationsItem = { [key: string]: unknown };
+
+export type BackupPolicyDTOEnvironment = typeof BackupPolicyDTOEnvironment[keyof typeof BackupPolicyDTOEnvironment];
+
+
+export const BackupPolicyDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export type BackupPolicyDTORpoTier = typeof BackupPolicyDTORpoTier[keyof typeof BackupPolicyDTORpoTier];
+
+
+export const BackupPolicyDTORpoTier = {
+  standard: 'standard',
+  enhanced: 'enhanced',
+  pitr: 'pitr',
+} as const;
+
+export interface BackupPolicyDTO {
+  chunk_size_bytes: number;
+  cipher_suite: BackupPolicyDTOCipherSuite;
+  destinations: BackupPolicyDTODestinationsItem[];
+  environment: BackupPolicyDTOEnvironment;
+  file_mounts: string[];
+  retention_days: number;
+  rpo_tier: BackupPolicyDTORpoTier;
+  updated_at: string;
+  wal_enabled: boolean;
+}
+
+export type BackupPolicyInputCipherSuite = typeof BackupPolicyInputCipherSuite[keyof typeof BackupPolicyInputCipherSuite];
+
+
+export const BackupPolicyInputCipherSuite = {
+  'aes-256-gcm': 'aes-256-gcm',
+  'chacha20-poly1305': 'chacha20-poly1305',
+} as const;
+
+export type BackupPolicyInputDestinationsItem = { [key: string]: unknown };
+
+export type BackupPolicyInputEnvironment = typeof BackupPolicyInputEnvironment[keyof typeof BackupPolicyInputEnvironment];
+
+
+export const BackupPolicyInputEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export type BackupPolicyInputRpoTier = typeof BackupPolicyInputRpoTier[keyof typeof BackupPolicyInputRpoTier];
+
+
+export const BackupPolicyInputRpoTier = {
+  standard: 'standard',
+  enhanced: 'enhanced',
+  pitr: 'pitr',
+} as const;
+
+export interface BackupPolicyInput {
+  /**
+     * @minimum 1024
+     * @maximum 16777216
+     */
+  chunk_size_bytes?: number;
+  cipher_suite?: BackupPolicyInputCipherSuite;
+  destinations?: BackupPolicyInputDestinationsItem[];
+  environment: BackupPolicyInputEnvironment;
+  file_mounts?: string[];
+  /**
+     * @minimum 1
+     * @maximum 3650
+     */
+  retention_days?: number;
+  rpo_tier?: BackupPolicyInputRpoTier;
+  wal_enabled?: boolean;
+}
+
+export type BackupRecordDTOCipherSuite = typeof BackupRecordDTOCipherSuite[keyof typeof BackupRecordDTOCipherSuite];
+
+
+export const BackupRecordDTOCipherSuite = {
+  'aes-256-gcm': 'aes-256-gcm',
+  'chacha20-poly1305': 'chacha20-poly1305',
+} as const;
+
+export type BackupRecordDTODestinationStatusesItem = { [key: string]: unknown };
+
+export type BackupRecordDTOEnvironment = typeof BackupRecordDTOEnvironment[keyof typeof BackupRecordDTOEnvironment];
+
+
+export const BackupRecordDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export type BackupRecordDTORpoTier = typeof BackupRecordDTORpoTier[keyof typeof BackupRecordDTORpoTier];
+
+
+export const BackupRecordDTORpoTier = {
+  standard: 'standard',
+  enhanced: 'enhanced',
+  pitr: 'pitr',
+} as const;
+
+export type BackupRecordDTOStatus = typeof BackupRecordDTOStatus[keyof typeof BackupRecordDTOStatus];
+
+
+export const BackupRecordDTOStatus = {
+  created: 'created',
+  verified: 'verified',
+  failed: 'failed',
+  rotated: 'rotated',
+} as const;
+
+export interface BackupRecordDTO {
+  backup_id: string;
+  bundle_path: string | null;
+  chunk_count: number;
+  chunk_size_bytes: number;
+  cipher_suite: BackupRecordDTOCipherSuite;
+  ciphertext_sha256: string;
+  components: string[];
+  content_sha256: string;
+  created_at: string;
+  destination_statuses: BackupRecordDTODestinationStatusesItem[];
+  environment: BackupRecordDTOEnvironment;
+  kek_id: string;
+  manifest_hmac: string;
+  rpo_tier: BackupRecordDTORpoTier;
+  schema_revision: string;
+  source_host: string;
+  status: BackupRecordDTOStatus;
+  verified_at: string | null;
+  wal_lsn: string | null;
+  wal_segment: string | null;
 }
 
 export interface BootstrapOwnerRequestDTO {
@@ -771,6 +929,48 @@ export interface CoverageReportDTO {
   unresolved_conflict_count: number;
 }
 
+export type CreateBackupRequestDTOEnvironment = typeof CreateBackupRequestDTOEnvironment[keyof typeof CreateBackupRequestDTOEnvironment];
+
+
+export const CreateBackupRequestDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export type CreateBackupRequestDTOWorkflowStatesItem = { [key: string]: unknown };
+
+export interface CreateBackupRequestDTO {
+  environment?: CreateBackupRequestDTOEnvironment;
+  schema_revision?: string;
+  source_host?: string;
+  wal_lsn?: string | null;
+  wal_segment?: string | null;
+  workflow_states?: CreateBackupRequestDTOWorkflowStatesItem[];
+}
+
+export type CreateDeploymentGateRequestDTOEnvironment = typeof CreateDeploymentGateRequestDTOEnvironment[keyof typeof CreateDeploymentGateRequestDTOEnvironment];
+
+
+export const CreateDeploymentGateRequestDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export interface CreateDeploymentGateRequestDTO {
+  architectures: string[];
+  environment: CreateDeploymentGateRequestDTOEnvironment;
+  image_version: string;
+  rollback_backup_id?: string | null;
+  rollback_version?: string | null;
+  schema_revision?: string;
+}
+
 export type CreateMachineIdentityRequestDTOEnvironment = typeof CreateMachineIdentityRequestDTOEnvironment[keyof typeof CreateMachineIdentityRequestDTOEnvironment];
 
 
@@ -902,6 +1102,43 @@ export type DecisionSubmitRequestEnvelope = { [key: string]: unknown };
 
 export interface DecisionSubmitRequest {
   envelope: DecisionSubmitRequestEnvelope;
+}
+
+export type DeploymentGateDTOEnvironment = typeof DeploymentGateDTOEnvironment[keyof typeof DeploymentGateDTOEnvironment];
+
+
+export const DeploymentGateDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export type DeploymentGateDTOStatus = typeof DeploymentGateDTOStatus[keyof typeof DeploymentGateDTOStatus];
+
+
+export const DeploymentGateDTOStatus = {
+  pending: 'pending',
+  drained: 'drained',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface DeploymentGateDTO {
+  approval_phrase: string | null;
+  approved_at: string | null;
+  approved_by: string | null;
+  architectures: string[];
+  created_at: string;
+  drain_completed: boolean;
+  environment: DeploymentGateDTOEnvironment;
+  gate_id: string;
+  image_version: string;
+  rollback_backup_id: string | null;
+  rollback_version: string | null;
+  schema_revision: string;
+  status: DeploymentGateDTOStatus;
 }
 
 export type DiscrepancyResponseEnvironment = typeof DiscrepancyResponseEnvironment[keyof typeof DiscrepancyResponseEnvironment];
@@ -1403,6 +1640,81 @@ export interface HoldingsSnapshotView {
   reported_total_weight_str: string;
   snapshot_id: string;
   unknown_weight_str: string;
+}
+
+export type HostOwnershipAcquireRequestDTOEnvironment = typeof HostOwnershipAcquireRequestDTOEnvironment[keyof typeof HostOwnershipAcquireRequestDTOEnvironment];
+
+
+export const HostOwnershipAcquireRequestDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export interface HostOwnershipAcquireRequestDTO {
+  environment: HostOwnershipAcquireRequestDTOEnvironment;
+  owner_host_id: string;
+  /**
+     * @minimum 30
+     * @maximum 86400
+     */
+  ttl_seconds?: number;
+}
+
+export type HostOwnershipHandoverRequestDTOEnvironment = typeof HostOwnershipHandoverRequestDTOEnvironment[keyof typeof HostOwnershipHandoverRequestDTOEnvironment];
+
+
+export const HostOwnershipHandoverRequestDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export interface HostOwnershipHandoverRequestDTO {
+  current_host_id: string;
+  environment: HostOwnershipHandoverRequestDTOEnvironment;
+  /** @minimum 1 */
+  expected_fencing_token: number;
+  new_host_id: string;
+  /**
+     * @minimum 30
+     * @maximum 86400
+     */
+  ttl_seconds?: number;
+}
+
+export type HostOwnershipLeaseDTOEnvironment = typeof HostOwnershipLeaseDTOEnvironment[keyof typeof HostOwnershipLeaseDTOEnvironment];
+
+
+export const HostOwnershipLeaseDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export type HostOwnershipLeaseDTOLeaseStatus = typeof HostOwnershipLeaseDTOLeaseStatus[keyof typeof HostOwnershipLeaseDTOLeaseStatus];
+
+
+export const HostOwnershipLeaseDTOLeaseStatus = {
+  active: 'active',
+  handed_over: 'handed_over',
+  released: 'released',
+} as const;
+
+export interface HostOwnershipLeaseDTO {
+  acquired_at: string;
+  environment: HostOwnershipLeaseDTOEnvironment;
+  expires_at: string;
+  fencing_token: number;
+  handover_approved_by: string | null;
+  lease_status: HostOwnershipLeaseDTOLeaseStatus;
+  owner_host_id: string;
 }
 
 export type HouseholdVisibilityPolicyDTOVisibility = typeof HouseholdVisibilityPolicyDTOVisibility[keyof typeof HouseholdVisibilityPolicyDTOVisibility];
@@ -2705,6 +3017,24 @@ export interface RebuildVirtualOwnershipResponse {
   sleeve_position_count: number;
 }
 
+export type ReconcileGateRequestDTOEnvironment = typeof ReconcileGateRequestDTOEnvironment[keyof typeof ReconcileGateRequestDTOEnvironment];
+
+
+export const ReconcileGateRequestDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export interface ReconcileGateRequestDTO {
+  confirmation_phrase: string;
+  drill_id: string;
+  environment: ReconcileGateRequestDTOEnvironment;
+  reason: string;
+}
+
 export type ReconcileVirtualOwnershipResponseEnvironment = typeof ReconcileVirtualOwnershipResponseEnvironment[keyof typeof ReconcileVirtualOwnershipResponseEnvironment];
 
 
@@ -2818,6 +3148,172 @@ export interface RecoverOwnerRequestDTO {
      * @maxLength 64
      */
   recovery_code: string;
+}
+
+export type RecoveryAuditEventDTOEnvironment = typeof RecoveryAuditEventDTOEnvironment[keyof typeof RecoveryAuditEventDTOEnvironment];
+
+
+export const RecoveryAuditEventDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export type RecoveryAuditEventDTOOutcome = typeof RecoveryAuditEventDTOOutcome[keyof typeof RecoveryAuditEventDTOOutcome];
+
+
+export const RecoveryAuditEventDTOOutcome = {
+  allowed: 'allowed',
+  denied: 'denied',
+  recorded: 'recorded',
+} as const;
+
+export type RecoveryAuditEventDTORedactedMetadata = { [key: string]: unknown };
+
+export interface RecoveryAuditEventDTO {
+  actor_id: string;
+  created_at: string;
+  environment: RecoveryAuditEventDTOEnvironment;
+  event_id: string;
+  event_type: string;
+  outcome: RecoveryAuditEventDTOOutcome;
+  reason_code: string;
+  redacted_metadata: RecoveryAuditEventDTORedactedMetadata;
+}
+
+export type RecoveryGateDTOEnvironment = typeof RecoveryGateDTOEnvironment[keyof typeof RecoveryGateDTOEnvironment];
+
+
+export const RecoveryGateDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export type RecoveryGateDTOStatus = typeof RecoveryGateDTOStatus[keyof typeof RecoveryGateDTOStatus];
+
+
+export const RecoveryGateDTOStatus = {
+  open: 'open',
+  reconciliation_required: 'reconciliation_required',
+  draining: 'draining',
+  migrating: 'migrating',
+} as const;
+
+export interface RecoveryGateDTO {
+  backup_id: string | null;
+  drill_id: string | null;
+  environment: RecoveryGateDTOEnvironment;
+  reason: string;
+  status: RecoveryGateDTOStatus;
+  updated_at: string;
+  updated_by: string;
+}
+
+export type RecoveryStatusDTOEnvironment = typeof RecoveryStatusDTOEnvironment[keyof typeof RecoveryStatusDTOEnvironment];
+
+
+export const RecoveryStatusDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export type RestoreDrillDTOSourceEnvironment = typeof RestoreDrillDTOSourceEnvironment[keyof typeof RestoreDrillDTOSourceEnvironment];
+
+
+export const RestoreDrillDTOSourceEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export type RestoreDrillDTOStatus = typeof RestoreDrillDTOStatus[keyof typeof RestoreDrillDTOStatus];
+
+
+export const RestoreDrillDTOStatus = {
+  completed: 'completed',
+  failed: 'failed',
+  reconciled: 'reconciled',
+} as const;
+
+export type RestoreDrillDTOTargetEnvironment = typeof RestoreDrillDTOTargetEnvironment[keyof typeof RestoreDrillDTOTargetEnvironment];
+
+
+export const RestoreDrillDTOTargetEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export interface RestoreDrillDTO {
+  analytics_deferred_until_verified: boolean;
+  backup_id: string;
+  completed_at: string | null;
+  drill_id: string;
+  failure_reason: string | null;
+  integrity_passed: boolean;
+  isolated_target: boolean;
+  manifest_verified: boolean;
+  reconciled_at: string | null;
+  reconciliation_required: boolean;
+  safe_workflows_resumed: string[];
+  source_environment: RestoreDrillDTOSourceEnvironment;
+  started_at: string;
+  status: RestoreDrillDTOStatus;
+  target_environment: RestoreDrillDTOTargetEnvironment;
+  unsafe_workflows_held: string[];
+}
+
+export type StartupValidationDTOEnvironment = typeof StartupValidationDTOEnvironment[keyof typeof StartupValidationDTOEnvironment];
+
+
+export const StartupValidationDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export type StartupValidationDTOGateStatus = typeof StartupValidationDTOGateStatus[keyof typeof StartupValidationDTOGateStatus];
+
+
+export const StartupValidationDTOGateStatus = {
+  open: 'open',
+  reconciliation_required: 'reconciliation_required',
+  draining: 'draining',
+  migrating: 'migrating',
+} as const;
+
+export interface StartupValidationDTO {
+  backup_key_configured: boolean;
+  backup_key_distinct_from_vault: boolean;
+  blockers: string[];
+  checked_at: string;
+  environment: StartupValidationDTOEnvironment;
+  gate_status: StartupValidationDTOGateStatus;
+  ready_for_side_effects: boolean;
+  schema_matches: boolean;
+}
+
+export interface RecoveryStatusDTO {
+  environment: RecoveryStatusDTOEnvironment;
+  gate: RecoveryGateDTO;
+  latest_backup: BackupRecordDTO | null;
+  latest_drill: RestoreDrillDTO | null;
+  policy: BackupPolicyDTO;
+  startup_validation: StartupValidationDTO;
 }
 
 export type ResidualCashResponseEnvironment = typeof ResidualCashResponseEnvironment[keyof typeof ResidualCashResponseEnvironment];
@@ -2978,6 +3474,23 @@ export interface RunReconciliationRequest {
      */
   run_id: string;
   snapshot: ExternalBrokerSnapshotDTO;
+}
+
+export type RunRestoreDrillRequestDTOTargetEnvironment = typeof RunRestoreDrillRequestDTOTargetEnvironment[keyof typeof RunRestoreDrillRequestDTOTargetEnvironment];
+
+
+export const RunRestoreDrillRequestDTOTargetEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export interface RunRestoreDrillRequestDTO {
+  backup_id: string;
+  isolated_target?: boolean;
+  target_environment?: RunRestoreDrillRequestDTOTargetEnvironment;
 }
 
 export type SecurityAuditEventDTOEnvironment = typeof SecurityAuditEventDTOEnvironment[keyof typeof SecurityAuditEventDTOEnvironment];
@@ -4128,6 +4641,116 @@ export type CheckFinancialInvariantsParams = {
   now: string;
   ledger_balanced?: boolean;
 };
+
+export type ListRecoveryAuditEventsParams = {
+  environment?: ListRecoveryAuditEventsEnvironment;
+  /**
+   * @minimum 1
+   * @maximum 500
+   */
+  limit?: number;
+};
+
+export type ListRecoveryAuditEventsEnvironment = typeof ListRecoveryAuditEventsEnvironment[keyof typeof ListRecoveryAuditEventsEnvironment] | null;
+
+
+export const ListRecoveryAuditEventsEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export type ListBackupsParams = {
+  environment?: ListBackupsEnvironment;
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  limit?: number;
+};
+
+export type ListBackupsEnvironment = typeof ListBackupsEnvironment[keyof typeof ListBackupsEnvironment] | null;
+
+
+export const ListBackupsEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export type ListDeploymentGatesParams = {
+  environment?: ListDeploymentGatesEnvironment;
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  limit?: number;
+};
+
+export type ListDeploymentGatesEnvironment = typeof ListDeploymentGatesEnvironment[keyof typeof ListDeploymentGatesEnvironment] | null;
+
+
+export const ListDeploymentGatesEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export type ListRestoreDrillsParams = {
+  environment?: ListRestoreDrillsEnvironment;
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  limit?: number;
+};
+
+export type ListRestoreDrillsEnvironment = typeof ListRestoreDrillsEnvironment[keyof typeof ListRestoreDrillsEnvironment] | null;
+
+
+export const ListRestoreDrillsEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export type GetBackupPolicyParams = {
+  environment?: GetBackupPolicyEnvironment;
+};
+
+export type GetBackupPolicyEnvironment = typeof GetBackupPolicyEnvironment[keyof typeof GetBackupPolicyEnvironment];
+
+
+export const GetBackupPolicyEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
+
+export type GetRecoveryStatusParams = {
+  environment?: GetRecoveryStatusEnvironment;
+};
+
+export type GetRecoveryStatusEnvironment = typeof GetRecoveryStatusEnvironment[keyof typeof GetRecoveryStatusEnvironment];
+
+
+export const GetRecoveryStatusEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+  system: 'system',
+} as const;
 
 export type ListSecurityAuditEventsParams = {
   /**
@@ -15790,6 +16413,1892 @@ export function useListReconciliationRuns<TData = Awaited<ReturnType<typeof list
   const queryOptions = getListReconciliationRunsQueryOptions(environment,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReconciliationRuns>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listRecoveryAuditEventsResponse200 = {
+  data: RecoveryAuditEventDTO[]
+  status: 200
+}
+
+export type listRecoveryAuditEventsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listRecoveryAuditEventsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listRecoveryAuditEventsResponseSuccess = (listRecoveryAuditEventsResponse200) & {
+  headers: Headers;
+};
+export type listRecoveryAuditEventsResponseError = (listRecoveryAuditEventsResponse422 | listRecoveryAuditEventsResponse503) & {
+  headers: Headers;
+};
+
+export type listRecoveryAuditEventsResponse = (listRecoveryAuditEventsResponseSuccess | listRecoveryAuditEventsResponseError)
+
+export const getListRecoveryAuditEventsUrl = (params?: ListRecoveryAuditEventsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/recovery/audit-events?${stringifiedParams}` : `/api/v1/recovery/audit-events`
+}
+
+/**
+ * @summary Get Recovery Audit Events Route
+ */
+export const listRecoveryAuditEvents = async (params?: ListRecoveryAuditEventsParams, options?: RequestInit): Promise<listRecoveryAuditEventsResponse> => {
+
+  const res = await fetch(getListRecoveryAuditEventsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listRecoveryAuditEventsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listRecoveryAuditEventsResponse
+}
+
+
+
+
+
+export const getListRecoveryAuditEventsQueryKey = (params?: ListRecoveryAuditEventsParams,) => {
+    const queryKey = [
+    `/api/v1/recovery/audit-events`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listRecoveryAuditEvents>>, HTTPValidationError | void>;
+    }
+
+
+export const getListRecoveryAuditEventsQueryOptions = <TData = Awaited<ReturnType<typeof listRecoveryAuditEvents>>, TError = HTTPValidationError | void>(params?: ListRecoveryAuditEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecoveryAuditEvents>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRecoveryAuditEventsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRecoveryAuditEvents>>> = ({ signal }) => listRecoveryAuditEvents(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRecoveryAuditEvents>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecoveryAuditEvents>>, TError> }
+}
+
+export type ListRecoveryAuditEventsQueryResult = NonNullable<Awaited<ReturnType<typeof listRecoveryAuditEvents>>>
+export type ListRecoveryAuditEventsQueryError = HTTPValidationError | void
+
+
+/** @summary Get Recovery Audit Events Route */
+export function useListRecoveryAuditEvents<TData = Awaited<ReturnType<typeof listRecoveryAuditEvents>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListRecoveryAuditEventsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecoveryAuditEvents>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecoveryAuditEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listRecoveryAuditEvents>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecoveryAuditEvents>>, TError> }
+/** @summary Get Recovery Audit Events Route */
+export function useListRecoveryAuditEvents<TData = Awaited<ReturnType<typeof listRecoveryAuditEvents>>, TError = HTTPValidationError | void>(
+ params?: ListRecoveryAuditEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecoveryAuditEvents>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecoveryAuditEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listRecoveryAuditEvents>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecoveryAuditEvents>>, TError> }
+/** @summary Get Recovery Audit Events Route */
+export function useListRecoveryAuditEvents<TData = Awaited<ReturnType<typeof listRecoveryAuditEvents>>, TError = HTTPValidationError | void>(
+ params?: ListRecoveryAuditEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecoveryAuditEvents>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecoveryAuditEvents>>, TError> }
+/** @summary Get Recovery Audit Events Route */
+export function useListRecoveryAuditEvents<TData = Awaited<ReturnType<typeof listRecoveryAuditEvents>>, TError = HTTPValidationError | void>(
+ params?: ListRecoveryAuditEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecoveryAuditEvents>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecoveryAuditEvents>>, TError> } {
+
+  const queryOptions = getListRecoveryAuditEventsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecoveryAuditEvents>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listBackupsResponse200 = {
+  data: BackupRecordDTO[]
+  status: 200
+}
+
+export type listBackupsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listBackupsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listBackupsResponseSuccess = (listBackupsResponse200) & {
+  headers: Headers;
+};
+export type listBackupsResponseError = (listBackupsResponse422 | listBackupsResponse503) & {
+  headers: Headers;
+};
+
+export type listBackupsResponse = (listBackupsResponseSuccess | listBackupsResponseError)
+
+export const getListBackupsUrl = (params?: ListBackupsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/recovery/backups?${stringifiedParams}` : `/api/v1/recovery/backups`
+}
+
+/**
+ * @summary Get Backups Route
+ */
+export const listBackups = async (params?: ListBackupsParams, options?: RequestInit): Promise<listBackupsResponse> => {
+
+  const res = await fetch(getListBackupsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listBackupsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listBackupsResponse
+}
+
+
+
+
+
+export const getListBackupsQueryKey = (params?: ListBackupsParams,) => {
+    const queryKey = [
+    `/api/v1/recovery/backups`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listBackups>>, HTTPValidationError | void>;
+    }
+
+
+export const getListBackupsQueryOptions = <TData = Awaited<ReturnType<typeof listBackups>>, TError = HTTPValidationError | void>(params?: ListBackupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBackups>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListBackupsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBackups>>> = ({ signal }) => listBackups(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listBackups>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listBackups>>, TError> }
+}
+
+export type ListBackupsQueryResult = NonNullable<Awaited<ReturnType<typeof listBackups>>>
+export type ListBackupsQueryError = HTTPValidationError | void
+
+
+/** @summary Get Backups Route */
+export function useListBackups<TData = Awaited<ReturnType<typeof listBackups>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListBackupsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBackups>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBackups>>,
+          TError,
+          Awaited<ReturnType<typeof listBackups>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listBackups>>, TError> }
+/** @summary Get Backups Route */
+export function useListBackups<TData = Awaited<ReturnType<typeof listBackups>>, TError = HTTPValidationError | void>(
+ params?: ListBackupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBackups>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBackups>>,
+          TError,
+          Awaited<ReturnType<typeof listBackups>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listBackups>>, TError> }
+/** @summary Get Backups Route */
+export function useListBackups<TData = Awaited<ReturnType<typeof listBackups>>, TError = HTTPValidationError | void>(
+ params?: ListBackupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBackups>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listBackups>>, TError> }
+/** @summary Get Backups Route */
+export function useListBackups<TData = Awaited<ReturnType<typeof listBackups>>, TError = HTTPValidationError | void>(
+ params?: ListBackupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBackups>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listBackups>>, TError> } {
+
+  const queryOptions = getListBackupsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listBackups>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createEncryptedBackupResponse200 = {
+  data: BackupRecordDTO
+  status: 200
+}
+
+export type createEncryptedBackupResponse422 = {
+  data: void
+  status: 422
+}
+
+export type createEncryptedBackupResponse503 = {
+  data: void
+  status: 503
+}
+
+export type createEncryptedBackupResponseSuccess = (createEncryptedBackupResponse200) & {
+  headers: Headers;
+};
+export type createEncryptedBackupResponseError = (createEncryptedBackupResponse422 | createEncryptedBackupResponse503) & {
+  headers: Headers;
+};
+
+export type createEncryptedBackupResponse = (createEncryptedBackupResponseSuccess | createEncryptedBackupResponseError)
+
+export const getCreateEncryptedBackupUrl = () => {
+
+
+
+
+  return `/api/v1/recovery/backups`
+}
+
+/**
+ * @summary Post Create Backup Route
+ */
+export const createEncryptedBackup = async (createBackupRequestDTO: CreateBackupRequestDTO, options?: RequestInit): Promise<createEncryptedBackupResponse> => {
+
+  const res = await fetch(getCreateEncryptedBackupUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createBackupRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createEncryptedBackupResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createEncryptedBackupResponse
+}
+
+
+
+
+
+export const getCreateEncryptedBackupMutationKey = () => ['createEncryptedBackup'] as const;
+
+export const getCreateEncryptedBackupMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createEncryptedBackup>>, TError,CreateEncryptedBackupMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof createEncryptedBackup>>, TError,CreateEncryptedBackupMutationVariables, TContext> => {
+
+const mutationKey = getCreateEncryptedBackupMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createEncryptedBackup>>, CreateEncryptedBackupMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createEncryptedBackup(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateEncryptedBackupMutationResult = NonNullable<Awaited<ReturnType<typeof createEncryptedBackup>>>
+    export type CreateEncryptedBackupMutationBody = CreateBackupRequestDTO
+    export type CreateEncryptedBackupMutationError = void
+    export type CreateEncryptedBackupMutationVariables = {data: CreateBackupRequestDTO}
+
+    /** @summary Post Create Backup Route */
+export const useCreateEncryptedBackup = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createEncryptedBackup>>, TError,CreateEncryptedBackupMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createEncryptedBackup>>,
+        TError,
+        CreateEncryptedBackupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateEncryptedBackupMutationOptions(options), queryClient);
+    }
+
+export type verifyBackupManifestResponse200 = {
+  data: BackupRecordDTO
+  status: 200
+}
+
+export type verifyBackupManifestResponse404 = {
+  data: void
+  status: 404
+}
+
+export type verifyBackupManifestResponse422 = {
+  data: void
+  status: 422
+}
+
+export type verifyBackupManifestResponse503 = {
+  data: void
+  status: 503
+}
+
+export type verifyBackupManifestResponseSuccess = (verifyBackupManifestResponse200) & {
+  headers: Headers;
+};
+export type verifyBackupManifestResponseError = (verifyBackupManifestResponse404 | verifyBackupManifestResponse422 | verifyBackupManifestResponse503) & {
+  headers: Headers;
+};
+
+export type verifyBackupManifestResponse = (verifyBackupManifestResponseSuccess | verifyBackupManifestResponseError)
+
+export const getVerifyBackupManifestUrl = (backupId: string,) => {
+
+
+
+
+  return `/api/v1/recovery/backups/${backupId}/verify`
+}
+
+/**
+ * @summary Post Verify Backup Route
+ */
+export const verifyBackupManifest = async (backupId: string, options?: RequestInit): Promise<verifyBackupManifestResponse> => {
+
+  const res = await fetch(getVerifyBackupManifestUrl(backupId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: verifyBackupManifestResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as verifyBackupManifestResponse
+}
+
+
+
+
+
+export const getVerifyBackupManifestMutationKey = () => ['verifyBackupManifest'] as const;
+
+export const getVerifyBackupManifestMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyBackupManifest>>, TError,VerifyBackupManifestMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyBackupManifest>>, TError,VerifyBackupManifestMutationVariables, TContext> => {
+
+const mutationKey = getVerifyBackupManifestMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyBackupManifest>>, VerifyBackupManifestMutationVariables> = (props) => {
+          const {backupId} = props ?? {};
+
+          return  verifyBackupManifest(backupId,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyBackupManifestMutationResult = NonNullable<Awaited<ReturnType<typeof verifyBackupManifest>>>
+
+    export type VerifyBackupManifestMutationError = void
+    export type VerifyBackupManifestMutationVariables = {backupId: string}
+
+    /** @summary Post Verify Backup Route */
+export const useVerifyBackupManifest = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyBackupManifest>>, TError,VerifyBackupManifestMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyBackupManifest>>,
+        TError,
+        VerifyBackupManifestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyBackupManifestMutationOptions(options), queryClient);
+    }
+
+export type listDeploymentGatesResponse200 = {
+  data: DeploymentGateDTO[]
+  status: 200
+}
+
+export type listDeploymentGatesResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listDeploymentGatesResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listDeploymentGatesResponseSuccess = (listDeploymentGatesResponse200) & {
+  headers: Headers;
+};
+export type listDeploymentGatesResponseError = (listDeploymentGatesResponse422 | listDeploymentGatesResponse503) & {
+  headers: Headers;
+};
+
+export type listDeploymentGatesResponse = (listDeploymentGatesResponseSuccess | listDeploymentGatesResponseError)
+
+export const getListDeploymentGatesUrl = (params?: ListDeploymentGatesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/recovery/deployment-gates?${stringifiedParams}` : `/api/v1/recovery/deployment-gates`
+}
+
+/**
+ * @summary Get Deployment Gates Route
+ */
+export const listDeploymentGates = async (params?: ListDeploymentGatesParams, options?: RequestInit): Promise<listDeploymentGatesResponse> => {
+
+  const res = await fetch(getListDeploymentGatesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listDeploymentGatesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listDeploymentGatesResponse
+}
+
+
+
+
+
+export const getListDeploymentGatesQueryKey = (params?: ListDeploymentGatesParams,) => {
+    const queryKey = [
+    `/api/v1/recovery/deployment-gates`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listDeploymentGates>>, HTTPValidationError | void>;
+    }
+
+
+export const getListDeploymentGatesQueryOptions = <TData = Awaited<ReturnType<typeof listDeploymentGates>>, TError = HTTPValidationError | void>(params?: ListDeploymentGatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeploymentGates>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDeploymentGatesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDeploymentGates>>> = ({ signal }) => listDeploymentGates(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDeploymentGates>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDeploymentGates>>, TError> }
+}
+
+export type ListDeploymentGatesQueryResult = NonNullable<Awaited<ReturnType<typeof listDeploymentGates>>>
+export type ListDeploymentGatesQueryError = HTTPValidationError | void
+
+
+/** @summary Get Deployment Gates Route */
+export function useListDeploymentGates<TData = Awaited<ReturnType<typeof listDeploymentGates>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListDeploymentGatesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeploymentGates>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDeploymentGates>>,
+          TError,
+          Awaited<ReturnType<typeof listDeploymentGates>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDeploymentGates>>, TError> }
+/** @summary Get Deployment Gates Route */
+export function useListDeploymentGates<TData = Awaited<ReturnType<typeof listDeploymentGates>>, TError = HTTPValidationError | void>(
+ params?: ListDeploymentGatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeploymentGates>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDeploymentGates>>,
+          TError,
+          Awaited<ReturnType<typeof listDeploymentGates>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDeploymentGates>>, TError> }
+/** @summary Get Deployment Gates Route */
+export function useListDeploymentGates<TData = Awaited<ReturnType<typeof listDeploymentGates>>, TError = HTTPValidationError | void>(
+ params?: ListDeploymentGatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeploymentGates>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDeploymentGates>>, TError> }
+/** @summary Get Deployment Gates Route */
+export function useListDeploymentGates<TData = Awaited<ReturnType<typeof listDeploymentGates>>, TError = HTTPValidationError | void>(
+ params?: ListDeploymentGatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeploymentGates>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDeploymentGates>>, TError> } {
+
+  const queryOptions = getListDeploymentGatesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDeploymentGates>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createDeploymentGateResponse200 = {
+  data: DeploymentGateDTO
+  status: 200
+}
+
+export type createDeploymentGateResponse422 = {
+  data: void
+  status: 422
+}
+
+export type createDeploymentGateResponse503 = {
+  data: void
+  status: 503
+}
+
+export type createDeploymentGateResponseSuccess = (createDeploymentGateResponse200) & {
+  headers: Headers;
+};
+export type createDeploymentGateResponseError = (createDeploymentGateResponse422 | createDeploymentGateResponse503) & {
+  headers: Headers;
+};
+
+export type createDeploymentGateResponse = (createDeploymentGateResponseSuccess | createDeploymentGateResponseError)
+
+export const getCreateDeploymentGateUrl = () => {
+
+
+
+
+  return `/api/v1/recovery/deployment-gates`
+}
+
+/**
+ * @summary Post Create Deployment Gate Route
+ */
+export const createDeploymentGate = async (createDeploymentGateRequestDTO: CreateDeploymentGateRequestDTO, options?: RequestInit): Promise<createDeploymentGateResponse> => {
+
+  const res = await fetch(getCreateDeploymentGateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createDeploymentGateRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createDeploymentGateResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createDeploymentGateResponse
+}
+
+
+
+
+
+export const getCreateDeploymentGateMutationKey = () => ['createDeploymentGate'] as const;
+
+export const getCreateDeploymentGateMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDeploymentGate>>, TError,CreateDeploymentGateMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof createDeploymentGate>>, TError,CreateDeploymentGateMutationVariables, TContext> => {
+
+const mutationKey = getCreateDeploymentGateMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDeploymentGate>>, CreateDeploymentGateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createDeploymentGate(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDeploymentGateMutationResult = NonNullable<Awaited<ReturnType<typeof createDeploymentGate>>>
+    export type CreateDeploymentGateMutationBody = CreateDeploymentGateRequestDTO
+    export type CreateDeploymentGateMutationError = void
+    export type CreateDeploymentGateMutationVariables = {data: CreateDeploymentGateRequestDTO}
+
+    /** @summary Post Create Deployment Gate Route */
+export const useCreateDeploymentGate = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDeploymentGate>>, TError,CreateDeploymentGateMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createDeploymentGate>>,
+        TError,
+        CreateDeploymentGateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateDeploymentGateMutationOptions(options), queryClient);
+    }
+
+export type approveDeploymentGateResponse200 = {
+  data: DeploymentGateDTO
+  status: 200
+}
+
+export type approveDeploymentGateResponse422 = {
+  data: void
+  status: 422
+}
+
+export type approveDeploymentGateResponse503 = {
+  data: void
+  status: 503
+}
+
+export type approveDeploymentGateResponseSuccess = (approveDeploymentGateResponse200) & {
+  headers: Headers;
+};
+export type approveDeploymentGateResponseError = (approveDeploymentGateResponse422 | approveDeploymentGateResponse503) & {
+  headers: Headers;
+};
+
+export type approveDeploymentGateResponse = (approveDeploymentGateResponseSuccess | approveDeploymentGateResponseError)
+
+export const getApproveDeploymentGateUrl = (gateId: string,) => {
+
+
+
+
+  return `/api/v1/recovery/deployment-gates/${gateId}/approve`
+}
+
+/**
+ * @summary Post Approve Deployment Gate Route
+ */
+export const approveDeploymentGate = async (gateId: string,
+    approveDeploymentGateRequestDTO: ApproveDeploymentGateRequestDTO, options?: RequestInit): Promise<approveDeploymentGateResponse> => {
+
+  const res = await fetch(getApproveDeploymentGateUrl(gateId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(approveDeploymentGateRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: approveDeploymentGateResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as approveDeploymentGateResponse
+}
+
+
+
+
+
+export const getApproveDeploymentGateMutationKey = () => ['approveDeploymentGate'] as const;
+
+export const getApproveDeploymentGateMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveDeploymentGate>>, TError,ApproveDeploymentGateMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof approveDeploymentGate>>, TError,ApproveDeploymentGateMutationVariables, TContext> => {
+
+const mutationKey = getApproveDeploymentGateMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveDeploymentGate>>, ApproveDeploymentGateMutationVariables> = (props) => {
+          const {gateId,data} = props ?? {};
+
+          return  approveDeploymentGate(gateId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproveDeploymentGateMutationResult = NonNullable<Awaited<ReturnType<typeof approveDeploymentGate>>>
+    export type ApproveDeploymentGateMutationBody = ApproveDeploymentGateRequestDTO
+    export type ApproveDeploymentGateMutationError = void
+    export type ApproveDeploymentGateMutationVariables = {gateId: string;data: ApproveDeploymentGateRequestDTO}
+
+    /** @summary Post Approve Deployment Gate Route */
+export const useApproveDeploymentGate = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveDeploymentGate>>, TError,ApproveDeploymentGateMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof approveDeploymentGate>>,
+        TError,
+        ApproveDeploymentGateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApproveDeploymentGateMutationOptions(options), queryClient);
+    }
+
+export type markDeploymentDrainedResponse200 = {
+  data: DeploymentGateDTO
+  status: 200
+}
+
+export type markDeploymentDrainedResponse422 = {
+  data: void
+  status: 422
+}
+
+export type markDeploymentDrainedResponse503 = {
+  data: void
+  status: 503
+}
+
+export type markDeploymentDrainedResponseSuccess = (markDeploymentDrainedResponse200) & {
+  headers: Headers;
+};
+export type markDeploymentDrainedResponseError = (markDeploymentDrainedResponse422 | markDeploymentDrainedResponse503) & {
+  headers: Headers;
+};
+
+export type markDeploymentDrainedResponse = (markDeploymentDrainedResponseSuccess | markDeploymentDrainedResponseError)
+
+export const getMarkDeploymentDrainedUrl = (gateId: string,) => {
+
+
+
+
+  return `/api/v1/recovery/deployment-gates/${gateId}/drain`
+}
+
+/**
+ * @summary Post Drain Deployment Gate Route
+ */
+export const markDeploymentDrained = async (gateId: string, options?: RequestInit): Promise<markDeploymentDrainedResponse> => {
+
+  const res = await fetch(getMarkDeploymentDrainedUrl(gateId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: markDeploymentDrainedResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as markDeploymentDrainedResponse
+}
+
+
+
+
+
+export const getMarkDeploymentDrainedMutationKey = () => ['markDeploymentDrained'] as const;
+
+export const getMarkDeploymentDrainedMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markDeploymentDrained>>, TError,MarkDeploymentDrainedMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof markDeploymentDrained>>, TError,MarkDeploymentDrainedMutationVariables, TContext> => {
+
+const mutationKey = getMarkDeploymentDrainedMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markDeploymentDrained>>, MarkDeploymentDrainedMutationVariables> = (props) => {
+          const {gateId} = props ?? {};
+
+          return  markDeploymentDrained(gateId,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkDeploymentDrainedMutationResult = NonNullable<Awaited<ReturnType<typeof markDeploymentDrained>>>
+
+    export type MarkDeploymentDrainedMutationError = void
+    export type MarkDeploymentDrainedMutationVariables = {gateId: string}
+
+    /** @summary Post Drain Deployment Gate Route */
+export const useMarkDeploymentDrained = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markDeploymentDrained>>, TError,MarkDeploymentDrainedMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof markDeploymentDrained>>,
+        TError,
+        MarkDeploymentDrainedMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarkDeploymentDrainedMutationOptions(options), queryClient);
+    }
+
+export type listRestoreDrillsResponse200 = {
+  data: RestoreDrillDTO[]
+  status: 200
+}
+
+export type listRestoreDrillsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listRestoreDrillsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listRestoreDrillsResponseSuccess = (listRestoreDrillsResponse200) & {
+  headers: Headers;
+};
+export type listRestoreDrillsResponseError = (listRestoreDrillsResponse422 | listRestoreDrillsResponse503) & {
+  headers: Headers;
+};
+
+export type listRestoreDrillsResponse = (listRestoreDrillsResponseSuccess | listRestoreDrillsResponseError)
+
+export const getListRestoreDrillsUrl = (params?: ListRestoreDrillsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/recovery/drills?${stringifiedParams}` : `/api/v1/recovery/drills`
+}
+
+/**
+ * @summary Get Restore Drills Route
+ */
+export const listRestoreDrills = async (params?: ListRestoreDrillsParams, options?: RequestInit): Promise<listRestoreDrillsResponse> => {
+
+  const res = await fetch(getListRestoreDrillsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listRestoreDrillsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listRestoreDrillsResponse
+}
+
+
+
+
+
+export const getListRestoreDrillsQueryKey = (params?: ListRestoreDrillsParams,) => {
+    const queryKey = [
+    `/api/v1/recovery/drills`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listRestoreDrills>>, HTTPValidationError | void>;
+    }
+
+
+export const getListRestoreDrillsQueryOptions = <TData = Awaited<ReturnType<typeof listRestoreDrills>>, TError = HTTPValidationError | void>(params?: ListRestoreDrillsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRestoreDrills>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRestoreDrillsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRestoreDrills>>> = ({ signal }) => listRestoreDrills(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRestoreDrills>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRestoreDrills>>, TError> }
+}
+
+export type ListRestoreDrillsQueryResult = NonNullable<Awaited<ReturnType<typeof listRestoreDrills>>>
+export type ListRestoreDrillsQueryError = HTTPValidationError | void
+
+
+/** @summary Get Restore Drills Route */
+export function useListRestoreDrills<TData = Awaited<ReturnType<typeof listRestoreDrills>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListRestoreDrillsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRestoreDrills>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRestoreDrills>>,
+          TError,
+          Awaited<ReturnType<typeof listRestoreDrills>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRestoreDrills>>, TError> }
+/** @summary Get Restore Drills Route */
+export function useListRestoreDrills<TData = Awaited<ReturnType<typeof listRestoreDrills>>, TError = HTTPValidationError | void>(
+ params?: ListRestoreDrillsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRestoreDrills>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRestoreDrills>>,
+          TError,
+          Awaited<ReturnType<typeof listRestoreDrills>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRestoreDrills>>, TError> }
+/** @summary Get Restore Drills Route */
+export function useListRestoreDrills<TData = Awaited<ReturnType<typeof listRestoreDrills>>, TError = HTTPValidationError | void>(
+ params?: ListRestoreDrillsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRestoreDrills>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRestoreDrills>>, TError> }
+/** @summary Get Restore Drills Route */
+export function useListRestoreDrills<TData = Awaited<ReturnType<typeof listRestoreDrills>>, TError = HTTPValidationError | void>(
+ params?: ListRestoreDrillsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRestoreDrills>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRestoreDrills>>, TError> } {
+
+  const queryOptions = getListRestoreDrillsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRestoreDrills>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type runRestoreDrillResponse200 = {
+  data: RestoreDrillDTO
+  status: 200
+}
+
+export type runRestoreDrillResponse422 = {
+  data: void
+  status: 422
+}
+
+export type runRestoreDrillResponse503 = {
+  data: void
+  status: 503
+}
+
+export type runRestoreDrillResponseSuccess = (runRestoreDrillResponse200) & {
+  headers: Headers;
+};
+export type runRestoreDrillResponseError = (runRestoreDrillResponse422 | runRestoreDrillResponse503) & {
+  headers: Headers;
+};
+
+export type runRestoreDrillResponse = (runRestoreDrillResponseSuccess | runRestoreDrillResponseError)
+
+export const getRunRestoreDrillUrl = () => {
+
+
+
+
+  return `/api/v1/recovery/drills`
+}
+
+/**
+ * @summary Post Run Restore Drill Route
+ */
+export const runRestoreDrill = async (runRestoreDrillRequestDTO: RunRestoreDrillRequestDTO, options?: RequestInit): Promise<runRestoreDrillResponse> => {
+
+  const res = await fetch(getRunRestoreDrillUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(runRestoreDrillRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: runRestoreDrillResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as runRestoreDrillResponse
+}
+
+
+
+
+
+export const getRunRestoreDrillMutationKey = () => ['runRestoreDrill'] as const;
+
+export const getRunRestoreDrillMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runRestoreDrill>>, TError,RunRestoreDrillMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof runRestoreDrill>>, TError,RunRestoreDrillMutationVariables, TContext> => {
+
+const mutationKey = getRunRestoreDrillMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runRestoreDrill>>, RunRestoreDrillMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  runRestoreDrill(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RunRestoreDrillMutationResult = NonNullable<Awaited<ReturnType<typeof runRestoreDrill>>>
+    export type RunRestoreDrillMutationBody = RunRestoreDrillRequestDTO
+    export type RunRestoreDrillMutationError = void
+    export type RunRestoreDrillMutationVariables = {data: RunRestoreDrillRequestDTO}
+
+    /** @summary Post Run Restore Drill Route */
+export const useRunRestoreDrill = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runRestoreDrill>>, TError,RunRestoreDrillMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof runRestoreDrill>>,
+        TError,
+        RunRestoreDrillMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRunRestoreDrillMutationOptions(options), queryClient);
+    }
+
+export type acquireHostOwnershipResponse200 = {
+  data: HostOwnershipLeaseDTO
+  status: 200
+}
+
+export type acquireHostOwnershipResponse409 = {
+  data: void
+  status: 409
+}
+
+export type acquireHostOwnershipResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type acquireHostOwnershipResponse503 = {
+  data: void
+  status: 503
+}
+
+export type acquireHostOwnershipResponseSuccess = (acquireHostOwnershipResponse200) & {
+  headers: Headers;
+};
+export type acquireHostOwnershipResponseError = (acquireHostOwnershipResponse409 | acquireHostOwnershipResponse422 | acquireHostOwnershipResponse503) & {
+  headers: Headers;
+};
+
+export type acquireHostOwnershipResponse = (acquireHostOwnershipResponseSuccess | acquireHostOwnershipResponseError)
+
+export const getAcquireHostOwnershipUrl = () => {
+
+
+
+
+  return `/api/v1/recovery/host-ownership/acquire`
+}
+
+/**
+ * @summary Post Acquire Host Ownership Route
+ */
+export const acquireHostOwnership = async (hostOwnershipAcquireRequestDTO: HostOwnershipAcquireRequestDTO, options?: RequestInit): Promise<acquireHostOwnershipResponse> => {
+
+  const res = await fetch(getAcquireHostOwnershipUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(hostOwnershipAcquireRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: acquireHostOwnershipResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as acquireHostOwnershipResponse
+}
+
+
+
+
+
+export const getAcquireHostOwnershipMutationKey = () => ['acquireHostOwnership'] as const;
+
+export const getAcquireHostOwnershipMutationOptions = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acquireHostOwnership>>, TError,AcquireHostOwnershipMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof acquireHostOwnership>>, TError,AcquireHostOwnershipMutationVariables, TContext> => {
+
+const mutationKey = getAcquireHostOwnershipMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof acquireHostOwnership>>, AcquireHostOwnershipMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  acquireHostOwnership(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AcquireHostOwnershipMutationResult = NonNullable<Awaited<ReturnType<typeof acquireHostOwnership>>>
+    export type AcquireHostOwnershipMutationBody = HostOwnershipAcquireRequestDTO
+    export type AcquireHostOwnershipMutationError = void | HTTPValidationError
+    export type AcquireHostOwnershipMutationVariables = {data: HostOwnershipAcquireRequestDTO}
+
+    /** @summary Post Acquire Host Ownership Route */
+export const useAcquireHostOwnership = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acquireHostOwnership>>, TError,AcquireHostOwnershipMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof acquireHostOwnership>>,
+        TError,
+        AcquireHostOwnershipMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAcquireHostOwnershipMutationOptions(options), queryClient);
+    }
+
+export type handoverHostOwnershipResponse200 = {
+  data: HostOwnershipLeaseDTO
+  status: 200
+}
+
+export type handoverHostOwnershipResponse409 = {
+  data: void
+  status: 409
+}
+
+export type handoverHostOwnershipResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type handoverHostOwnershipResponse503 = {
+  data: void
+  status: 503
+}
+
+export type handoverHostOwnershipResponseSuccess = (handoverHostOwnershipResponse200) & {
+  headers: Headers;
+};
+export type handoverHostOwnershipResponseError = (handoverHostOwnershipResponse409 | handoverHostOwnershipResponse422 | handoverHostOwnershipResponse503) & {
+  headers: Headers;
+};
+
+export type handoverHostOwnershipResponse = (handoverHostOwnershipResponseSuccess | handoverHostOwnershipResponseError)
+
+export const getHandoverHostOwnershipUrl = () => {
+
+
+
+
+  return `/api/v1/recovery/host-ownership/handover`
+}
+
+/**
+ * @summary Post Handover Host Ownership Route
+ */
+export const handoverHostOwnership = async (hostOwnershipHandoverRequestDTO: HostOwnershipHandoverRequestDTO, options?: RequestInit): Promise<handoverHostOwnershipResponse> => {
+
+  const res = await fetch(getHandoverHostOwnershipUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(hostOwnershipHandoverRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: handoverHostOwnershipResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as handoverHostOwnershipResponse
+}
+
+
+
+
+
+export const getHandoverHostOwnershipMutationKey = () => ['handoverHostOwnership'] as const;
+
+export const getHandoverHostOwnershipMutationOptions = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof handoverHostOwnership>>, TError,HandoverHostOwnershipMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof handoverHostOwnership>>, TError,HandoverHostOwnershipMutationVariables, TContext> => {
+
+const mutationKey = getHandoverHostOwnershipMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof handoverHostOwnership>>, HandoverHostOwnershipMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  handoverHostOwnership(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type HandoverHostOwnershipMutationResult = NonNullable<Awaited<ReturnType<typeof handoverHostOwnership>>>
+    export type HandoverHostOwnershipMutationBody = HostOwnershipHandoverRequestDTO
+    export type HandoverHostOwnershipMutationError = void | HTTPValidationError
+    export type HandoverHostOwnershipMutationVariables = {data: HostOwnershipHandoverRequestDTO}
+
+    /** @summary Post Handover Host Ownership Route */
+export const useHandoverHostOwnership = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof handoverHostOwnership>>, TError,HandoverHostOwnershipMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof handoverHostOwnership>>,
+        TError,
+        HandoverHostOwnershipMutationVariables,
+        TContext
+      > => {
+      return useMutation(getHandoverHostOwnershipMutationOptions(options), queryClient);
+    }
+
+export type getBackupPolicyResponse200 = {
+  data: BackupPolicyDTO
+  status: 200
+}
+
+export type getBackupPolicyResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getBackupPolicyResponse503 = {
+  data: void
+  status: 503
+}
+
+export type getBackupPolicyResponseSuccess = (getBackupPolicyResponse200) & {
+  headers: Headers;
+};
+export type getBackupPolicyResponseError = (getBackupPolicyResponse422 | getBackupPolicyResponse503) & {
+  headers: Headers;
+};
+
+export type getBackupPolicyResponse = (getBackupPolicyResponseSuccess | getBackupPolicyResponseError)
+
+export const getGetBackupPolicyUrl = (params?: GetBackupPolicyParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/recovery/policies?${stringifiedParams}` : `/api/v1/recovery/policies`
+}
+
+/**
+ * @summary Get Backup Policy Route
+ */
+export const getBackupPolicy = async (params?: GetBackupPolicyParams, options?: RequestInit): Promise<getBackupPolicyResponse> => {
+
+  const res = await fetch(getGetBackupPolicyUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getBackupPolicyResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getBackupPolicyResponse
+}
+
+
+
+
+
+export const getGetBackupPolicyQueryKey = (params?: GetBackupPolicyParams,) => {
+    const queryKey = [
+    `/api/v1/recovery/policies`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getBackupPolicy>>, HTTPValidationError | void>;
+    }
+
+
+export const getGetBackupPolicyQueryOptions = <TData = Awaited<ReturnType<typeof getBackupPolicy>>, TError = HTTPValidationError | void>(params?: GetBackupPolicyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBackupPolicy>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetBackupPolicyQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBackupPolicy>>> = ({ signal }) => getBackupPolicy(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBackupPolicy>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBackupPolicy>>, TError> }
+}
+
+export type GetBackupPolicyQueryResult = NonNullable<Awaited<ReturnType<typeof getBackupPolicy>>>
+export type GetBackupPolicyQueryError = HTTPValidationError | void
+
+
+/** @summary Get Backup Policy Route */
+export function useGetBackupPolicy<TData = Awaited<ReturnType<typeof getBackupPolicy>>, TError = HTTPValidationError | void>(
+ params: undefined |  GetBackupPolicyParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBackupPolicy>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBackupPolicy>>,
+          TError,
+          Awaited<ReturnType<typeof getBackupPolicy>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBackupPolicy>>, TError> }
+/** @summary Get Backup Policy Route */
+export function useGetBackupPolicy<TData = Awaited<ReturnType<typeof getBackupPolicy>>, TError = HTTPValidationError | void>(
+ params?: GetBackupPolicyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBackupPolicy>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBackupPolicy>>,
+          TError,
+          Awaited<ReturnType<typeof getBackupPolicy>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBackupPolicy>>, TError> }
+/** @summary Get Backup Policy Route */
+export function useGetBackupPolicy<TData = Awaited<ReturnType<typeof getBackupPolicy>>, TError = HTTPValidationError | void>(
+ params?: GetBackupPolicyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBackupPolicy>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBackupPolicy>>, TError> }
+/** @summary Get Backup Policy Route */
+export function useGetBackupPolicy<TData = Awaited<ReturnType<typeof getBackupPolicy>>, TError = HTTPValidationError | void>(
+ params?: GetBackupPolicyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBackupPolicy>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBackupPolicy>>, TError> } {
+
+  const queryOptions = getGetBackupPolicyQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBackupPolicy>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type upsertBackupPolicyResponse200 = {
+  data: BackupPolicyDTO
+  status: 200
+}
+
+export type upsertBackupPolicyResponse422 = {
+  data: void
+  status: 422
+}
+
+export type upsertBackupPolicyResponse503 = {
+  data: void
+  status: 503
+}
+
+export type upsertBackupPolicyResponseSuccess = (upsertBackupPolicyResponse200) & {
+  headers: Headers;
+};
+export type upsertBackupPolicyResponseError = (upsertBackupPolicyResponse422 | upsertBackupPolicyResponse503) & {
+  headers: Headers;
+};
+
+export type upsertBackupPolicyResponse = (upsertBackupPolicyResponseSuccess | upsertBackupPolicyResponseError)
+
+export const getUpsertBackupPolicyUrl = () => {
+
+
+
+
+  return `/api/v1/recovery/policies`
+}
+
+/**
+ * @summary Put Backup Policy Route
+ */
+export const upsertBackupPolicy = async (backupPolicyInput: BackupPolicyInput, options?: RequestInit): Promise<upsertBackupPolicyResponse> => {
+
+  const res = await fetch(getUpsertBackupPolicyUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(backupPolicyInput)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: upsertBackupPolicyResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as upsertBackupPolicyResponse
+}
+
+
+
+
+
+export const getUpsertBackupPolicyMutationKey = () => ['upsertBackupPolicy'] as const;
+
+export const getUpsertBackupPolicyMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertBackupPolicy>>, TError,UpsertBackupPolicyMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof upsertBackupPolicy>>, TError,UpsertBackupPolicyMutationVariables, TContext> => {
+
+const mutationKey = getUpsertBackupPolicyMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsertBackupPolicy>>, UpsertBackupPolicyMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  upsertBackupPolicy(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpsertBackupPolicyMutationResult = NonNullable<Awaited<ReturnType<typeof upsertBackupPolicy>>>
+    export type UpsertBackupPolicyMutationBody = BackupPolicyInput
+    export type UpsertBackupPolicyMutationError = void
+    export type UpsertBackupPolicyMutationVariables = {data: BackupPolicyInput}
+
+    /** @summary Put Backup Policy Route */
+export const useUpsertBackupPolicy = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertBackupPolicy>>, TError,UpsertBackupPolicyMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof upsertBackupPolicy>>,
+        TError,
+        UpsertBackupPolicyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpsertBackupPolicyMutationOptions(options), queryClient);
+    }
+
+export type reconcileRecoveryGateResponse200 = {
+  data: RecoveryGateDTO
+  status: 200
+}
+
+export type reconcileRecoveryGateResponse422 = {
+  data: void
+  status: 422
+}
+
+export type reconcileRecoveryGateResponse503 = {
+  data: void
+  status: 503
+}
+
+export type reconcileRecoveryGateResponseSuccess = (reconcileRecoveryGateResponse200) & {
+  headers: Headers;
+};
+export type reconcileRecoveryGateResponseError = (reconcileRecoveryGateResponse422 | reconcileRecoveryGateResponse503) & {
+  headers: Headers;
+};
+
+export type reconcileRecoveryGateResponse = (reconcileRecoveryGateResponseSuccess | reconcileRecoveryGateResponseError)
+
+export const getReconcileRecoveryGateUrl = () => {
+
+
+
+
+  return `/api/v1/recovery/reconcile`
+}
+
+/**
+ * @summary Post Reconcile Gate Route
+ */
+export const reconcileRecoveryGate = async (reconcileGateRequestDTO: ReconcileGateRequestDTO, options?: RequestInit): Promise<reconcileRecoveryGateResponse> => {
+
+  const res = await fetch(getReconcileRecoveryGateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reconcileGateRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: reconcileRecoveryGateResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as reconcileRecoveryGateResponse
+}
+
+
+
+
+
+export const getReconcileRecoveryGateMutationKey = () => ['reconcileRecoveryGate'] as const;
+
+export const getReconcileRecoveryGateMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reconcileRecoveryGate>>, TError,ReconcileRecoveryGateMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof reconcileRecoveryGate>>, TError,ReconcileRecoveryGateMutationVariables, TContext> => {
+
+const mutationKey = getReconcileRecoveryGateMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reconcileRecoveryGate>>, ReconcileRecoveryGateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  reconcileRecoveryGate(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReconcileRecoveryGateMutationResult = NonNullable<Awaited<ReturnType<typeof reconcileRecoveryGate>>>
+    export type ReconcileRecoveryGateMutationBody = ReconcileGateRequestDTO
+    export type ReconcileRecoveryGateMutationError = void
+    export type ReconcileRecoveryGateMutationVariables = {data: ReconcileGateRequestDTO}
+
+    /** @summary Post Reconcile Gate Route */
+export const useReconcileRecoveryGate = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reconcileRecoveryGate>>, TError,ReconcileRecoveryGateMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reconcileRecoveryGate>>,
+        TError,
+        ReconcileRecoveryGateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReconcileRecoveryGateMutationOptions(options), queryClient);
+    }
+
+export type getRecoveryStatusResponse200 = {
+  data: RecoveryStatusDTO
+  status: 200
+}
+
+export type getRecoveryStatusResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getRecoveryStatusResponse503 = {
+  data: void
+  status: 503
+}
+
+export type getRecoveryStatusResponseSuccess = (getRecoveryStatusResponse200) & {
+  headers: Headers;
+};
+export type getRecoveryStatusResponseError = (getRecoveryStatusResponse422 | getRecoveryStatusResponse503) & {
+  headers: Headers;
+};
+
+export type getRecoveryStatusResponse = (getRecoveryStatusResponseSuccess | getRecoveryStatusResponseError)
+
+export const getGetRecoveryStatusUrl = (params?: GetRecoveryStatusParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/recovery/status?${stringifiedParams}` : `/api/v1/recovery/status`
+}
+
+/**
+ * @summary Get Recovery Status Route
+ */
+export const getRecoveryStatus = async (params?: GetRecoveryStatusParams, options?: RequestInit): Promise<getRecoveryStatusResponse> => {
+
+  const res = await fetch(getGetRecoveryStatusUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getRecoveryStatusResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getRecoveryStatusResponse
+}
+
+
+
+
+
+export const getGetRecoveryStatusQueryKey = (params?: GetRecoveryStatusParams,) => {
+    const queryKey = [
+    `/api/v1/recovery/status`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getRecoveryStatus>>, HTTPValidationError | void>;
+    }
+
+
+export const getGetRecoveryStatusQueryOptions = <TData = Awaited<ReturnType<typeof getRecoveryStatus>>, TError = HTTPValidationError | void>(params?: GetRecoveryStatusParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecoveryStatus>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRecoveryStatusQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRecoveryStatus>>> = ({ signal }) => getRecoveryStatus(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRecoveryStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecoveryStatus>>, TError> }
+}
+
+export type GetRecoveryStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getRecoveryStatus>>>
+export type GetRecoveryStatusQueryError = HTTPValidationError | void
+
+
+/** @summary Get Recovery Status Route */
+export function useGetRecoveryStatus<TData = Awaited<ReturnType<typeof getRecoveryStatus>>, TError = HTTPValidationError | void>(
+ params: undefined |  GetRecoveryStatusParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecoveryStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRecoveryStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getRecoveryStatus>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecoveryStatus>>, TError> }
+/** @summary Get Recovery Status Route */
+export function useGetRecoveryStatus<TData = Awaited<ReturnType<typeof getRecoveryStatus>>, TError = HTTPValidationError | void>(
+ params?: GetRecoveryStatusParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecoveryStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRecoveryStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getRecoveryStatus>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecoveryStatus>>, TError> }
+/** @summary Get Recovery Status Route */
+export function useGetRecoveryStatus<TData = Awaited<ReturnType<typeof getRecoveryStatus>>, TError = HTTPValidationError | void>(
+ params?: GetRecoveryStatusParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecoveryStatus>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecoveryStatus>>, TError> }
+/** @summary Get Recovery Status Route */
+export function useGetRecoveryStatus<TData = Awaited<ReturnType<typeof getRecoveryStatus>>, TError = HTTPValidationError | void>(
+ params?: GetRecoveryStatusParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecoveryStatus>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecoveryStatus>>, TError> } {
+
+  const queryOptions = getGetRecoveryStatusQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecoveryStatus>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

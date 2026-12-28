@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Alert, Badge, Button, Input, NativeSelect } from './components/ui'
 import { WidgetCard } from './components/WidgetCard'
+import { MaintenancePanel } from './MaintenancePanel'
 import {
   getGetHealthDigestQueryKey,
   getGetLocalDiagnosticsQueryKey,
@@ -23,6 +24,7 @@ const STOP_SCOPES: readonly StopScope[] = ['global', 'simulated', 'research', 's
 export function OperationsPanel() {
   const queryClient = useQueryClient()
   const [environment, setEnvironment] = useState<Environment>('simulated')
+  const [viewMode, setViewMode] = useState<'health' | 'maintenance'>('health')
   const [stopScope, setStopScope] = useState<StopScope>('simulated')
   const [stopReason, setStopReason] = useState('')
   const [resumePhrase, setResumePhrase] = useState('')
@@ -166,15 +168,40 @@ export function OperationsPanel() {
         </label>
       </div>
 
-      {actionError && <Alert variant="danger">{actionError}</Alert>}
-      {(diagFailed || incidentsFailed) && (
-        <Alert variant="danger">
-          Diagnostics data unavailable — emergency stop state cannot be confirmed.
-        </Alert>
-      )}
-      {actionMessage && <Alert variant="success">{actionMessage}</Alert>}
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Operations view">
+        <Button
+          size="sm"
+          variant={viewMode === 'health' ? 'default' : 'secondary'}
+          role="tab"
+          aria-selected={viewMode === 'health'}
+          onClick={() => setViewMode('health')}
+        >
+          Health &amp; Incidents
+        </Button>
+        <Button
+          size="sm"
+          variant={viewMode === 'maintenance' ? 'default' : 'secondary'}
+          role="tab"
+          aria-selected={viewMode === 'maintenance'}
+          onClick={() => setViewMode('maintenance')}
+        >
+          Maintenance &amp; Recovery
+        </Button>
+      </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {viewMode === 'maintenance' ? (
+        <MaintenancePanel environment={environment} />
+      ) : (
+        <>
+          {actionError && <Alert variant="danger">{actionError}</Alert>}
+          {(diagFailed || incidentsFailed) && (
+            <Alert variant="danger">
+              Diagnostics data unavailable — emergency stop state cannot be confirmed.
+            </Alert>
+          )}
+          {actionMessage && <Alert variant="success">{actionMessage}</Alert>}
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <WidgetCard title="Emergency stop" badge={environment}>
           <p className="m-0 text-sm text-muted">
             Status: <strong className="text-ink">{stopStatusLabel}</strong>
@@ -331,6 +358,8 @@ export function OperationsPanel() {
           </ul>
         </WidgetCard>
       </div>
+        </>
+      )}
     </section>
   )
 }
