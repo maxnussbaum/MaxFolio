@@ -9,6 +9,7 @@ from collections.abc import Generator
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+from typing import cast
 
 import maxfolio_native
 import pytest
@@ -799,3 +800,143 @@ def test_lookahead_bias_guards(db_session: Session) -> None:
         as_of_known_at="2024-05-27T00:00:00Z",
     )
     assert cov_after.unresolved_conflict_count == 0
+
+
+def test_second_review_regressions(db_session: Session, tmp_path: Path) -> None:
+    from maxfolio.price_ingestion import PriceHistoryServiceError
+
+    # 1. Split action on missing/non-trading ex_date must still adjust earlier closes
+    factors_json = maxfolio_native.compute_split_adjustment_factors_json(
+        json.dumps(
+            [
+                {"session_date": "2024-05-23", "close_str": "200.00"},
+                {"session_date": "2024-05-28", "close_str": "100.00"},
+            ]
+        ),
+        json.dumps(
+            [
+                {
+                    "action_kind": "split",
+                    "ex_date": "2024-05-24",
+                    "ratio_num_str": "2",
+                    "ratio_den_str": "1",
+                }
+            ]
+        ),
+        "2024-05-28",
+    )
+    factors = cast(list[dict[str, str]], json.loads(factors_json))
+    assert factors[0]["split_factor_str"] == "0.5"
+    assert factors[1]["split_factor_str"] == "1"
+
+    # 2. Override with Infinity or empty author must be rejected
+    with pytest.raises(PriceHistoryServiceError, match="finite"):
+        record_price_override(
+            db_session,
+            PriceOverrideInputDTO(
+                override_id="ov_inf",
+                instrument_id="inst_synth_eq",
+                override_kind="replace_bar",
+                replacement_payload_json={"open_str": "Infinity"},
+                reason="Bad infinite",
+                author="operator",
+                effective_at="2024-05-24T17:00:00Z",
+                known_at="2024-05-24T17:00:00Z",
+            ),
+        )
+    with pytest.raises(PriceHistoryServiceError, match="author"):
+        record_price_override(
+            db_session,
+            PriceOverrideInputDTO(
+                override_id="ov_no_author",
+                instrument_id="inst_synth_eq",
+                override_kind="suppress_bar",
+                reason="Missing author",
+                author="   ",
+                effective_at="2024-05-24T17:00:00Z",
+                known_at="2024-05-24T17:00:00Z",
+            ),
+        )
+
+    # 3. Semantic idempotency conflict on record_corporate_action
+    record_corporate_action(
+        db_session,
+        CorporateActionInputDTO(
+            action_id="act_idem_1",
+            instrument_id="inst_synth_eq",
+            provider_id="synth_prov_a",
+            manifest_hash=MANIFEST_HASH,
+            action_kind="cash_dividend",
+            ex_date="2024-05-28",
+            cash_amount_str="1.00",
+            currency="USD",
+            effective_at="2024-05-28T13:30:00Z",
+            known_at="2024-05-20T21:00:00Z",
+        ),
+    )
+    db_session.commit()
+    with pytest.raises(PriceConflictValidationError, match="already exists"):
+        record_corporate_action(
+            db_session,
+            CorporateActionInputDTO(
+                action_id="act_idem_1",
+                instrument_id="inst_synth_eq",
+                provider_id="synth_prov_a",
+                manifest_hash=MANIFEST_HASH,
+                action_kind="cash_dividend",
+                ex_date="2024-05-28",
+                cash_amount_str="2.00",
+                currency="USD",
+                effective_at="2024-05-28T13:30:00Z",
+                known_at="2024-05-20T21:00:00Z",
+            ),
+        )
+
+    # 4. Future-effective override must NOT apply before its effective_at
+    source = FixturePriceBarSource(FIXTURE_PATH)
+    run_backfill(
+        db_session,
+        BackfillInputDTO(
+            run_id="run_sr",
+            idempotency_key="idem_sr",
+            provider_id="synth_prov_a",
+            manifest_hash=MANIFEST_HASH,
+            instrument_ids=["inst_synth_eq"],
+            start_date="2024-05-22",
+            end_date="2024-05-29",
+            chunk_days=10,
+            processed_at="2024-06-01T00:00:00Z",
+        ),
+        source,
+    )
+    bar = db_session.scalar(select(PriceBar))
+    assert bar is not None
+    record_price_override(
+        db_session,
+        PriceOverrideInputDTO(
+            override_id="ov_fut_eff",
+            instrument_id="inst_synth_eq",
+            target_bar_id=bar.bar_id,
+            override_kind="replace_bar",
+            replacement_payload_json={"close_str": "123.45"},
+            reason="Future effective test",
+            author="operator",
+            effective_at="2024-06-10T00:00:00Z",
+            known_at="2024-05-24T00:00:00Z",
+        ),
+    )
+    db_session.commit()
+    at_may29 = query_bitemporal_bars(
+        db_session,
+        instrument_id="inst_synth_eq",
+        as_of_known_at="2024-05-29T00:00:00Z",
+    )
+    assert all(b.applied_override_id is None for b in at_may29)
+
+    # 5. Export must fail closed when dataset contains bars newer than as_of_date
+    ds = db_session.scalar(select(PriceDataset))
+    assert ds is not None
+    with pytest.raises(RetentionDeniedError, match="beyond as_of_date"):
+        export_dataset_parquet_enforced(
+            db_session, ds.dataset_id, as_of_date="2024-05-25", root_dir=tmp_path
+        )

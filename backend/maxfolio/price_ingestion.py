@@ -335,6 +335,20 @@ def record_retention_policy(
         )
     existing = session.get(PriceRetentionPolicy, payload.policy_id)
     if existing is not None:
+        if (
+            existing.provider_id != payload.provider_id
+            or existing.retention_limit_days != payload.retention_limit_days
+            or existing.export_allowed != payload.export_allowed
+            or existing.redistribution_allowed != payload.redistribution_allowed
+            or existing.effective_from != payload.effective_from
+            or existing.effective_until != payload.effective_until
+            or existing.reason != payload.reason.strip()
+            or existing.manifest_hash != payload.manifest_hash
+            or existing.known_at != _parse_utc(payload.known_at)
+        ):
+            raise PriceConflictValidationError(
+                f"policy_id {payload.policy_id!r} already exists with conflicting fields"
+            )
         return RetentionPolicyDTO(
             policy_id=existing.policy_id,
             provider_id=existing.provider_id,
@@ -468,6 +482,10 @@ def export_dataset_parquet_enforced(
     dataset = session.get(PriceDataset, dataset_id)
     if dataset is None:
         raise PriceNotFoundError(f"dataset not found: {dataset_id}")
+    if dataset.max_session_date > as_of_date:
+        raise RetentionDeniedError(
+            f"dataset {dataset_id} contains bars up to {dataset.max_session_date}, beyond as_of_date={as_of_date}"
+        )
     policy = _active_retention_policy(
         session, dataset.provider_id, as_of_date, as_of_known_at
     )
@@ -915,30 +933,35 @@ def record_corporate_action(
 ) -> dict[str, object]:
     c_hash = _sha256_canonical(payload.model_dump(mode="json"))
     existing = session.get(PriceCorporateAction, payload.action_id)
-    if existing is None:
-        session.add(
-            PriceCorporateAction(
-                action_id=payload.action_id,
-                instrument_id=payload.instrument_id,
-                provider_id=payload.provider_id,
-                manifest_hash=payload.manifest_hash,
-                action_kind=payload.action_kind,
-                ex_date=payload.ex_date,
-                ratio_num_str=payload.ratio_num_str,
-                ratio_den_str=payload.ratio_den_str,
-                cash_amount_str=payload.cash_amount_str,
-                currency=payload.currency,
-                effective_at=_parse_utc(payload.effective_at),
-                known_at=_parse_utc(payload.known_at),
-                published_at=(
-                    _parse_utc(payload.published_at)
-                    if payload.published_at is not None
-                    else None
-                ),
-                content_hash=c_hash,
+    if existing is not None:
+        if existing.content_hash != c_hash:
+            raise PriceConflictValidationError(
+                f"action_id {payload.action_id!r} already exists with different payload"
             )
+        return {"action_id": payload.action_id, "content_hash": existing.content_hash}
+    session.add(
+        PriceCorporateAction(
+            action_id=payload.action_id,
+            instrument_id=payload.instrument_id,
+            provider_id=payload.provider_id,
+            manifest_hash=payload.manifest_hash,
+            action_kind=payload.action_kind,
+            ex_date=payload.ex_date,
+            ratio_num_str=payload.ratio_num_str,
+            ratio_den_str=payload.ratio_den_str,
+            cash_amount_str=payload.cash_amount_str,
+            currency=payload.currency,
+            effective_at=_parse_utc(payload.effective_at),
+            known_at=_parse_utc(payload.known_at),
+            published_at=(
+                _parse_utc(payload.published_at)
+                if payload.published_at is not None
+                else None
+            ),
+            content_hash=c_hash,
         )
-        session.flush()
+    )
+    session.flush()
     return {"action_id": payload.action_id, "content_hash": c_hash}
 
 
@@ -1071,28 +1094,44 @@ def record_price_proxy_link(
         raise PriceConflictValidationError(str(exc)) from exc
 
     c_hash = _sha256_canonical(payload.model_dump(mode="json"))
-    if session.get(PriceProxyLink, payload.proxy_link_id) is None:
-        session.add(
-            PriceProxyLink(
-                proxy_link_id=payload.proxy_link_id,
-                instrument_id=payload.instrument_id,
-                proxy_instrument_id=payload.proxy_instrument_id,
-                manifest_hash=payload.manifest_hash,
-                effective_from=payload.effective_from,
-                effective_until=payload.effective_until,
-                scale_factor_str=payload.scale_factor_str,
-                known_at=_parse_utc(payload.known_at),
-                reason=payload.reason.strip(),
-                content_hash=c_hash,
+    existing_link = session.get(PriceProxyLink, payload.proxy_link_id)
+    if existing_link is not None:
+        if existing_link.content_hash != c_hash:
+            raise PriceConflictValidationError(
+                f"proxy_link_id {payload.proxy_link_id!r} already exists with different payload"
             )
+        return {
+            "proxy_link_id": payload.proxy_link_id,
+            "content_hash": existing_link.content_hash,
+        }
+    session.add(
+        PriceProxyLink(
+            proxy_link_id=payload.proxy_link_id,
+            instrument_id=payload.instrument_id,
+            proxy_instrument_id=payload.proxy_instrument_id,
+            manifest_hash=payload.manifest_hash,
+            effective_from=payload.effective_from,
+            effective_until=payload.effective_until,
+            scale_factor_str=payload.scale_factor_str,
+            known_at=_parse_utc(payload.known_at),
+            reason=payload.reason.strip(),
+            content_hash=c_hash,
         )
-        session.flush()
+    )
+    session.flush()
     return {"proxy_link_id": payload.proxy_link_id, "content_hash": c_hash}
 
 
 def _validate_override_payload(payload: dict[str, object] | None) -> None:
     if payload is None:
         return
+    allowed = {"open_str", "high_str", "low_str", "close_str", "volume_str"}
+    unexpected = set(payload.keys()) - allowed
+    if unexpected:
+        raise PriceHistoryServiceError(
+            f"unexpected fields in override payload: {sorted(unexpected)}"
+        )
+    parsed: dict[str, Decimal] = {}
     for key in ("open_str", "high_str", "low_str", "close_str"):
         if key in payload:
             try:
@@ -1101,9 +1140,28 @@ def _validate_override_payload(payload: dict[str, object] | None) -> None:
                 raise PriceHistoryServiceError(
                     f"invalid decimal for override field {key}: {payload[key]!r}"
                 ) from exc
+            if not val.is_finite():
+                raise PriceHistoryServiceError(
+                    f"override field {key} must be finite, got {val}"
+                )
             if val <= 0:
                 raise PriceHistoryServiceError(
                     f"override field {key} must be positive, got {val}"
+                )
+            parsed[key] = val
+    if "high_str" in parsed:
+        h = parsed["high_str"]
+        for other_key in ("open_str", "close_str", "low_str"):
+            if other_key in parsed and h < parsed[other_key]:
+                raise PriceHistoryServiceError(
+                    f"override high_str ({h}) must be >= {other_key} ({parsed[other_key]})"
+                )
+    if "low_str" in parsed:
+        low_v = parsed["low_str"]
+        for other_key in ("open_str", "close_str"):
+            if other_key in parsed and low_v > parsed[other_key]:
+                raise PriceHistoryServiceError(
+                    f"override low_str ({low_v}) must be <= {other_key} ({parsed[other_key]})"
                 )
     if "volume_str" in payload:
         try:
@@ -1112,9 +1170,9 @@ def _validate_override_payload(payload: dict[str, object] | None) -> None:
             raise PriceHistoryServiceError(
                 f"invalid decimal for override field volume_str: {payload['volume_str']!r}"
             ) from exc
-        if vol < 0:
+        if not vol.is_finite() or vol < 0:
             raise PriceHistoryServiceError(
-                f"override field volume_str must be non-negative, got {vol}"
+                f"override field volume_str must be finite and non-negative, got {vol}"
             )
 
 
@@ -1123,6 +1181,12 @@ def record_price_override(
 ) -> dict[str, object]:
     if not payload.reason.strip():
         raise PriceHistoryServiceError("override reason must be non-empty")
+    if not payload.author.strip():
+        raise PriceHistoryServiceError("override author must be non-empty")
+    if payload.override_kind == "replace_bar" and not payload.replacement_payload_json:
+        raise PriceHistoryServiceError(
+            "replace_bar override requires a non-empty replacement_payload_json"
+        )
     _validate_override_payload(payload.replacement_payload_json)
     c_hash = _sha256_canonical(payload.model_dump(mode="json"))
     existing = session.get(PriceOverride, payload.override_id)
@@ -1256,23 +1320,28 @@ def query_bitemporal_bars(
         raise PriceHistoryServiceError(
             "as_of_known_at is required when require_as_of=True to prevent lookahead bias"
         )
-    effective_as_of_date = (
+    effective_as_of_date: str | None = (
         as_of_date
         if as_of_date is not None
         else (
             _parse_utc(as_of_known_at).date().isoformat()
             if as_of_known_at is not None
-            else "9999-12-31"
+            else None
         )
     )
     policy_cache: dict[str, PriceRetentionPolicy | None] = {}
 
-    def _cached_policy(provider_id: str) -> PriceRetentionPolicy | None:
+    def _retention_allowed(provider_id: str, session_date: str) -> bool:
+        if effective_as_of_date is None:
+            return True
         if provider_id not in policy_cache:
             policy_cache[provider_id] = _active_retention_policy(
                 session, provider_id, effective_as_of_date, as_of_known_at
             )
-        return policy_cache[provider_id]
+        allowed, _ = _check_retention(
+            policy_cache[provider_id], effective_as_of_date, session_date, "read"
+        )
+        return allowed
 
     if backend == "duckdb":
         if include_adjusted or include_proxy:
@@ -1290,11 +1359,7 @@ def query_bitemporal_bars(
         )
         views: list[PriceBarViewDTO] = []
         for dr in duck_rows:
-            pol = _cached_policy(dr["provider_id"])
-            allowed, _ = _check_retention(
-                pol, effective_as_of_date, dr["session_date"], "read"
-            )
-            if not allowed:
+            if not _retention_allowed(dr["provider_id"], dr["session_date"]):
                 continue
             views.append(
                 PriceBarViewDTO(
@@ -1340,10 +1405,14 @@ def query_bitemporal_bars(
         )
     )
 
-    # Load active (unreversed) overrides known by as_of_known_at
+    # Load active (unreversed) overrides known and effective by as_of_known_at
     ov_stmt = select(PriceOverride).where(PriceOverride.instrument_id == instrument_id)
     if as_of_known_at is not None:
-        ov_stmt = ov_stmt.where(PriceOverride.known_at <= _parse_utc(as_of_known_at))
+        ov_cutoff = _parse_utc(as_of_known_at)
+        ov_stmt = ov_stmt.where(
+            PriceOverride.known_at <= ov_cutoff,
+            PriceOverride.effective_at <= ov_cutoff,
+        )
     all_overrides = list(
         session.scalars(
             ov_stmt.order_by(PriceOverride.known_at, PriceOverride.override_id)
@@ -1372,8 +1441,10 @@ def query_bitemporal_bars(
                 PriceAdjustmentFactor.adjustment_version == adjustment_version
             )
         if as_of_known_at is not None:
+            f_cutoff = _parse_utc(as_of_known_at)
             f_stmt = f_stmt.where(
-                PriceAdjustmentFactor.known_at <= _parse_utc(as_of_known_at)
+                PriceAdjustmentFactor.known_at <= f_cutoff,
+                PriceAdjustmentFactor.effective_at <= f_cutoff,
             )
         for fac in session.scalars(f_stmt.order_by(PriceAdjustmentFactor.known_at)):
             factors_by_date[fac.session_date] = fac
@@ -1381,9 +1452,7 @@ def query_bitemporal_bars(
     out: list[PriceBarViewDTO] = []
     observed_dates: set[str] = set()
     for b in bars:
-        pol = _cached_policy(b.provider_id)
-        allowed, _ = _check_retention(pol, effective_as_of_date, b.session_date, "read")
-        if not allowed:
+        if not _retention_allowed(b.provider_id, b.session_date):
             continue
 
         ov = active_by_bar.get(b.bar_id)
@@ -1496,11 +1565,7 @@ def query_bitemporal_bars(
             for pb in proxy_bars:
                 if pb.session_date in observed_dates:
                     continue
-                pol = _cached_policy(pb.provider_id)
-                allowed, _ = _check_retention(
-                    pol, effective_as_of_date, pb.session_date, "read"
-                )
-                if not allowed:
+                if not _retention_allowed(pb.provider_id, pb.session_date):
                     continue
                 out.append(
                     PriceBarViewDTO(
@@ -1625,6 +1690,7 @@ def compute_coverage_report(
                     PriceOverride.instrument_id == instrument_id,
                     PriceOverride.target_conflict_id.is_not(None),
                     PriceOverride.known_at <= cov_cutoff,
+                    PriceOverride.effective_at <= cov_cutoff,
                 )
             )
         )

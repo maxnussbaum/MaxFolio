@@ -40,6 +40,12 @@ export function MarketsPanel() {
     quarantineQuery.data?.status === 200 ? quarantineQuery.data.data : []
   const policies =
     policiesQuery.data?.status === 200 ? policiesQuery.data.data : []
+  const hasQueryError =
+    instrumentsQuery.isError ||
+    coverageQuery.isError ||
+    conflictsQuery.isError ||
+    quarantineQuery.isError ||
+    policiesQuery.isError
 
   return (
     <section className="markets-panel" aria-label="Market data coverage and quality">
@@ -49,6 +55,11 @@ export function MarketsPanel() {
         Read-only view of bitemporal coverage, classified gaps, conflicting observations,
         quarantined schema mismatches, and provider retention policies.
       </p>
+      {hasQueryError && (
+        <p role="alert">
+          Unable to load one or more market data endpoints. Check API connectivity and retry.
+        </p>
+      )}
 
       <div className="ops-controls" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
         <label>

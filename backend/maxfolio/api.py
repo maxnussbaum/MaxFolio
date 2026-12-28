@@ -1971,6 +1971,7 @@ def post_price_proxy_link(payload: ProxyLinkInputDTO) -> dict[str, object]:
     "/api/v1/prices/overrides",
     operation_id="createPriceOverride",
     responses={
+        409: {"description": "Conflicting override_id"},
         422: {"description": "Invalid override"},
         503: {"description": "Persistence unavailable"},
     },
@@ -1981,6 +1982,8 @@ def post_price_override(payload: PriceOverrideInputDTO) -> dict[str, object]:
             res = record_price_override(session, payload)
             session.commit()
             return res
+    except PriceConflictValidationError as exc:
+        raise HTTPException(409, str(exc)) from exc
     except PriceHistoryServiceError as exc:
         raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:

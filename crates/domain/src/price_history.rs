@@ -394,6 +394,8 @@ fn validate_bar_semantics(bar: &RawPriceBarInput) -> Result<(), PriceHistoryErro
     if bar.bar_timestamp_utc.trim().is_empty() {
         return Err(PriceHistoryError::EmptyField("bar_timestamp_utc"));
     }
+    chrono::DateTime::parse_from_rfc3339(bar.bar_timestamp_utc.trim())
+        .map_err(|_| PriceHistoryError::InvalidDate(bar.bar_timestamp_utc.clone()))?;
     if bar.effective_at.trim().is_empty() {
         return Err(PriceHistoryError::EmptyField("effective_at"));
     }
@@ -680,35 +682,45 @@ pub fn compute_split_adjustment_factors(
     let mut cum_split = Decimal::ONE;
     let mut cum_tr = Decimal::ONE;
 
-    // Walk backwards from most recent date
+    // Walk backwards from most recent date, applying every action with ex_date strictly
+    // after `d` (and <= prev upper bound) so actions on missing/non-trading dates are never dropped.
+    let mut upper_bound: Option<NaiveDate> = None;
     for (idx, &d) in ordered_dates.iter().enumerate().rev() {
+        let mut s_step = Decimal::ONE;
+        let mut div_step = Decimal::ZERO;
+        for (&ex, &s_mult) in split_ratios.iter().rev() {
+            if ex > d && upper_bound.is_none_or(|ub| ex <= ub) {
+                s_step *= s_mult;
+            }
+        }
+        for (&ex, &amt) in cash_dividends.iter().rev() {
+            if ex > d && upper_bound.is_none_or(|ub| ex <= ub) {
+                div_step += amt;
+            }
+        }
+        if upper_bound.is_some() {
+            cum_split *= s_step;
+            cum_tr *= s_step;
+            if div_step > Decimal::ZERO
+                && let Some(&close_d) = closes_by_date.get(&d)
+            {
+                if close_d <= div_step {
+                    return Err(PriceHistoryError::InvalidOhlcBounds(format!(
+                        "cash dividend ({div_step}) must be strictly less than prior close ({close_d}) on {}",
+                        d.format("%Y-%m-%d")
+                    )));
+                }
+                let tr_mult = (close_d - div_step) / close_d;
+                cum_tr *= tr_mult;
+            }
+        }
+        let _ = idx;
         results.push(AdjustmentFactorPoint {
             session_date: d.format("%Y-%m-%d").to_string(),
             split_factor_str: cum_split.round_dp(12).normalize().to_string(),
             total_return_factor_str: cum_tr.round_dp(12).normalize().to_string(),
         });
-
-        // If `d` itself is an ex_date for an action, dates strictly earlier than `d`
-        // receive the adjustment.
-        if let Some(&s_mult) = split_ratios.get(&d) {
-            cum_split *= s_mult;
-            cum_tr *= s_mult;
-        }
-        if let Some(&div_amt) = cash_dividends.get(&d)
-            && idx > 0
-        {
-            let prev_date = ordered_dates[idx - 1];
-            if let Some(&prev_close) = closes_by_date.get(&prev_date) {
-                if prev_close <= div_amt {
-                    return Err(PriceHistoryError::InvalidOhlcBounds(format!(
-                        "cash dividend ({div_amt}) must be strictly less than prior close ({prev_close}) on {}",
-                        prev_date.format("%Y-%m-%d")
-                    )));
-                }
-                let tr_mult = (prev_close - div_amt) / prev_close;
-                cum_tr *= tr_mult;
-            }
-        }
+        upper_bound = Some(d);
     }
 
     results.reverse();
@@ -806,7 +818,7 @@ pub fn classify_price_gaps(
                     });
                 }
             }
-            _ => {
+            "open" => {
                 if !observed.contains(d_str) {
                     let kind = if halted.contains(d_str) {
                         GapKind::TradingHalt
@@ -818,6 +830,12 @@ pub fn classify_price_gaps(
                         gap_kind: kind,
                     });
                 }
+            }
+            other => {
+                return Err(PriceHistoryError::InvalidDate(format!(
+                    "unknown calendar day status {other:?} for {}",
+                    day.date
+                )));
             }
         }
     }

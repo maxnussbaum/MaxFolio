@@ -11729,6 +11729,11 @@ export type createPriceOverrideResponse200 = {
   status: 200
 }
 
+export type createPriceOverrideResponse409 = {
+  data: void
+  status: 409
+}
+
 export type createPriceOverrideResponse422 = {
   data: void
   status: 422
@@ -11742,7 +11747,7 @@ export type createPriceOverrideResponse503 = {
 export type createPriceOverrideResponseSuccess = (createPriceOverrideResponse200) & {
   headers: Headers;
 };
-export type createPriceOverrideResponseError = (createPriceOverrideResponse422 | createPriceOverrideResponse503) & {
+export type createPriceOverrideResponseError = (createPriceOverrideResponse409 | createPriceOverrideResponse422 | createPriceOverrideResponse503) & {
   headers: Headers;
 };
 
