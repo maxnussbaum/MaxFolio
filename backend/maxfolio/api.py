@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Path, Query
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -51,6 +51,44 @@ from .ledger import (
     quote_fx,
     rebuild_cash_balances,
     reverse_journal_entry,
+)
+from .observability import (
+    AlertPolicyDTO,
+    AlertPolicyInputDTO,
+    BoundedDeliveryQueue,
+    EmergencyStopDTO,
+    EmergencyStopError,
+    EmergencyStopEventDTO,
+    HealthDigestDTO,
+    HeartbeatInputDTO,
+    HeartbeatStatusDTO,
+    IncidentDTO,
+    IncidentNotFoundError,
+    IncidentReportInputDTO,
+    IncidentStatus,
+    LocalDiagnosticsDTO,
+    OperationalEventDTO,
+    ResumeEmergencyStopRequest,
+    SimulatedPostHogSink,
+    SimulateTelemetryRequest,
+    SimulateTelemetryResponse,
+    TelemetryEventDTO,
+    TriggerEmergencyStopRequest,
+    build_health_digest,
+    build_local_diagnostics,
+    evaluate_heartbeats,
+    get_alert_policy,
+    list_emergency_stop_events,
+    list_emergency_stops,
+    list_incidents,
+    list_operational_events,
+    record_heartbeat,
+    record_incident,
+    redact_metadata,
+    resolve_incident,
+    resume_emergency_stop,
+    trigger_emergency_stop,
+    upsert_alert_policy,
 )
 from .projections import (
     AppendPositionEventRequest,
@@ -912,3 +950,259 @@ def get_execution_mode_audit_events(
             )
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
+
+
+class ResolveIncidentRequest(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    reason: str
+
+    @field_validator("reason")
+    @classmethod
+    def _validate_reason(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned or len(cleaned) > 256:
+            raise ValueError("reason must be non-blank and at most 256 characters")
+        return cleaned
+
+
+class EmergencyStopsResponseDTO(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    stops: list[EmergencyStopDTO]
+    events: list[EmergencyStopEventDTO]
+
+
+@app.get(
+    "/api/v1/operations/diagnostics",
+    operation_id="getLocalDiagnostics",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_local_diagnostics(
+    environment: Annotated[Environment, Query()] = "simulated",
+) -> LocalDiagnosticsDTO:
+    try:
+        with Session(engine()) as session:
+            return build_local_diagnostics(session, environment=environment)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/operations/stops",
+    operation_id="listEmergencyStops",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_emergency_stops() -> EmergencyStopsResponseDTO:
+    try:
+        with Session(engine()) as session:
+            return EmergencyStopsResponseDTO(
+                stops=list_emergency_stops(session),
+                events=list_emergency_stop_events(session, limit=50),
+            )
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/operations/stops/trigger",
+    operation_id="triggerEmergencyStop",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def post_trigger_emergency_stop(
+    req: TriggerEmergencyStopRequest,
+) -> EmergencyStopDTO:
+    try:
+        with Session(engine()) as session:
+            return trigger_emergency_stop(session, req)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/operations/stops/resume",
+    operation_id="resumeEmergencyStop",
+    responses={
+        409: {"description": "Resume confirmation failed"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_resume_emergency_stop(
+    req: ResumeEmergencyStopRequest,
+) -> EmergencyStopDTO:
+    try:
+        with Session(engine()) as session:
+            return resume_emergency_stop(session, req)
+    except EmergencyStopError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/operations/incidents",
+    operation_id="listIncidents",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_incidents(
+    environment: Annotated[Environment | None, Query()] = None,
+    status: Annotated[IncidentStatus | None, Query()] = None,
+) -> list[IncidentDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_incidents(session, environment=environment, status=status)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/operations/incidents",
+    operation_id="reportIncident",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def post_report_incident(req: IncidentReportInputDTO) -> IncidentDTO:
+    try:
+        with Session(engine()) as session:
+            return record_incident(session, req)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/operations/incidents/{incident_id}/resolve",
+    operation_id="resolveIncident",
+    responses={
+        404: {"description": "Incident not found"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_resolve_incident(
+    incident_id: Annotated[str, Path(min_length=1, max_length=128)],
+    req: ResolveIncidentRequest,
+) -> IncidentDTO:
+    try:
+        with Session(engine()) as session:
+            return resolve_incident(session, incident_id, req.reason)
+    except IncidentNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/operations/heartbeats",
+    operation_id="listHeartbeats",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_heartbeats(
+    environment: Annotated[Environment, Query()] = "simulated",
+) -> list[HeartbeatStatusDTO]:
+    try:
+        with Session(engine()) as session:
+            return evaluate_heartbeats(session, environment=environment, read_only=True)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/operations/heartbeats",
+    operation_id="recordHeartbeat",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def post_record_heartbeat(req: HeartbeatInputDTO) -> HeartbeatStatusDTO:
+    try:
+        with Session(engine()) as session:
+            return record_heartbeat(session, req)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/operations/alert-policy",
+    operation_id="getAlertPolicy",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def fetch_alert_policy(
+    environment: Annotated[Environment, Query()] = "simulated",
+) -> AlertPolicyDTO:
+    try:
+        with Session(engine()) as session:
+            return get_alert_policy(session, environment=environment)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.put(
+    "/api/v1/operations/alert-policy",
+    operation_id="upsertAlertPolicy",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def put_alert_policy(req: AlertPolicyInputDTO) -> AlertPolicyDTO:
+    try:
+        with Session(engine()) as session:
+            return upsert_alert_policy(session, req)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/operations/history",
+    operation_id="listOperationalHistory",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_operational_history(
+    environment: Annotated[Environment, Query()] = "simulated",
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
+) -> list[OperationalEventDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_operational_events(
+                session, environment=environment, limit=limit
+            )
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/operations/digest",
+    operation_id="getHealthDigest",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def fetch_health_digest(
+    environment: Annotated[Environment, Query()] = "simulated",
+    template_name: Annotated[str, Query(min_length=1, max_length=64)] = "daily_health",
+) -> HealthDigestDTO:
+    try:
+        with Session(engine()) as session:
+            return build_health_digest(
+                session, environment=environment, template_name=template_name
+            )
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/operations/telemetry/simulate",
+    operation_id="simulateTelemetryEvent",
+)
+def post_simulate_telemetry(
+    req: SimulateTelemetryRequest,
+) -> SimulateTelemetryResponse:
+    sanitized = redact_metadata(req.metadata)
+    event = TelemetryEventDTO(
+        event_name=req.event_name,
+        environment=req.environment,
+        component=req.component,
+        replay_enabled=False,
+    )
+    # Per-request queue exercises the real BoundedDeliveryQueue -> Sink path for a single simulated event.
+    queue: BoundedDeliveryQueue[TelemetryEventDTO] = BoundedDeliveryQueue(max_size=16)
+    accepted = queue.enqueue(event)
+    sink = SimulatedPostHogSink(online=req.posthog_online)
+    queue.flush(sink.deliver)
+    return SimulateTelemetryResponse(
+        accepted=accepted,
+        replay_enabled=False,
+        sanitized_metadata=sanitized,
+        posthog_delivered=sink.delivered_count,
+        posthog_offline_failures=sink.offline_failures,
+        queue_dropped=queue.dropped_count,
+    )

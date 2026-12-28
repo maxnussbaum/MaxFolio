@@ -478,11 +478,13 @@ Requires M23a. Decisions 365-368 386-400.
 
 ### M23c · Report health and incidents
 
-Readiness · P0 · M · **planned** · Issue #54 · Epics E05
+Readiness · P0 · M · **verified-local** · Issue #54 · Epics E05
 
 Capture only allowlisted metadata. Simulate offline PostHog and missing heartbeat. Expose emergency stop and local diagnostics.
 
 Requires M04c. Decisions 380 440-468.
+
+Evidence backend/maxfolio/observability.py · backend/maxfolio/api.py · backend/maxfolio/db.py · migrations/versions/0013_health_and_incidents.py · formal/emergency_stop.qnt · frontend/src/OperationsPanel.tsx · frontend/src/Shell.tsx · tests/test_observability.py · frontend/src/OperationsPanel.test.tsx
 
 ### M24a · Gate live capabilities independently
 

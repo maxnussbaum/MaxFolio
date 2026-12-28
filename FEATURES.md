@@ -63,7 +63,7 @@ See ROADMAP.md for acceptance tests. Dependencies govern eligibility.
 | M22a | Run shadow evaluation | P2 | planned | #68 | E05 | M08b, M10b, M23a |
 | M23a | Harden owner access | P0 | planned | #52 | E05 | M04c, M05a |
 | M23b | Restore encrypted backups | P0 | planned | #53 | E05 | M23a |
-| M23c | Report health and incidents | P0 | planned | #54 | E05 | M04c |
+| M23c | Report health and incidents | P0 | verified-local | #54 | E05 | M04c |
 | M24a | Gate live capabilities independently | P2 | planned | #69 | E05 | M12a, M13b, M15b, M17a, M20a, M21a, M22a, M23b, M23c, M27a, M27b, M28a |
 | M25a | Plan time-limited goals | P3 | planned | #70 | E06 | M13a, M19a, M14c |
 | M25b | Explain and export scenarios | P3 | planned | #71 | E06 | M25a |

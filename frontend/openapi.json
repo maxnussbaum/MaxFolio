@@ -1,6 +1,170 @@
 {
   "components": {
     "schemas": {
+      "AlertPolicyDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "allow_critical_during_quiet_hours": {
+            "default": true,
+            "title": "Allow Critical During Quiet Hours",
+            "type": "boolean"
+          },
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "dedupe_window_seconds": {
+            "default": 300,
+            "maximum": 86400.0,
+            "minimum": 0.0,
+            "title": "Dedupe Window Seconds",
+            "type": "integer"
+          },
+          "email_enabled": {
+            "default": false,
+            "title": "Email Enabled",
+            "type": "boolean"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "escalation_threshold_count": {
+            "default": 3,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Escalation Threshold Count",
+            "type": "integer"
+          },
+          "heartbeat_timeout_seconds": {
+            "default": 90,
+            "maximum": 86400.0,
+            "minimum": 10.0,
+            "title": "Heartbeat Timeout Seconds",
+            "type": "integer"
+          },
+          "policy_version": {
+            "default": "v1",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "posthog_enabled": {
+            "default": false,
+            "title": "Posthog Enabled",
+            "type": "boolean"
+          },
+          "quiet_hours_end_utc": {
+            "default": 7,
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Quiet Hours End Utc",
+            "type": "integer"
+          },
+          "quiet_hours_start_utc": {
+            "default": 22,
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Quiet Hours Start Utc",
+            "type": "integer"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "content_hash",
+          "updated_at"
+        ],
+        "title": "AlertPolicyDTO",
+        "type": "object"
+      },
+      "AlertPolicyInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "allow_critical_during_quiet_hours": {
+            "default": true,
+            "title": "Allow Critical During Quiet Hours",
+            "type": "boolean"
+          },
+          "dedupe_window_seconds": {
+            "default": 300,
+            "maximum": 86400.0,
+            "minimum": 0.0,
+            "title": "Dedupe Window Seconds",
+            "type": "integer"
+          },
+          "email_enabled": {
+            "default": false,
+            "title": "Email Enabled",
+            "type": "boolean"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "escalation_threshold_count": {
+            "default": 3,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Escalation Threshold Count",
+            "type": "integer"
+          },
+          "heartbeat_timeout_seconds": {
+            "default": 90,
+            "maximum": 86400.0,
+            "minimum": 10.0,
+            "title": "Heartbeat Timeout Seconds",
+            "type": "integer"
+          },
+          "policy_version": {
+            "default": "v1",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "posthog_enabled": {
+            "default": false,
+            "title": "Posthog Enabled",
+            "type": "boolean"
+          },
+          "quiet_hours_end_utc": {
+            "default": 7,
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Quiet Hours End Utc",
+            "type": "integer"
+          },
+          "quiet_hours_start_utc": {
+            "default": 22,
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Quiet Hours Start Utc",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "environment"
+        ],
+        "title": "AlertPolicyInputDTO",
+        "type": "object"
+      },
       "AppendPositionEventRequest": {
         "additionalProperties": false,
         "properties": {
@@ -776,6 +940,194 @@
         "title": "DiscrepancyResponse",
         "type": "object"
       },
+      "EmergencyStopDTO": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "resume_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Reason"
+          },
+          "resumed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resumed At"
+          },
+          "resumed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resumed By"
+          },
+          "scope": {
+            "enum": [
+              "global",
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "triggered_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Triggered At"
+          },
+          "triggered_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Triggered By"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scope",
+          "active",
+          "reason",
+          "triggered_by",
+          "triggered_at",
+          "resumed_by",
+          "resumed_at",
+          "resume_reason",
+          "version"
+        ],
+        "title": "EmergencyStopDTO",
+        "type": "object"
+      },
+      "EmergencyStopEventDTO": {
+        "properties": {
+          "action": {
+            "enum": [
+              "triggered",
+              "resumed",
+              "resume_denied"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "correlation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation Id"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "global",
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "scope",
+          "action",
+          "reason",
+          "actor",
+          "correlation_id",
+          "created_at"
+        ],
+        "title": "EmergencyStopEventDTO",
+        "type": "object"
+      },
+      "EmergencyStopsResponseDTO": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EmergencyStopEventDTO"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/EmergencyStopDTO"
+            },
+            "title": "Stops",
+            "type": "array"
+          }
+        },
+        "required": [
+          "stops",
+          "events"
+        ],
+        "title": "EmergencyStopsResponseDTO",
+        "type": "object"
+      },
       "ExternalBrokerSnapshotDTO": {
         "additionalProperties": false,
         "properties": {
@@ -882,6 +1234,38 @@
           "balance"
         ],
         "title": "ExternalCashDTO",
+        "type": "object"
+      },
+      "ExternalIntegrationStatusDTO": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "optional": {
+            "title": "Optional",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "disabled",
+              "simulated_offline"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "optional",
+          "note"
+        ],
+        "title": "ExternalIntegrationStatusDTO",
         "type": "object"
       },
       "ExternalLotDTO": {
@@ -1183,6 +1567,430 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthDigestDTO": {
+        "properties": {
+          "core_readiness": {
+            "title": "Core Readiness",
+            "type": "boolean"
+          },
+          "emergency_stop_active": {
+            "title": "Emergency Stop Active",
+            "type": "boolean"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "generated_at": {
+            "title": "Generated At",
+            "type": "string"
+          },
+          "next_scheduled_hint": {
+            "title": "Next Scheduled Hint",
+            "type": "string"
+          },
+          "open_incident_count": {
+            "title": "Open Incident Count",
+            "type": "integer"
+          },
+          "overdue_heartbeat_count": {
+            "title": "Overdue Heartbeat Count",
+            "type": "integer"
+          },
+          "template_name": {
+            "title": "Template Name",
+            "type": "string"
+          },
+          "unresolved_summaries": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unresolved Summaries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "template_name",
+          "environment",
+          "generated_at",
+          "core_readiness",
+          "emergency_stop_active",
+          "open_incident_count",
+          "overdue_heartbeat_count",
+          "unresolved_summaries",
+          "next_scheduled_hint"
+        ],
+        "title": "HealthDigestDTO",
+        "type": "object"
+      },
+      "HeartbeatInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "correlation_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation Id"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "expected_interval_seconds": {
+            "default": 30,
+            "maximum": 86400.0,
+            "minimum": 5.0,
+            "title": "Expected Interval Seconds",
+            "type": "integer"
+          },
+          "service_name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Service Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "service_name"
+        ],
+        "title": "HeartbeatInputDTO",
+        "type": "object"
+      },
+      "HeartbeatStatusDTO": {
+        "properties": {
+          "age_seconds": {
+            "title": "Age Seconds",
+            "type": "number"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "expected_interval_seconds": {
+            "title": "Expected Interval Seconds",
+            "type": "integer"
+          },
+          "last_seen_at": {
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "missed_alert_sent": {
+            "title": "Missed Alert Sent",
+            "type": "boolean"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "boolean"
+          },
+          "service_name": {
+            "title": "Service Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "service_name",
+          "expected_interval_seconds",
+          "last_seen_at",
+          "age_seconds",
+          "overdue",
+          "missed_alert_sent"
+        ],
+        "title": "HeartbeatStatusDTO",
+        "type": "object"
+      },
+      "IncidentDTO": {
+        "properties": {
+          "actionable_hint": {
+            "title": "Actionable Hint",
+            "type": "string"
+          },
+          "alert_suppressed": {
+            "title": "Alert Suppressed",
+            "type": "boolean"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "component": {
+            "title": "Component",
+            "type": "string"
+          },
+          "correlation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation Id"
+          },
+          "deep_link": {
+            "title": "Deep Link",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "error_code": {
+            "title": "Error Code",
+            "type": "string"
+          },
+          "escalation_level": {
+            "title": "Escalation Level",
+            "type": "integer"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "first_seen_at": {
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "impact": {
+            "title": "Impact",
+            "type": "string"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "occurrence_count": {
+            "title": "Occurrence Count",
+            "type": "integer"
+          },
+          "remediation_action": {
+            "enum": [
+              "none",
+              "pause_research_queue",
+              "mark_capability_degraded",
+              "request_worker_drain",
+              "trigger_environment_stop"
+            ],
+            "title": "Remediation Action",
+            "type": "string"
+          },
+          "resolution_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Reason"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "sanitized_message": {
+            "title": "Sanitized Message",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warning",
+              "error",
+              "critical"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "acknowledged",
+              "resolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "suppression_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suppression Reason"
+          }
+        },
+        "required": [
+          "incident_id",
+          "environment",
+          "fingerprint",
+          "category",
+          "component",
+          "error_code",
+          "severity",
+          "impact",
+          "status",
+          "escalation_level",
+          "occurrence_count",
+          "sanitized_message",
+          "actionable_hint",
+          "remediation_action",
+          "deep_link",
+          "correlation_id",
+          "alert_suppressed",
+          "suppression_reason",
+          "first_seen_at",
+          "last_seen_at",
+          "resolved_at",
+          "resolution_reason"
+        ],
+        "title": "IncidentDTO",
+        "type": "object"
+      },
+      "IncidentReportInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "actionable_hint": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Actionable Hint",
+            "type": "string"
+          },
+          "category": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Category",
+            "type": "string"
+          },
+          "component": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Component",
+            "type": "string"
+          },
+          "correlation_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation Id"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "error_code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Error Code",
+            "type": "string"
+          },
+          "impact": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Impact",
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "remediation_action": {
+            "default": "none",
+            "enum": [
+              "none",
+              "pause_research_queue",
+              "mark_capability_degraded",
+              "request_worker_drain",
+              "trigger_environment_stop"
+            ],
+            "title": "Remediation Action",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warning",
+              "error",
+              "critical"
+            ],
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "category",
+          "component",
+          "error_code",
+          "severity",
+          "impact",
+          "message",
+          "actionable_hint"
+        ],
+        "title": "IncidentReportInputDTO",
         "type": "object"
       },
       "InvariantCheckResponse": {
@@ -1504,6 +2312,88 @@
           "code"
         ],
         "title": "LedgerAccountDTO",
+        "type": "object"
+      },
+      "LocalDiagnosticsDTO": {
+        "properties": {
+          "checked_at": {
+            "title": "Checked At",
+            "type": "string"
+          },
+          "emergency_stop_active": {
+            "title": "Emergency Stop Active",
+            "type": "boolean"
+          },
+          "emergency_stops": {
+            "items": {
+              "$ref": "#/components/schemas/EmergencyStopDTO"
+            },
+            "title": "Emergency Stops",
+            "type": "array"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "heartbeats": {
+            "items": {
+              "$ref": "#/components/schemas/HeartbeatStatusDTO"
+            },
+            "title": "Heartbeats",
+            "type": "array"
+          },
+          "layered_health": {
+            "$ref": "#/components/schemas/LayeredHealthResponseDTO"
+          },
+          "open_incident_count": {
+            "title": "Open Incident Count",
+            "type": "integer"
+          },
+          "optional_integrations": {
+            "items": {
+              "$ref": "#/components/schemas/ExternalIntegrationStatusDTO"
+            },
+            "title": "Optional Integrations",
+            "type": "array"
+          },
+          "privacy_check": {
+            "$ref": "#/components/schemas/PrivacySelfCheckDTO"
+          },
+          "recent_history": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalEventDTO"
+            },
+            "title": "Recent History",
+            "type": "array"
+          },
+          "schema_versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Schema Versions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "environment",
+          "checked_at",
+          "layered_health",
+          "emergency_stop_active",
+          "emergency_stops",
+          "heartbeats",
+          "open_incident_count",
+          "schema_versions",
+          "privacy_check",
+          "optional_integrations",
+          "recent_history"
+        ],
+        "title": "LocalDiagnosticsDTO",
         "type": "object"
       },
       "ModeAuditEventDTO": {
@@ -1875,6 +2765,79 @@
           "reason"
         ],
         "title": "OperationGateResponse",
+        "type": "object"
+      },
+      "OperationalEventDTO": {
+        "properties": {
+          "component": {
+            "title": "Component",
+            "type": "string"
+          },
+          "correlation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation Id"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "title": "Metadata",
+            "type": "object"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warning",
+              "error",
+              "critical"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "environment",
+          "event_type",
+          "severity",
+          "component",
+          "correlation_id",
+          "summary",
+          "metadata",
+          "created_at"
+        ],
+        "title": "OperationalEventDTO",
         "type": "object"
       },
       "PassiveDefaultRequest": {
@@ -2380,6 +3343,35 @@
           "lines"
         ],
         "title": "PostJournalRequest",
+        "type": "object"
+      },
+      "PrivacySelfCheckDTO": {
+        "properties": {
+          "allowlisted_key_count": {
+            "title": "Allowlisted Key Count",
+            "type": "integer"
+          },
+          "financial_fields_blocked": {
+            "title": "Financial Fields Blocked",
+            "type": "boolean"
+          },
+          "replay_enabled": {
+            "title": "Replay Enabled",
+            "type": "boolean"
+          },
+          "telemetry_mode": {
+            "const": "offline_simulated",
+            "title": "Telemetry Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "financial_fields_blocked",
+          "replay_enabled",
+          "telemetry_mode",
+          "allowlisted_key_count"
+        ],
+        "title": "PrivacySelfCheckDTO",
         "type": "object"
       },
       "QuantityMovementDTO": {
@@ -2914,6 +3906,74 @@
         "title": "ResidualCashResponse",
         "type": "object"
       },
+      "ResolveIncidentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "ResolveIncidentRequest",
+        "type": "object"
+      },
+      "ResumeEmergencyStopRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "default": "operator",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Actor",
+            "type": "string"
+          },
+          "confirmation_phrase": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Confirmation Phrase",
+            "type": "string"
+          },
+          "correlation_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation Id"
+          },
+          "reason": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "global",
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope",
+          "reason",
+          "confirmation_phrase"
+        ],
+        "title": "ResumeEmergencyStopRequest",
+        "type": "object"
+      },
       "ReverseJournalRequest": {
         "additionalProperties": false,
         "properties": {
@@ -3123,6 +4183,104 @@
           "effective_at"
         ],
         "title": "SetPositionDesignationRequest",
+        "type": "object"
+      },
+      "SimulateTelemetryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "component": {
+            "default": "api",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Component",
+            "type": "string"
+          },
+          "environment": {
+            "default": "simulated",
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "event_name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Event Name",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "title": "Metadata",
+            "type": "object"
+          },
+          "posthog_online": {
+            "default": false,
+            "title": "Posthog Online",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "event_name"
+        ],
+        "title": "SimulateTelemetryRequest",
+        "type": "object"
+      },
+      "SimulateTelemetryResponse": {
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "posthog_delivered": {
+            "title": "Posthog Delivered",
+            "type": "integer"
+          },
+          "posthog_offline_failures": {
+            "title": "Posthog Offline Failures",
+            "type": "integer"
+          },
+          "queue_dropped": {
+            "title": "Queue Dropped",
+            "type": "integer"
+          },
+          "replay_enabled": {
+            "title": "Replay Enabled",
+            "type": "boolean"
+          },
+          "sanitized_metadata": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "title": "Sanitized Metadata",
+            "type": "object"
+          }
+        },
+        "required": [
+          "accepted",
+          "replay_enabled",
+          "sanitized_metadata",
+          "posthog_delivered",
+          "posthog_offline_failures",
+          "queue_dropped"
+        ],
+        "title": "SimulateTelemetryResponse",
         "type": "object"
       },
       "Status": {
@@ -3445,6 +4603,53 @@
           "replay_hash"
         ],
         "title": "TaxLotResponse",
+        "type": "object"
+      },
+      "TriggerEmergencyStopRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "default": "operator",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Actor",
+            "type": "string"
+          },
+          "correlation_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation Id"
+          },
+          "reason": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "global",
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope",
+          "reason"
+        ],
+        "title": "TriggerEmergencyStopRequest",
         "type": "object"
       },
       "UnresolvedFailureDTO": {
@@ -5910,6 +7115,681 @@
           }
         },
         "summary": "Reconcile Environment Virtual Ownership"
+      }
+    },
+    "/api/v1/operations/alert-policy": {
+      "get": {
+        "operationId": "getAlertPolicy",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "default": "simulated",
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertPolicyDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Fetch Alert Policy"
+      },
+      "put": {
+        "operationId": "upsertAlertPolicy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertPolicyInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertPolicyDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Put Alert Policy"
+      }
+    },
+    "/api/v1/operations/diagnostics": {
+      "get": {
+        "operationId": "getLocalDiagnostics",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "default": "simulated",
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalDiagnosticsDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Local Diagnostics"
+      }
+    },
+    "/api/v1/operations/digest": {
+      "get": {
+        "operationId": "getHealthDigest",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "default": "simulated",
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "template_name",
+            "required": false,
+            "schema": {
+              "default": "daily_health",
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Template Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthDigestDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Fetch Health Digest"
+      }
+    },
+    "/api/v1/operations/heartbeats": {
+      "get": {
+        "operationId": "listHeartbeats",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "default": "simulated",
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HeartbeatStatusDTO"
+                  },
+                  "title": "Response Listheartbeats",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Heartbeats"
+      },
+      "post": {
+        "operationId": "recordHeartbeat",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeartbeatInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeartbeatStatusDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Record Heartbeat"
+      }
+    },
+    "/api/v1/operations/history": {
+      "get": {
+        "operationId": "listOperationalHistory",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "default": "simulated",
+              "enum": [
+                "research",
+                "simulated",
+                "shadow",
+                "live"
+              ],
+              "title": "Environment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OperationalEventDTO"
+                  },
+                  "title": "Response Listoperationalhistory",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Operational History"
+      }
+    },
+    "/api/v1/operations/incidents": {
+      "get": {
+        "operationId": "listIncidents",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "environment",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "research",
+                    "simulated",
+                    "shadow",
+                    "live"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "acknowledged",
+                    "resolved"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IncidentDTO"
+                  },
+                  "title": "Response Listincidents",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Incidents"
+      },
+      "post": {
+        "operationId": "reportIncident",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncidentReportInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Report Incident"
+      }
+    },
+    "/api/v1/operations/incidents/{incident_id}/resolve": {
+      "post": {
+        "operationId": "resolveIncident",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveIncidentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Incident not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Resolve Incident"
+      }
+    },
+    "/api/v1/operations/stops": {
+      "get": {
+        "operationId": "listEmergencyStops",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyStopsResponseDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Emergency Stops"
+      }
+    },
+    "/api/v1/operations/stops/resume": {
+      "post": {
+        "operationId": "resumeEmergencyStop",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeEmergencyStopRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyStopDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Resume confirmation failed"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Resume Emergency Stop"
+      }
+    },
+    "/api/v1/operations/stops/trigger": {
+      "post": {
+        "operationId": "triggerEmergencyStop",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerEmergencyStopRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyStopDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Trigger Emergency Stop"
+      }
+    },
+    "/api/v1/operations/telemetry/simulate": {
+      "post": {
+        "operationId": "simulateTelemetryEvent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateTelemetryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulateTelemetryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Simulate Telemetry"
       }
     },
     "/api/v1/reconciliation/{environment}/blocks": {

@@ -768,11 +768,21 @@ epic = "Readiness"
 title = "Report health and incidents"
 priority = "P0"
 size = "M"
-status = "planned"
+status = "verified-local"
 dependencies = ["M04c"]
 requirements = "380 440-468"
 acceptance = "Capture only allowlisted metadata. Simulate offline PostHog and missing heartbeat. Expose emergency stop and local diagnostics."
-evidence = []
+evidence = [
+    "backend/maxfolio/observability.py",
+    "backend/maxfolio/api.py",
+    "backend/maxfolio/db.py",
+    "migrations/versions/0013_health_and_incidents.py",
+    "formal/emergency_stop.qnt",
+    "frontend/src/OperationsPanel.tsx",
+    "frontend/src/Shell.tsx",
+    "tests/test_observability.py",
+    "frontend/src/OperationsPanel.test.tsx",
+]
 github_issue = 54
 
 [[feature]]

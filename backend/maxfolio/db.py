@@ -2062,6 +2062,273 @@ class ExperimentCacheEntryRecord(Base):
     )
 
 
+class EmergencyStopRecord(Base):
+    __tablename__ = "emergency_stops"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "scope IN ('global', 'research', 'simulated', 'shadow', 'live')",
+            name="ck_emergency_stop_scope",
+        ),
+        CheckConstraint(
+            "version >= 0",
+            name="ck_emergency_stop_version_nonneg",
+        ),
+        CheckConstraint(
+            "NOT active OR (reason IS NOT NULL AND length(trim(reason)) > 0)",
+            name="ck_emergency_stop_active_reason",
+        ),
+    )
+
+    scope: Mapped[str] = mapped_column(String(16), primary_key=True)
+    active: Mapped[bool] = mapped_column(
+        Boolean(), nullable=False, server_default="false"
+    )
+    reason: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    triggered_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    triggered_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    resumed_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    resumed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    resume_reason: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    version: Mapped[int] = mapped_column(
+        BigInteger(), nullable=False, server_default="0"
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class EmergencyStopEventRecord(Base):
+    __tablename__ = "emergency_stop_events"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "scope IN ('global', 'research', 'simulated', 'shadow', 'live')",
+            name="ck_emergency_stop_event_scope",
+        ),
+        CheckConstraint(
+            "action IN ('triggered', 'resumed', 'resume_denied')",
+            name="ck_emergency_stop_event_action",
+        ),
+        Index(
+            "ix_emergency_stop_events_scope_created",
+            "scope",
+            "created_at",
+        ),
+    )
+
+    event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    scope: Mapped[str] = mapped_column(String(16), nullable=False)
+    action: Mapped[str] = mapped_column(String(24), nullable=False)
+    reason: Mapped[str] = mapped_column(String(256), nullable=False)
+    actor: Mapped[str] = mapped_column(String(128), nullable=False)
+    correlation_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class IncidentRecord(Base):
+    __tablename__ = "incidents"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_incident_env",
+        ),
+        CheckConstraint(
+            "severity IN ('info', 'warning', 'error', 'critical')",
+            name="ck_incident_severity",
+        ),
+        CheckConstraint(
+            "status IN ('open', 'acknowledged', 'resolved')",
+            name="ck_incident_status",
+        ),
+        CheckConstraint(
+            "remediation_action IN ('none', 'pause_research_queue', "
+            "'mark_capability_degraded', 'request_worker_drain', "
+            "'trigger_environment_stop')",
+            name="ck_incident_remediation",
+        ),
+        CheckConstraint(
+            "escalation_level >= 0",
+            name="ck_incident_escalation_nonneg",
+        ),
+        CheckConstraint(
+            "occurrence_count >= 1",
+            name="ck_incident_occurrences_pos",
+        ),
+        Index(
+            "ix_incidents_env_status_fp",
+            "environment",
+            "status",
+            "fingerprint",
+        ),
+        Index(
+            "uq_incidents_env_fp_active",
+            "environment",
+            "fingerprint",
+            unique=True,
+            sqlite_where=text("status IN ('open', 'acknowledged')"),
+            postgresql_where=text("status IN ('open', 'acknowledged')"),
+        ),
+    )
+
+    incident_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    category: Mapped[str] = mapped_column(String(64), nullable=False)
+    component: Mapped[str] = mapped_column(String(64), nullable=False)
+    error_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), nullable=False)
+    impact: Mapped[str] = mapped_column(String(256), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    escalation_level: Mapped[int] = mapped_column(
+        Integer(), nullable=False, server_default="0"
+    )
+    occurrence_count: Mapped[int] = mapped_column(
+        BigInteger(), nullable=False, server_default="1"
+    )
+    sanitized_message: Mapped[str] = mapped_column(String(256), nullable=False)
+    actionable_hint: Mapped[str] = mapped_column(String(256), nullable=False)
+    remediation_action: Mapped[str] = mapped_column(
+        String(32), nullable=False, server_default="none"
+    )
+    deep_link: Mapped[str] = mapped_column(String(256), nullable=False)
+    correlation_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    alert_suppressed: Mapped[bool] = mapped_column(
+        Boolean(), nullable=False, server_default="false"
+    )
+    suppression_reason: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    last_alerted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    first_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    resolution_reason: Mapped[str | None] = mapped_column(String(256), nullable=True)
+
+
+class AlertPolicyRecord(Base):
+    __tablename__ = "alert_policies"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_alert_policy_env",
+        ),
+        CheckConstraint(
+            "dedupe_window_seconds >= 0 AND dedupe_window_seconds <= 86400",
+            name="ck_alert_policy_dedupe_bounds",
+        ),
+        CheckConstraint(
+            "quiet_hours_start_utc >= 0 AND quiet_hours_start_utc <= 23 "
+            "AND quiet_hours_end_utc >= 0 AND quiet_hours_end_utc <= 23",
+            name="ck_alert_policy_quiet_hours_bounds",
+        ),
+        CheckConstraint(
+            "escalation_threshold_count >= 1",
+            name="ck_alert_policy_escalation_pos",
+        ),
+        CheckConstraint(
+            "heartbeat_timeout_seconds >= 10",
+            name="ck_alert_policy_heartbeat_floor",
+        ),
+        CheckConstraint(
+            "length(content_hash) = 64",
+            name="ck_alert_policy_hash_len",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    policy_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    dedupe_window_seconds: Mapped[int] = mapped_column(Integer(), nullable=False)
+    quiet_hours_start_utc: Mapped[int] = mapped_column(Integer(), nullable=False)
+    quiet_hours_end_utc: Mapped[int] = mapped_column(Integer(), nullable=False)
+    escalation_threshold_count: Mapped[int] = mapped_column(Integer(), nullable=False)
+    heartbeat_timeout_seconds: Mapped[int] = mapped_column(Integer(), nullable=False)
+    allow_critical_during_quiet_hours: Mapped[bool] = mapped_column(
+        Boolean(), nullable=False, server_default="true"
+    )
+    email_enabled: Mapped[bool] = mapped_column(
+        Boolean(), nullable=False, server_default="false"
+    )
+    posthog_enabled: Mapped[bool] = mapped_column(
+        Boolean(), nullable=False, server_default="false"
+    )
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class HeartbeatRecord(Base):
+    __tablename__ = "heartbeats"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_heartbeat_env",
+        ),
+        CheckConstraint(
+            "expected_interval_seconds >= 5",
+            name="ck_heartbeat_interval_floor",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    service_name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    expected_interval_seconds: Mapped[int] = mapped_column(Integer(), nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    missed_alert_sent: Mapped[bool] = mapped_column(
+        Boolean(), nullable=False, server_default="false"
+    )
+    correlation_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class OperationalEventRecord(Base):
+    __tablename__ = "operational_events"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_operational_event_env",
+        ),
+        CheckConstraint(
+            "severity IN ('info', 'warning', 'error', 'critical')",
+            name="ck_operational_event_severity",
+        ),
+        Index(
+            "ix_operational_events_env_created",
+            "environment",
+            "created_at",
+        ),
+    )
+
+    event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    event_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), nullable=False)
+    component: Mapped[str] = mapped_column(String(64), nullable=False)
+    correlation_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    summary: Mapped[str] = mapped_column(String(256), nullable=False)
+    metadata_json: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)
