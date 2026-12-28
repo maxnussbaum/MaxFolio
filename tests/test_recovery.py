@@ -70,7 +70,9 @@ def _session_factory() -> sessionmaker[Session]:
 # ---------------------------------------------------------------------------
 
 
-def test_env_backup_key_rejects_vault_key_reuse(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_env_backup_key_rejects_vault_key_reuse(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     shared_b64 = base64.b64encode(os.urandom(32)).decode("ascii")
     monkeypatch.setenv("MAXFOLIO_BACKUP_KEY", shared_b64)
     monkeypatch.setenv("MAXFOLIO_VAULT_MASTER_KEY", shared_b64)
@@ -80,7 +82,9 @@ def test_env_backup_key_rejects_vault_key_reuse(monkeypatch: pytest.MonkeyPatch)
 
 
 def test_env_backup_key_rejects_wrong_length(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("MAXFOLIO_BACKUP_KEY", base64.b64encode(b"short").decode("ascii"))
+    monkeypatch.setenv(
+        "MAXFOLIO_BACKUP_KEY", base64.b64encode(b"short").decode("ascii")
+    )
     monkeypatch.delenv("MAXFOLIO_VAULT_MASTER_KEY", raising=False)
     provider = EnvBackupKeyProvider()
     with pytest.raises(BackupKeyConfigError, match="32 bytes"):
@@ -192,7 +196,9 @@ def test_tamper_chunk_reorder_and_truncation_rejected() -> None:
         now=_NOW,
     )
     assert len(bundle.chunks) >= 2
-    swapped = bundle.model_copy(update={"chunks": [bundle.chunks[1], bundle.chunks[0], *bundle.chunks[2:]]})
+    swapped = bundle.model_copy(
+        update={"chunks": [bundle.chunks[1], bundle.chunks[0], *bundle.chunks[2:]]}
+    )
     with pytest.raises(BackupCryptoError):
         decrypt_backup_bundle(bundle=swapped, key_provider=provider)
 
@@ -261,7 +267,9 @@ def test_wrong_kek_and_dek_rewrap_rotation() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_independent_destinations_local_offsite_and_optional_gdrive(tmp_path: Path) -> None:
+def test_independent_destinations_local_offsite_and_optional_gdrive(
+    tmp_path: Path,
+) -> None:
     provider = _new_key_provider(5)
     bundle = encrypt_backup_bundle(
         payload=b"multi-dest-payload",
@@ -283,7 +291,10 @@ def test_independent_destinations_local_offsite_and_optional_gdrive(tmp_path: Pa
     local_result = local_dest.write_bundle(bundle)
     assert local_result.status == "stored"
     loaded = local_dest.read_bundle(bundle.manifest.backup_id)
-    assert decrypt_backup_bundle(bundle=loaded, key_provider=provider) == b"multi-dest-payload"
+    assert (
+        decrypt_backup_bundle(bundle=loaded, key_provider=provider)
+        == b"multi-dest-payload"
+    )
 
     offsite = SimulatedOffsiteDestination(name="offsite-s3-sim")
     assert offsite.write_bundle(bundle).status == "stored"
@@ -325,8 +336,16 @@ def test_full_backup_drill_and_reconciliation_lifecycle(tmp_path: Path) -> None:
                 file_mounts=[str(mount_dir)],
                 destinations=[
                     {"kind": "local", "name": "local-primary", "enabled": True},
-                    {"kind": "simulated_offsite", "name": "offsite-sim", "enabled": True},
-                    {"kind": "simulated_gdrive", "name": "gdrive-opt", "enabled": False},
+                    {
+                        "kind": "simulated_offsite",
+                        "name": "offsite-sim",
+                        "enabled": True,
+                    },
+                    {
+                        "kind": "simulated_gdrive",
+                        "name": "gdrive-opt",
+                        "enabled": False,
+                    },
                 ],
             ),
             actor_id="operator",
@@ -342,8 +361,18 @@ def test_full_backup_drill_and_reconciliation_lifecycle(tmp_path: Path) -> None:
             key_provider=provider,
             local_backup_dir=backup_dir,
             workflow_states=[
-                {"workflow_id": "wf-read-1", "kind": "research_read", "side_effecting": False, "unknown_lease": False},
-                {"workflow_id": "wf-order-1", "kind": "order_submit", "side_effecting": True, "unknown_lease": False},
+                {
+                    "workflow_id": "wf-read-1",
+                    "kind": "research_read",
+                    "side_effecting": False,
+                    "unknown_lease": False,
+                },
+                {
+                    "workflow_id": "wf-order-1",
+                    "kind": "order_submit",
+                    "side_effecting": True,
+                    "unknown_lease": False,
+                },
             ],
             schema_revision="0018",
             wal_lsn="0/3000000",
@@ -438,9 +467,24 @@ def test_full_backup_drill_and_reconciliation_lifecycle(tmp_path: Path) -> None:
         # Safe-only resume classification
         resumed, held = classify_workflow_resume(
             [
-                WorkflowResumeCandidate(workflow_id="w1", kind="research_read", side_effecting=False, unknown_lease=False),
-                WorkflowResumeCandidate(workflow_id="w2", kind="price_refresh", side_effecting=False, unknown_lease=True),
-                WorkflowResumeCandidate(workflow_id="w3", kind="order_submit", side_effecting=True, unknown_lease=False),
+                WorkflowResumeCandidate(
+                    workflow_id="w1",
+                    kind="research_read",
+                    side_effecting=False,
+                    unknown_lease=False,
+                ),
+                WorkflowResumeCandidate(
+                    workflow_id="w2",
+                    kind="price_refresh",
+                    side_effecting=False,
+                    unknown_lease=True,
+                ),
+                WorkflowResumeCandidate(
+                    workflow_id="w3",
+                    kind="order_submit",
+                    side_effecting=True,
+                    unknown_lease=False,
+                ),
             ]
         )
         assert resumed == ["w1"]
@@ -511,7 +555,9 @@ def test_host_ownership_single_owner_fencing() -> None:
         assert lease2.fencing_token == 2
 
 
-def test_deployment_gate_requires_drain_multiarch_rollback_and_approval(tmp_path: Path) -> None:
+def test_deployment_gate_requires_drain_multiarch_rollback_and_approval(
+    tmp_path: Path,
+) -> None:
     sf = _session_factory()
     provider = _new_key_provider(15)
     with sf() as session:
@@ -553,7 +599,9 @@ def test_deployment_gate_requires_drain_multiarch_rollback_and_approval(tmp_path
                 now=_NOW,
             )
 
-        request_schema_upgrade_drain(session, environment="live", actor_id="operator", now=_NOW)
+        request_schema_upgrade_drain(
+            session, environment="live", actor_id="operator", now=_NOW
+        )
         assert check_recovery_gate_allows_side_effects(session, "live") is False
 
         drained = mark_deployment_drained(
@@ -658,7 +706,9 @@ def test_deployment_gate_requires_drain_multiarch_rollback_and_approval(tmp_path
 
         # Approved deployment gate cannot be re-drained or re-approved
         with pytest.raises(DeploymentGateError, match="cannot be drained"):
-            mark_deployment_drained(session, gate_id=approved.gate_id, actor_id="operator", now=_NOW)
+            mark_deployment_drained(
+                session, gate_id=approved.gate_id, actor_id="operator", now=_NOW
+            )
         with pytest.raises(DeploymentGateError, match="cannot be approved"):
             approve_deployment_gate(
                 session,
@@ -704,8 +754,9 @@ def test_expired_lease_cannot_be_handed_over() -> None:
 def test_env_backup_key_fails_closed_on_malformed_vault_key(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("MAXFOLIO_BACKUP_KEY", base64.b64encode(os.urandom(32)).decode("ascii"))
+    monkeypatch.setenv(
+        "MAXFOLIO_BACKUP_KEY", base64.b64encode(os.urandom(32)).decode("ascii")
+    )
     monkeypatch.setenv("MAXFOLIO_VAULT_MASTER_KEY", "not-valid-base64!!!")
     with pytest.raises(BackupKeyConfigError):
         EnvBackupKeyProvider().get_master_key()
-

@@ -57,9 +57,14 @@ _SAFE_BACKUP_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
 def validate_backup_id(backup_id: str) -> str:
     """Reject path separators, traversal sequences, or empty/oversized backup IDs."""
-    if not backup_id or ".." in backup_id or not _SAFE_BACKUP_ID_RE.fullmatch(backup_id):
+    if (
+        not backup_id
+        or ".." in backup_id
+        or not _SAFE_BACKUP_ID_RE.fullmatch(backup_id)
+    ):
         raise BackupDestinationError(f"invalid backup_id path segment: {backup_id!r}")
     return backup_id
+
 
 FORMAT_VERSION = "maxfolio-backup-v1"
 DEFAULT_BACKUP_ENV_VAR = "MAXFOLIO_BACKUP_KEY"
@@ -584,9 +589,7 @@ def _hkdf_derive(dek: bytes, info: bytes, length: int = 32) -> bytes:
 
 
 def _wrap_aad(backup_id: str, environment: str, kek_id: str) -> bytes:
-    return (
-        f"{FORMAT_VERSION}|wrap|{backup_id}|{environment}|{kek_id}".encode()
-    )
+    return f"{FORMAT_VERSION}|wrap|{backup_id}|{environment}|{kek_id}".encode()
 
 
 def _chunk_nonce(nonce_prefix: bytes, chunk_index: int) -> bytes:
@@ -656,7 +659,9 @@ def _unwrap_dek(
         aad = _wrap_aad(manifest.backup_id, manifest.environment, manifest.kek_id)
         return AESGCM(kek).decrypt(nonce, wrapped, aad)
     except (ValueError, InvalidTag) as exc:
-        raise BackupCryptoError("failed to unwrap backup DEK (wrong key or tampered header)") from exc
+        raise BackupCryptoError(
+            "failed to unwrap backup DEK (wrong key or tampered header)"
+        ) from exc
 
 
 def encrypt_backup_bundle(
@@ -759,9 +764,7 @@ def decrypt_backup_bundle(
             f"unsupported backup format_version: {manifest.format_version!r}"
         )
     if manifest.cipher_suite not in _VALID_CIPHERS:
-        raise BackupCryptoError(
-            f"unsupported cipher_suite: {manifest.cipher_suite!r}"
-        )
+        raise BackupCryptoError(f"unsupported cipher_suite: {manifest.cipher_suite!r}")
     kek = key_provider.get_master_key()
     kek_id = compute_kek_id(kek)
     if not hmac.compare_digest(kek_id, manifest.kek_id):
@@ -1316,9 +1319,9 @@ def create_encrypted_backup(
             res = SimulatedOffsiteDestination(name=name).write_bundle(bundle)
             dest_results.append(res.model_dump())
         elif kind == "simulated_gdrive":
-            res = SimulatedGoogleDriveDestination(
-                enabled=True, name=name
-            ).write_bundle(bundle)
+            res = SimulatedGoogleDriveDestination(enabled=True, name=name).write_bundle(
+                bundle
+            )
             dest_results.append(res.model_dump())
 
     m = bundle.manifest
@@ -1653,7 +1656,9 @@ def complete_post_restore_reconciliation(
         raise RecoveryGateError("non-empty reconciliation reason is required")
     drill = session.get(RestoreDrillRecord, drill_id)
     if drill is None or drill.target_environment != environment:
-        raise RecoveryGateError(f"restore drill not found for {environment}: {drill_id}")
+        raise RecoveryGateError(
+            f"restore drill not found for {environment}: {drill_id}"
+        )
     if drill.status != "completed":
         raise RecoveryGateError(
             f"restore drill {drill_id} is in state {drill.status!r} and cannot be reconciled"
@@ -1899,7 +1904,9 @@ def create_deployment_gate(
     clean_version = image_version.strip()
     if not clean_version:
         raise DeploymentGateError("image_version must be non-empty")
-    arch_set = {a.strip().lower().replace("linux/", "") for a in architectures if a.strip()}
+    arch_set = {
+        a.strip().lower().replace("linux/", "") for a in architectures if a.strip()
+    }
     missing_arches = sorted(REQUIRED_ARCHITECTURES - arch_set)
     if missing_arches:
         raise DeploymentGateError(
@@ -2012,7 +2019,9 @@ def approve_deployment_gate(
     if row is None:
         raise DeploymentGateError(f"deployment gate not found: {gate_id}")
     if not row.drain_completed:
-        raise DeploymentGateError("deployment cannot be approved before drain completes")
+        raise DeploymentGateError(
+            "deployment cannot be approved before drain completes"
+        )
     if row.status != "drained":
         raise DeploymentGateError(
             f"deployment gate {gate_id} is in state {row.status!r} and cannot be approved"

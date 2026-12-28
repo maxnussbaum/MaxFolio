@@ -130,9 +130,7 @@ def upgrade() -> None:
         sa.Column("status", sa.String(length=16), nullable=False),
         sa.Column("manifest_verified", sa.Boolean(), nullable=False),
         sa.Column("integrity_passed", sa.Boolean(), nullable=False),
-        sa.Column(
-            "analytics_deferred_until_verified", sa.Boolean(), nullable=False
-        ),
+        sa.Column("analytics_deferred_until_verified", sa.Boolean(), nullable=False),
         sa.Column("reconciliation_required", sa.Boolean(), nullable=False),
         sa.Column("safe_workflows_resumed_json", _JSONB, nullable=False),
         sa.Column("unsafe_workflows_held_json", _JSONB, nullable=False),
@@ -312,21 +310,13 @@ def downgrade() -> None:
         "ix_recovery_audit_events_env_created", table_name="recovery_audit_events"
     )
     op.drop_table("recovery_audit_events")
-    op.drop_index(
-        "ix_deployment_gates_env_created", table_name="deployment_gates"
-    )
+    op.drop_index("ix_deployment_gates_env_created", table_name="deployment_gates")
     op.drop_table("deployment_gates")
     op.drop_table("host_ownership_leases")
     op.drop_table("recovery_gates")
-    op.drop_index(
-        "ix_restore_drills_backup_id", table_name="restore_drills"
-    )
-    op.drop_index(
-        "ix_restore_drills_target_started", table_name="restore_drills"
-    )
+    op.drop_index("ix_restore_drills_backup_id", table_name="restore_drills")
+    op.drop_index("ix_restore_drills_target_started", table_name="restore_drills")
     op.drop_table("restore_drills")
-    op.drop_index(
-        "ix_backup_records_env_created", table_name="backup_records"
-    )
+    op.drop_index("ix_backup_records_env_created", table_name="backup_records")
     op.drop_table("backup_records")
     op.drop_table("backup_policies")

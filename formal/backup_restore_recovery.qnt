@@ -5,9 +5,7 @@
 // - Single production owner with monotonic fencing tokens during host migration.
 // - Deployment approval requires drain_completed AND rollback/verified backup.
 module backup_restore_recovery {
-  type GateState = "open" | "reconciliation_required" | "draining" | "migrating"
-
-  var gateState: GateState
+  var gateState: str
   var manifestVerified: bool
   var integrityPassed: bool
   var analyticsStarted: bool
@@ -104,10 +102,11 @@ module backup_restore_recovery {
 
   action handoverHost = all {
     activeOwnerCount == 1,
+    gateState == "open" or gateState == "migrating",
     fencingToken' = fencingToken + 1,
     activeOwnerCount' = 1,
-    gateState' = "open",
-    lastSideEffectAllowed' = true,
+    gateState' = gateState,
+    lastSideEffectAllowed' = (gateState == "open"),
     manifestVerified' = manifestVerified,
     integrityPassed' = integrityPassed,
     analyticsStarted' = analyticsStarted,

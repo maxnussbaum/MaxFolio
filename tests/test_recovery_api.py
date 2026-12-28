@@ -141,7 +141,11 @@ def test_recovery_api_full_lifecycle(
     # Host ownership acquire & handover
     lease1 = client.post(
         "/api/v1/recovery/host-ownership/acquire",
-        json={"environment": "simulated", "owner_host_id": "host-a", "ttl_seconds": 300},
+        json={
+            "environment": "simulated",
+            "owner_host_id": "host-a",
+            "ttl_seconds": 300,
+        },
     )
     assert lease1.status_code == 200
     token = cast(int, cast(dict[str, object], lease1.json())["fencing_token"])
