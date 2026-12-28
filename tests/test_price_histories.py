@@ -981,3 +981,100 @@ def test_second_review_regressions(db_session: Session, tmp_path: Path) -> None:
     db_session.commit()
     second_px = record_price_proxy_link(db_session, px_payload)
     assert first_px == second_px
+
+
+def test_final_review_followups(
+    db_session: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from fastapi.testclient import TestClient
+    from maxfolio import api
+    from maxfolio.price_ingestion import PriceHistoryServiceError
+
+    # 1. Empty/whitespace author rejected on reverse_price_override
+    with pytest.raises(PriceHistoryServiceError, match="author"):
+        reverse_price_override(
+            db_session,
+            "ov_missing",
+            reversal_id="ov_rev_bad",
+            reason="Valid reason",
+            author="   ",
+            known_at="2024-05-25T00:00:00Z",
+        )
+
+    # Wire FastAPI app to a file-backed SQLite engine so separate Session() calls share state
+    api_eng = create_engine(f"sqlite:///{tmp_path / 'api_test.db'}")
+    Base.metadata.create_all(api_eng)
+    with Session(api_eng) as seed_sess:
+        _seed_base(seed_sess)
+    monkeypatch.setattr(api, "engine", lambda: api_eng)
+    client = TestClient(api.app)
+
+    # 2. HTTP 422 on malformed timestamps/dates (not HTTP 500)
+    bad_cov = client.get(
+        "/api/v1/prices/coverage/inst_synth_eq",
+        params={"start_date": "not-a-date", "end_date": "2024-05-31"},
+    )
+    assert bad_cov.status_code == 422
+
+    bad_proxy = client.post(
+        "/api/v1/prices/proxy-links",
+        json={
+            "proxy_link_id": "px_bad_ts",
+            "instrument_id": "inst_synth_eq",
+            "proxy_instrument_id": "inst_synth_old_proxy",
+            "manifest_hash": MANIFEST_HASH,
+            "effective_from": "2024-05-01",
+            "effective_until": "2024-05-23",
+            "scale_factor_str": "1",
+            "known_at": "not-a-timestamp",
+            "reason": "Bad timestamp test",
+        },
+    )
+    assert bad_proxy.status_code == 422
+
+    # 3. HTTP 409 on conflicting retention policy_id and corporate action_id
+    pol_body = {
+        "policy_id": "pol_http_409",
+        "provider_id": "synth_prov_a",
+        "retention_limit_days": 30,
+        "export_allowed": False,
+        "redistribution_allowed": False,
+        "effective_from": "2024-01-01",
+        "effective_until": None,
+        "reason": "First policy",
+        "manifest_hash": MANIFEST_HASH,
+        "known_at": "2024-01-01T00:00:00Z",
+    }
+    assert (
+        client.post("/api/v1/prices/retention-policies", json=pol_body).status_code
+        == 200
+    )
+    pol_conflict = dict(pol_body)
+    pol_conflict["export_allowed"] = True
+    assert (
+        client.post("/api/v1/prices/retention-policies", json=pol_conflict).status_code
+        == 409
+    )
+
+    act_body = {
+        "action_id": "act_http_409",
+        "instrument_id": "inst_synth_eq",
+        "provider_id": "synth_prov_a",
+        "manifest_hash": MANIFEST_HASH,
+        "action_kind": "cash_dividend",
+        "ex_date": "2024-05-28",
+        "cash_amount_str": "1.00",
+        "currency": "USD",
+        "effective_at": "2024-05-28T13:30:00Z",
+        "known_at": "2024-05-20T21:00:00Z",
+    }
+    assert (
+        client.post("/api/v1/prices/corporate-actions", json=act_body).status_code
+        == 200
+    )
+    act_conflict = dict(act_body)
+    act_conflict["cash_amount_str"] = "2.00"
+    assert (
+        client.post("/api/v1/prices/corporate-actions", json=act_conflict).status_code
+        == 409
+    )

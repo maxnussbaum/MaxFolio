@@ -10,7 +10,7 @@ import json
 import tomllib
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Literal, Protocol, cast
 
@@ -1138,7 +1138,7 @@ def _validate_override_payload(payload: dict[str, object] | None) -> None:
         if key in payload:
             try:
                 val = Decimal(str(payload[key]))
-            except Exception as exc:
+            except (InvalidOperation, ValueError) as exc:
                 raise PriceHistoryServiceError(
                     f"invalid decimal for override field {key}: {payload[key]!r}"
                 ) from exc
@@ -1168,7 +1168,7 @@ def _validate_override_payload(payload: dict[str, object] | None) -> None:
     if "volume_str" in payload:
         try:
             vol = Decimal(str(payload["volume_str"]))
-        except Exception as exc:
+        except (InvalidOperation, ValueError) as exc:
             raise PriceHistoryServiceError(
                 f"invalid decimal for override field volume_str: {payload['volume_str']!r}"
             ) from exc

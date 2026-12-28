@@ -11211,14 +11211,7 @@
             "description": "Instrument not found"
           },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "Invalid date or timestamp"
           },
           "503": {
             "description": "Persistence unavailable"
@@ -11286,14 +11279,7 @@
             "description": "Dataset not found"
           },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "Invalid date or timestamp"
           },
           "503": {
             "description": "Persistence unavailable"
@@ -11506,14 +11492,7 @@
             "description": "Overlapping or cyclic proxy link"
           },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "Invalid proxy link or timestamp"
           },
           "503": {
             "description": "Persistence unavailable"

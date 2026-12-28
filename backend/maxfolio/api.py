@@ -1699,7 +1699,7 @@ def post_price_retention_policy(
             return res
     except PriceConflictValidationError as exc:
         raise HTTPException(409, str(exc)) from exc
-    except PriceHistoryServiceError as exc:
+    except (PriceHistoryServiceError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
@@ -1816,6 +1816,7 @@ def get_price_bars(
     responses={
         403: {"description": "Export disallowed by retention policy"},
         404: {"description": "Dataset not found"},
+        422: {"description": "Invalid date or timestamp"},
         503: {"description": "Persistence unavailable"},
     },
 )
@@ -1837,6 +1838,8 @@ def post_export_price_dataset_parquet(
         raise HTTPException(403, str(exc)) from exc
     except PriceNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
+    except (PriceHistoryServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
 
@@ -1846,6 +1849,7 @@ def post_export_price_dataset_parquet(
     operation_id="getPriceCoverage",
     responses={
         404: {"description": "Instrument not found"},
+        422: {"description": "Invalid date or timestamp"},
         503: {"description": "Persistence unavailable"},
     },
 )
@@ -1866,6 +1870,8 @@ def fetch_price_coverage(
             )
     except PriceNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
+    except (PriceHistoryServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
 
@@ -1961,6 +1967,7 @@ def post_price_corporate_action(
     operation_id="createPriceProxyLink",
     responses={
         409: {"description": "Overlapping or cyclic proxy link"},
+        422: {"description": "Invalid proxy link or timestamp"},
         503: {"description": "Persistence unavailable"},
     },
 )
@@ -1972,6 +1979,8 @@ def post_price_proxy_link(payload: ProxyLinkInputDTO) -> dict[str, object]:
             return res
     except PriceConflictValidationError as exc:
         raise HTTPException(409, str(exc)) from exc
+    except (PriceHistoryServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
 
@@ -1993,7 +2002,7 @@ def post_price_override(payload: PriceOverrideInputDTO) -> dict[str, object]:
             return res
     except PriceConflictValidationError as exc:
         raise HTTPException(409, str(exc)) from exc
-    except PriceHistoryServiceError as exc:
+    except (PriceHistoryServiceError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
@@ -2028,7 +2037,7 @@ def post_reverse_price_override(
         raise HTTPException(404, str(exc)) from exc
     except PriceConflictValidationError as exc:
         raise HTTPException(409, str(exc)) from exc
-    except PriceHistoryServiceError as exc:
+    except (PriceHistoryServiceError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc

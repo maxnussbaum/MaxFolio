@@ -11224,7 +11224,7 @@ export type getPriceCoverageResponse404 = {
 }
 
 export type getPriceCoverageResponse422 = {
-  data: HTTPValidationError
+  data: void
   status: 422
 }
 
@@ -11289,11 +11289,11 @@ export const getGetPriceCoverageQueryKey = (instrumentId: string,
     const queryKey = [
     `/api/v1/prices/coverage/${instrumentId}`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPriceCoverage>>, void | HTTPValidationError>;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPriceCoverage>>, void>;
     }
 
 
-export const getGetPriceCoverageQueryOptions = <TData = Awaited<ReturnType<typeof getPriceCoverage>>, TError = void | HTTPValidationError>(instrumentId: string,
+export const getGetPriceCoverageQueryOptions = <TData = Awaited<ReturnType<typeof getPriceCoverage>>, TError = void>(instrumentId: string,
     params?: GetPriceCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceCoverage>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
@@ -11313,11 +11313,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type GetPriceCoverageQueryResult = NonNullable<Awaited<ReturnType<typeof getPriceCoverage>>>
-export type GetPriceCoverageQueryError = void | HTTPValidationError
+export type GetPriceCoverageQueryError = void
 
 
 /** @summary Fetch Price Coverage */
-export function useGetPriceCoverage<TData = Awaited<ReturnType<typeof getPriceCoverage>>, TError = void | HTTPValidationError>(
+export function useGetPriceCoverage<TData = Awaited<ReturnType<typeof getPriceCoverage>>, TError = void>(
  instrumentId: string,
     params: undefined |  GetPriceCoverageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceCoverage>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -11329,7 +11329,7 @@ export function useGetPriceCoverage<TData = Awaited<ReturnType<typeof getPriceCo
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPriceCoverage>>, TError> }
 /** @summary Fetch Price Coverage */
-export function useGetPriceCoverage<TData = Awaited<ReturnType<typeof getPriceCoverage>>, TError = void | HTTPValidationError>(
+export function useGetPriceCoverage<TData = Awaited<ReturnType<typeof getPriceCoverage>>, TError = void>(
  instrumentId: string,
     params?: GetPriceCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceCoverage>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -11341,13 +11341,13 @@ export function useGetPriceCoverage<TData = Awaited<ReturnType<typeof getPriceCo
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPriceCoverage>>, TError> }
 /** @summary Fetch Price Coverage */
-export function useGetPriceCoverage<TData = Awaited<ReturnType<typeof getPriceCoverage>>, TError = void | HTTPValidationError>(
+export function useGetPriceCoverage<TData = Awaited<ReturnType<typeof getPriceCoverage>>, TError = void>(
  instrumentId: string,
     params?: GetPriceCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceCoverage>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPriceCoverage>>, TError> }
 /** @summary Fetch Price Coverage */
-export function useGetPriceCoverage<TData = Awaited<ReturnType<typeof getPriceCoverage>>, TError = void | HTTPValidationError>(
+export function useGetPriceCoverage<TData = Awaited<ReturnType<typeof getPriceCoverage>>, TError = void>(
  instrumentId: string,
     params?: GetPriceCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceCoverage>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
@@ -11382,7 +11382,7 @@ export type exportPriceDatasetParquetResponse404 = {
 }
 
 export type exportPriceDatasetParquetResponse422 = {
-  data: HTTPValidationError
+  data: void
   status: 422
 }
 
@@ -11444,7 +11444,7 @@ export const exportPriceDatasetParquet = async (datasetId: string,
 
 export const getExportPriceDatasetParquetMutationKey = () => ['exportPriceDatasetParquet'] as const;
 
-export const getExportPriceDatasetParquetMutationOptions = <TError = void | HTTPValidationError,
+export const getExportPriceDatasetParquetMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof exportPriceDatasetParquet>>, TError,ExportPriceDatasetParquetMutationVariables, TContext>, fetch?: RequestInit}
 ): UseMutationOptions<Awaited<ReturnType<typeof exportPriceDatasetParquet>>, TError,ExportPriceDatasetParquetMutationVariables, TContext> => {
 
@@ -11473,11 +11473,11 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
     export type ExportPriceDatasetParquetMutationResult = NonNullable<Awaited<ReturnType<typeof exportPriceDatasetParquet>>>
 
-    export type ExportPriceDatasetParquetMutationError = void | HTTPValidationError
+    export type ExportPriceDatasetParquetMutationError = void
     export type ExportPriceDatasetParquetMutationVariables = {datasetId: string;params: ExportPriceDatasetParquetParams}
 
     /** @summary Post Export Price Dataset Parquet */
-export const useExportPriceDatasetParquet = <TError = void | HTTPValidationError,
+export const useExportPriceDatasetParquet = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof exportPriceDatasetParquet>>, TError,ExportPriceDatasetParquetMutationVariables, TContext>, fetch?: RequestInit}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof exportPriceDatasetParquet>>,
@@ -11967,7 +11967,7 @@ export type createPriceProxyLinkResponse409 = {
 }
 
 export type createPriceProxyLinkResponse422 = {
-  data: HTTPValidationError
+  data: void
   status: 422
 }
 
@@ -12020,7 +12020,7 @@ export const createPriceProxyLink = async (proxyLinkInputDTO: ProxyLinkInputDTO,
 
 export const getCreatePriceProxyLinkMutationKey = () => ['createPriceProxyLink'] as const;
 
-export const getCreatePriceProxyLinkMutationOptions = <TError = void | HTTPValidationError,
+export const getCreatePriceProxyLinkMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPriceProxyLink>>, TError,CreatePriceProxyLinkMutationVariables, TContext>, fetch?: RequestInit}
 ): UseMutationOptions<Awaited<ReturnType<typeof createPriceProxyLink>>, TError,CreatePriceProxyLinkMutationVariables, TContext> => {
 
@@ -12049,11 +12049,11 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
     export type CreatePriceProxyLinkMutationResult = NonNullable<Awaited<ReturnType<typeof createPriceProxyLink>>>
     export type CreatePriceProxyLinkMutationBody = ProxyLinkInputDTO
-    export type CreatePriceProxyLinkMutationError = void | HTTPValidationError
+    export type CreatePriceProxyLinkMutationError = void
     export type CreatePriceProxyLinkMutationVariables = {data: ProxyLinkInputDTO}
 
     /** @summary Post Price Proxy Link */
-export const useCreatePriceProxyLink = <TError = void | HTTPValidationError,
+export const useCreatePriceProxyLink = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPriceProxyLink>>, TError,CreatePriceProxyLinkMutationVariables, TContext>, fetch?: RequestInit}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createPriceProxyLink>>,
