@@ -220,4 +220,10 @@ module backup_restore_recovery {
   val fencingTokenMonotonic = fencingToken >= 1
   val deployRequiresDrainAndRollback =
     deployApproved implies (drainCompleted and hasRollbackOrVerifiedBackup)
+  val Safety =
+    analyticsOnlyAfterIntegrity and
+    noSideEffectsWhileGated and
+    singleProductionOwner and
+    fencingTokenMonotonic and
+    deployRequiresDrainAndRollback
 }
