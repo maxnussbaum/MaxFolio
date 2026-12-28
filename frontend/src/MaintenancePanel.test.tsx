@@ -242,7 +242,7 @@ describe('MaintenancePanel', () => {
     fireEvent.change(screen.getByLabelText('RPO tier'), {
       target: { value: 'pitr' },
     })
-    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Enable optional WAL\/PITR metadata/i }))
     fireEvent.click(screen.getByRole('button', { name: /Save policy/i }))
     expect(await screen.findByText(/Saved backup policy/i)).toBeTruthy()
 

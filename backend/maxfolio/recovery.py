@@ -682,8 +682,8 @@ def encrypt_backup_bundle(
 ) -> EncryptedBackupBundle:
     if cipher_suite not in _VALID_CIPHERS:
         raise BackupCryptoError(f"unsupported cipher_suite: {cipher_suite!r}")
-    if chunk_size_bytes < 1024:
-        raise BackupCryptoError("chunk_size_bytes must be >= 1024")
+    if chunk_size_bytes < 1024 or chunk_size_bytes > 16777216:
+        raise BackupCryptoError("chunk_size_bytes must be between 1024 and 16777216")
 
     kek = key_provider.get_master_key()
     kek_id = compute_kek_id(kek)
@@ -1223,7 +1223,7 @@ def _collect_file_mount_inventory(mounts: list[str]) -> list[dict[str, object]]:
         files: list[Path] = []
         truncated = False
         for candidate in p.rglob("*"):
-            if not candidate.is_file():
+            if candidate.is_symlink() or not candidate.is_file():
                 continue
             if len(files) >= _MAX_MOUNT_FILES:
                 truncated = True
@@ -1354,6 +1354,8 @@ def create_encrypted_backup(
                 bundle
             )
             dest_results.append(res.model_dump())
+        else:
+            raise BackupDestinationError(f"unsupported destination kind: {kind!r}")
 
     m = bundle.manifest
     row = BackupRecord(
@@ -1794,7 +1796,11 @@ def acquire_host_ownership(
     now: datetime | None = None,
 ) -> HostOwnershipLeaseDTO:
     ts = _ensure_utc(now or datetime.now(UTC))
-    row = session.get(HostOwnershipLeaseRecord, environment)
+    row = session.execute(
+        select(HostOwnershipLeaseRecord)
+        .where(HostOwnershipLeaseRecord.environment == environment)
+        .with_for_update()
+    ).scalar_one_or_none()
     if row is not None and row.lease_status == "active":
         expires = _ensure_utc(row.expires_at)
         if expires > ts and row.owner_host_id != owner_host_id:
@@ -1852,7 +1858,11 @@ def handover_host_ownership(
     now: datetime | None = None,
 ) -> HostOwnershipLeaseDTO:
     ts = _ensure_utc(now or datetime.now(UTC))
-    row = session.get(HostOwnershipLeaseRecord, environment)
+    row = session.execute(
+        select(HostOwnershipLeaseRecord)
+        .where(HostOwnershipLeaseRecord.environment == environment)
+        .with_for_update()
+    ).scalar_one_or_none()
     if row is None or row.owner_host_id != current_host_id:
         raise HostOwnershipError(
             f"host {current_host_id!r} does not hold active ownership of {environment}"

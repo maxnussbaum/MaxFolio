@@ -64,6 +64,7 @@ def run_pg_dump_encrypted(
         [pg_dump, "--format=custom", database_url],
         check=True,
         capture_output=True,
+        timeout=600,
     )
     bundle = encrypt_backup_bundle(
         payload=proc.stdout,
