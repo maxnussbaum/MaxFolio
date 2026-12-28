@@ -217,7 +217,9 @@ def test_decision_envelope_build_verify_and_tamper_rejection() -> None:
     assert validated.input_snapshot_hash == "b" * 64
     assert validated.strategy_dsl_hash == "a" * 64
     assert validated.decision_kind == "do_nothing"
+    assert validated.execution_mode == envelope["execution_mode"]
     assert validated.content_hash == envelope["content_hash"]
+    assert validated.envelope == envelope
 
     tampered = _load_json_dict(canonical)
     decision_obj = cast(dict[str, object], tampered["decision"])

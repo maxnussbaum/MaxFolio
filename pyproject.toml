@@ -10,6 +10,7 @@ dependencies = [
 ]
 [project.optional-dependencies]
 providers = ["alpaca-py==0.45.0","publicdotcom-py==0.2.2"]
+calendars = ["pandas-market-calendars>=4.4,<6","exchange-calendars>=4.5,<5"]
 [dependency-groups]
 dev = ["pytest>=8","pytest-asyncio","pytest-cov","httpx2","ruff","basedpyright","maturin>=1.8,<2","hypothesis","pyyaml"]
 [tool.pytest.ini_options]

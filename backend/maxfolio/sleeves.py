@@ -227,8 +227,9 @@ def validate_decision_payload(
     return DecisionEnvelopeResponse(
         decision_id=str(parsed["decision_id"]),
         execution_mode=cast(
-            ExecutionMode, parsed["execution_mode"]
-        ),  # pragma: no mutate
+            ExecutionMode,  # pragma: no mutate
+            parsed["execution_mode"],
+        ),
         portfolio_id=str(parsed["portfolio_id"]),
         sleeve_id=str(parsed["sleeve_id"]),
         instance_id=str(parsed["instance_id"]),

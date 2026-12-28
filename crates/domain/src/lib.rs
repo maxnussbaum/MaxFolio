@@ -1,17 +1,25 @@
 //! Domain types enforcing exact units, precision, and explicit rounding policies.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+pub mod calendar;
 pub mod capability;
 pub mod clock;
 pub mod decision;
 pub mod execution_mode;
 pub mod identity;
+pub mod instrument;
 pub mod rule_pack;
 pub mod sleeve;
 pub mod snapshot;
 pub mod strategy_dsl;
 pub mod units;
 
+pub use calendar::{
+    CalendarDayEntry, CalendarError, CalendarKind, CalendarLayer, CalendarLayerInput,
+    CalendarTierKind, DayStatus, InstrumentDayContext, ResolvedDay, SessionKind, SessionWindow,
+    SettlementDateResult, UnifiedEventKind, compute_calendar_layer_hash, compute_settlement_date,
+    parse_calendar_layer, resolve_day, resolve_instrument_day, validate_calendar_layer_input,
+};
 pub use capability::{
     CapabilityDeclaration, CapabilityError, EnvironmentCapabilities, ExecutionFeature,
     ExecutionMode, InstrumentClass, MarketDataCapability, RiskModelKind, validate_capabilities,
@@ -34,6 +42,12 @@ pub use identity::{
     AccountId, AllocationNodeId, ContentHash, DecisionId, EventId, IdentityError, InstrumentId,
     JournalEntryId, LedgerAccountId, MAX_ID_LEN, ObservationId, OwnerId, PortfolioId, RulePackId,
     SleeveId, SnapshotId, StrategyId, StrategyInstanceId, deduplicate_by_id, sha256_hex,
+};
+pub use instrument::{
+    CalendarBinding, EnrichmentStage, InstrumentError, InstrumentRecord, MAX_SETTLEMENT_CYCLE_DAYS,
+    MAX_SYMBOL_LEN, MarketDataTier, Symbol, SymbolMapping, VenueMic, resolve_calendar_binding,
+    resolve_symbol, validate_local_cutoff, validate_non_overlapping_calendar_bindings,
+    validate_non_overlapping_symbol_mappings,
 };
 pub use rule_pack::{
     RulePackEnvelope, RulePackError, RulePackFormat, RulePackKind, RulePackPayload,

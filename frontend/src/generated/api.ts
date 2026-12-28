@@ -297,6 +297,209 @@ export interface AppendVirtualOwnershipEventRequest {
   sequence_no: number;
 }
 
+export interface CalendarBindingDTO {
+  bank_calendar_id: string;
+  binding_id: string;
+  content_hash: string;
+  default_settlement_cutoff_local?: string | null;
+  effective_from: string;
+  effective_until?: string | null;
+  instrument_id: string;
+  known_at: string;
+  settlement_calendar_id: string;
+  /**
+     * @minimum 0
+     * @maximum 10
+     */
+  settlement_cycle_days: number;
+  timezone: string;
+  trading_calendar_id: string;
+}
+
+export interface CalendarBindingInputDTO {
+  bank_calendar_id: string;
+  binding_id: string;
+  default_settlement_cutoff_local?: string | null;
+  effective_from: string;
+  effective_until?: string | null;
+  known_at: string;
+  settlement_calendar_id: string;
+  /**
+     * @minimum 0
+     * @maximum 10
+     */
+  settlement_cycle_days: number;
+  timezone: string;
+  trading_calendar_id: string;
+}
+
+export type CalendarDayEntryDTOStatus = typeof CalendarDayEntryDTOStatus[keyof typeof CalendarDayEntryDTOStatus];
+
+
+export const CalendarDayEntryDTOStatus = {
+  open: 'open',
+  early_close: 'early_close',
+  holiday: 'holiday',
+  weekend: 'weekend',
+  exceptional_closure: 'exceptional_closure',
+} as const;
+
+export type SessionWindowDTOKind = typeof SessionWindowDTOKind[keyof typeof SessionWindowDTOKind];
+
+
+export const SessionWindowDTOKind = {
+  pre_market: 'pre_market',
+  regular: 'regular',
+  after_hours: 'after_hours',
+  auction: 'auction',
+  extended: 'extended',
+} as const;
+
+export interface SessionWindowDTO {
+  close_utc: string;
+  kind: SessionWindowDTOKind;
+  open_utc: string;
+}
+
+export interface CalendarDayEntryDTO {
+  reason?: string | null;
+  sessions?: SessionWindowDTO[];
+  settlement_cutoff_utc?: string | null;
+  status: CalendarDayEntryDTOStatus;
+}
+
+export type CalendarEventDTOEventKind = typeof CalendarEventDTOEventKind[keyof typeof CalendarEventDTOEventKind];
+
+
+export const CalendarEventDTOEventKind = {
+  macro_release: 'macro_release',
+  dividend_ex_date: 'dividend_ex_date',
+  dividend_pay_date: 'dividend_pay_date',
+  corporate_action: 'corporate_action',
+  rebalance_window: 'rebalance_window',
+  trading_halt: 'trading_halt',
+  exchange_early_close: 'exchange_early_close',
+  settlement_holiday: 'settlement_holiday',
+  bank_holiday: 'bank_holiday',
+  custom: 'custom',
+} as const;
+
+export type CalendarEventDTOMetadata = { [key: string]: unknown };
+
+export interface CalendarEventDTO {
+  calendar_id?: string | null;
+  effective_at: string;
+  event_id: string;
+  event_kind: CalendarEventDTOEventKind;
+  instrument_id?: string | null;
+  known_at: string;
+  local_date: string;
+  metadata: CalendarEventDTOMetadata;
+  provenance_hash: string;
+  published_at?: string | null;
+  source_provider_id: string;
+  title: string;
+}
+
+export type CalendarEventInputDTOEventKind = typeof CalendarEventInputDTOEventKind[keyof typeof CalendarEventInputDTOEventKind];
+
+
+export const CalendarEventInputDTOEventKind = {
+  macro_release: 'macro_release',
+  dividend_ex_date: 'dividend_ex_date',
+  dividend_pay_date: 'dividend_pay_date',
+  corporate_action: 'corporate_action',
+  rebalance_window: 'rebalance_window',
+  trading_halt: 'trading_halt',
+  exchange_early_close: 'exchange_early_close',
+  settlement_holiday: 'settlement_holiday',
+  bank_holiday: 'bank_holiday',
+  custom: 'custom',
+} as const;
+
+export type CalendarEventInputDTOMetadata = { [key: string]: unknown };
+
+export interface CalendarEventInputDTO {
+  calendar_id?: string | null;
+  effective_at: string;
+  event_id: string;
+  event_kind: CalendarEventInputDTOEventKind;
+  instrument_id?: string | null;
+  known_at: string;
+  local_date: string;
+  metadata?: CalendarEventInputDTOMetadata;
+  published_at?: string | null;
+  source_provider_id: string;
+  title: string;
+}
+
+export type CalendarLayerInputDTOCalendarKind = typeof CalendarLayerInputDTOCalendarKind[keyof typeof CalendarLayerInputDTOCalendarKind];
+
+
+export const CalendarLayerInputDTOCalendarKind = {
+  trading: 'trading',
+  settlement: 'settlement',
+  bank: 'bank',
+  exceptional_override: 'exceptional_override',
+} as const;
+
+export type CalendarLayerInputDTODays = {[key: string]: CalendarDayEntryDTO};
+
+export type CalendarLayerInputDTOTier = typeof CalendarLayerInputDTOTier[keyof typeof CalendarLayerInputDTOTier];
+
+
+export const CalendarLayerInputDTOTier = {
+  exceptional_override: 'exceptional_override',
+  declarative_pack: 'declarative_pack',
+  python_adapter: 'python_adapter',
+} as const;
+
+export interface CalendarLayerInputDTO {
+  calendar_id: string;
+  calendar_kind: CalendarLayerInputDTOCalendarKind;
+  days: CalendarLayerInputDTODays;
+  declared_content_hash?: string | null;
+  effective_from: string;
+  effective_until: string;
+  provenance_source: string;
+  schema_version?: string;
+  tier: CalendarLayerInputDTOTier;
+  tier_id: string;
+  timezone: string;
+}
+
+export type CalendarSnapshotRecordDTOCalendarKind = typeof CalendarSnapshotRecordDTOCalendarKind[keyof typeof CalendarSnapshotRecordDTOCalendarKind];
+
+
+export const CalendarSnapshotRecordDTOCalendarKind = {
+  trading: 'trading',
+  settlement: 'settlement',
+  bank: 'bank',
+  exceptional_override: 'exceptional_override',
+} as const;
+
+export type CalendarSnapshotRecordDTOTier = typeof CalendarSnapshotRecordDTOTier[keyof typeof CalendarSnapshotRecordDTOTier];
+
+
+export const CalendarSnapshotRecordDTOTier = {
+  exceptional_override: 'exceptional_override',
+  declarative_pack: 'declarative_pack',
+  python_adapter: 'python_adapter',
+} as const;
+
+export interface CalendarSnapshotRecordDTO {
+  calendar_id: string;
+  calendar_kind: CalendarSnapshotRecordDTOCalendarKind;
+  content_hash: string;
+  effective_from: string;
+  effective_until: string;
+  provenance_source: string;
+  snapshot_id: string;
+  tier: CalendarSnapshotRecordDTOTier;
+  tier_id: string;
+  timezone: string;
+}
+
 export interface CanonicalPortfolioResponse {
   canonical_json: string;
   content_hash: string;
@@ -1035,6 +1238,123 @@ export interface IncidentReportInputDTO {
   severity: IncidentReportInputDTOSeverity;
 }
 
+export type InstrumentDTOInstrumentClass = typeof InstrumentDTOInstrumentClass[keyof typeof InstrumentDTOInstrumentClass];
+
+
+export const InstrumentDTOInstrumentClass = {
+  etf: 'etf',
+  equity: 'equity',
+  cash_equivalent: 'cash_equivalent',
+  fixed_income: 'fixed_income',
+  mutual_fund: 'mutual_fund',
+  option: 'option',
+  future: 'future',
+  other_approved: 'other_approved',
+} as const;
+
+export interface InstrumentDTO {
+  content_hash: string;
+  currency: string;
+  description: string;
+  effective_at: string;
+  instrument_class: InstrumentDTOInstrumentClass;
+  instrument_id: string;
+  is_research_only?: boolean;
+  known_at: string;
+  manifest_hash: string;
+  primary_venue_mic: string;
+  provenance_provider_id: string;
+  published_at?: string | null;
+}
+
+export type ResolvedDayDTOCalendarKind = typeof ResolvedDayDTOCalendarKind[keyof typeof ResolvedDayDTOCalendarKind];
+
+
+export const ResolvedDayDTOCalendarKind = {
+  trading: 'trading',
+  settlement: 'settlement',
+  bank: 'bank',
+  exceptional_override: 'exceptional_override',
+} as const;
+
+export type ResolvedDayDTOStatus = typeof ResolvedDayDTOStatus[keyof typeof ResolvedDayDTOStatus];
+
+
+export const ResolvedDayDTOStatus = {
+  open: 'open',
+  early_close: 'early_close',
+  holiday: 'holiday',
+  weekend: 'weekend',
+  exceptional_closure: 'exceptional_closure',
+} as const;
+
+export type ResolvedDayDTOWinningTier = typeof ResolvedDayDTOWinningTier[keyof typeof ResolvedDayDTOWinningTier];
+
+
+export const ResolvedDayDTOWinningTier = {
+  exceptional_override: 'exceptional_override',
+  declarative_pack: 'declarative_pack',
+  python_adapter: 'python_adapter',
+} as const;
+
+export interface ResolvedDayDTO {
+  calendar_id: string;
+  calendar_kind: ResolvedDayDTOCalendarKind;
+  date: string;
+  is_bank_day: boolean;
+  is_early_close: boolean;
+  is_settlement_day: boolean;
+  is_trading_day: boolean;
+  reason?: string | null;
+  regular_close_utc?: string | null;
+  regular_open_utc?: string | null;
+  sessions: SessionWindowDTO[];
+  settlement_cutoff_utc?: string | null;
+  status: ResolvedDayDTOStatus;
+  winning_source_hash: string;
+  winning_tier: ResolvedDayDTOWinningTier;
+  winning_tier_id: string;
+}
+
+export interface InstrumentDayContextDTO {
+  bank: ResolvedDayDTO;
+  date: string;
+  default_settlement_cutoff_local?: string | null;
+  instrument_id: string;
+  settlement: ResolvedDayDTO;
+  settlement_cycle_days: number;
+  timezone: string;
+  trading: ResolvedDayDTO;
+}
+
+export type InstrumentInputDTOInstrumentClass = typeof InstrumentInputDTOInstrumentClass[keyof typeof InstrumentInputDTOInstrumentClass];
+
+
+export const InstrumentInputDTOInstrumentClass = {
+  etf: 'etf',
+  equity: 'equity',
+  cash_equivalent: 'cash_equivalent',
+  fixed_income: 'fixed_income',
+  mutual_fund: 'mutual_fund',
+  option: 'option',
+  future: 'future',
+  other_approved: 'other_approved',
+} as const;
+
+export interface InstrumentInputDTO {
+  currency: string;
+  description: string;
+  effective_at: string;
+  instrument_class: InstrumentInputDTOInstrumentClass;
+  instrument_id: string;
+  is_research_only?: boolean;
+  known_at: string;
+  manifest_hash: string;
+  primary_venue_mic: string;
+  provenance_provider_id: string;
+  published_at?: string | null;
+}
+
 export type InvariantCheckResponseScope = typeof InvariantCheckResponseScope[keyof typeof InvariantCheckResponseScope];
 
 
@@ -1258,6 +1578,99 @@ export interface LocalDiagnosticsDTO {
   privacy_check: PrivacySelfCheckDTO;
   recent_history: OperationalEventDTO[];
   schema_versions: LocalDiagnosticsDTOSchemaVersions;
+}
+
+export type MarketDataProviderDTOEnrichmentStage = typeof MarketDataProviderDTOEnrichmentStage[keyof typeof MarketDataProviderDTOEnrichmentStage];
+
+
+export const MarketDataProviderDTOEnrichmentStage = {
+  discovery: 'discovery',
+  core_reference: 'core_reference',
+  enrichment: 'enrichment',
+  research_only: 'research_only',
+} as const;
+
+export type MarketDataProviderDTOSupportedClassesItem = typeof MarketDataProviderDTOSupportedClassesItem[keyof typeof MarketDataProviderDTOSupportedClassesItem];
+
+
+export const MarketDataProviderDTOSupportedClassesItem = {
+  etf: 'etf',
+  equity: 'equity',
+  cash_equivalent: 'cash_equivalent',
+  fixed_income: 'fixed_income',
+  mutual_fund: 'mutual_fund',
+  option: 'option',
+  future: 'future',
+  other_approved: 'other_approved',
+} as const;
+
+export type MarketDataProviderDTOTier = typeof MarketDataProviderDTOTier[keyof typeof MarketDataProviderDTOTier];
+
+
+export const MarketDataProviderDTOTier = {
+  free_baseline: 'free_baseline',
+  costed_upgrade: 'costed_upgrade',
+} as const;
+
+export interface MarketDataProviderDTO {
+  created_at: string;
+  display_name: string;
+  enabled?: boolean;
+  enrichment_stage: MarketDataProviderDTOEnrichmentStage;
+  licensing_note: string;
+  manifest_hash: string;
+  /** @minimum 0 */
+  priority: number;
+  provider_id: string;
+  retention_limit_days?: number | null;
+  supported_classes: MarketDataProviderDTOSupportedClassesItem[];
+  tier: MarketDataProviderDTOTier;
+}
+
+export type MarketDataProviderInputDTOEnrichmentStage = typeof MarketDataProviderInputDTOEnrichmentStage[keyof typeof MarketDataProviderInputDTOEnrichmentStage];
+
+
+export const MarketDataProviderInputDTOEnrichmentStage = {
+  discovery: 'discovery',
+  core_reference: 'core_reference',
+  enrichment: 'enrichment',
+  research_only: 'research_only',
+} as const;
+
+export type MarketDataProviderInputDTOSupportedClassesItem = typeof MarketDataProviderInputDTOSupportedClassesItem[keyof typeof MarketDataProviderInputDTOSupportedClassesItem];
+
+
+export const MarketDataProviderInputDTOSupportedClassesItem = {
+  etf: 'etf',
+  equity: 'equity',
+  cash_equivalent: 'cash_equivalent',
+  fixed_income: 'fixed_income',
+  mutual_fund: 'mutual_fund',
+  option: 'option',
+  future: 'future',
+  other_approved: 'other_approved',
+} as const;
+
+export type MarketDataProviderInputDTOTier = typeof MarketDataProviderInputDTOTier[keyof typeof MarketDataProviderInputDTOTier];
+
+
+export const MarketDataProviderInputDTOTier = {
+  free_baseline: 'free_baseline',
+  costed_upgrade: 'costed_upgrade',
+} as const;
+
+export interface MarketDataProviderInputDTO {
+  display_name: string;
+  enabled?: boolean;
+  enrichment_stage: MarketDataProviderInputDTOEnrichmentStage;
+  licensing_note: string;
+  manifest_hash: string;
+  /** @minimum 0 */
+  priority: number;
+  provider_id: string;
+  retention_limit_days?: number | null;
+  supported_classes: MarketDataProviderInputDTOSupportedClassesItem[];
+  tier: MarketDataProviderInputDTOTier;
 }
 
 export type ModeAuditEventDTOEnvironment = typeof ModeAuditEventDTOEnvironment[keyof typeof ModeAuditEventDTOEnvironment];
@@ -1967,6 +2380,17 @@ export interface SetPositionDesignationRequest {
   set_by: string;
 }
 
+export interface SettlementDateResultDTO {
+  settlement_calendar_id: string;
+  settlement_cycle_days: number;
+  settlement_date: string;
+  skipped_settlement_holidays: string[];
+  skipped_weekends: string[];
+  snapshot_hash: string;
+  trade_date: string;
+  winning_tier_ids: string[];
+}
+
 export type SimulateTelemetryRequestEnvironment = typeof SimulateTelemetryRequestEnvironment[keyof typeof SimulateTelemetryRequestEnvironment];
 
 
@@ -2085,6 +2509,34 @@ export interface StrategyExecutionConfigDTO {
   promotion_evidence_hash?: string | null;
   strategy_id: string;
   updated_at?: string | null;
+}
+
+export interface SymbolMappingDTO {
+  content_hash: string;
+  effective_from: string;
+  effective_until?: string | null;
+  instrument_id: string;
+  known_at: string;
+  mapping_id: string;
+  published_at?: string | null;
+  /** @minimum 1 */
+  revision?: number;
+  source_provider_id: string;
+  symbol: string;
+  venue_mic: string;
+}
+
+export interface SymbolMappingInputDTO {
+  effective_from: string;
+  effective_until?: string | null;
+  known_at: string;
+  mapping_id: string;
+  published_at?: string | null;
+  /** @minimum 1 */
+  revision?: number;
+  source_provider_id: string;
+  symbol: string;
+  venue_mic: string;
 }
 
 export type TaxLotResponseEnvironment = typeof TaxLotResponseEnvironment[keyof typeof TaxLotResponseEnvironment];
@@ -2394,6 +2846,72 @@ export interface WorkerPoolBudgetDTO {
   task_queue: string;
 }
 
+export type ListCalendarEventsParams = {
+  start_date?: string | null;
+  end_date?: string | null;
+  event_kind?: ListCalendarEventsEventKind;
+  instrument_id?: string | null;
+  calendar_id?: string | null;
+};
+
+export type ListCalendarEventsEventKind = typeof ListCalendarEventsEventKind[keyof typeof ListCalendarEventsEventKind] | null;
+
+
+export const ListCalendarEventsEventKind = {
+  macro_release: 'macro_release',
+  dividend_ex_date: 'dividend_ex_date',
+  dividend_pay_date: 'dividend_pay_date',
+  corporate_action: 'corporate_action',
+  rebalance_window: 'rebalance_window',
+  trading_halt: 'trading_halt',
+  exchange_early_close: 'exchange_early_close',
+  settlement_holiday: 'settlement_holiday',
+  bank_holiday: 'bank_holiday',
+  custom: 'custom',
+} as const;
+
+export type ResolveCalendarDayParams = {
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  calendar_id: string;
+  calendar_kind: ResolveCalendarDayCalendarKind;
+  /**
+   * @minLength 10
+   * @maxLength 10
+   */
+  target_date: string;
+};
+
+export type ResolveCalendarDayCalendarKind = typeof ResolveCalendarDayCalendarKind[keyof typeof ResolveCalendarDayCalendarKind];
+
+
+export const ResolveCalendarDayCalendarKind = {
+  trading: 'trading',
+  settlement: 'settlement',
+  bank: 'bank',
+  exceptional_override: 'exceptional_override',
+} as const;
+
+export type ComputeSettlementDateParams = {
+  /**
+   * @minLength 10
+   * @maxLength 10
+   */
+  trade_date: string;
+  /**
+   * @minimum 0
+   * @maximum 10
+   */
+  cycle_days: number;
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  settlement_calendar_id: string;
+};
+
 export type ListExecutionModeAuditEventsParams = {
   environment?: ListExecutionModeAuditEventsEnvironment;
   strategy_id?: string | null;
@@ -2471,6 +2989,51 @@ export const ListUnresolvedFailuresEnvironment = {
   live: 'live',
 } as const;
 
+export type ListInstrumentsParams = {
+  is_research_only?: boolean | null;
+  instrument_class?: ListInstrumentsInstrumentClass;
+};
+
+export type ListInstrumentsInstrumentClass = typeof ListInstrumentsInstrumentClass[keyof typeof ListInstrumentsInstrumentClass] | null;
+
+
+export const ListInstrumentsInstrumentClass = {
+  etf: 'etf',
+  equity: 'equity',
+  cash_equivalent: 'cash_equivalent',
+  fixed_income: 'fixed_income',
+  mutual_fund: 'mutual_fund',
+  option: 'option',
+  future: 'future',
+  other_approved: 'other_approved',
+} as const;
+
+export type ResolveSymbolParams = {
+  /**
+   * @minLength 1
+   * @maxLength 32
+   */
+  symbol: string;
+  /**
+   * @minLength 4
+   * @maxLength 4
+   */
+  venue_mic: string;
+  /** @minLength 1 */
+  effective_at: string;
+  /** @minLength 1 */
+  as_of_known_at: string;
+};
+
+export type ResolveInstrumentDayParams = {
+  /**
+   * @minLength 10
+   * @maxLength 10
+   */
+  target_date: string;
+  as_of_known_at?: string | null;
+};
+
 export type ListCashBalancesParams = {
   ledger_account_id?: string | null;
 };
@@ -2545,6 +3108,19 @@ export const ReconcileVirtualOwnershipResidualMode = {
   largest_remainder: 'largest_remainder',
   last_sleeve: 'last_sleeve',
   residual_bucket: 'residual_bucket',
+} as const;
+
+export type ListMarketDataProvidersParams = {
+  tier?: ListMarketDataProvidersTier;
+  enabled_only?: boolean;
+};
+
+export type ListMarketDataProvidersTier = typeof ListMarketDataProvidersTier[keyof typeof ListMarketDataProvidersTier] | null;
+
+
+export const ListMarketDataProvidersTier = {
+  free_baseline: 'free_baseline',
+  costed_upgrade: 'costed_upgrade',
 } as const;
 
 export type GetAlertPolicyParams = {
@@ -2710,6 +3286,642 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export type listCalendarEventsResponse200 = {
+  data: CalendarEventDTO[]
+  status: 200
+}
+
+export type listCalendarEventsResponse422 = {
+  data: void
+  status: 422
+}
+
+export type listCalendarEventsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listCalendarEventsResponseSuccess = (listCalendarEventsResponse200) & {
+  headers: Headers;
+};
+export type listCalendarEventsResponseError = (listCalendarEventsResponse422 | listCalendarEventsResponse503) & {
+  headers: Headers;
+};
+
+export type listCalendarEventsResponse = (listCalendarEventsResponseSuccess | listCalendarEventsResponseError)
+
+export const getListCalendarEventsUrl = (params?: ListCalendarEventsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/calendars/events?${stringifiedParams}` : `/api/v1/calendars/events`
+}
+
+/**
+ * @summary Get Calendar Events
+ */
+export const listCalendarEvents = async (params?: ListCalendarEventsParams, options?: RequestInit): Promise<listCalendarEventsResponse> => {
+
+  const res = await fetch(getListCalendarEventsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listCalendarEventsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listCalendarEventsResponse
+}
+
+
+
+
+
+export const getListCalendarEventsQueryKey = (params?: ListCalendarEventsParams,) => {
+    const queryKey = [
+    `/api/v1/calendars/events`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listCalendarEvents>>, void>;
+    }
+
+
+export const getListCalendarEventsQueryOptions = <TData = Awaited<ReturnType<typeof listCalendarEvents>>, TError = void>(params?: ListCalendarEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendarEvents>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCalendarEventsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCalendarEvents>>> = ({ signal }) => listCalendarEvents(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCalendarEvents>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCalendarEvents>>, TError> }
+}
+
+export type ListCalendarEventsQueryResult = NonNullable<Awaited<ReturnType<typeof listCalendarEvents>>>
+export type ListCalendarEventsQueryError = void
+
+
+/** @summary Get Calendar Events */
+export function useListCalendarEvents<TData = Awaited<ReturnType<typeof listCalendarEvents>>, TError = void>(
+ params: undefined |  ListCalendarEventsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendarEvents>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCalendarEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listCalendarEvents>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCalendarEvents>>, TError> }
+/** @summary Get Calendar Events */
+export function useListCalendarEvents<TData = Awaited<ReturnType<typeof listCalendarEvents>>, TError = void>(
+ params?: ListCalendarEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendarEvents>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCalendarEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listCalendarEvents>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCalendarEvents>>, TError> }
+/** @summary Get Calendar Events */
+export function useListCalendarEvents<TData = Awaited<ReturnType<typeof listCalendarEvents>>, TError = void>(
+ params?: ListCalendarEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendarEvents>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCalendarEvents>>, TError> }
+/** @summary Get Calendar Events */
+export function useListCalendarEvents<TData = Awaited<ReturnType<typeof listCalendarEvents>>, TError = void>(
+ params?: ListCalendarEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendarEvents>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCalendarEvents>>, TError> } {
+
+  const queryOptions = getListCalendarEventsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCalendarEvents>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type recordCalendarEventResponse200 = {
+  data: CalendarEventDTO
+  status: 200
+}
+
+export type recordCalendarEventResponse409 = {
+  data: void
+  status: 409
+}
+
+export type recordCalendarEventResponse422 = {
+  data: void
+  status: 422
+}
+
+export type recordCalendarEventResponse503 = {
+  data: void
+  status: 503
+}
+
+export type recordCalendarEventResponseSuccess = (recordCalendarEventResponse200) & {
+  headers: Headers;
+};
+export type recordCalendarEventResponseError = (recordCalendarEventResponse409 | recordCalendarEventResponse422 | recordCalendarEventResponse503) & {
+  headers: Headers;
+};
+
+export type recordCalendarEventResponse = (recordCalendarEventResponseSuccess | recordCalendarEventResponseError)
+
+export const getRecordCalendarEventUrl = () => {
+
+
+
+
+  return `/api/v1/calendars/events`
+}
+
+/**
+ * @summary Post Record Calendar Event
+ */
+export const recordCalendarEvent = async (calendarEventInputDTO: CalendarEventInputDTO, options?: RequestInit): Promise<recordCalendarEventResponse> => {
+
+  const res = await fetch(getRecordCalendarEventUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(calendarEventInputDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: recordCalendarEventResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as recordCalendarEventResponse
+}
+
+
+
+
+
+export const getRecordCalendarEventMutationKey = () => ['recordCalendarEvent'] as const;
+
+export const getRecordCalendarEventMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCalendarEvent>>, TError,RecordCalendarEventMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof recordCalendarEvent>>, TError,RecordCalendarEventMutationVariables, TContext> => {
+
+const mutationKey = getRecordCalendarEventMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordCalendarEvent>>, RecordCalendarEventMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  recordCalendarEvent(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordCalendarEventMutationResult = NonNullable<Awaited<ReturnType<typeof recordCalendarEvent>>>
+    export type RecordCalendarEventMutationBody = CalendarEventInputDTO
+    export type RecordCalendarEventMutationError = void
+    export type RecordCalendarEventMutationVariables = {data: CalendarEventInputDTO}
+
+    /** @summary Post Record Calendar Event */
+export const useRecordCalendarEvent = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCalendarEvent>>, TError,RecordCalendarEventMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordCalendarEvent>>,
+        TError,
+        RecordCalendarEventMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordCalendarEventMutationOptions(options), queryClient);
+    }
+
+export type resolveCalendarDayResponse200 = {
+  data: ResolvedDayDTO
+  status: 200
+}
+
+export type resolveCalendarDayResponse422 = {
+  data: void
+  status: 422
+}
+
+export type resolveCalendarDayResponse503 = {
+  data: void
+  status: 503
+}
+
+export type resolveCalendarDayResponseSuccess = (resolveCalendarDayResponse200) & {
+  headers: Headers;
+};
+export type resolveCalendarDayResponseError = (resolveCalendarDayResponse422 | resolveCalendarDayResponse503) & {
+  headers: Headers;
+};
+
+export type resolveCalendarDayResponse = (resolveCalendarDayResponseSuccess | resolveCalendarDayResponseError)
+
+export const getResolveCalendarDayUrl = (params: ResolveCalendarDayParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/calendars/resolve?${stringifiedParams}` : `/api/v1/calendars/resolve`
+}
+
+/**
+ * @summary Get Resolve Calendar Day
+ */
+export const resolveCalendarDay = async (params: ResolveCalendarDayParams, options?: RequestInit): Promise<resolveCalendarDayResponse> => {
+
+  const res = await fetch(getResolveCalendarDayUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: resolveCalendarDayResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as resolveCalendarDayResponse
+}
+
+
+
+
+
+export const getResolveCalendarDayQueryKey = (params?: ResolveCalendarDayParams,) => {
+    const queryKey = [
+    `/api/v1/calendars/resolve`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof resolveCalendarDay>>, void>;
+    }
+
+
+export const getResolveCalendarDayQueryOptions = <TData = Awaited<ReturnType<typeof resolveCalendarDay>>, TError = void>(params: ResolveCalendarDayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveCalendarDay>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getResolveCalendarDayQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof resolveCalendarDay>>> = ({ signal }) => resolveCalendarDay(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof resolveCalendarDay>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveCalendarDay>>, TError> }
+}
+
+export type ResolveCalendarDayQueryResult = NonNullable<Awaited<ReturnType<typeof resolveCalendarDay>>>
+export type ResolveCalendarDayQueryError = void
+
+
+/** @summary Get Resolve Calendar Day */
+export function useResolveCalendarDay<TData = Awaited<ReturnType<typeof resolveCalendarDay>>, TError = void>(
+ params: ResolveCalendarDayParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveCalendarDay>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof resolveCalendarDay>>,
+          TError,
+          Awaited<ReturnType<typeof resolveCalendarDay>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveCalendarDay>>, TError> }
+/** @summary Get Resolve Calendar Day */
+export function useResolveCalendarDay<TData = Awaited<ReturnType<typeof resolveCalendarDay>>, TError = void>(
+ params: ResolveCalendarDayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveCalendarDay>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof resolveCalendarDay>>,
+          TError,
+          Awaited<ReturnType<typeof resolveCalendarDay>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveCalendarDay>>, TError> }
+/** @summary Get Resolve Calendar Day */
+export function useResolveCalendarDay<TData = Awaited<ReturnType<typeof resolveCalendarDay>>, TError = void>(
+ params: ResolveCalendarDayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveCalendarDay>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveCalendarDay>>, TError> }
+/** @summary Get Resolve Calendar Day */
+export function useResolveCalendarDay<TData = Awaited<ReturnType<typeof resolveCalendarDay>>, TError = void>(
+ params: ResolveCalendarDayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveCalendarDay>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveCalendarDay>>, TError> } {
+
+  const queryOptions = getResolveCalendarDayQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveCalendarDay>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type computeSettlementDateResponse200 = {
+  data: SettlementDateResultDTO
+  status: 200
+}
+
+export type computeSettlementDateResponse422 = {
+  data: void
+  status: 422
+}
+
+export type computeSettlementDateResponse503 = {
+  data: void
+  status: 503
+}
+
+export type computeSettlementDateResponseSuccess = (computeSettlementDateResponse200) & {
+  headers: Headers;
+};
+export type computeSettlementDateResponseError = (computeSettlementDateResponse422 | computeSettlementDateResponse503) & {
+  headers: Headers;
+};
+
+export type computeSettlementDateResponse = (computeSettlementDateResponseSuccess | computeSettlementDateResponseError)
+
+export const getComputeSettlementDateUrl = (params: ComputeSettlementDateParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/calendars/settlement?${stringifiedParams}` : `/api/v1/calendars/settlement`
+}
+
+/**
+ * @summary Get Compute Settlement Date
+ */
+export const computeSettlementDate = async (params: ComputeSettlementDateParams, options?: RequestInit): Promise<computeSettlementDateResponse> => {
+
+  const res = await fetch(getComputeSettlementDateUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: computeSettlementDateResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as computeSettlementDateResponse
+}
+
+
+
+
+
+export const getComputeSettlementDateQueryKey = (params?: ComputeSettlementDateParams,) => {
+    const queryKey = [
+    `/api/v1/calendars/settlement`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof computeSettlementDate>>, void>;
+    }
+
+
+export const getComputeSettlementDateQueryOptions = <TData = Awaited<ReturnType<typeof computeSettlementDate>>, TError = void>(params: ComputeSettlementDateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof computeSettlementDate>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getComputeSettlementDateQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof computeSettlementDate>>> = ({ signal }) => computeSettlementDate(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof computeSettlementDate>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof computeSettlementDate>>, TError> }
+}
+
+export type ComputeSettlementDateQueryResult = NonNullable<Awaited<ReturnType<typeof computeSettlementDate>>>
+export type ComputeSettlementDateQueryError = void
+
+
+/** @summary Get Compute Settlement Date */
+export function useComputeSettlementDate<TData = Awaited<ReturnType<typeof computeSettlementDate>>, TError = void>(
+ params: ComputeSettlementDateParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof computeSettlementDate>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof computeSettlementDate>>,
+          TError,
+          Awaited<ReturnType<typeof computeSettlementDate>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof computeSettlementDate>>, TError> }
+/** @summary Get Compute Settlement Date */
+export function useComputeSettlementDate<TData = Awaited<ReturnType<typeof computeSettlementDate>>, TError = void>(
+ params: ComputeSettlementDateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof computeSettlementDate>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof computeSettlementDate>>,
+          TError,
+          Awaited<ReturnType<typeof computeSettlementDate>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof computeSettlementDate>>, TError> }
+/** @summary Get Compute Settlement Date */
+export function useComputeSettlementDate<TData = Awaited<ReturnType<typeof computeSettlementDate>>, TError = void>(
+ params: ComputeSettlementDateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof computeSettlementDate>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof computeSettlementDate>>, TError> }
+/** @summary Get Compute Settlement Date */
+export function useComputeSettlementDate<TData = Awaited<ReturnType<typeof computeSettlementDate>>, TError = void>(
+ params: ComputeSettlementDateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof computeSettlementDate>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof computeSettlementDate>>, TError> } {
+
+  const queryOptions = getComputeSettlementDateQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof computeSettlementDate>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type persistCalendarSnapshotResponse200 = {
+  data: CalendarSnapshotRecordDTO
+  status: 200
+}
+
+export type persistCalendarSnapshotResponse409 = {
+  data: void
+  status: 409
+}
+
+export type persistCalendarSnapshotResponse422 = {
+  data: void
+  status: 422
+}
+
+export type persistCalendarSnapshotResponse503 = {
+  data: void
+  status: 503
+}
+
+export type persistCalendarSnapshotResponseSuccess = (persistCalendarSnapshotResponse200) & {
+  headers: Headers;
+};
+export type persistCalendarSnapshotResponseError = (persistCalendarSnapshotResponse409 | persistCalendarSnapshotResponse422 | persistCalendarSnapshotResponse503) & {
+  headers: Headers;
+};
+
+export type persistCalendarSnapshotResponse = (persistCalendarSnapshotResponseSuccess | persistCalendarSnapshotResponseError)
+
+export const getPersistCalendarSnapshotUrl = () => {
+
+
+
+
+  return `/api/v1/calendars/snapshots`
+}
+
+/**
+ * @summary Post Persist Calendar Snapshot
+ */
+export const persistCalendarSnapshot = async (calendarLayerInputDTO: CalendarLayerInputDTO, options?: RequestInit): Promise<persistCalendarSnapshotResponse> => {
+
+  const res = await fetch(getPersistCalendarSnapshotUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(calendarLayerInputDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: persistCalendarSnapshotResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as persistCalendarSnapshotResponse
+}
+
+
+
+
+
+export const getPersistCalendarSnapshotMutationKey = () => ['persistCalendarSnapshot'] as const;
+
+export const getPersistCalendarSnapshotMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof persistCalendarSnapshot>>, TError,PersistCalendarSnapshotMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof persistCalendarSnapshot>>, TError,PersistCalendarSnapshotMutationVariables, TContext> => {
+
+const mutationKey = getPersistCalendarSnapshotMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof persistCalendarSnapshot>>, PersistCalendarSnapshotMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  persistCalendarSnapshot(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PersistCalendarSnapshotMutationResult = NonNullable<Awaited<ReturnType<typeof persistCalendarSnapshot>>>
+    export type PersistCalendarSnapshotMutationBody = CalendarLayerInputDTO
+    export type PersistCalendarSnapshotMutationError = void
+    export type PersistCalendarSnapshotMutationVariables = {data: CalendarLayerInputDTO}
+
+    /** @summary Post Persist Calendar Snapshot */
+export const usePersistCalendarSnapshot = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof persistCalendarSnapshot>>, TError,PersistCalendarSnapshotMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof persistCalendarSnapshot>>,
+        TError,
+        PersistCalendarSnapshotMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPersistCalendarSnapshotMutationOptions(options), queryClient);
+    }
 
 export type checkCapabilitiesResponse200 = {
   data: CapabilityCheckResponse
@@ -4122,6 +5334,918 @@ export function useListUnresolvedFailures<TData = Awaited<ReturnType<typeof list
 
 
 
+
+export type listInstrumentsResponse200 = {
+  data: InstrumentDTO[]
+  status: 200
+}
+
+export type listInstrumentsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listInstrumentsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listInstrumentsResponseSuccess = (listInstrumentsResponse200) & {
+  headers: Headers;
+};
+export type listInstrumentsResponseError = (listInstrumentsResponse422 | listInstrumentsResponse503) & {
+  headers: Headers;
+};
+
+export type listInstrumentsResponse = (listInstrumentsResponseSuccess | listInstrumentsResponseError)
+
+export const getListInstrumentsUrl = (params?: ListInstrumentsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/instruments?${stringifiedParams}` : `/api/v1/instruments`
+}
+
+/**
+ * @summary Get Instruments
+ */
+export const listInstruments = async (params?: ListInstrumentsParams, options?: RequestInit): Promise<listInstrumentsResponse> => {
+
+  const res = await fetch(getListInstrumentsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listInstrumentsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listInstrumentsResponse
+}
+
+
+
+
+
+export const getListInstrumentsQueryKey = (params?: ListInstrumentsParams,) => {
+    const queryKey = [
+    `/api/v1/instruments`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listInstruments>>, HTTPValidationError | void>;
+    }
+
+
+export const getListInstrumentsQueryOptions = <TData = Awaited<ReturnType<typeof listInstruments>>, TError = HTTPValidationError | void>(params?: ListInstrumentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInstruments>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListInstrumentsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listInstruments>>> = ({ signal }) => listInstruments(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listInstruments>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInstruments>>, TError> }
+}
+
+export type ListInstrumentsQueryResult = NonNullable<Awaited<ReturnType<typeof listInstruments>>>
+export type ListInstrumentsQueryError = HTTPValidationError | void
+
+
+/** @summary Get Instruments */
+export function useListInstruments<TData = Awaited<ReturnType<typeof listInstruments>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListInstrumentsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInstruments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInstruments>>,
+          TError,
+          Awaited<ReturnType<typeof listInstruments>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInstruments>>, TError> }
+/** @summary Get Instruments */
+export function useListInstruments<TData = Awaited<ReturnType<typeof listInstruments>>, TError = HTTPValidationError | void>(
+ params?: ListInstrumentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInstruments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInstruments>>,
+          TError,
+          Awaited<ReturnType<typeof listInstruments>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInstruments>>, TError> }
+/** @summary Get Instruments */
+export function useListInstruments<TData = Awaited<ReturnType<typeof listInstruments>>, TError = HTTPValidationError | void>(
+ params?: ListInstrumentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInstruments>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInstruments>>, TError> }
+/** @summary Get Instruments */
+export function useListInstruments<TData = Awaited<ReturnType<typeof listInstruments>>, TError = HTTPValidationError | void>(
+ params?: ListInstrumentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInstruments>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInstruments>>, TError> } {
+
+  const queryOptions = getListInstrumentsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInstruments>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type registerInstrumentResponse200 = {
+  data: InstrumentDTO
+  status: 200
+}
+
+export type registerInstrumentResponse409 = {
+  data: void
+  status: 409
+}
+
+export type registerInstrumentResponse422 = {
+  data: void
+  status: 422
+}
+
+export type registerInstrumentResponse503 = {
+  data: void
+  status: 503
+}
+
+export type registerInstrumentResponseSuccess = (registerInstrumentResponse200) & {
+  headers: Headers;
+};
+export type registerInstrumentResponseError = (registerInstrumentResponse409 | registerInstrumentResponse422 | registerInstrumentResponse503) & {
+  headers: Headers;
+};
+
+export type registerInstrumentResponse = (registerInstrumentResponseSuccess | registerInstrumentResponseError)
+
+export const getRegisterInstrumentUrl = () => {
+
+
+
+
+  return `/api/v1/instruments`
+}
+
+/**
+ * @summary Post Register Instrument
+ */
+export const registerInstrument = async (instrumentInputDTO: InstrumentInputDTO, options?: RequestInit): Promise<registerInstrumentResponse> => {
+
+  const res = await fetch(getRegisterInstrumentUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(instrumentInputDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: registerInstrumentResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as registerInstrumentResponse
+}
+
+
+
+
+
+export const getRegisterInstrumentMutationKey = () => ['registerInstrument'] as const;
+
+export const getRegisterInstrumentMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerInstrument>>, TError,RegisterInstrumentMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof registerInstrument>>, TError,RegisterInstrumentMutationVariables, TContext> => {
+
+const mutationKey = getRegisterInstrumentMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerInstrument>>, RegisterInstrumentMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  registerInstrument(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterInstrumentMutationResult = NonNullable<Awaited<ReturnType<typeof registerInstrument>>>
+    export type RegisterInstrumentMutationBody = InstrumentInputDTO
+    export type RegisterInstrumentMutationError = void
+    export type RegisterInstrumentMutationVariables = {data: InstrumentInputDTO}
+
+    /** @summary Post Register Instrument */
+export const useRegisterInstrument = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerInstrument>>, TError,RegisterInstrumentMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof registerInstrument>>,
+        TError,
+        RegisterInstrumentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegisterInstrumentMutationOptions(options), queryClient);
+    }
+
+export type resolveSymbolResponse200 = {
+  data: SymbolMappingDTO
+  status: 200
+}
+
+export type resolveSymbolResponse404 = {
+  data: void
+  status: 404
+}
+
+export type resolveSymbolResponse422 = {
+  data: void
+  status: 422
+}
+
+export type resolveSymbolResponse503 = {
+  data: void
+  status: 503
+}
+
+export type resolveSymbolResponseSuccess = (resolveSymbolResponse200) & {
+  headers: Headers;
+};
+export type resolveSymbolResponseError = (resolveSymbolResponse404 | resolveSymbolResponse422 | resolveSymbolResponse503) & {
+  headers: Headers;
+};
+
+export type resolveSymbolResponse = (resolveSymbolResponseSuccess | resolveSymbolResponseError)
+
+export const getResolveSymbolUrl = (params: ResolveSymbolParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/instruments/resolve?${stringifiedParams}` : `/api/v1/instruments/resolve`
+}
+
+/**
+ * @summary Get Resolve Symbol
+ */
+export const resolveSymbol = async (params: ResolveSymbolParams, options?: RequestInit): Promise<resolveSymbolResponse> => {
+
+  const res = await fetch(getResolveSymbolUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: resolveSymbolResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as resolveSymbolResponse
+}
+
+
+
+
+
+export const getResolveSymbolQueryKey = (params?: ResolveSymbolParams,) => {
+    const queryKey = [
+    `/api/v1/instruments/resolve`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof resolveSymbol>>, void>;
+    }
+
+
+export const getResolveSymbolQueryOptions = <TData = Awaited<ReturnType<typeof resolveSymbol>>, TError = void>(params: ResolveSymbolParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveSymbol>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getResolveSymbolQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof resolveSymbol>>> = ({ signal }) => resolveSymbol(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof resolveSymbol>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveSymbol>>, TError> }
+}
+
+export type ResolveSymbolQueryResult = NonNullable<Awaited<ReturnType<typeof resolveSymbol>>>
+export type ResolveSymbolQueryError = void
+
+
+/** @summary Get Resolve Symbol */
+export function useResolveSymbol<TData = Awaited<ReturnType<typeof resolveSymbol>>, TError = void>(
+ params: ResolveSymbolParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveSymbol>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof resolveSymbol>>,
+          TError,
+          Awaited<ReturnType<typeof resolveSymbol>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveSymbol>>, TError> }
+/** @summary Get Resolve Symbol */
+export function useResolveSymbol<TData = Awaited<ReturnType<typeof resolveSymbol>>, TError = void>(
+ params: ResolveSymbolParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveSymbol>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof resolveSymbol>>,
+          TError,
+          Awaited<ReturnType<typeof resolveSymbol>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveSymbol>>, TError> }
+/** @summary Get Resolve Symbol */
+export function useResolveSymbol<TData = Awaited<ReturnType<typeof resolveSymbol>>, TError = void>(
+ params: ResolveSymbolParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveSymbol>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveSymbol>>, TError> }
+/** @summary Get Resolve Symbol */
+export function useResolveSymbol<TData = Awaited<ReturnType<typeof resolveSymbol>>, TError = void>(
+ params: ResolveSymbolParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveSymbol>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveSymbol>>, TError> } {
+
+  const queryOptions = getResolveSymbolQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveSymbol>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getInstrumentResponse200 = {
+  data: InstrumentDTO
+  status: 200
+}
+
+export type getInstrumentResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getInstrumentResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getInstrumentResponse503 = {
+  data: void
+  status: 503
+}
+
+export type getInstrumentResponseSuccess = (getInstrumentResponse200) & {
+  headers: Headers;
+};
+export type getInstrumentResponseError = (getInstrumentResponse404 | getInstrumentResponse422 | getInstrumentResponse503) & {
+  headers: Headers;
+};
+
+export type getInstrumentResponse = (getInstrumentResponseSuccess | getInstrumentResponseError)
+
+export const getGetInstrumentUrl = (instrumentId: string,) => {
+
+
+
+
+  return `/api/v1/instruments/${instrumentId}`
+}
+
+/**
+ * @summary Get Instrument By Id
+ */
+export const getInstrument = async (instrumentId: string, options?: RequestInit): Promise<getInstrumentResponse> => {
+
+  const res = await fetch(getGetInstrumentUrl(instrumentId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getInstrumentResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getInstrumentResponse
+}
+
+
+
+
+
+export const getGetInstrumentQueryKey = (instrumentId: string,) => {
+    const queryKey = [
+    `/api/v1/instruments/${instrumentId}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getInstrument>>, void | HTTPValidationError>;
+    }
+
+
+export const getGetInstrumentQueryOptions = <TData = Awaited<ReturnType<typeof getInstrument>>, TError = void | HTTPValidationError>(instrumentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstrument>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetInstrumentQueryKey(instrumentId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInstrument>>> = ({ signal }) => getInstrument(instrumentId, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: instrumentId !== null && instrumentId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInstrument>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInstrument>>, TError> }
+}
+
+export type GetInstrumentQueryResult = NonNullable<Awaited<ReturnType<typeof getInstrument>>>
+export type GetInstrumentQueryError = void | HTTPValidationError
+
+
+/** @summary Get Instrument By Id */
+export function useGetInstrument<TData = Awaited<ReturnType<typeof getInstrument>>, TError = void | HTTPValidationError>(
+ instrumentId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstrument>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInstrument>>,
+          TError,
+          Awaited<ReturnType<typeof getInstrument>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInstrument>>, TError> }
+/** @summary Get Instrument By Id */
+export function useGetInstrument<TData = Awaited<ReturnType<typeof getInstrument>>, TError = void | HTTPValidationError>(
+ instrumentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstrument>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInstrument>>,
+          TError,
+          Awaited<ReturnType<typeof getInstrument>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInstrument>>, TError> }
+/** @summary Get Instrument By Id */
+export function useGetInstrument<TData = Awaited<ReturnType<typeof getInstrument>>, TError = void | HTTPValidationError>(
+ instrumentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstrument>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInstrument>>, TError> }
+/** @summary Get Instrument By Id */
+export function useGetInstrument<TData = Awaited<ReturnType<typeof getInstrument>>, TError = void | HTTPValidationError>(
+ instrumentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstrument>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInstrument>>, TError> } {
+
+  const queryOptions = getGetInstrumentQueryOptions(instrumentId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInstrument>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type resolveInstrumentDayResponse200 = {
+  data: InstrumentDayContextDTO
+  status: 200
+}
+
+export type resolveInstrumentDayResponse404 = {
+  data: void
+  status: 404
+}
+
+export type resolveInstrumentDayResponse422 = {
+  data: void
+  status: 422
+}
+
+export type resolveInstrumentDayResponse503 = {
+  data: void
+  status: 503
+}
+
+export type resolveInstrumentDayResponseSuccess = (resolveInstrumentDayResponse200) & {
+  headers: Headers;
+};
+export type resolveInstrumentDayResponseError = (resolveInstrumentDayResponse404 | resolveInstrumentDayResponse422 | resolveInstrumentDayResponse503) & {
+  headers: Headers;
+};
+
+export type resolveInstrumentDayResponse = (resolveInstrumentDayResponseSuccess | resolveInstrumentDayResponseError)
+
+export const getResolveInstrumentDayUrl = (instrumentId: string,
+    params: ResolveInstrumentDayParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/instruments/${instrumentId}/calendar-day?${stringifiedParams}` : `/api/v1/instruments/${instrumentId}/calendar-day`
+}
+
+/**
+ * @summary Get Resolve Instrument Day
+ */
+export const resolveInstrumentDay = async (instrumentId: string,
+    params: ResolveInstrumentDayParams, options?: RequestInit): Promise<resolveInstrumentDayResponse> => {
+
+  const res = await fetch(getResolveInstrumentDayUrl(instrumentId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: resolveInstrumentDayResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as resolveInstrumentDayResponse
+}
+
+
+
+
+
+export const getResolveInstrumentDayQueryKey = (instrumentId: string,
+    params?: ResolveInstrumentDayParams,) => {
+    const queryKey = [
+    `/api/v1/instruments/${instrumentId}/calendar-day`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof resolveInstrumentDay>>, void>;
+    }
+
+
+export const getResolveInstrumentDayQueryOptions = <TData = Awaited<ReturnType<typeof resolveInstrumentDay>>, TError = void>(instrumentId: string,
+    params: ResolveInstrumentDayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveInstrumentDay>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getResolveInstrumentDayQueryKey(instrumentId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof resolveInstrumentDay>>> = ({ signal }) => resolveInstrumentDay(instrumentId,params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: instrumentId !== null && instrumentId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof resolveInstrumentDay>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveInstrumentDay>>, TError> }
+}
+
+export type ResolveInstrumentDayQueryResult = NonNullable<Awaited<ReturnType<typeof resolveInstrumentDay>>>
+export type ResolveInstrumentDayQueryError = void
+
+
+/** @summary Get Resolve Instrument Day */
+export function useResolveInstrumentDay<TData = Awaited<ReturnType<typeof resolveInstrumentDay>>, TError = void>(
+ instrumentId: string,
+    params: ResolveInstrumentDayParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveInstrumentDay>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof resolveInstrumentDay>>,
+          TError,
+          Awaited<ReturnType<typeof resolveInstrumentDay>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveInstrumentDay>>, TError> }
+/** @summary Get Resolve Instrument Day */
+export function useResolveInstrumentDay<TData = Awaited<ReturnType<typeof resolveInstrumentDay>>, TError = void>(
+ instrumentId: string,
+    params: ResolveInstrumentDayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveInstrumentDay>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof resolveInstrumentDay>>,
+          TError,
+          Awaited<ReturnType<typeof resolveInstrumentDay>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveInstrumentDay>>, TError> }
+/** @summary Get Resolve Instrument Day */
+export function useResolveInstrumentDay<TData = Awaited<ReturnType<typeof resolveInstrumentDay>>, TError = void>(
+ instrumentId: string,
+    params: ResolveInstrumentDayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveInstrumentDay>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveInstrumentDay>>, TError> }
+/** @summary Get Resolve Instrument Day */
+export function useResolveInstrumentDay<TData = Awaited<ReturnType<typeof resolveInstrumentDay>>, TError = void>(
+ instrumentId: string,
+    params: ResolveInstrumentDayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveInstrumentDay>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveInstrumentDay>>, TError> } {
+
+  const queryOptions = getResolveInstrumentDayQueryOptions(instrumentId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveInstrumentDay>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type bindInstrumentCalendarResponse200 = {
+  data: CalendarBindingDTO
+  status: 200
+}
+
+export type bindInstrumentCalendarResponse404 = {
+  data: void
+  status: 404
+}
+
+export type bindInstrumentCalendarResponse409 = {
+  data: void
+  status: 409
+}
+
+export type bindInstrumentCalendarResponse422 = {
+  data: void
+  status: 422
+}
+
+export type bindInstrumentCalendarResponse503 = {
+  data: void
+  status: 503
+}
+
+export type bindInstrumentCalendarResponseSuccess = (bindInstrumentCalendarResponse200) & {
+  headers: Headers;
+};
+export type bindInstrumentCalendarResponseError = (bindInstrumentCalendarResponse404 | bindInstrumentCalendarResponse409 | bindInstrumentCalendarResponse422 | bindInstrumentCalendarResponse503) & {
+  headers: Headers;
+};
+
+export type bindInstrumentCalendarResponse = (bindInstrumentCalendarResponseSuccess | bindInstrumentCalendarResponseError)
+
+export const getBindInstrumentCalendarUrl = (instrumentId: string,) => {
+
+
+
+
+  return `/api/v1/instruments/${instrumentId}/calendars`
+}
+
+/**
+ * @summary Post Bind Instrument Calendar
+ */
+export const bindInstrumentCalendar = async (instrumentId: string,
+    calendarBindingInputDTO: CalendarBindingInputDTO, options?: RequestInit): Promise<bindInstrumentCalendarResponse> => {
+
+  const res = await fetch(getBindInstrumentCalendarUrl(instrumentId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(calendarBindingInputDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: bindInstrumentCalendarResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as bindInstrumentCalendarResponse
+}
+
+
+
+
+
+export const getBindInstrumentCalendarMutationKey = () => ['bindInstrumentCalendar'] as const;
+
+export const getBindInstrumentCalendarMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bindInstrumentCalendar>>, TError,BindInstrumentCalendarMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof bindInstrumentCalendar>>, TError,BindInstrumentCalendarMutationVariables, TContext> => {
+
+const mutationKey = getBindInstrumentCalendarMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bindInstrumentCalendar>>, BindInstrumentCalendarMutationVariables> = (props) => {
+          const {instrumentId,data} = props ?? {};
+
+          return  bindInstrumentCalendar(instrumentId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BindInstrumentCalendarMutationResult = NonNullable<Awaited<ReturnType<typeof bindInstrumentCalendar>>>
+    export type BindInstrumentCalendarMutationBody = CalendarBindingInputDTO
+    export type BindInstrumentCalendarMutationError = void
+    export type BindInstrumentCalendarMutationVariables = {instrumentId: string;data: CalendarBindingInputDTO}
+
+    /** @summary Post Bind Instrument Calendar */
+export const useBindInstrumentCalendar = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bindInstrumentCalendar>>, TError,BindInstrumentCalendarMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof bindInstrumentCalendar>>,
+        TError,
+        BindInstrumentCalendarMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBindInstrumentCalendarMutationOptions(options), queryClient);
+    }
+
+export type registerSymbolMappingResponse200 = {
+  data: SymbolMappingDTO
+  status: 200
+}
+
+export type registerSymbolMappingResponse404 = {
+  data: void
+  status: 404
+}
+
+export type registerSymbolMappingResponse409 = {
+  data: void
+  status: 409
+}
+
+export type registerSymbolMappingResponse422 = {
+  data: void
+  status: 422
+}
+
+export type registerSymbolMappingResponse503 = {
+  data: void
+  status: 503
+}
+
+export type registerSymbolMappingResponseSuccess = (registerSymbolMappingResponse200) & {
+  headers: Headers;
+};
+export type registerSymbolMappingResponseError = (registerSymbolMappingResponse404 | registerSymbolMappingResponse409 | registerSymbolMappingResponse422 | registerSymbolMappingResponse503) & {
+  headers: Headers;
+};
+
+export type registerSymbolMappingResponse = (registerSymbolMappingResponseSuccess | registerSymbolMappingResponseError)
+
+export const getRegisterSymbolMappingUrl = (instrumentId: string,) => {
+
+
+
+
+  return `/api/v1/instruments/${instrumentId}/symbols`
+}
+
+/**
+ * @summary Post Register Symbol Mapping
+ */
+export const registerSymbolMapping = async (instrumentId: string,
+    symbolMappingInputDTO: SymbolMappingInputDTO, options?: RequestInit): Promise<registerSymbolMappingResponse> => {
+
+  const res = await fetch(getRegisterSymbolMappingUrl(instrumentId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(symbolMappingInputDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: registerSymbolMappingResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as registerSymbolMappingResponse
+}
+
+
+
+
+
+export const getRegisterSymbolMappingMutationKey = () => ['registerSymbolMapping'] as const;
+
+export const getRegisterSymbolMappingMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerSymbolMapping>>, TError,RegisterSymbolMappingMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof registerSymbolMapping>>, TError,RegisterSymbolMappingMutationVariables, TContext> => {
+
+const mutationKey = getRegisterSymbolMappingMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerSymbolMapping>>, RegisterSymbolMappingMutationVariables> = (props) => {
+          const {instrumentId,data} = props ?? {};
+
+          return  registerSymbolMapping(instrumentId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterSymbolMappingMutationResult = NonNullable<Awaited<ReturnType<typeof registerSymbolMapping>>>
+    export type RegisterSymbolMappingMutationBody = SymbolMappingInputDTO
+    export type RegisterSymbolMappingMutationError = void
+    export type RegisterSymbolMappingMutationVariables = {instrumentId: string;data: SymbolMappingInputDTO}
+
+    /** @summary Post Register Symbol Mapping */
+export const useRegisterSymbolMapping = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerSymbolMapping>>, TError,RegisterSymbolMappingMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof registerSymbolMapping>>,
+        TError,
+        RegisterSymbolMappingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegisterSymbolMappingMutationOptions(options), queryClient);
+    }
 
 export type createLedgerAccountResponse200 = {
   data: LedgerAccountDTO
@@ -6482,6 +8606,254 @@ export function useReconcileVirtualOwnership<TData = Awaited<ReturnType<typeof r
 
 
 
+
+export type listMarketDataProvidersResponse200 = {
+  data: MarketDataProviderDTO[]
+  status: 200
+}
+
+export type listMarketDataProvidersResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listMarketDataProvidersResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listMarketDataProvidersResponseSuccess = (listMarketDataProvidersResponse200) & {
+  headers: Headers;
+};
+export type listMarketDataProvidersResponseError = (listMarketDataProvidersResponse422 | listMarketDataProvidersResponse503) & {
+  headers: Headers;
+};
+
+export type listMarketDataProvidersResponse = (listMarketDataProvidersResponseSuccess | listMarketDataProvidersResponseError)
+
+export const getListMarketDataProvidersUrl = (params?: ListMarketDataProvidersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/market-data/providers?${stringifiedParams}` : `/api/v1/market-data/providers`
+}
+
+/**
+ * @summary Get Market Data Providers
+ */
+export const listMarketDataProviders = async (params?: ListMarketDataProvidersParams, options?: RequestInit): Promise<listMarketDataProvidersResponse> => {
+
+  const res = await fetch(getListMarketDataProvidersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listMarketDataProvidersResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listMarketDataProvidersResponse
+}
+
+
+
+
+
+export const getListMarketDataProvidersQueryKey = (params?: ListMarketDataProvidersParams,) => {
+    const queryKey = [
+    `/api/v1/market-data/providers`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listMarketDataProviders>>, HTTPValidationError | void>;
+    }
+
+
+export const getListMarketDataProvidersQueryOptions = <TData = Awaited<ReturnType<typeof listMarketDataProviders>>, TError = HTTPValidationError | void>(params?: ListMarketDataProvidersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarketDataProviders>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMarketDataProvidersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMarketDataProviders>>> = ({ signal }) => listMarketDataProviders(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMarketDataProviders>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMarketDataProviders>>, TError> }
+}
+
+export type ListMarketDataProvidersQueryResult = NonNullable<Awaited<ReturnType<typeof listMarketDataProviders>>>
+export type ListMarketDataProvidersQueryError = HTTPValidationError | void
+
+
+/** @summary Get Market Data Providers */
+export function useListMarketDataProviders<TData = Awaited<ReturnType<typeof listMarketDataProviders>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListMarketDataProvidersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarketDataProviders>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMarketDataProviders>>,
+          TError,
+          Awaited<ReturnType<typeof listMarketDataProviders>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMarketDataProviders>>, TError> }
+/** @summary Get Market Data Providers */
+export function useListMarketDataProviders<TData = Awaited<ReturnType<typeof listMarketDataProviders>>, TError = HTTPValidationError | void>(
+ params?: ListMarketDataProvidersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarketDataProviders>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMarketDataProviders>>,
+          TError,
+          Awaited<ReturnType<typeof listMarketDataProviders>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMarketDataProviders>>, TError> }
+/** @summary Get Market Data Providers */
+export function useListMarketDataProviders<TData = Awaited<ReturnType<typeof listMarketDataProviders>>, TError = HTTPValidationError | void>(
+ params?: ListMarketDataProvidersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarketDataProviders>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMarketDataProviders>>, TError> }
+/** @summary Get Market Data Providers */
+export function useListMarketDataProviders<TData = Awaited<ReturnType<typeof listMarketDataProviders>>, TError = HTTPValidationError | void>(
+ params?: ListMarketDataProvidersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarketDataProviders>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMarketDataProviders>>, TError> } {
+
+  const queryOptions = getListMarketDataProvidersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMarketDataProviders>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type registerMarketDataProviderResponse200 = {
+  data: MarketDataProviderDTO
+  status: 200
+}
+
+export type registerMarketDataProviderResponse409 = {
+  data: void
+  status: 409
+}
+
+export type registerMarketDataProviderResponse422 = {
+  data: void
+  status: 422
+}
+
+export type registerMarketDataProviderResponse503 = {
+  data: void
+  status: 503
+}
+
+export type registerMarketDataProviderResponseSuccess = (registerMarketDataProviderResponse200) & {
+  headers: Headers;
+};
+export type registerMarketDataProviderResponseError = (registerMarketDataProviderResponse409 | registerMarketDataProviderResponse422 | registerMarketDataProviderResponse503) & {
+  headers: Headers;
+};
+
+export type registerMarketDataProviderResponse = (registerMarketDataProviderResponseSuccess | registerMarketDataProviderResponseError)
+
+export const getRegisterMarketDataProviderUrl = () => {
+
+
+
+
+  return `/api/v1/market-data/providers`
+}
+
+/**
+ * @summary Post Register Market Data Provider
+ */
+export const registerMarketDataProvider = async (marketDataProviderInputDTO: MarketDataProviderInputDTO, options?: RequestInit): Promise<registerMarketDataProviderResponse> => {
+
+  const res = await fetch(getRegisterMarketDataProviderUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(marketDataProviderInputDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: registerMarketDataProviderResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as registerMarketDataProviderResponse
+}
+
+
+
+
+
+export const getRegisterMarketDataProviderMutationKey = () => ['registerMarketDataProvider'] as const;
+
+export const getRegisterMarketDataProviderMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerMarketDataProvider>>, TError,RegisterMarketDataProviderMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof registerMarketDataProvider>>, TError,RegisterMarketDataProviderMutationVariables, TContext> => {
+
+const mutationKey = getRegisterMarketDataProviderMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerMarketDataProvider>>, RegisterMarketDataProviderMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  registerMarketDataProvider(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterMarketDataProviderMutationResult = NonNullable<Awaited<ReturnType<typeof registerMarketDataProvider>>>
+    export type RegisterMarketDataProviderMutationBody = MarketDataProviderInputDTO
+    export type RegisterMarketDataProviderMutationError = void
+    export type RegisterMarketDataProviderMutationVariables = {data: MarketDataProviderInputDTO}
+
+    /** @summary Post Register Market Data Provider */
+export const useRegisterMarketDataProvider = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerMarketDataProvider>>, TError,RegisterMarketDataProviderMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof registerMarketDataProvider>>,
+        TError,
+        RegisterMarketDataProviderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegisterMarketDataProviderMutationOptions(options), queryClient);
+    }
 
 export type getAlertPolicyResponse200 = {
   data: AlertPolicyDTO

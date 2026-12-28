@@ -78,6 +78,8 @@ def _stage_workspace(modules: list[str], extra_tests: list[str] | None = None) -
 
     shutil.copytree(ROOT / "backend" / "maxfolio", WORK_DIR / "src" / "maxfolio")
     shutil.copytree(ROOT / "tests", WORK_DIR / "tests")
+    shutil.copytree(ROOT / "migrations", WORK_DIR / "migrations")
+    shutil.copy2(ROOT / "alembic.ini", WORK_DIR / "alembic.ini")
 
     source_paths = [f"src/maxfolio/{mod}.py" for mod in modules]
     tests_selected: list[str] = []

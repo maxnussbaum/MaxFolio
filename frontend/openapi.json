@@ -353,6 +353,560 @@
         "title": "AppendVirtualOwnershipEventRequest",
         "type": "object"
       },
+      "CalendarBindingDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "bank_calendar_id": {
+            "title": "Bank Calendar Id",
+            "type": "string"
+          },
+          "binding_id": {
+            "title": "Binding Id",
+            "type": "string"
+          },
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "default_settlement_cutoff_local": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Settlement Cutoff Local"
+          },
+          "effective_from": {
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "settlement_calendar_id": {
+            "title": "Settlement Calendar Id",
+            "type": "string"
+          },
+          "settlement_cycle_days": {
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Settlement Cycle Days",
+            "type": "integer"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "trading_calendar_id": {
+            "title": "Trading Calendar Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "binding_id",
+          "trading_calendar_id",
+          "settlement_calendar_id",
+          "bank_calendar_id",
+          "settlement_cycle_days",
+          "timezone",
+          "effective_from",
+          "known_at",
+          "instrument_id",
+          "content_hash"
+        ],
+        "title": "CalendarBindingDTO",
+        "type": "object"
+      },
+      "CalendarBindingInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "bank_calendar_id": {
+            "title": "Bank Calendar Id",
+            "type": "string"
+          },
+          "binding_id": {
+            "title": "Binding Id",
+            "type": "string"
+          },
+          "default_settlement_cutoff_local": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Settlement Cutoff Local"
+          },
+          "effective_from": {
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "settlement_calendar_id": {
+            "title": "Settlement Calendar Id",
+            "type": "string"
+          },
+          "settlement_cycle_days": {
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Settlement Cycle Days",
+            "type": "integer"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "trading_calendar_id": {
+            "title": "Trading Calendar Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "binding_id",
+          "trading_calendar_id",
+          "settlement_calendar_id",
+          "bank_calendar_id",
+          "settlement_cycle_days",
+          "timezone",
+          "effective_from",
+          "known_at"
+        ],
+        "title": "CalendarBindingInputDTO",
+        "type": "object"
+      },
+      "CalendarDayEntryDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionWindowDTO"
+            },
+            "title": "Sessions",
+            "type": "array"
+          },
+          "settlement_cutoff_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Cutoff Utc"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "early_close",
+              "holiday",
+              "weekend",
+              "exceptional_closure"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "CalendarDayEntryDTO",
+        "type": "object"
+      },
+      "CalendarEventDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "calendar_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Id"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_kind": {
+            "enum": [
+              "macro_release",
+              "dividend_ex_date",
+              "dividend_pay_date",
+              "corporate_action",
+              "rebalance_window",
+              "trading_halt",
+              "exchange_early_close",
+              "settlement_holiday",
+              "bank_holiday",
+              "custom"
+            ],
+            "title": "Event Kind",
+            "type": "string"
+          },
+          "instrument_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Id"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "local_date": {
+            "title": "Local Date",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "title": "Metadata",
+            "type": "object"
+          },
+          "provenance_hash": {
+            "title": "Provenance Hash",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "source_provider_id": {
+            "title": "Source Provider Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "event_kind",
+          "title",
+          "effective_at",
+          "known_at",
+          "local_date",
+          "source_provider_id",
+          "provenance_hash",
+          "metadata"
+        ],
+        "title": "CalendarEventDTO",
+        "type": "object"
+      },
+      "CalendarEventInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "calendar_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Id"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_kind": {
+            "enum": [
+              "macro_release",
+              "dividend_ex_date",
+              "dividend_pay_date",
+              "corporate_action",
+              "rebalance_window",
+              "trading_halt",
+              "exchange_early_close",
+              "settlement_holiday",
+              "bank_holiday",
+              "custom"
+            ],
+            "title": "Event Kind",
+            "type": "string"
+          },
+          "instrument_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Id"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "local_date": {
+            "title": "Local Date",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "title": "Metadata",
+            "type": "object"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "source_provider_id": {
+            "title": "Source Provider Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "event_kind",
+          "title",
+          "effective_at",
+          "known_at",
+          "local_date",
+          "source_provider_id"
+        ],
+        "title": "CalendarEventInputDTO",
+        "type": "object"
+      },
+      "CalendarLayerInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "calendar_id": {
+            "title": "Calendar Id",
+            "type": "string"
+          },
+          "calendar_kind": {
+            "enum": [
+              "trading",
+              "settlement",
+              "bank",
+              "exceptional_override"
+            ],
+            "title": "Calendar Kind",
+            "type": "string"
+          },
+          "days": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CalendarDayEntryDTO"
+            },
+            "title": "Days",
+            "type": "object"
+          },
+          "declared_content_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declared Content Hash"
+          },
+          "effective_from": {
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_until": {
+            "title": "Effective Until",
+            "type": "string"
+          },
+          "provenance_source": {
+            "title": "Provenance Source",
+            "type": "string"
+          },
+          "schema_version": {
+            "default": "1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "tier": {
+            "enum": [
+              "exceptional_override",
+              "declarative_pack",
+              "python_adapter"
+            ],
+            "title": "Tier",
+            "type": "string"
+          },
+          "tier_id": {
+            "title": "Tier Id",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "calendar_id",
+          "calendar_kind",
+          "tier",
+          "tier_id",
+          "timezone",
+          "effective_from",
+          "effective_until",
+          "provenance_source",
+          "days"
+        ],
+        "title": "CalendarLayerInputDTO",
+        "type": "object"
+      },
+      "CalendarSnapshotRecordDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "calendar_id": {
+            "title": "Calendar Id",
+            "type": "string"
+          },
+          "calendar_kind": {
+            "enum": [
+              "trading",
+              "settlement",
+              "bank",
+              "exceptional_override"
+            ],
+            "title": "Calendar Kind",
+            "type": "string"
+          },
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "effective_from": {
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_until": {
+            "title": "Effective Until",
+            "type": "string"
+          },
+          "provenance_source": {
+            "title": "Provenance Source",
+            "type": "string"
+          },
+          "snapshot_id": {
+            "title": "Snapshot Id",
+            "type": "string"
+          },
+          "tier": {
+            "enum": [
+              "exceptional_override",
+              "declarative_pack",
+              "python_adapter"
+            ],
+            "title": "Tier",
+            "type": "string"
+          },
+          "tier_id": {
+            "title": "Tier Id",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_id",
+          "calendar_id",
+          "calendar_kind",
+          "tier",
+          "tier_id",
+          "timezone",
+          "effective_from",
+          "effective_until",
+          "provenance_source",
+          "content_hash"
+        ],
+        "title": "CalendarSnapshotRecordDTO",
+        "type": "object"
+      },
       "CanonicalPortfolioResponse": {
         "additionalProperties": false,
         "properties": {
@@ -1993,6 +2547,223 @@
         "title": "IncidentReportInputDTO",
         "type": "object"
       },
+      "InstrumentDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "instrument_class": {
+            "enum": [
+              "etf",
+              "equity",
+              "cash_equivalent",
+              "fixed_income",
+              "mutual_fund",
+              "option",
+              "future",
+              "other_approved"
+            ],
+            "title": "Instrument Class",
+            "type": "string"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "is_research_only": {
+            "default": false,
+            "title": "Is Research Only",
+            "type": "boolean"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "manifest_hash": {
+            "title": "Manifest Hash",
+            "type": "string"
+          },
+          "primary_venue_mic": {
+            "title": "Primary Venue Mic",
+            "type": "string"
+          },
+          "provenance_provider_id": {
+            "title": "Provenance Provider Id",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          }
+        },
+        "required": [
+          "instrument_id",
+          "instrument_class",
+          "currency",
+          "primary_venue_mic",
+          "description",
+          "provenance_provider_id",
+          "manifest_hash",
+          "effective_at",
+          "known_at",
+          "content_hash"
+        ],
+        "title": "InstrumentDTO",
+        "type": "object"
+      },
+      "InstrumentDayContextDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "bank": {
+            "$ref": "#/components/schemas/ResolvedDayDTO"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "default_settlement_cutoff_local": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Settlement Cutoff Local"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "settlement": {
+            "$ref": "#/components/schemas/ResolvedDayDTO"
+          },
+          "settlement_cycle_days": {
+            "title": "Settlement Cycle Days",
+            "type": "integer"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "trading": {
+            "$ref": "#/components/schemas/ResolvedDayDTO"
+          }
+        },
+        "required": [
+          "instrument_id",
+          "date",
+          "settlement_cycle_days",
+          "timezone",
+          "trading",
+          "settlement",
+          "bank"
+        ],
+        "title": "InstrumentDayContextDTO",
+        "type": "object"
+      },
+      "InstrumentInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "instrument_class": {
+            "enum": [
+              "etf",
+              "equity",
+              "cash_equivalent",
+              "fixed_income",
+              "mutual_fund",
+              "option",
+              "future",
+              "other_approved"
+            ],
+            "title": "Instrument Class",
+            "type": "string"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "is_research_only": {
+            "default": false,
+            "title": "Is Research Only",
+            "type": "boolean"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "manifest_hash": {
+            "title": "Manifest Hash",
+            "type": "string"
+          },
+          "primary_venue_mic": {
+            "title": "Primary Venue Mic",
+            "type": "string"
+          },
+          "provenance_provider_id": {
+            "title": "Provenance Provider Id",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          }
+        },
+        "required": [
+          "instrument_id",
+          "instrument_class",
+          "currency",
+          "primary_venue_mic",
+          "description",
+          "provenance_provider_id",
+          "manifest_hash",
+          "effective_at",
+          "known_at"
+        ],
+        "title": "InstrumentInputDTO",
+        "type": "object"
+      },
       "InvariantCheckResponse": {
         "additionalProperties": false,
         "properties": {
@@ -2394,6 +3165,191 @@
           "recent_history"
         ],
         "title": "LocalDiagnosticsDTO",
+        "type": "object"
+      },
+      "MarketDataProviderDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "enrichment_stage": {
+            "enum": [
+              "discovery",
+              "core_reference",
+              "enrichment",
+              "research_only"
+            ],
+            "title": "Enrichment Stage",
+            "type": "string"
+          },
+          "licensing_note": {
+            "title": "Licensing Note",
+            "type": "string"
+          },
+          "manifest_hash": {
+            "title": "Manifest Hash",
+            "type": "string"
+          },
+          "priority": {
+            "minimum": 0.0,
+            "title": "Priority",
+            "type": "integer"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "retention_limit_days": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Limit Days"
+          },
+          "supported_classes": {
+            "items": {
+              "enum": [
+                "etf",
+                "equity",
+                "cash_equivalent",
+                "fixed_income",
+                "mutual_fund",
+                "option",
+                "future",
+                "other_approved"
+              ],
+              "type": "string"
+            },
+            "title": "Supported Classes",
+            "type": "array"
+          },
+          "tier": {
+            "enum": [
+              "free_baseline",
+              "costed_upgrade"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider_id",
+          "display_name",
+          "tier",
+          "priority",
+          "enrichment_stage",
+          "supported_classes",
+          "licensing_note",
+          "manifest_hash",
+          "created_at"
+        ],
+        "title": "MarketDataProviderDTO",
+        "type": "object"
+      },
+      "MarketDataProviderInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "enrichment_stage": {
+            "enum": [
+              "discovery",
+              "core_reference",
+              "enrichment",
+              "research_only"
+            ],
+            "title": "Enrichment Stage",
+            "type": "string"
+          },
+          "licensing_note": {
+            "title": "Licensing Note",
+            "type": "string"
+          },
+          "manifest_hash": {
+            "title": "Manifest Hash",
+            "type": "string"
+          },
+          "priority": {
+            "minimum": 0.0,
+            "title": "Priority",
+            "type": "integer"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "retention_limit_days": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Limit Days"
+          },
+          "supported_classes": {
+            "items": {
+              "enum": [
+                "etf",
+                "equity",
+                "cash_equivalent",
+                "fixed_income",
+                "mutual_fund",
+                "option",
+                "future",
+                "other_approved"
+              ],
+              "type": "string"
+            },
+            "title": "Supported Classes",
+            "type": "array"
+          },
+          "tier": {
+            "enum": [
+              "free_baseline",
+              "costed_upgrade"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider_id",
+          "display_name",
+          "tier",
+          "priority",
+          "enrichment_stage",
+          "supported_classes",
+          "licensing_note",
+          "manifest_hash"
+        ],
+        "title": "MarketDataProviderInputDTO",
         "type": "object"
       },
       "ModeAuditEventDTO": {
@@ -3920,6 +4876,140 @@
         "title": "ResolveIncidentRequest",
         "type": "object"
       },
+      "ResolvedDayDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "calendar_id": {
+            "title": "Calendar Id",
+            "type": "string"
+          },
+          "calendar_kind": {
+            "enum": [
+              "trading",
+              "settlement",
+              "bank",
+              "exceptional_override"
+            ],
+            "title": "Calendar Kind",
+            "type": "string"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "is_bank_day": {
+            "title": "Is Bank Day",
+            "type": "boolean"
+          },
+          "is_early_close": {
+            "title": "Is Early Close",
+            "type": "boolean"
+          },
+          "is_settlement_day": {
+            "title": "Is Settlement Day",
+            "type": "boolean"
+          },
+          "is_trading_day": {
+            "title": "Is Trading Day",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "regular_close_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regular Close Utc"
+          },
+          "regular_open_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regular Open Utc"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionWindowDTO"
+            },
+            "title": "Sessions",
+            "type": "array"
+          },
+          "settlement_cutoff_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Cutoff Utc"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "early_close",
+              "holiday",
+              "weekend",
+              "exceptional_closure"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "winning_source_hash": {
+            "title": "Winning Source Hash",
+            "type": "string"
+          },
+          "winning_tier": {
+            "enum": [
+              "exceptional_override",
+              "declarative_pack",
+              "python_adapter"
+            ],
+            "title": "Winning Tier",
+            "type": "string"
+          },
+          "winning_tier_id": {
+            "title": "Winning Tier Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "calendar_id",
+          "calendar_kind",
+          "status",
+          "sessions",
+          "is_trading_day",
+          "is_early_close",
+          "is_settlement_day",
+          "is_bank_day",
+          "winning_tier",
+          "winning_tier_id",
+          "winning_source_hash"
+        ],
+        "title": "ResolvedDayDTO",
+        "type": "object"
+      },
       "ResumeEmergencyStopRequest": {
         "additionalProperties": false,
         "properties": {
@@ -4102,6 +5192,37 @@
         "title": "RunReconciliationRequest",
         "type": "object"
       },
+      "SessionWindowDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "close_utc": {
+            "title": "Close Utc",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "pre_market",
+              "regular",
+              "after_hours",
+              "auction",
+              "extended"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "open_utc": {
+            "title": "Open Utc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "open_utc",
+          "close_utc"
+        ],
+        "title": "SessionWindowDTO",
+        "type": "object"
+      },
       "SetPositionDesignationRequest": {
         "additionalProperties": false,
         "properties": {
@@ -4183,6 +5304,64 @@
           "effective_at"
         ],
         "title": "SetPositionDesignationRequest",
+        "type": "object"
+      },
+      "SettlementDateResultDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "settlement_calendar_id": {
+            "title": "Settlement Calendar Id",
+            "type": "string"
+          },
+          "settlement_cycle_days": {
+            "title": "Settlement Cycle Days",
+            "type": "integer"
+          },
+          "settlement_date": {
+            "title": "Settlement Date",
+            "type": "string"
+          },
+          "skipped_settlement_holidays": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped Settlement Holidays",
+            "type": "array"
+          },
+          "skipped_weekends": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped Weekends",
+            "type": "array"
+          },
+          "snapshot_hash": {
+            "title": "Snapshot Hash",
+            "type": "string"
+          },
+          "trade_date": {
+            "title": "Trade Date",
+            "type": "string"
+          },
+          "winning_tier_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Winning Tier Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "trade_date",
+          "settlement_date",
+          "settlement_cycle_days",
+          "settlement_calendar_id",
+          "skipped_settlement_holidays",
+          "skipped_weekends",
+          "winning_tier_ids",
+          "snapshot_hash"
+        ],
+        "title": "SettlementDateResultDTO",
         "type": "object"
       },
       "SimulateTelemetryRequest": {
@@ -4479,6 +5658,150 @@
           "config_hash"
         ],
         "title": "StrategyExecutionConfigDTO",
+        "type": "object"
+      },
+      "SymbolMappingDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "effective_from": {
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "mapping_id": {
+            "title": "Mapping Id",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "revision": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "source_provider_id": {
+            "title": "Source Provider Id",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "venue_mic": {
+            "title": "Venue Mic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mapping_id",
+          "symbol",
+          "venue_mic",
+          "effective_from",
+          "known_at",
+          "source_provider_id",
+          "instrument_id",
+          "content_hash"
+        ],
+        "title": "SymbolMappingDTO",
+        "type": "object"
+      },
+      "SymbolMappingInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "effective_from": {
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "mapping_id": {
+            "title": "Mapping Id",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "revision": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "source_provider_id": {
+            "title": "Source Provider Id",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "venue_mic": {
+            "title": "Venue Mic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mapping_id",
+          "symbol",
+          "venue_mic",
+          "effective_from",
+          "known_at",
+          "source_provider_id"
+        ],
+        "title": "SymbolMappingInputDTO",
         "type": "object"
       },
       "TaxLotResponse": {
@@ -5346,6 +6669,322 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/calendars/events": {
+      "get": {
+        "operationId": "listCalendarEvents",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start Date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End Date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "event_kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "macro_release",
+                    "dividend_ex_date",
+                    "dividend_pay_date",
+                    "corporate_action",
+                    "rebalance_window",
+                    "trading_halt",
+                    "exchange_early_close",
+                    "settlement_holiday",
+                    "bank_holiday",
+                    "custom"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Event Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "instrument_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Instrument Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "calendar_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Calendar Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CalendarEventDTO"
+                  },
+                  "title": "Response Listcalendarevents",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid date filter"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Calendar Events"
+      },
+      "post": {
+        "operationId": "recordCalendarEvent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarEventInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEventDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Conflicting calendar event"
+          },
+          "422": {
+            "description": "Invalid calendar event"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Record Calendar Event"
+      }
+    },
+    "/api/v1/calendars/resolve": {
+      "get": {
+        "operationId": "resolveCalendarDay",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "calendar_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Calendar Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "calendar_kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "trading",
+                "settlement",
+                "bank",
+                "exceptional_override"
+              ],
+              "title": "Calendar Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_date",
+            "required": true,
+            "schema": {
+              "maxLength": 10,
+              "minLength": 10,
+              "title": "Target Date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolvedDayDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "No calendar tier covers date"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Resolve Calendar Day"
+      }
+    },
+    "/api/v1/calendars/settlement": {
+      "get": {
+        "operationId": "computeSettlementDate",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "trade_date",
+            "required": true,
+            "schema": {
+              "maxLength": 10,
+              "minLength": 10,
+              "title": "Trade Date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cycle_days",
+            "required": true,
+            "schema": {
+              "maximum": 10,
+              "minimum": 0,
+              "title": "Cycle Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "settlement_calendar_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Settlement Calendar Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementDateResultDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid cycle or missing settlement coverage"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Compute Settlement Date"
+      }
+    },
+    "/api/v1/calendars/snapshots": {
+      "post": {
+        "operationId": "persistCalendarSnapshot",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarLayerInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarSnapshotRecordDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Conflicting calendar snapshot"
+          },
+          "422": {
+            "description": "Invalid calendar layer"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Persist Calendar Snapshot"
+      }
+    },
     "/api/v1/capabilities/check": {
       "post": {
         "operationId": "checkCapabilities",
@@ -5856,6 +7495,411 @@
           }
         },
         "summary": "Get Unresolved Failures"
+      }
+    },
+    "/api/v1/instruments": {
+      "get": {
+        "operationId": "listInstruments",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "is_research_only",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Research Only"
+            }
+          },
+          {
+            "in": "query",
+            "name": "instrument_class",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "etf",
+                    "equity",
+                    "cash_equivalent",
+                    "fixed_income",
+                    "mutual_fund",
+                    "option",
+                    "future",
+                    "other_approved"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Instrument Class"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InstrumentDTO"
+                  },
+                  "title": "Response Listinstruments",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Instruments"
+      },
+      "post": {
+        "operationId": "registerInstrument",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstrumentInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstrumentDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Conflicting instrument record"
+          },
+          "422": {
+            "description": "Invalid instrument input or reference"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Register Instrument"
+      }
+    },
+    "/api/v1/instruments/resolve": {
+      "get": {
+        "operationId": "resolveSymbol",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "minLength": 1,
+              "title": "Symbol",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "venue_mic",
+            "required": true,
+            "schema": {
+              "maxLength": 4,
+              "minLength": 4,
+              "title": "Venue Mic",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "effective_at",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Effective At",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of_known_at",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "As Of Known At",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SymbolMappingDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No matching symbol mapping"
+          },
+          "422": {
+            "description": "Invalid or ambiguous symbol query"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Resolve Symbol"
+      }
+    },
+    "/api/v1/instruments/{instrument_id}": {
+      "get": {
+        "operationId": "getInstrument",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instrument_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Instrument Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstrumentDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Instrument not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Instrument By Id"
+      }
+    },
+    "/api/v1/instruments/{instrument_id}/calendar-day": {
+      "get": {
+        "operationId": "resolveInstrumentDay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instrument_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Instrument Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_date",
+            "required": true,
+            "schema": {
+              "maxLength": 10,
+              "minLength": 10,
+              "title": "Target Date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of_known_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of Known At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstrumentDayContextDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Instrument or binding not found"
+          },
+          "422": {
+            "description": "Calendar coverage missing or invalid"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Resolve Instrument Day"
+      }
+    },
+    "/api/v1/instruments/{instrument_id}/calendars": {
+      "post": {
+        "operationId": "bindInstrumentCalendar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instrument_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Instrument Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarBindingInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarBindingDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Instrument not found"
+          },
+          "409": {
+            "description": "Overlapping calendar binding"
+          },
+          "422": {
+            "description": "Invalid calendar binding input or reference"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Bind Instrument Calendar"
+      }
+    },
+    "/api/v1/instruments/{instrument_id}/symbols": {
+      "post": {
+        "operationId": "registerSymbolMapping",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instrument_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Instrument Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SymbolMappingInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SymbolMappingDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Instrument not found"
+          },
+          "409": {
+            "description": "Overlapping symbol mapping"
+          },
+          "422": {
+            "description": "Invalid symbol mapping input or reference"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Register Symbol Mapping"
       }
     },
     "/api/v1/ledger/accounts": {
@@ -7115,6 +9159,108 @@
           }
         },
         "summary": "Reconcile Environment Virtual Ownership"
+      }
+    },
+    "/api/v1/market-data/providers": {
+      "get": {
+        "operationId": "listMarketDataProviders",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tier",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "free_baseline",
+                    "costed_upgrade"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tier"
+            }
+          },
+          {
+            "in": "query",
+            "name": "enabled_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Enabled Only",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MarketDataProviderDTO"
+                  },
+                  "title": "Response Listmarketdataproviders",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Market Data Providers"
+      },
+      "post": {
+        "operationId": "registerMarketDataProvider",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketDataProviderInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketDataProviderDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Conflicting provider record"
+          },
+          "422": {
+            "description": "Invalid provider input or reference"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Register Market Data Provider"
       }
     },
     "/api/v1/operations/alert-policy": {

@@ -32,7 +32,7 @@ See ROADMAP.md for acceptance tests. Dependencies govern eligibility.
 | M05c | Add shared charts and saved workspaces | P1 | planned | #34 | E13 | M05a |
 | M06a | Simulate a brokerage locally | P1 | planned | #35 | E03 | M03b, M04a |
 | M06b | Exercise failures at every boundary | P1 | planned | #36 | E03 | M06a |
-| M07a | Build instrument master and calendars | P1 | planned | #37 | E07 | M02b |
+| M07a | Build instrument master and calendars | P1 | verified-local | #37 | E07 | M02b |
 | M07b | Ingest versioned price histories | P1 | planned | #38 | E07 | M07a |
 | M07c | Load holdings and macro vintages | P1 | planned | #39 | E07 | M07b |
 | M08a | Onboard manual and direct accounts | P1 | planned | #40 | E12 | M03d, M05b, M07a |

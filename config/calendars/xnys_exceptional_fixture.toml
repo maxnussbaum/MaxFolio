@@ -1,0 +1,14 @@
+schema_version = "1"
+calendar_id = "XNYS"
+calendar_kind = "trading"
+tier = "exceptional_override"
+tier_id = "override:xnys_exceptional_fixture"
+timezone = "America/New_York"
+effective_from = "2024-12-26"
+effective_until = "2024-12-26"
+provenance_source = "synthetic_fixture:xnys_exceptional_override"
+
+[days."2024-12-26"]
+status = "exceptional_closure"
+reason = "Synthetic unscheduled full-day market closure"
+sessions = []

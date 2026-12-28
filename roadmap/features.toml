@@ -365,11 +365,23 @@ epic = "Data"
 title = "Build instrument master and calendars"
 priority = "P1"
 size = "M"
-status = "planned"
+status = "verified-local"
 dependencies = ["M02b"]
 requirements = "136 206-210 229-230"
 acceptance = "Resolve a reused symbol at two dates. Verify early closures and distinct settlement holidays against fixtures."
-evidence = []
+evidence = [
+  "config/calendars/xnys_2024_fixture.toml",
+  "config/calendars/us_settlement_2024_fixture.toml",
+  "config/calendars/sifma_us_2024_fixture.toml",
+  "config/calendars/xnys_exceptional_fixture.toml",
+  "crates/domain/src/instrument.rs",
+  "crates/domain/src/calendar.rs",
+  "native/src/lib.rs",
+  "migrations/versions/0014_instrument_master_and_calendars.py",
+  "backend/maxfolio/calendars.py",
+  "backend/maxfolio/instruments.py",
+  "tests/test_instruments_and_calendars.py",
+]
 github_issue = 37
 
 [[feature]]

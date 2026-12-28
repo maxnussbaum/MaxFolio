@@ -230,11 +230,13 @@ Requires M06a. Decisions 158-162 173 523-524 673.
 
 ### M07a · Build instrument master and calendars
 
-Data · P1 · M · **planned** · Issue #37 · Epics E07
+Data · P1 · M · **verified-local** · Issue #37 · Epics E07
 
 Resolve a reused symbol at two dates. Verify early closures and distinct settlement holidays against fixtures.
 
 Requires M02b. Decisions 136 206-210 229-230.
+
+Evidence config/calendars/xnys_2024_fixture.toml · config/calendars/us_settlement_2024_fixture.toml · config/calendars/sifma_us_2024_fixture.toml · config/calendars/xnys_exceptional_fixture.toml · crates/domain/src/instrument.rs · crates/domain/src/calendar.rs · native/src/lib.rs · migrations/versions/0014_instrument_master_and_calendars.py · backend/maxfolio/calendars.py · backend/maxfolio/instruments.py · tests/test_instruments_and_calendars.py
 
 ### M07b · Ingest versioned price histories
 

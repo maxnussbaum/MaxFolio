@@ -253,7 +253,8 @@ impl ReplayClocks {
 }
 
 /// Bitemporal stamp separating when a fact is effective from when it became known.
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct BiTemporalStamp {
     pub effective_at: Timestamp,
     pub known_at: Timestamp,
