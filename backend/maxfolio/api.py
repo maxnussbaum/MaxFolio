@@ -1745,6 +1745,8 @@ def post_price_backfill(payload: BackfillInputDTO) -> BackfillRunDTO:
         raise HTTPException(409, str(exc)) from exc
     except (PriceHistoryServiceError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(422, f"Fixture file unavailable: {exc}") from exc
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
 
@@ -1935,7 +1937,13 @@ def get_price_quarantine() -> list[PriceQuarantineDTO]:
                     schema_version=r.schema_version,
                     reason_code=r.reason_code,
                     detail=r.detail,
-                    quarantined_at=r.quarantined_at.isoformat().replace("+00:00", "Z"),
+                    quarantined_at=(
+                        r.quarantined_at.astimezone(UTC)
+                        if r.quarantined_at.tzinfo is not None
+                        else r.quarantined_at.replace(tzinfo=UTC)
+                    )
+                    .isoformat()
+                    .replace("+00:00", "Z"),
                 )
                 for r in rows
             ]

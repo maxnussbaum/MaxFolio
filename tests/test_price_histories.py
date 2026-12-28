@@ -1233,3 +1233,31 @@ def test_robin_review_fixes(
     assert len(rows) == 1
     # SQLite drops tzinfo on DateTime(timezone=True) roundtrip; assert canonical UTC 'Z' suffix
     assert rows[0]["detected_at"] == "2024-05-25T14:00:00Z"
+
+
+def test_missing_fixture_returns_422(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from fastapi.testclient import TestClient
+    from maxfolio import api
+
+    api_eng = create_engine(f"sqlite:///{tmp_path / 'fixture_422.db'}")
+    Base.metadata.create_all(api_eng)
+    monkeypatch.setattr(api, "engine", lambda: api_eng)
+    monkeypatch.setenv("MAXFOLIO_PRICE_FIXTURE", str(tmp_path / "does_not_exist.toml"))
+    client = TestClient(api.app, raise_server_exceptions=False)
+    resp = client.post(
+        "/api/v1/prices/ingest/backfill",
+        json={
+            "run_id": "r_missing_fix",
+            "idempotency_key": "ik_missing_fix",
+            "provider_id": "synth_prov_a",
+            "manifest_hash": MANIFEST_HASH,
+            "instrument_ids": ["inst_synth_eq"],
+            "start_date": "2024-05-24",
+            "end_date": "2024-05-24",
+            "processed_at": "2024-05-25T00:00:00Z",
+        },
+    )
+    assert resp.status_code == 422
+    assert "fixture" in resp.text.lower()

@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Literal, Protocol, cast
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session
 
 from maxfolio.calendars import load_calendar_layers, resolve_instrument_day
@@ -705,23 +705,36 @@ def ingest_price_chunk(
             )
             session.flush()
 
+            # Batch-load already-stored raw bars sharing any logical key in this chunk (Q232)
+            existing_by_key: dict[tuple[str, str, str, str], list[PriceBar]] = {}
+            chunk_keys = list(seen_logical_keys.keys())
+            if chunk_keys:
+                for prev in session.scalars(
+                    select(PriceBar).where(
+                        tuple_(
+                            PriceBar.instrument_id,
+                            PriceBar.granularity,
+                            PriceBar.session_date,
+                            PriceBar.venue_mic,
+                        ).in_(chunk_keys)
+                    )
+                ):
+                    p_key = (
+                        prev.instrument_id,
+                        prev.granularity,
+                        prev.session_date,
+                        prev.venue_mic,
+                    )
+                    existing_by_key.setdefault(p_key, []).append(prev)
+
             for bar, b_hash in valid_bars:
                 inst_id = str(bar["instrument_id"])
                 sess_date = str(bar["session_date"])
                 venue = str(bar["venue_mic"])
                 gran = str(bar["granularity"])
                 bar_id = f"bar_{b_hash[:24]}"
-
-                # Detect conflicts against already-stored raw bars sharing the logical key (Q232)
-                existing_same_key = list(
-                    session.scalars(
-                        select(PriceBar).where(
-                            PriceBar.instrument_id == inst_id,
-                            PriceBar.granularity == gran,
-                            PriceBar.session_date == sess_date,
-                            PriceBar.venue_mic == venue,
-                        )
-                    )
+                existing_same_key = existing_by_key.get(
+                    (inst_id, gran, sess_date, venue), []
                 )
 
                 new_bar_row = PriceBar(
