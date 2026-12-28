@@ -18,13 +18,14 @@ function renderShell(status = 'Offline') {
   )
 }
 
-test('no financial controls are enabled except Overview, Markets and Operations diagnostics', () => {
+test('no financial controls are enabled except Overview, Markets, Operations and Settings', () => {
   renderShell()
   const nav = screen.getByRole('navigation', { name: 'Workspaces' })
-  expect(nav.querySelectorAll('button:disabled').length).toBe(9)
+  expect(nav.querySelectorAll('button:disabled').length).toBe(8)
   expect(screen.getByRole('button', { name: /Overview/i })).toBeTruthy()
   expect(screen.getByRole('button', { name: /Operations/i })).toBeTruthy()
   expect(screen.getByRole('button', { name: /Markets/i })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /Settings/i })).toBeTruthy()
   expect(screen.getByText('Trading disabled')).toBeTruthy()
 
   fireEvent.change(screen.getByRole('combobox', { name: 'Appearance' }), {

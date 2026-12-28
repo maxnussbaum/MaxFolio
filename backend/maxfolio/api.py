@@ -4,11 +4,13 @@ from pathlib import Path as FilePath
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Path, Query
-from pydantic import BaseModel, ConfigDict, field_validator
+from fastapi import FastAPI, HTTPException, Path, Query, Request, Response
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+from starlette.middleware.base import RequestResponseEndpoint
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .calendars import (
@@ -31,7 +33,13 @@ from .calendars import (
     resolve_day,
     validate_and_hash_layer,
 )
-from .db import PriceConflict, PriceQuarantineRecord, engine, lookup
+from .db import (
+    OwnerAccountRecord,
+    PriceConflict,
+    PriceQuarantineRecord,
+    engine,
+    lookup,
+)
 from .degradation import (
     CheckpointDTO,
     Environment,
@@ -241,6 +249,53 @@ from .reconciliation import (
     set_position_designation,
     upsert_freshness_policy,
 )
+from .security import (
+    SESSION_COOKIE_NAME,
+    AuthenticationError,
+    AuthSessionDTO,
+    BootstrapConflictError,
+    BootstrapOwnerResultDTO,
+    CredentialIsolationError,
+    LockdownError,
+    LockdownStatusDTO,
+    MachineIdentityDTO,
+    OwnerAccountStatusDTO,
+    SecretStatusError,
+    SecurityAuditEventDTO,
+    SecurityEnvironment,
+    SecurityStatusDTO,
+    StepUpRequiredError,
+    VaultSecretMetadataDTO,
+    append_security_audit_event,
+    authenticate_machine_token,
+    authenticate_session_token,
+    authorize_secret_access,
+    bootstrap_owner,
+    build_security_status,
+    clear_lockdown,
+    create_machine_identity,
+    create_session,
+    get_auth_mode,
+    is_lockdown_active,
+    is_loopback_host,
+    is_owner_bootstrapped,
+    is_step_up_valid,
+    list_active_sessions,
+    list_machine_identities,
+    list_secret_metadata,
+    list_security_audit_events,
+    reauthenticate_session,
+    recover_owner_access,
+    revoke_machine_identity,
+    revoke_secret,
+    revoke_session,
+    rotate_secret,
+    trigger_lockdown,
+    verify_owner_password,
+)
+from .security import (
+    EnvMasterKeyProvider as _EnvMasterKeyProvider,
+)
 from .sleeve_store import (
     ConflictError,
     get_decision_envelope,
@@ -299,11 +354,163 @@ def validate_profile(value: str) -> None:
         raise ValueError("Only local and test profiles are available")
 
 
-validate_profile(os.getenv("MAXFOLIO_PROFILE", "local"))
-app: FastAPI = FastAPI(title="Maxfolio", version="0.1.0")
-app.add_middleware(
-    TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
+_PUBLIC_PATHS: frozenset[str] = frozenset(
+    {
+        "/api/v1/status",
+        "/api/v1/health/capabilities",
+        "/api/v1/security/status",
+        "/api/v1/security/bootstrap",
+        "/api/v1/security/login",
+        "/api/v1/security/recover",
+        "/openapi.json",
+        "/docs",
+        "/redoc",
+    }
 )
+
+_LOCKDOWN_EXEMPT_PREFIXES: tuple[str, ...] = (
+    "/api/v1/security/lockdown",
+    "/api/v1/security/login",
+    "/api/v1/security/logout",
+    "/api/v1/security/reauth",
+    "/api/v1/security/recover",
+    "/api/v1/security/bootstrap",
+)
+
+
+def _extract_auth_credentials(request: Request) -> tuple[str | None, str | None]:
+    session_token = request.cookies.get(SESSION_COOKIE_NAME)
+    auth_header = request.headers.get("authorization", "")
+    machine_token: str | None = None
+    if auth_header.lower().startswith("bearer "):
+        candidate = auth_header[7:].strip()
+        if candidate.startswith("mfm_"):
+            machine_token = candidate
+        elif not session_token:
+            session_token = candidate
+    return session_token, machine_token
+
+
+def _resolve_authenticated_session(
+    request: Request,
+    session: Session,
+) -> tuple[AuthSessionDTO | None, MachineIdentityDTO | None]:
+    session_token, machine_token = _extract_auth_credentials(request)
+    if session_token:
+        auth_sess = authenticate_session_token(session, session_token)
+        if auth_sess is not None:
+            return auth_sess, None
+    if machine_token:
+        ident = authenticate_machine_token(session, machine_token)
+        if ident is not None:
+            return None, ident
+    return None, None
+
+
+validate_profile(os.getenv("MAXFOLIO_PROFILE", "local"))
+_allowed_hosts_env = os.getenv("MAXFOLIO_ALLOWED_HOSTS", "")
+_allowed_hosts = (
+    [h.strip() for h in _allowed_hosts_env.split(",") if h.strip()]
+    if _allowed_hosts_env.strip()
+    else ["localhost", "127.0.0.1", "testserver"]
+)
+app: FastAPI = FastAPI(title="Maxfolio", version="0.1.0")
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=_allowed_hosts)
+
+
+@app.middleware("http")
+async def security_boundary_middleware(
+    request: Request, call_next: RequestResponseEndpoint
+) -> Response:
+    path = request.url.path
+    host = request.headers.get("host", "")
+    remote_request = not is_loopback_host(host)
+    is_api = path.startswith("/api/")
+
+    if is_api and path not in _PUBLIC_PATHS:
+        require_auth = remote_request or get_auth_mode() == "required"
+        auth_sess: AuthSessionDTO | None = None
+        auth_ident: MachineIdentityDTO | None = None
+        try:
+            with Session(engine()) as db_session:
+                bootstrapped = is_owner_bootstrapped(db_session)
+                if bootstrapped or require_auth:
+                    auth_sess, auth_ident = _resolve_authenticated_session(
+                        request, db_session
+                    )
+                if (require_auth or bootstrapped) and (
+                    auth_sess is None and auth_ident is None
+                ):
+                    append_security_audit_event(
+                        db_session,
+                        event_type="auth_denied",
+                        actor_kind="anonymous",
+                        actor_id="remote" if remote_request else "local",
+                        environment="system",
+                        outcome="denied",
+                        reason_code="missing_or_invalid_auth",
+                    )
+                    resp = JSONResponse(
+                        status_code=401,
+                        content={"detail": "Authentication required"},
+                    )
+                    resp.headers["Cache-Control"] = "no-store"
+                    return resp
+
+                if (
+                    request.method in ("POST", "PUT", "PATCH", "DELETE")
+                    and not path.startswith(_LOCKDOWN_EXEMPT_PREFIXES)
+                    and is_lockdown_active(db_session)
+                ):
+                    append_security_audit_event(
+                        db_session,
+                        event_type="lockdown_blocked_mutation",
+                        actor_kind=(
+                            "owner"
+                            if auth_sess
+                            else ("machine" if auth_ident else "anonymous")
+                        ),
+                        actor_id=(
+                            auth_sess.session_id
+                            if auth_sess
+                            else (auth_ident.identity_id if auth_ident else "local")
+                        ),
+                        environment="system",
+                        outcome="denied",
+                        reason_code="persistent_lockdown_active",
+                    )
+                    resp = JSONResponse(
+                        status_code=423,
+                        content={"detail": "System is in persistent lockdown"},
+                    )
+                    resp.headers["Cache-Control"] = "no-store"
+                    return resp
+        except KeyError:
+            if require_auth:
+                resp = JSONResponse(
+                    status_code=401,
+                    content={"detail": "Authentication required"},
+                )
+                resp.headers["Cache-Control"] = "no-store"
+                return resp
+        except SQLAlchemyError:
+            resp = JSONResponse(
+                status_code=401 if require_auth else 503,
+                content={
+                    "detail": (
+                        "Authentication required"
+                        if require_auth
+                        else "Persistence unavailable"
+                    )
+                },
+            )
+            resp.headers["Cache-Control"] = "no-store"
+            return resp
+
+    response: Response = await call_next(request)
+    if is_api:
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 class Status(BaseModel):
@@ -2400,3 +2607,592 @@ def post_export_macro_parquet(
         raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
+
+
+# ---------------------------------------------------------------------------
+# M23a: Owner Access, Sessions, Machine Identities, Vault, Lockdown & Audit
+# ---------------------------------------------------------------------------
+
+
+class BootstrapOwnerRequestDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    password: str = Field(min_length=12, max_length=256)
+    require_auth: bool = True
+
+
+class LoginOwnerRequestDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    password: str = Field(min_length=1, max_length=256)
+    client_label: str = Field(default="web-ui", max_length=128)
+
+
+class LoginOwnerResponseDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    session: AuthSessionDTO
+
+
+class ReauthOwnerRequestDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    password: str = Field(min_length=1, max_length=256)
+
+
+class RecoverOwnerRequestDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    recovery_code: str = Field(min_length=1, max_length=64)
+    new_password: str = Field(min_length=12, max_length=256)
+
+
+class CreateMachineIdentityRequestDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    name: str = Field(min_length=1, max_length=128)
+    environment: SecurityEnvironment
+    scopes: list[str] = Field(min_length=1, max_length=32)
+
+
+class CreateMachineIdentityResponseDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    token: str
+    identity: MachineIdentityDTO
+
+
+class RotateSecretRequestDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    new_plaintext: str = Field(min_length=1, max_length=4096)
+
+
+class TriggerLockdownRequestDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    reason: str = Field(min_length=1, max_length=256)
+
+
+class ClearLockdownRequestDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    confirmation_phrase: str = Field(min_length=1, max_length=64)
+    reason: str = Field(min_length=1, max_length=256)
+
+
+class CredentialAccessCheckRequestDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    caller_environment: SecurityEnvironment
+    caller_role: str = Field(min_length=1, max_length=64)
+    secret_environment: SecurityEnvironment
+    secret_purpose: str = Field(min_length=1, max_length=64)
+
+
+class CredentialAccessCheckResponseDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    allowed: bool
+    reason: str
+
+
+def _cookie_secure() -> bool:
+    return os.getenv("MAXFOLIO_COOKIE_SECURE", "0") == "1"
+
+
+def _require_owner_only(request: Request, session: Session) -> None:
+    """Reject machine identities on owner-only security management routes."""
+    auth_sess, auth_ident = _resolve_authenticated_session(request, session)
+    if auth_ident is not None and auth_sess is None:
+        raise HTTPException(403, "Owner session required")
+
+
+def _require_step_up_if_bootstrapped(
+    request: Request,
+    session: Session,
+) -> tuple[str, str, bool]:
+    """Return (actor_kind, actor_id, step_up_valid)."""
+    auth_sess, auth_ident = _resolve_authenticated_session(request, session)
+    if auth_sess is not None:
+        account = session.get(OwnerAccountRecord, "owner")
+        window = account.reauth_window_seconds if account is not None else 300
+        return (
+            "owner",
+            auth_sess.session_id,
+            is_step_up_valid(auth_sess, window_seconds=window),
+        )
+    if auth_ident is not None:
+        return "machine", auth_ident.identity_id, False
+    if not is_owner_bootstrapped(session):
+        return "owner", "local-unbootstrapped", True
+    return "anonymous", "unknown", False
+
+
+@app.get(
+    "/api/v1/security/status",
+    operation_id="getSecurityStatus",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_security_status_route() -> SecurityStatusDTO:
+    try:
+        with Session(engine()) as session:
+            return build_security_status(session)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/security/bootstrap",
+    operation_id="bootstrapOwner",
+    responses={
+        403: {"description": "Bootstrap is loopback-only"},
+        409: {"description": "Owner already bootstrapped"},
+        422: {"description": "Invalid password policy"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_bootstrap_owner_route(
+    payload: BootstrapOwnerRequestDTO,
+    request: Request,
+) -> BootstrapOwnerResultDTO:
+    if not is_loopback_host(request.headers.get("host", "")):
+        raise HTTPException(403, "Initial owner bootstrap is restricted to loopback")
+    try:
+        with Session(engine()) as session:
+            return bootstrap_owner(
+                session,
+                payload.password,
+                require_auth=payload.require_auth,
+            )
+    except BootstrapConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/security/login",
+    operation_id="loginOwner",
+    responses={
+        401: {"description": "Invalid credentials or account locked"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_login_owner_route(
+    payload: LoginOwnerRequestDTO,
+    request: Request,
+    response: Response,
+) -> LoginOwnerResponseDTO:
+    try:
+        with Session(engine()) as session:
+            if not verify_owner_password(session, payload.password):
+                raise HTTPException(401, "Invalid credentials")
+            is_remote = not is_loopback_host(request.headers.get("host", ""))
+            raw_token, auth_sess = create_session(
+                session,
+                client_label=payload.client_label,
+                is_remote=is_remote,
+            )
+            response.set_cookie(
+                key=SESSION_COOKIE_NAME,
+                value=raw_token,
+                httponly=True,
+                samesite="strict",
+                secure=_cookie_secure(),
+                path="/",
+            )
+            return LoginOwnerResponseDTO(session=auth_sess)
+    except AuthenticationError as exc:
+        raise HTTPException(401, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/security/logout",
+    operation_id="logoutOwner",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def post_logout_owner_route(
+    request: Request,
+    response: Response,
+) -> dict[str, str]:
+    try:
+        with Session(engine()) as session:
+            auth_sess, _ = _resolve_authenticated_session(request, session)
+            if auth_sess is not None:
+                revoke_session(session, session_id=auth_sess.session_id)
+            response.delete_cookie(key=SESSION_COOKIE_NAME, path="/")
+            return {"status": "logged_out"}
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/security/reauth",
+    operation_id="reauthenticateOwner",
+    responses={
+        401: {"description": "Invalid credentials or missing session"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_reauth_owner_route(
+    payload: ReauthOwnerRequestDTO,
+    request: Request,
+) -> AuthSessionDTO:
+    try:
+        with Session(engine()) as session:
+            auth_sess, _ = _resolve_authenticated_session(request, session)
+            if auth_sess is None:
+                raise HTTPException(401, "Active owner session required")
+            pw = payload.password
+            return reauthenticate_session(
+                session,
+                session_id=auth_sess.session_id,
+                password=pw,
+            )
+    except AuthenticationError as exc:
+        raise HTTPException(401, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/security/recover",
+    operation_id="recoverOwnerAccess",
+    responses={
+        401: {"description": "Invalid or already-used recovery code"},
+        422: {"description": "Invalid password policy"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_recover_owner_route(
+    payload: RecoverOwnerRequestDTO,
+) -> OwnerAccountStatusDTO:
+    try:
+        with Session(engine()) as session:
+            new_pw = payload.new_password
+            return recover_owner_access(
+                session,
+                recovery_code=payload.recovery_code,
+                new_password=new_pw,
+            )
+    except AuthenticationError as exc:
+        raise HTTPException(401, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/security/sessions",
+    operation_id="listSecuritySessions",
+    responses={
+        403: {"description": "Owner session required"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_security_sessions_route(request: Request) -> list[AuthSessionDTO]:
+    try:
+        with Session(engine()) as session:
+            _require_owner_only(request, session)
+            return list_active_sessions(session)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/security/sessions/{session_id}/revoke",
+    operation_id="revokeSecuritySession",
+    responses={
+        403: {"description": "Owner session required"},
+        404: {"description": "Session not found"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_revoke_security_session_route(
+    session_id: Annotated[str, Path(min_length=1, max_length=128)],
+    request: Request,
+) -> AuthSessionDTO:
+    try:
+        with Session(engine()) as session:
+            _require_owner_only(request, session)
+            return revoke_session(session, session_id=session_id)
+    except AuthenticationError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/security/machine-identities",
+    operation_id="listMachineIdentities",
+    responses={
+        403: {"description": "Owner session required"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_machine_identities_route(request: Request) -> list[MachineIdentityDTO]:
+    try:
+        with Session(engine()) as session:
+            _require_owner_only(request, session)
+            return list_machine_identities(session)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/security/machine-identities",
+    operation_id="createMachineIdentity",
+    responses={
+        403: {"description": "Credential isolation denied or step-up required"},
+        422: {"description": "Invalid scope"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_create_machine_identity_route(
+    payload: CreateMachineIdentityRequestDTO,
+    request: Request,
+) -> CreateMachineIdentityResponseDTO:
+    try:
+        with Session(engine()) as session:
+            _, _, step_up = _require_step_up_if_bootstrapped(request, session)
+            if not step_up:
+                raise HTTPException(403, "Step-up re-authentication required")
+            raw_token, ident = create_machine_identity(
+                session,
+                name=payload.name,
+                environment=payload.environment,
+                scopes=payload.scopes,
+            )
+            return CreateMachineIdentityResponseDTO(token=raw_token, identity=ident)
+    except CredentialIsolationError as exc:
+        raise HTTPException(403, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/security/machine-identities/{identity_id}/revoke",
+    operation_id="revokeMachineIdentity",
+    responses={
+        403: {"description": "Owner session required"},
+        404: {"description": "Machine identity not found"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_revoke_machine_identity_route(
+    identity_id: Annotated[str, Path(min_length=1, max_length=128)],
+    request: Request,
+) -> MachineIdentityDTO:
+    try:
+        with Session(engine()) as session:
+            _require_owner_only(request, session)
+            return revoke_machine_identity(session, identity_id=identity_id)
+    except AuthenticationError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/security/secrets",
+    operation_id="listVaultSecretsMetadata",
+    responses={
+        403: {"description": "Owner session required"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_vault_secrets_route(request: Request) -> list[VaultSecretMetadataDTO]:
+    try:
+        with Session(engine()) as session:
+            _require_owner_only(request, session)
+            return list_secret_metadata(session)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/security/secrets/{secret_id}/rotate",
+    operation_id="rotateVaultSecret",
+    responses={
+        403: {"description": "Step-up required or vault key unavailable"},
+        404: {"description": "Secret not found or revoked"},
+        422: {"description": "Invalid secret value"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_rotate_vault_secret_route(
+    secret_id: Annotated[str, Path(min_length=1, max_length=128)],
+    payload: RotateSecretRequestDTO,
+    request: Request,
+) -> VaultSecretMetadataDTO:
+    try:
+        with Session(engine()) as session:
+            _, _, step_up = _require_step_up_if_bootstrapped(request, session)
+            if not step_up:
+                raise HTTPException(403, "Step-up re-authentication required")
+            return rotate_secret(
+                session,
+                key_provider=_EnvMasterKeyProvider(),
+                secret_id=secret_id,
+                new_plaintext=payload.new_plaintext,
+            )
+    except CredentialIsolationError as exc:
+        raise HTTPException(403, str(exc)) from exc
+    except SecretStatusError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/security/secrets/{secret_id}/revoke",
+    operation_id="revokeVaultSecret",
+    responses={
+        403: {"description": "Step-up required"},
+        404: {"description": "Secret not found"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_revoke_vault_secret_route(
+    secret_id: Annotated[str, Path(min_length=1, max_length=128)],
+    request: Request,
+) -> VaultSecretMetadataDTO:
+    try:
+        with Session(engine()) as session:
+            _, _, step_up = _require_step_up_if_bootstrapped(request, session)
+            if not step_up:
+                raise HTTPException(403, "Step-up re-authentication required")
+            return revoke_secret(session, secret_id=secret_id)
+    except SecretStatusError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/security/lockdown/trigger",
+    operation_id="triggerSecurityLockdown",
+    responses={
+        403: {"description": "Owner session required"},
+        422: {"description": "Invalid reason"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_trigger_lockdown_route(
+    payload: TriggerLockdownRequestDTO,
+    request: Request,
+) -> LockdownStatusDTO:
+    try:
+        with Session(engine()) as session:
+            _require_owner_only(request, session)
+            actor_kind, actor_id, _ = _require_step_up_if_bootstrapped(request, session)
+            return trigger_lockdown(
+                session,
+                reason=payload.reason,
+                actor_kind=actor_kind,
+                actor_id=actor_id,
+            )
+    except LockdownError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/security/lockdown/clear",
+    operation_id="clearSecurityLockdown",
+    responses={
+        403: {"description": "Step-up re-authentication required"},
+        422: {"description": "Invalid confirmation phrase or reason"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_clear_lockdown_route(
+    payload: ClearLockdownRequestDTO,
+    request: Request,
+) -> LockdownStatusDTO:
+    try:
+        with Session(engine()) as session:
+            actor_kind, actor_id, step_up = _require_step_up_if_bootstrapped(
+                request, session
+            )
+            return clear_lockdown(
+                session,
+                confirmation_phrase=payload.confirmation_phrase,
+                reason=payload.reason,
+                actor_kind=actor_kind,
+                actor_id=actor_id,
+                step_up_valid=step_up,
+            )
+    except StepUpRequiredError as exc:
+        raise HTTPException(403, str(exc)) from exc
+    except LockdownError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/security/audit-events",
+    operation_id="listSecurityAuditEvents",
+    responses={
+        403: {"description": "Owner session required"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_security_audit_events_route(
+    request: Request,
+    limit: int = Query(default=100, ge=1, le=500),
+) -> list[SecurityAuditEventDTO]:
+    try:
+        with Session(engine()) as session:
+            _require_owner_only(request, session)
+            return list_security_audit_events(session, limit=limit)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/security/check-credential-access",
+    operation_id="checkCredentialAccess",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def post_check_credential_access_route(
+    payload: CredentialAccessCheckRequestDTO,
+) -> CredentialAccessCheckResponseDTO:
+    try:
+        authorize_secret_access(
+            payload.caller_environment,
+            payload.caller_role,
+            payload.secret_environment,
+            payload.secret_purpose,
+        )
+        return CredentialAccessCheckResponseDTO(
+            allowed=True,
+            reason="Authorized under environment and role policy",
+        )
+    except CredentialIsolationError as exc:
+        try:
+            with Session(engine()) as session:
+                append_security_audit_event(
+                    session,
+                    event_type="credential_isolation_denied",
+                    actor_kind="diagnostic",
+                    actor_id=payload.caller_role,
+                    environment=payload.caller_environment,
+                    outcome="denied",
+                    reason_code="policy_check_denied",
+                )
+        except (KeyError, SQLAlchemyError):
+            pass
+        return CredentialAccessCheckResponseDTO(allowed=False, reason=str(exc))

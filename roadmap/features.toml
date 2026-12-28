@@ -788,11 +788,11 @@ epic = "Readiness"
 title = "Harden owner access"
 priority = "P0"
 size = "L"
-status = "planned"
+status = "verified-local"
 dependencies = ["M04c","M05a"]
 requirements = "401-438"
 acceptance = "Require authentication for remote access. Deny research credentials, redact logs and verify persistent lockdown."
-evidence = []
+evidence = ["backend/maxfolio/security.py","backend/maxfolio/api.py","migrations/versions/0017_owner_access_security.py","tests/test_security.py","tests/test_security_api.py","infra/postgres-init/01-roles.sh","compose.yaml","infra/site.conf","scripts/verify_compose.py","tests/test_compose_verify.py","formal/owner_access_lockdown.qnt","frontend/src/SettingsPanel.tsx","frontend/src/SettingsPanel.test.tsx","docs/THREAT_MODEL.md","docs/OPERATIONS.md","SECURITY.md"]
 github_issue = 52
 
 [[feature]]

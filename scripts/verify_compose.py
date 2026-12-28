@@ -5,8 +5,17 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
+
+REQUIRED_ROLE_ENV_KEYS: tuple[str, ...] = (
+    "DB_ADMIN_PASSWORD",
+    "MIGRATE_DB_PASSWORD",
+    "APP_DB_PASSWORD",
+    "TEMPORAL_DB_PASSWORD",
+    "MAXFOLIO_VAULT_MASTER_KEY",
+)
 
 
 def _as_object_dict(value: object, context: str) -> dict[str, object]:
@@ -149,6 +158,51 @@ def validate_receipt_equality(
         )
 
 
+def parse_env_file(raw: str) -> dict[str, str]:
+    """Parse ``.env`` text into a key/value mapping without echoing values."""
+    env_map: dict[str, str] = {}
+    for lineno, line in enumerate(raw.splitlines(), start=1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if "=" not in stripped:
+            raise ValueError(f"env line {lineno} must be in KEY=VALUE format")
+        key, value = stripped.split("=", 1)
+        clean_key = key.strip()
+        if not clean_key:
+            raise ValueError(f"env line {lineno} is missing a variable name")
+        clean_value = value.strip()
+        if (
+            len(clean_value) >= 2
+            and clean_value[0] == clean_value[-1]
+            and clean_value[0] in ("'", '"')
+        ):
+            clean_value = clean_value[1:-1]
+        env_map[clean_key] = clean_value
+    return env_map
+
+
+def validate_role_separation(env_map: Mapping[str, str]) -> None:
+    """Validate required DB role passwords and vault master key are present and distinct.
+
+    Error messages intentionally include only variable names, never secret values.
+    """
+    seen_values: dict[str, str] = {}
+    for key in REQUIRED_ROLE_ENV_KEYS:
+        raw_value = env_map.get(key)
+        if raw_value is None:
+            raise ValueError(f"missing required environment variable: {key}")
+        value = raw_value.strip()
+        if not value:
+            raise ValueError(f"environment variable must not be empty: {key}")
+        prior_key = seen_values.get(value)
+        if prior_key is not None:
+            raise ValueError(
+                f"environment variables must have distinct values: {prior_key} and {key}"
+            )
+        seen_values[value] = key
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Verify clean Docker Compose startup invariants for MaxFolio."
@@ -169,10 +223,21 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Validate two receipt JSON files match (and optionally share an expected id).",
     )
+    mode.add_argument(
+        "--check-roles",
+        action="store_true",
+        help="Validate .env (or --env-file) has distinct non-empty DB role passwords and vault key.",
+    )
     parser.add_argument("--first", type=Path, help="Path to first receipt JSON file.")
     parser.add_argument("--second", type=Path, help="Path to second receipt JSON file.")
     parser.add_argument(
         "--expected-id", type=str, default=None, help="Expected receipt id."
+    )
+    parser.add_argument(
+        "--env-file",
+        type=str,
+        default=".env",
+        help="Path to env file for --check-roles, or '-' to read from stdin.",
     )
     return parser
 
@@ -181,9 +246,11 @@ class _CliArgs(argparse.Namespace):
     check_ports: bool = False
     check_status: bool = False
     check_receipts: bool = False
+    check_roles: bool = False
     first: Path | None = None
     second: Path | None = None
     expected_id: str | None = None
+    env_file: str = ".env"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -204,6 +271,13 @@ def main(argv: list[str] | None = None) -> int:
                 second_raw,
                 expected_id=args.expected_id,
             )
+        elif args.check_roles:
+            raw_env = (
+                sys.stdin.read()
+                if args.env_file == "-"
+                else Path(args.env_file).read_text(encoding="utf-8")
+            )
+            validate_role_separation(parse_env_file(raw_env))
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
