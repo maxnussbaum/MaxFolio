@@ -6,6 +6,7 @@ pub mod capability;
 pub mod clock;
 pub mod decision;
 pub mod execution_mode;
+pub mod holdings_macro;
 pub mod identity;
 pub mod instrument;
 pub mod price_history;

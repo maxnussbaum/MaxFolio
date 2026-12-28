@@ -250,11 +250,13 @@ Evidence crates/domain/src/price_history.rs · migrations/versions/0015_price_hi
 
 ### M07c · Load holdings and macro vintages
 
-Data · P1 · M · **planned** · Issue #39 · Epics E07
+Data · P1 · M · **verified-local** · Issue #39 · Epics E07
 
 Resolve nested funds without cycles. Disclose unknown exposure and distinguish revised macro values from first release.
 
 Requires M07b. Decisions 218-219 226-228 240.
+
+Evidence crates/domain/src/holdings_macro.rs · migrations/versions/0016_holdings_and_macro_vintages.py · backend/maxfolio/holdings_macro.py · backend/maxfolio/holdings_macro_store.py · config/holdings/synthetic_holdings_v1.toml · config/macro/synthetic_macro_vintages_v1.toml · frontend/src/MarketsPanel.tsx · tests/test_holdings_macro.py
 
 ### M08a · Onboard manual and direct accounts
 

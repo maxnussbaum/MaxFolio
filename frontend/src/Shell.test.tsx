@@ -18,6 +18,6 @@ test('no financial controls are enabled except Markets and Operations diagnostic
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'dark' } })
   expect(document.querySelector('[data-theme="dark"]')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: /Markets/i }))
-  expect(screen.getByText(/Markets & price history coverage/i)).toBeTruthy()
+  expect(screen.getByText(/Markets, holdings & macro vintages/i)).toBeTruthy()
 })
 
