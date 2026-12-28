@@ -1193,6 +1193,7 @@ def post_simulate_telemetry(
         component=req.component,
         replay_enabled=False,
     )
+    # Per-request queue exercises the real BoundedDeliveryQueue -> Sink path for a single simulated event.
     queue: BoundedDeliveryQueue[TelemetryEventDTO] = BoundedDeliveryQueue(max_size=16)
     accepted = queue.enqueue(event)
     sink = SimulatedPostHogSink(online=req.posthog_online)

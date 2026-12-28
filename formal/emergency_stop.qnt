@@ -48,21 +48,26 @@ module emergency_stop {
     lastRemediation' = lastRemediation,
   }
 
-  action resumeGlobalStop(confirmed: bool, hasReason: bool) = all {
+  action resumeGlobalStop(confirmed: bool, hasReason: bool): bool = all {
     globalStopped == true,
-    if (confirmed and hasReason) all {
-      globalStopped' = false,
-      lastResumeValid' = true,
-    } else all {
-      globalStopped' = true,
-      lastResumeValid' = false,
+    any {
+      all {
+        confirmed and hasReason,
+        globalStopped' = false,
+        lastResumeValid' = true,
+      },
+      all {
+        not(confirmed and hasReason),
+        globalStopped' = true,
+        lastResumeValid' = false,
+      },
     },
     envStopped' = envStopped,
     incidentCount' = incidentCount,
     lastRemediation' = lastRemediation,
   }
 
-  action triggerEnvStop(env: str) = all {
+  action triggerEnvStop(env: str): bool = all {
     ENVS.contains(env),
     envStopped' = envStopped.set(env, true),
     globalStopped' = globalStopped,
@@ -71,22 +76,27 @@ module emergency_stop {
     lastRemediation' = "trigger_environment_stop",
   }
 
-  action resumeEnvStop(env: str, confirmed: bool, hasReason: bool) = all {
+  action resumeEnvStop(env: str, confirmed: bool, hasReason: bool): bool = all {
     ENVS.contains(env),
     envStopped.get(env) == true,
-    if (confirmed and hasReason) all {
-      envStopped' = envStopped.set(env, false),
-      lastResumeValid' = true,
-    } else all {
-      envStopped' = envStopped,
-      lastResumeValid' = false,
+    any {
+      all {
+        confirmed and hasReason,
+        envStopped' = envStopped.set(env, false),
+        lastResumeValid' = true,
+      },
+      all {
+        not(confirmed and hasReason),
+        envStopped' = envStopped,
+        lastResumeValid' = false,
+      },
     },
     globalStopped' = globalStopped,
     incidentCount' = incidentCount,
     lastRemediation' = lastRemediation,
   }
 
-  action recordGroupedIncident(remediation: str) = all {
+  action recordGroupedIncident(remediation: str): bool = all {
     ALLOWED_REMEDIATIONS.contains(remediation),
     incidentCount' = incidentCount + 1,
     lastRemediation' = remediation,
@@ -95,20 +105,28 @@ module emergency_stop {
     lastResumeValid' = lastResumeValid,
   }
 
-  action step = any {
-    triggerGlobalStop,
-    resumeGlobalStop(true, true),
-    resumeGlobalStop(false, true),
-    resumeGlobalStop(true, false),
+  action stepEnvStop = {
     nondet e = ENVS.oneOf()
     any {
       triggerEnvStop(e),
       resumeEnvStop(e, true, true),
       resumeEnvStop(e, false, true),
       resumeEnvStop(e, true, false),
-    },
+    }
+  }
+
+  action stepIncident = {
     nondet r = ALLOWED_REMEDIATIONS.oneOf()
-    recordGroupedIncident(r),
+    recordGroupedIncident(r)
+  }
+
+  action step = any {
+    triggerGlobalStop,
+    resumeGlobalStop(true, true),
+    resumeGlobalStop(false, true),
+    resumeGlobalStop(true, false),
+    stepEnvStop,
+    stepIncident,
   }
 
   val inv_global_blocks_all =

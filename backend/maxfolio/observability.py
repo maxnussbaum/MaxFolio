@@ -1045,7 +1045,8 @@ def record_incident(
         if not suppressed:
             row.last_alerted_at = ts
 
-    assert row is not None
+    if row is None:
+        raise RuntimeError("Internal error: incident row was not initialized")
     session.commit()
 
     if not row.alert_suppressed and email_sink is not None and policy.email_enabled:
