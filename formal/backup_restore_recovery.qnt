@@ -160,13 +160,13 @@ module backup_restore_recovery {
     gateState' = "draining",
     lastSideEffectAllowed' = false,
     drainCompleted' = false,
+    deployApproved' = false,
     manifestVerified' = manifestVerified,
     integrityPassed' = integrityPassed,
     analyticsStarted' = analyticsStarted,
     activeOwnerCount' = activeOwnerCount,
     fencingToken' = fencingToken,
     hasRollbackOrVerifiedBackup' = hasRollbackOrVerifiedBackup,
-    deployApproved' = deployApproved,
   }
 
   action completeDrain = all {
