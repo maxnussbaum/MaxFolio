@@ -410,3 +410,27 @@ def compute_adaptive_poll_interval_json(
     base_seconds: int,
     max_seconds: int,
 ) -> str: ...
+def validate_holdings_snapshot_json(payload_json: str) -> str: ...
+def resolve_look_through_json(
+    root_instrument_id: str,
+    snapshots_json: str,
+    as_of_known_at: str,
+    max_depth: int = 16,
+) -> str: ...
+def compute_holdings_coverage_json(
+    instrument_ids_json: str,
+    snapshots_json: str,
+    as_of_known_at: str,
+) -> str: ...
+def validate_macro_series_json(payload_json: str) -> str: ...
+def resolve_macro_vintages_json(
+    observations_json: str,
+    as_of_known_at: str,
+    mode: str,
+) -> str: ...
+def resolve_yield_curve_json(
+    series_defs_json: str,
+    observations_json: str,
+    curve_date: str,
+    as_of_known_at: str,
+) -> str: ...

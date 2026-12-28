@@ -2036,6 +2036,42 @@
         "title": "EmergencyStopsResponseDTO",
         "type": "object"
       },
+      "ExportHoldingsParquetRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "parent_instrument_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Instrument Id"
+          }
+        },
+        "title": "ExportHoldingsParquetRequestDTO",
+        "type": "object"
+      },
+      "ExportMacroParquetRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "series_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series Id"
+          }
+        },
+        "title": "ExportMacroParquetRequestDTO",
+        "type": "object"
+      },
       "ExportParquetResponseDTO": {
         "additionalProperties": false,
         "properties": {
@@ -2656,6 +2692,282 @@
         "title": "HeartbeatStatusDTO",
         "type": "object"
       },
+      "HoldingEntryInput": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Class"
+          },
+          "child_instrument_id": {
+            "title": "Child Instrument Id",
+            "type": "string"
+          },
+          "child_is_registered": {
+            "default": false,
+            "title": "Child Is Registered",
+            "type": "boolean"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
+          "weight_str": {
+            "title": "Weight Str",
+            "type": "string"
+          }
+        },
+        "required": [
+          "child_instrument_id",
+          "weight_str"
+        ],
+        "title": "HoldingEntryInput",
+        "type": "object"
+      },
+      "HoldingsCoverageResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of_known_at": {
+            "title": "As Of Known At",
+            "type": "string"
+          },
+          "coverage_ratio_str": {
+            "title": "Coverage Ratio Str",
+            "type": "string"
+          },
+          "disclosed_count": {
+            "title": "Disclosed Count",
+            "type": "integer"
+          },
+          "instruments": {
+            "items": {
+              "$ref": "#/components/schemas/InstrumentHoldingsCoverageView"
+            },
+            "title": "Instruments",
+            "type": "array"
+          },
+          "missing_count": {
+            "title": "Missing Count",
+            "type": "integer"
+          },
+          "requested_count": {
+            "title": "Requested Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "as_of_known_at",
+          "requested_count",
+          "disclosed_count",
+          "missing_count",
+          "coverage_ratio_str",
+          "instruments"
+        ],
+        "title": "HoldingsCoverageResponse",
+        "type": "object"
+      },
+      "HoldingsSnapshotCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of_date": {
+            "title": "As Of Date",
+            "type": "string"
+          },
+          "disclosure_source": {
+            "title": "Disclosure Source",
+            "type": "string"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/HoldingEntryInput"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "is_synthetic": {
+            "default": true,
+            "title": "Is Synthetic",
+            "type": "boolean"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "manifest_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manifest Hash"
+          },
+          "parent_instrument_id": {
+            "title": "Parent Instrument Id",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "published_at": {
+            "title": "Published At",
+            "type": "string"
+          },
+          "reported_total_weight_str": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported Total Weight Str"
+          },
+          "snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Id"
+          }
+        },
+        "required": [
+          "parent_instrument_id",
+          "provider_id",
+          "as_of_date",
+          "disclosure_source",
+          "effective_at",
+          "published_at",
+          "known_at",
+          "entries"
+        ],
+        "title": "HoldingsSnapshotCreate",
+        "type": "object"
+      },
+      "HoldingsSnapshotView": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of_date": {
+            "title": "As Of Date",
+            "type": "string"
+          },
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "disclosed_weight_str": {
+            "title": "Disclosed Weight Str",
+            "type": "string"
+          },
+          "disclosure_source": {
+            "title": "Disclosure Source",
+            "type": "string"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/HoldingEntryInput"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "entry_count": {
+            "title": "Entry Count",
+            "type": "integer"
+          },
+          "is_synthetic": {
+            "title": "Is Synthetic",
+            "type": "boolean"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "parent_instrument_id": {
+            "title": "Parent Instrument Id",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "published_at": {
+            "title": "Published At",
+            "type": "string"
+          },
+          "reported_total_weight_str": {
+            "title": "Reported Total Weight Str",
+            "type": "string"
+          },
+          "snapshot_id": {
+            "title": "Snapshot Id",
+            "type": "string"
+          },
+          "unknown_weight_str": {
+            "title": "Unknown Weight Str",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_id",
+          "parent_instrument_id",
+          "provider_id",
+          "as_of_date",
+          "disclosure_source",
+          "reported_total_weight_str",
+          "disclosed_weight_str",
+          "unknown_weight_str",
+          "entry_count",
+          "effective_at",
+          "published_at",
+          "known_at",
+          "is_synthetic",
+          "content_hash",
+          "entries"
+        ],
+        "title": "HoldingsSnapshotView",
+        "type": "object"
+      },
       "IncidentDTO": {
         "properties": {
           "actionable_hint": {
@@ -3058,6 +3370,68 @@
           "bank"
         ],
         "title": "InstrumentDayContextDTO",
+        "type": "object"
+      },
+      "InstrumentHoldingsCoverageView": {
+        "additionalProperties": false,
+        "properties": {
+          "disclosed_weight_str": {
+            "title": "Disclosed Weight Str",
+            "type": "string"
+          },
+          "has_disclosure": {
+            "title": "Has Disclosure",
+            "type": "boolean"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "latest_as_of_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest As Of Date"
+          },
+          "latest_known_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Known At"
+          },
+          "snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Id"
+          },
+          "unknown_weight_str": {
+            "title": "Unknown Weight Str",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instrument_id",
+          "has_disclosure",
+          "disclosed_weight_str",
+          "unknown_weight_str"
+        ],
+        "title": "InstrumentHoldingsCoverageView",
         "type": "object"
       },
       "InstrumentInputDTO": {
@@ -3541,6 +3915,442 @@
           "recent_history"
         ],
         "title": "LocalDiagnosticsDTO",
+        "type": "object"
+      },
+      "LookThroughResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of_known_at": {
+            "title": "As Of Known At",
+            "type": "string"
+          },
+          "disclosed_weight_str": {
+            "title": "Disclosed Weight Str",
+            "type": "string"
+          },
+          "leaf_exposures": {
+            "items": {
+              "$ref": "#/components/schemas/ResolvedLeafView"
+            },
+            "title": "Leaf Exposures",
+            "type": "array"
+          },
+          "max_depth": {
+            "title": "Max Depth",
+            "type": "integer"
+          },
+          "max_depth_reached": {
+            "title": "Max Depth Reached",
+            "type": "integer"
+          },
+          "root_instrument_id": {
+            "title": "Root Instrument Id",
+            "type": "string"
+          },
+          "total_weight_str": {
+            "title": "Total Weight Str",
+            "type": "string"
+          },
+          "undisclosed_nodes": {
+            "items": {
+              "$ref": "#/components/schemas/UndisclosedNodeView"
+            },
+            "title": "Undisclosed Nodes",
+            "type": "array"
+          },
+          "unknown_exposure_str": {
+            "title": "Unknown Exposure Str",
+            "type": "string"
+          },
+          "used_snapshot_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Used Snapshot Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "root_instrument_id",
+          "as_of_known_at",
+          "max_depth",
+          "max_depth_reached",
+          "leaf_exposures",
+          "disclosed_weight_str",
+          "unknown_exposure_str",
+          "total_weight_str",
+          "undisclosed_nodes",
+          "used_snapshot_ids"
+        ],
+        "title": "LookThroughResponse",
+        "type": "object"
+      },
+      "MacroObservationCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "is_synthetic": {
+            "default": true,
+            "title": "Is Synthetic",
+            "type": "boolean"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "manifest_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manifest Hash"
+          },
+          "observation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation Id"
+          },
+          "observation_period": {
+            "title": "Observation Period",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "published_at": {
+            "title": "Published At",
+            "type": "string"
+          },
+          "revision_number": {
+            "minimum": 1.0,
+            "title": "Revision Number",
+            "type": "integer"
+          },
+          "series_id": {
+            "title": "Series Id",
+            "type": "string"
+          },
+          "value_str": {
+            "title": "Value Str",
+            "type": "string"
+          }
+        },
+        "required": [
+          "series_id",
+          "provider_id",
+          "observation_period",
+          "value_str",
+          "revision_number",
+          "effective_at",
+          "published_at",
+          "known_at"
+        ],
+        "title": "MacroObservationCreate",
+        "type": "object"
+      },
+      "MacroSeriesCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "frequency": {
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly",
+              "quarterly",
+              "annual",
+              "event_driven"
+            ],
+            "title": "Frequency",
+            "type": "string"
+          },
+          "is_synthetic": {
+            "default": true,
+            "title": "Is Synthetic",
+            "type": "boolean"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "manifest_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manifest Hash"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "reference_series_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Series Id"
+          },
+          "series_id": {
+            "title": "Series Id",
+            "type": "string"
+          },
+          "series_kind": {
+            "enum": [
+              "economic_indicator",
+              "yield_curve_point",
+              "credit_spread",
+              "financing_rate"
+            ],
+            "title": "Series Kind",
+            "type": "string"
+          },
+          "tenor_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenor Months"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "series_id",
+          "series_kind",
+          "name",
+          "unit",
+          "frequency",
+          "provider_id",
+          "known_at"
+        ],
+        "title": "MacroSeriesCreate",
+        "type": "object"
+      },
+      "MacroSeriesView": {
+        "additionalProperties": false,
+        "properties": {
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "frequency": {
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly",
+              "quarterly",
+              "annual",
+              "event_driven"
+            ],
+            "title": "Frequency",
+            "type": "string"
+          },
+          "is_synthetic": {
+            "title": "Is Synthetic",
+            "type": "boolean"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "reference_series_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Series Id"
+          },
+          "series_id": {
+            "title": "Series Id",
+            "type": "string"
+          },
+          "series_kind": {
+            "enum": [
+              "economic_indicator",
+              "yield_curve_point",
+              "credit_spread",
+              "financing_rate"
+            ],
+            "title": "Series Kind",
+            "type": "string"
+          },
+          "tenor_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenor Months"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "series_id",
+          "series_kind",
+          "name",
+          "unit",
+          "frequency",
+          "provider_id",
+          "known_at",
+          "is_synthetic",
+          "content_hash"
+        ],
+        "title": "MacroSeriesView",
+        "type": "object"
+      },
+      "MacroVintageView": {
+        "additionalProperties": false,
+        "properties": {
+          "delta_from_first_release_str": {
+            "title": "Delta From First Release Str",
+            "type": "string"
+          },
+          "effective_at": {
+            "title": "Effective At",
+            "type": "string"
+          },
+          "first_release_value_str": {
+            "title": "First Release Value Str",
+            "type": "string"
+          },
+          "is_revised": {
+            "title": "Is Revised",
+            "type": "boolean"
+          },
+          "is_synthetic": {
+            "title": "Is Synthetic",
+            "type": "boolean"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "observation_id": {
+            "title": "Observation Id",
+            "type": "string"
+          },
+          "observation_period": {
+            "title": "Observation Period",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "published_at": {
+            "title": "Published At",
+            "type": "string"
+          },
+          "release_kind": {
+            "enum": [
+              "first_release",
+              "revised"
+            ],
+            "title": "Release Kind",
+            "type": "string"
+          },
+          "revision_number": {
+            "title": "Revision Number",
+            "type": "integer"
+          },
+          "series_id": {
+            "title": "Series Id",
+            "type": "string"
+          },
+          "value_str": {
+            "title": "Value Str",
+            "type": "string"
+          }
+        },
+        "required": [
+          "observation_id",
+          "series_id",
+          "provider_id",
+          "observation_period",
+          "value_str",
+          "revision_number",
+          "release_kind",
+          "is_revised",
+          "first_release_value_str",
+          "delta_from_first_release_str",
+          "effective_at",
+          "published_at",
+          "known_at",
+          "is_synthetic"
+        ],
+        "title": "MacroVintageView",
         "type": "object"
       },
       "MarketDataProviderDTO": {
@@ -4170,6 +4980,28 @@
           "created_at"
         ],
         "title": "OperationalEventDTO",
+        "type": "object"
+      },
+      "ParquetExportResultDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "file_count": {
+            "title": "File Count",
+            "type": "integer"
+          },
+          "files_written": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Files Written",
+            "type": "array"
+          }
+        },
+        "required": [
+          "files_written",
+          "file_count"
+        ],
+        "title": "ParquetExportResultDTO",
         "type": "object"
       },
       "PassiveDefaultRequest": {
@@ -5771,6 +6603,69 @@
         "title": "ResolvedDayDTO",
         "type": "object"
       },
+      "ResolvedLeafView": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Class"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
+          "source_paths": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Source Paths",
+            "type": "array"
+          },
+          "weight_str": {
+            "title": "Weight Str",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instrument_id",
+          "weight_str",
+          "source_paths"
+        ],
+        "title": "ResolvedLeafView",
+        "type": "object"
+      },
       "ResumeEmergencyStopRequest": {
         "additionalProperties": false,
         "properties": {
@@ -6912,6 +7807,38 @@
         "title": "TriggerEmergencyStopRequest",
         "type": "object"
       },
+      "UndisclosedNodeView": {
+        "additionalProperties": false,
+        "properties": {
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "path": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Path",
+            "type": "array"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "weight_str": {
+            "title": "Weight Str",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instrument_id",
+          "weight_str",
+          "reason",
+          "path"
+        ],
+        "title": "UndisclosedNodeView",
+        "type": "object"
+      },
       "UnresolvedFailureDTO": {
         "properties": {
           "classification": {
@@ -7596,6 +8523,96 @@
           "pauses_on_memory_pressure"
         ],
         "title": "WorkerPoolBudgetDTO",
+        "type": "object"
+      },
+      "YieldCurvePointOut": {
+        "additionalProperties": false,
+        "properties": {
+          "is_revised": {
+            "title": "Is Revised",
+            "type": "boolean"
+          },
+          "known_at": {
+            "title": "Known At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "published_at": {
+            "title": "Published At",
+            "type": "string"
+          },
+          "release_kind": {
+            "enum": [
+              "first_release",
+              "revised"
+            ],
+            "title": "Release Kind",
+            "type": "string"
+          },
+          "revision_number": {
+            "title": "Revision Number",
+            "type": "integer"
+          },
+          "series_id": {
+            "title": "Series Id",
+            "type": "string"
+          },
+          "tenor_months": {
+            "title": "Tenor Months",
+            "type": "integer"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value_str": {
+            "title": "Value Str",
+            "type": "string"
+          }
+        },
+        "required": [
+          "series_id",
+          "name",
+          "tenor_months",
+          "unit",
+          "value_str",
+          "revision_number",
+          "release_kind",
+          "is_revised",
+          "published_at",
+          "known_at"
+        ],
+        "title": "YieldCurvePointOut",
+        "type": "object"
+      },
+      "YieldCurveResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of_known_at": {
+            "title": "As Of Known At",
+            "type": "string"
+          },
+          "curve_date": {
+            "title": "Curve Date",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/YieldCurvePointOut"
+            },
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "curve_date",
+          "as_of_known_at",
+          "points"
+        ],
+        "title": "YieldCurveResponse",
         "type": "object"
       }
     }
@@ -8432,6 +9449,269 @@
           }
         },
         "summary": "Get Unresolved Failures"
+      }
+    },
+    "/api/v1/holdings/coverage": {
+      "get": {
+        "operationId": "getHoldingsCoverage",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "instrument_ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Instrument Ids"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of_known_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of Known At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldingsCoverageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid query parameter"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Holdings Coverage Route"
+      }
+    },
+    "/api/v1/holdings/export-parquet": {
+      "post": {
+        "operationId": "exportHoldingsParquet",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportHoldingsParquetRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParquetExportResultDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Export denied by retention policy"
+          },
+          "422": {
+            "description": "Invalid export parameters"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Export Holdings Parquet"
+      }
+    },
+    "/api/v1/holdings/snapshots": {
+      "get": {
+        "operationId": "listHoldingsSnapshots",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "parent_instrument_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Parent Instrument Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of_known_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of Known At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HoldingsSnapshotView"
+                  },
+                  "title": "Response Listholdingssnapshots",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid query parameter"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Holdings Snapshots"
+      },
+      "post": {
+        "operationId": "ingestHoldingsSnapshot",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldingsSnapshotCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldingsSnapshotView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Instrument or provider not found"
+          },
+          "409": {
+            "description": "Conflicting snapshot identifier"
+          },
+          "422": {
+            "description": "Invalid holdings snapshot payload"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Holdings Snapshot"
+      }
+    },
+    "/api/v1/holdings/{instrument_id}/look-through": {
+      "get": {
+        "operationId": "resolveHoldingsLookThrough",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instrument_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Instrument Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of_known_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of Known At"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_depth",
+            "required": false,
+            "schema": {
+              "default": 16,
+              "maximum": 64,
+              "minimum": 1,
+              "title": "Max Depth",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookThroughResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Cycle detected or invalid parameters"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Holdings Look Through"
       }
     },
     "/api/v1/instruments": {
@@ -10096,6 +11376,308 @@
           }
         },
         "summary": "Reconcile Environment Virtual Ownership"
+      }
+    },
+    "/api/v1/macro/export-parquet": {
+      "post": {
+        "operationId": "exportMacroParquet",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportMacroParquetRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParquetExportResultDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Export denied by retention policy"
+          },
+          "422": {
+            "description": "Invalid export parameters"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Export Macro Parquet"
+      }
+    },
+    "/api/v1/macro/observations": {
+      "post": {
+        "operationId": "ingestMacroObservation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MacroObservationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MacroVintageView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Series or provider not found"
+          },
+          "409": {
+            "description": "Conflicting observation identifier"
+          },
+          "422": {
+            "description": "Invalid macro observation payload"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Macro Observation"
+      }
+    },
+    "/api/v1/macro/series": {
+      "get": {
+        "operationId": "listMacroSeries",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "series_kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "economic_indicator",
+                    "yield_curve_point",
+                    "credit_spread",
+                    "financing_rate"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Series Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MacroSeriesView"
+                  },
+                  "title": "Response Listmacroseries",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Macro Series Route"
+      },
+      "post": {
+        "operationId": "registerMacroSeries",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MacroSeriesCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MacroSeriesView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Provider not found"
+          },
+          "409": {
+            "description": "Conflicting macro series definition"
+          },
+          "422": {
+            "description": "Invalid macro series payload"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Macro Series"
+      }
+    },
+    "/api/v1/macro/series/{series_id}/vintages": {
+      "get": {
+        "operationId": "getMacroVintages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "series_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Series Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of_known_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of Known At"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "latest_as_of",
+              "enum": [
+                "first_release",
+                "latest_as_of",
+                "full_history"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MacroVintageView"
+                  },
+                  "title": "Response Getmacrovintages",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Macro series not found"
+          },
+          "422": {
+            "description": "Invalid vintage query parameters"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Macro Vintages Route"
+      }
+    },
+    "/api/v1/macro/yield-curves/{curve_date}": {
+      "get": {
+        "operationId": "getYieldCurve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "curve_date",
+            "required": true,
+            "schema": {
+              "maxLength": 10,
+              "minLength": 10,
+              "title": "Curve Date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of_known_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of Known At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YieldCurveResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid curve date or timestamp"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Yield Curve Route"
       }
     },
     "/api/v1/market-data/providers": {

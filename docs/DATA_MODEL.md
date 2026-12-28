@@ -167,3 +167,15 @@ Migration `0015_price_histories.py` adds versioned price datasets, raw OHLCV bar
 - `price_ingestion_runs` & `price_ingestion_checkpoints` (`(run_id, instrument_id, chunk_key)` PK) — idempotent resumable chunked backfills wrapped by Temporal `PriceBackfillWorkflow`.
 
 Hive-partitioned Parquet cache/export (`pyarrow`) and read-only DuckDB analytical queries (`backend/maxfolio/price_store.py`) complement PostgreSQL (`ADR 003`). Synthetic fixture packs live under `config/prices/`.
+
+## Migration 0016: Holdings Look-Through & Macro Vintages (`M07c`)
+
+Migration `0016_holdings_and_macro_vintages.py` adds append-only dated fund holdings disclosures, look-through entries, configurable economic/yield-curve/spread/financing series definitions, and bitemporal macro observations (`Q218`–`Q219`, `Q226`–`Q228`, `Q240`):
+
+- `holdings_snapshots` (`snapshot_id` PK; unique `content_hash`) — dated bitemporal fund disclosure headers recording exact `disclosed_weight_str`, explicit `unknown_weight_str` (never silently renormalized), `effective_at`, `published_at`, `known_at`, and `is_synthetic`. Append-only.
+- `holdings_entries` (`entry_id` PK; unique `(snapshot_id, child_instrument_id)`) — per-child decimal weights and optional classification tags (`asset_class`, `sector`, `region`). Supports both registered instruments and uncatalogued leaf constituents. Append-only.
+- `macro_series_definitions` (`series_id` PK; unique `content_hash`) — unified configurable definitions across `economic_indicator`, `yield_curve_point` (requires `tenor_months > 0`), `credit_spread`, and `financing_rate`. Append-only.
+- `macro_observations` (`observation_id` PK; unique `content_hash`) — append-only bitemporal observations with `revision_number >= 1`, `release_kind` (`first_release` / `revised`), `effective_at`, `published_at`, `known_at`, and `partition_year`. Append-only.
+
+All four tables enforce append-only immutability via `BEFORE UPDATE OR DELETE` triggers (`prevent_m07c_mutation()`). Pure Rust recursive look-through (cycle detection with full path diagnostics, diamond DAG accumulation, explicit `unknown_exposure` residual, and max-depth guard) and bitemporal macro vintage resolution (`first_release`, `latest_as_of`, `full_history`) live in `crates/domain/src/holdings_macro.rs` exposed via PyO3 (`native/src/lib.rs`). Hive-partitioned Parquet export and read-only DuckDB analytical queries live in `backend/maxfolio/holdings_macro_store.py`. Synthetic fixture packs live under `config/holdings/` and `config/macro/`.
+

@@ -1,0 +1,182 @@
+schema_version = "1.0"
+dataset_name = "synthetic_macro_vintages_v1"
+description = "Synthetic-only economic series, revised vintages, yield curve tenors, credit spread, and financing rate for M07c verification."
+is_synthetic = true
+
+[[series]]
+series_id = "synth_cpi_yoy"
+series_kind = "economic_indicator"
+name = "Synthetic CPI YoY"
+unit = "percent"
+frequency = "monthly"
+provider_id = "synth_prov_a"
+currency = "USD"
+known_at = "2024-01-01T00:00:00Z"
+is_synthetic = true
+
+[[series]]
+series_id = "synth_ust_3m"
+series_kind = "yield_curve_point"
+name = "Synthetic Treasury 3M"
+unit = "percent"
+frequency = "daily"
+provider_id = "synth_prov_a"
+tenor_months = 3
+currency = "USD"
+known_at = "2024-01-01T00:00:00Z"
+is_synthetic = true
+
+[[series]]
+series_id = "synth_ust_2y"
+series_kind = "yield_curve_point"
+name = "Synthetic Treasury 2Y"
+unit = "percent"
+frequency = "daily"
+provider_id = "synth_prov_a"
+tenor_months = 24
+currency = "USD"
+known_at = "2024-01-01T00:00:00Z"
+is_synthetic = true
+
+[[series]]
+series_id = "synth_ust_10y"
+series_kind = "yield_curve_point"
+name = "Synthetic Treasury 10Y"
+unit = "percent"
+frequency = "daily"
+provider_id = "synth_prov_a"
+tenor_months = 120
+currency = "USD"
+known_at = "2024-01-01T00:00:00Z"
+is_synthetic = true
+
+[[series]]
+series_id = "synth_ust_30y"
+series_kind = "yield_curve_point"
+name = "Synthetic Treasury 30Y"
+unit = "percent"
+frequency = "daily"
+provider_id = "synth_prov_a"
+tenor_months = 360
+currency = "USD"
+known_at = "2024-01-01T00:00:00Z"
+is_synthetic = true
+
+[[series]]
+series_id = "synth_ig_spread"
+series_kind = "credit_spread"
+name = "Synthetic IG Credit Spread"
+unit = "bps"
+frequency = "daily"
+provider_id = "synth_prov_a"
+reference_series_id = "synth_ust_10y"
+currency = "USD"
+known_at = "2024-01-01T00:00:00Z"
+is_synthetic = true
+
+[[series]]
+series_id = "synth_sofr_overnight"
+series_kind = "financing_rate"
+name = "Synthetic Overnight Financing Rate"
+unit = "percent"
+frequency = "daily"
+provider_id = "synth_prov_a"
+currency = "USD"
+known_at = "2024-01-01T00:00:00Z"
+is_synthetic = true
+
+[[observations]]
+observation_id = "mobs_cpi_202405_r1"
+series_id = "synth_cpi_yoy"
+provider_id = "synth_prov_a"
+observation_period = "2024-05-01"
+value_str = "3.20"
+revision_number = 1
+effective_at = "2024-05-31T00:00:00Z"
+published_at = "2024-06-12T12:30:00Z"
+known_at = "2024-06-12T12:35:00Z"
+is_synthetic = true
+
+[[observations]]
+observation_id = "mobs_cpi_202405_r2"
+series_id = "synth_cpi_yoy"
+provider_id = "synth_prov_a"
+observation_period = "2024-05-01"
+value_str = "3.35"
+revision_number = 2
+effective_at = "2024-05-31T00:00:00Z"
+published_at = "2024-07-11T12:30:00Z"
+known_at = "2024-07-11T12:35:00Z"
+is_synthetic = true
+
+[[observations]]
+observation_id = "mobs_ust_3m_20240524"
+series_id = "synth_ust_3m"
+provider_id = "synth_prov_a"
+observation_period = "2024-05-24"
+value_str = "5.40"
+revision_number = 1
+effective_at = "2024-05-24T20:00:00Z"
+published_at = "2024-05-24T21:00:00Z"
+known_at = "2024-05-24T21:05:00Z"
+is_synthetic = true
+
+[[observations]]
+observation_id = "mobs_ust_2y_20240524"
+series_id = "synth_ust_2y"
+provider_id = "synth_prov_a"
+observation_period = "2024-05-24"
+value_str = "4.93"
+revision_number = 1
+effective_at = "2024-05-24T20:00:00Z"
+published_at = "2024-05-24T21:00:00Z"
+known_at = "2024-05-24T21:05:00Z"
+is_synthetic = true
+
+[[observations]]
+observation_id = "mobs_ust_10y_20240524"
+series_id = "synth_ust_10y"
+provider_id = "synth_prov_a"
+observation_period = "2024-05-24"
+value_str = "4.47"
+revision_number = 1
+effective_at = "2024-05-24T20:00:00Z"
+published_at = "2024-05-24T21:00:00Z"
+known_at = "2024-05-24T21:05:00Z"
+is_synthetic = true
+
+[[observations]]
+observation_id = "mobs_ust_30y_20240524"
+series_id = "synth_ust_30y"
+provider_id = "synth_prov_a"
+observation_period = "2024-05-24"
+value_str = "4.57"
+revision_number = 1
+effective_at = "2024-05-24T20:00:00Z"
+published_at = "2024-05-24T21:00:00Z"
+known_at = "2024-05-24T21:05:00Z"
+is_synthetic = true
+
+[[observations]]
+observation_id = "mobs_ig_spread_20240524"
+series_id = "synth_ig_spread"
+provider_id = "synth_prov_a"
+observation_period = "2024-05-24"
+value_str = "92.5"
+revision_number = 1
+effective_at = "2024-05-24T20:00:00Z"
+published_at = "2024-05-24T21:30:00Z"
+known_at = "2024-05-24T21:35:00Z"
+is_synthetic = true
+
+[[observations]]
+observation_id = "mobs_sofr_20240524"
+series_id = "synth_sofr_overnight"
+provider_id = "synth_prov_a"
+observation_period = "2024-05-24"
+value_str = "5.31"
+revision_number = 1
+effective_at = "2024-05-24T12:00:00Z"
+published_at = "2024-05-24T12:15:00Z"
+known_at = "2024-05-24T12:20:00Z"
+is_synthetic = true

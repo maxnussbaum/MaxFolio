@@ -2300,6 +2300,124 @@ fn compute_adaptive_poll_interval_json(
         .map_err(|err| PyValueError::new_err(format!("failed to serialize poll decision: {err}")))
 }
 
+#[pyfunction]
+fn validate_holdings_snapshot_json(payload_json: &str) -> PyResult<String> {
+    let input: maxfolio_domain::holdings_macro::HoldingsSnapshotInput =
+        serde_json::from_str(payload_json).map_err(|err| {
+            PyValueError::new_err(format!("invalid holdings snapshot JSON: {err}"))
+        })?;
+    let validated = maxfolio_domain::holdings_macro::validate_holdings_snapshot(&input)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&validated).map_err(|err| {
+        PyValueError::new_err(format!("failed to serialize holdings snapshot: {err}"))
+    })
+}
+
+#[pyfunction]
+#[pyo3(signature = (root_instrument_id, snapshots_json, as_of_known_at, max_depth = 16))]
+fn resolve_look_through_json(
+    root_instrument_id: &str,
+    snapshots_json: &str,
+    as_of_known_at: &str,
+    max_depth: usize,
+) -> PyResult<String> {
+    let snapshots: Vec<maxfolio_domain::holdings_macro::ValidatedHoldingsSnapshot> =
+        serde_json::from_str(snapshots_json).map_err(|err| {
+            PyValueError::new_err(format!("invalid holdings snapshots JSON: {err}"))
+        })?;
+    let result = maxfolio_domain::holdings_macro::resolve_look_through(
+        root_instrument_id,
+        &snapshots,
+        as_of_known_at,
+        max_depth,
+    )
+    .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&result).map_err(|err| {
+        PyValueError::new_err(format!("failed to serialize look-through result: {err}"))
+    })
+}
+
+#[pyfunction]
+fn compute_holdings_coverage_json(
+    instrument_ids_json: &str,
+    snapshots_json: &str,
+    as_of_known_at: &str,
+) -> PyResult<String> {
+    let instrument_ids: Vec<String> = serde_json::from_str(instrument_ids_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid instrument_ids JSON: {err}")))?;
+    let snapshots: Vec<maxfolio_domain::holdings_macro::ValidatedHoldingsSnapshot> =
+        serde_json::from_str(snapshots_json).map_err(|err| {
+            PyValueError::new_err(format!("invalid holdings snapshots JSON: {err}"))
+        })?;
+    let report = maxfolio_domain::holdings_macro::compute_holdings_coverage(
+        &instrument_ids,
+        &snapshots,
+        as_of_known_at,
+    )
+    .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&report)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize coverage report: {err}")))
+}
+
+#[pyfunction]
+fn validate_macro_series_json(payload_json: &str) -> PyResult<String> {
+    let input: maxfolio_domain::holdings_macro::MacroSeriesDefinitionInput =
+        serde_json::from_str(payload_json)
+            .map_err(|err| PyValueError::new_err(format!("invalid macro series JSON: {err}")))?;
+    let validated = maxfolio_domain::holdings_macro::validate_macro_series_definition(&input)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&validated)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize macro series: {err}")))
+}
+
+#[pyfunction]
+fn resolve_macro_vintages_json(
+    observations_json: &str,
+    as_of_known_at: &str,
+    mode: &str,
+) -> PyResult<String> {
+    let observations: Vec<maxfolio_domain::holdings_macro::MacroObservationRecord> =
+        serde_json::from_str(observations_json).map_err(|err| {
+            PyValueError::new_err(format!("invalid macro observations JSON: {err}"))
+        })?;
+    let parsed_mode = maxfolio_domain::holdings_macro::VintageMode::parse(mode)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    let result = maxfolio_domain::holdings_macro::resolve_macro_vintages(
+        &observations,
+        as_of_known_at,
+        parsed_mode,
+    )
+    .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&result)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize macro vintages: {err}")))
+}
+
+#[pyfunction]
+fn resolve_yield_curve_json(
+    series_defs_json: &str,
+    observations_json: &str,
+    curve_date: &str,
+    as_of_known_at: &str,
+) -> PyResult<String> {
+    let series_defs: Vec<maxfolio_domain::holdings_macro::ValidatedMacroSeriesDefinition> =
+        serde_json::from_str(series_defs_json)
+            .map_err(|err| PyValueError::new_err(format!("invalid series_defs JSON: {err}")))?;
+    let observations: Vec<maxfolio_domain::holdings_macro::MacroObservationRecord> =
+        serde_json::from_str(observations_json).map_err(|err| {
+            PyValueError::new_err(format!("invalid macro observations JSON: {err}"))
+        })?;
+    let result = maxfolio_domain::holdings_macro::resolve_yield_curve_snapshot(
+        &series_defs,
+        &observations,
+        curve_date,
+        as_of_known_at,
+    )
+    .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&result).map_err(|err| {
+        PyValueError::new_err(format!("failed to serialize yield curve snapshot: {err}"))
+    })
+}
+
 #[pymodule]
 fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("VERSION", maxfolio_domain::VERSION)?;
@@ -2374,5 +2492,11 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(validate_proxy_links_json, m)?)?;
     m.add_function(wrap_pyfunction!(evaluate_retention_policy_json, m)?)?;
     m.add_function(wrap_pyfunction!(compute_adaptive_poll_interval_json, m)?)?;
+    m.add_function(wrap_pyfunction!(validate_holdings_snapshot_json, m)?)?;
+    m.add_function(wrap_pyfunction!(resolve_look_through_json, m)?)?;
+    m.add_function(wrap_pyfunction!(compute_holdings_coverage_json, m)?)?;
+    m.add_function(wrap_pyfunction!(validate_macro_series_json, m)?)?;
+    m.add_function(wrap_pyfunction!(resolve_macro_vintages_json, m)?)?;
+    m.add_function(wrap_pyfunction!(resolve_yield_curve_json, m)?)?;
     Ok(())
 }

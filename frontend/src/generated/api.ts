@@ -888,6 +888,14 @@ export interface EmergencyStopsResponseDTO {
   stops: EmergencyStopDTO[];
 }
 
+export interface ExportHoldingsParquetRequestDTO {
+  parent_instrument_id?: string | null;
+}
+
+export interface ExportMacroParquetRequestDTO {
+  series_id?: string | null;
+}
+
 export interface ExportParquetResponseDTO {
   dataset_id: string;
   written_paths: string[];
@@ -1195,6 +1203,67 @@ export interface HeartbeatStatusDTO {
   missed_alert_sent: boolean;
   overdue: boolean;
   service_name: string;
+}
+
+export interface HoldingEntryInput {
+  asset_class?: string | null;
+  child_instrument_id: string;
+  child_is_registered?: boolean;
+  region?: string | null;
+  sector?: string | null;
+  weight_str: string;
+}
+
+export interface InstrumentHoldingsCoverageView {
+  disclosed_weight_str: string;
+  has_disclosure: boolean;
+  instrument_id: string;
+  latest_as_of_date?: string | null;
+  latest_known_at?: string | null;
+  snapshot_id?: string | null;
+  unknown_weight_str: string;
+}
+
+export interface HoldingsCoverageResponse {
+  as_of_known_at: string;
+  coverage_ratio_str: string;
+  disclosed_count: number;
+  instruments: InstrumentHoldingsCoverageView[];
+  missing_count: number;
+  requested_count: number;
+}
+
+export interface HoldingsSnapshotCreate {
+  as_of_date: string;
+  disclosure_source: string;
+  effective_at: string;
+  entries: HoldingEntryInput[];
+  is_synthetic?: boolean;
+  known_at: string;
+  manifest_hash?: string | null;
+  parent_instrument_id: string;
+  provider_id: string;
+  published_at: string;
+  reported_total_weight_str?: string | null;
+  snapshot_id?: string | null;
+}
+
+export interface HoldingsSnapshotView {
+  as_of_date: string;
+  content_hash: string;
+  disclosed_weight_str: string;
+  disclosure_source: string;
+  effective_at: string;
+  entries: HoldingEntryInput[];
+  entry_count: number;
+  is_synthetic: boolean;
+  known_at: string;
+  parent_instrument_id: string;
+  provider_id: string;
+  published_at: string;
+  reported_total_weight_str: string;
+  snapshot_id: string;
+  unknown_weight_str: string;
 }
 
 export type IncidentDTOEnvironment = typeof IncidentDTOEnvironment[keyof typeof IncidentDTOEnvironment];
@@ -1672,6 +1741,149 @@ export interface LocalDiagnosticsDTO {
   schema_versions: LocalDiagnosticsDTOSchemaVersions;
 }
 
+export interface ResolvedLeafView {
+  asset_class?: string | null;
+  instrument_id: string;
+  region?: string | null;
+  sector?: string | null;
+  source_paths: string[][];
+  weight_str: string;
+}
+
+export interface UndisclosedNodeView {
+  instrument_id: string;
+  path: string[];
+  reason: string;
+  weight_str: string;
+}
+
+export interface LookThroughResponse {
+  as_of_known_at: string;
+  disclosed_weight_str: string;
+  leaf_exposures: ResolvedLeafView[];
+  max_depth: number;
+  max_depth_reached: number;
+  root_instrument_id: string;
+  total_weight_str: string;
+  undisclosed_nodes: UndisclosedNodeView[];
+  unknown_exposure_str: string;
+  used_snapshot_ids: string[];
+}
+
+export interface MacroObservationCreate {
+  effective_at: string;
+  is_synthetic?: boolean;
+  known_at: string;
+  manifest_hash?: string | null;
+  observation_id?: string | null;
+  observation_period: string;
+  provider_id: string;
+  published_at: string;
+  /** @minimum 1 */
+  revision_number: number;
+  series_id: string;
+  value_str: string;
+}
+
+export type MacroSeriesCreateFrequency = typeof MacroSeriesCreateFrequency[keyof typeof MacroSeriesCreateFrequency];
+
+
+export const MacroSeriesCreateFrequency = {
+  daily: 'daily',
+  weekly: 'weekly',
+  monthly: 'monthly',
+  quarterly: 'quarterly',
+  annual: 'annual',
+  event_driven: 'event_driven',
+} as const;
+
+export type MacroSeriesCreateSeriesKind = typeof MacroSeriesCreateSeriesKind[keyof typeof MacroSeriesCreateSeriesKind];
+
+
+export const MacroSeriesCreateSeriesKind = {
+  economic_indicator: 'economic_indicator',
+  yield_curve_point: 'yield_curve_point',
+  credit_spread: 'credit_spread',
+  financing_rate: 'financing_rate',
+} as const;
+
+export interface MacroSeriesCreate {
+  currency?: string | null;
+  frequency: MacroSeriesCreateFrequency;
+  is_synthetic?: boolean;
+  known_at: string;
+  manifest_hash?: string | null;
+  name: string;
+  provider_id: string;
+  reference_series_id?: string | null;
+  series_id: string;
+  series_kind: MacroSeriesCreateSeriesKind;
+  tenor_months?: number | null;
+  unit: string;
+}
+
+export type MacroSeriesViewFrequency = typeof MacroSeriesViewFrequency[keyof typeof MacroSeriesViewFrequency];
+
+
+export const MacroSeriesViewFrequency = {
+  daily: 'daily',
+  weekly: 'weekly',
+  monthly: 'monthly',
+  quarterly: 'quarterly',
+  annual: 'annual',
+  event_driven: 'event_driven',
+} as const;
+
+export type MacroSeriesViewSeriesKind = typeof MacroSeriesViewSeriesKind[keyof typeof MacroSeriesViewSeriesKind];
+
+
+export const MacroSeriesViewSeriesKind = {
+  economic_indicator: 'economic_indicator',
+  yield_curve_point: 'yield_curve_point',
+  credit_spread: 'credit_spread',
+  financing_rate: 'financing_rate',
+} as const;
+
+export interface MacroSeriesView {
+  content_hash: string;
+  currency?: string | null;
+  frequency: MacroSeriesViewFrequency;
+  is_synthetic: boolean;
+  known_at: string;
+  name: string;
+  provider_id: string;
+  reference_series_id?: string | null;
+  series_id: string;
+  series_kind: MacroSeriesViewSeriesKind;
+  tenor_months?: number | null;
+  unit: string;
+}
+
+export type MacroVintageViewReleaseKind = typeof MacroVintageViewReleaseKind[keyof typeof MacroVintageViewReleaseKind];
+
+
+export const MacroVintageViewReleaseKind = {
+  first_release: 'first_release',
+  revised: 'revised',
+} as const;
+
+export interface MacroVintageView {
+  delta_from_first_release_str: string;
+  effective_at: string;
+  first_release_value_str: string;
+  is_revised: boolean;
+  is_synthetic: boolean;
+  known_at: string;
+  observation_id: string;
+  observation_period: string;
+  provider_id: string;
+  published_at: string;
+  release_kind: MacroVintageViewReleaseKind;
+  revision_number: number;
+  series_id: string;
+  value_str: string;
+}
+
 export type MarketDataProviderDTOEnrichmentStage = typeof MarketDataProviderDTOEnrichmentStage[keyof typeof MarketDataProviderDTOEnrichmentStage];
 
 
@@ -1957,6 +2169,11 @@ export interface OperationGateResponse {
   freshness_ok: boolean;
   max_age_seconds: number;
   reason: string;
+}
+
+export interface ParquetExportResultDTO {
+  file_count: number;
+  files_written: string[];
 }
 
 export interface PassiveDefaultRequest {
@@ -3058,6 +3275,33 @@ export interface WorkerPoolBudgetDTO {
   task_queue: string;
 }
 
+export type YieldCurvePointOutReleaseKind = typeof YieldCurvePointOutReleaseKind[keyof typeof YieldCurvePointOutReleaseKind];
+
+
+export const YieldCurvePointOutReleaseKind = {
+  first_release: 'first_release',
+  revised: 'revised',
+} as const;
+
+export interface YieldCurvePointOut {
+  is_revised: boolean;
+  known_at: string;
+  name: string;
+  published_at: string;
+  release_kind: YieldCurvePointOutReleaseKind;
+  revision_number: number;
+  series_id: string;
+  tenor_months: number;
+  unit: string;
+  value_str: string;
+}
+
+export interface YieldCurveResponse {
+  as_of_known_at: string;
+  curve_date: string;
+  points: YieldCurvePointOut[];
+}
+
 export type ListCalendarEventsParams = {
   start_date?: string | null;
   end_date?: string | null;
@@ -3201,6 +3445,25 @@ export const ListUnresolvedFailuresEnvironment = {
   live: 'live',
 } as const;
 
+export type GetHoldingsCoverageParams = {
+  instrument_ids?: string[] | null;
+  as_of_known_at?: string | null;
+};
+
+export type ListHoldingsSnapshotsParams = {
+  parent_instrument_id?: string | null;
+  as_of_known_at?: string | null;
+};
+
+export type ResolveHoldingsLookThroughParams = {
+  as_of_known_at?: string | null;
+  /**
+   * @minimum 1
+   * @maximum 64
+   */
+  max_depth?: number;
+};
+
 export type ListInstrumentsParams = {
   is_research_only?: boolean | null;
   instrument_class?: ListInstrumentsInstrumentClass;
@@ -3321,6 +3584,38 @@ export const ReconcileVirtualOwnershipResidualMode = {
   last_sleeve: 'last_sleeve',
   residual_bucket: 'residual_bucket',
 } as const;
+
+export type ListMacroSeriesParams = {
+  series_kind?: ListMacroSeriesSeriesKind;
+};
+
+export type ListMacroSeriesSeriesKind = typeof ListMacroSeriesSeriesKind[keyof typeof ListMacroSeriesSeriesKind] | null;
+
+
+export const ListMacroSeriesSeriesKind = {
+  economic_indicator: 'economic_indicator',
+  yield_curve_point: 'yield_curve_point',
+  credit_spread: 'credit_spread',
+  financing_rate: 'financing_rate',
+} as const;
+
+export type GetMacroVintagesParams = {
+  as_of_known_at?: string | null;
+  mode?: GetMacroVintagesMode;
+};
+
+export type GetMacroVintagesMode = typeof GetMacroVintagesMode[keyof typeof GetMacroVintagesMode];
+
+
+export const GetMacroVintagesMode = {
+  first_release: 'first_release',
+  latest_as_of: 'latest_as_of',
+  full_history: 'full_history',
+} as const;
+
+export type GetYieldCurveParams = {
+  as_of_known_at?: string | null;
+};
 
 export type ListMarketDataProvidersParams = {
   tier?: ListMarketDataProvidersTier;
@@ -5600,6 +5895,663 @@ export function useListUnresolvedFailures<TData = Awaited<ReturnType<typeof list
   const queryOptions = getListUnresolvedFailuresQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUnresolvedFailures>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getHoldingsCoverageResponse200 = {
+  data: HoldingsCoverageResponse
+  status: 200
+}
+
+export type getHoldingsCoverageResponse422 = {
+  data: void
+  status: 422
+}
+
+export type getHoldingsCoverageResponse503 = {
+  data: void
+  status: 503
+}
+
+export type getHoldingsCoverageResponseSuccess = (getHoldingsCoverageResponse200) & {
+  headers: Headers;
+};
+export type getHoldingsCoverageResponseError = (getHoldingsCoverageResponse422 | getHoldingsCoverageResponse503) & {
+  headers: Headers;
+};
+
+export type getHoldingsCoverageResponse = (getHoldingsCoverageResponseSuccess | getHoldingsCoverageResponseError)
+
+export const getGetHoldingsCoverageUrl = (params?: GetHoldingsCoverageParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["instrument_ids"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/holdings/coverage?${stringifiedParams}` : `/api/v1/holdings/coverage`
+}
+
+/**
+ * @summary Get Holdings Coverage Route
+ */
+export const getHoldingsCoverage = async (params?: GetHoldingsCoverageParams, options?: RequestInit): Promise<getHoldingsCoverageResponse> => {
+
+  const res = await fetch(getGetHoldingsCoverageUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getHoldingsCoverageResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getHoldingsCoverageResponse
+}
+
+
+
+
+
+export const getGetHoldingsCoverageQueryKey = (params?: GetHoldingsCoverageParams,) => {
+    const queryKey = [
+    `/api/v1/holdings/coverage`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getHoldingsCoverage>>, void>;
+    }
+
+
+export const getGetHoldingsCoverageQueryOptions = <TData = Awaited<ReturnType<typeof getHoldingsCoverage>>, TError = void>(params?: GetHoldingsCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHoldingsCoverage>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetHoldingsCoverageQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getHoldingsCoverage>>> = ({ signal }) => getHoldingsCoverage(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getHoldingsCoverage>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHoldingsCoverage>>, TError> }
+}
+
+export type GetHoldingsCoverageQueryResult = NonNullable<Awaited<ReturnType<typeof getHoldingsCoverage>>>
+export type GetHoldingsCoverageQueryError = void
+
+
+/** @summary Get Holdings Coverage Route */
+export function useGetHoldingsCoverage<TData = Awaited<ReturnType<typeof getHoldingsCoverage>>, TError = void>(
+ params: undefined |  GetHoldingsCoverageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHoldingsCoverage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHoldingsCoverage>>,
+          TError,
+          Awaited<ReturnType<typeof getHoldingsCoverage>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHoldingsCoverage>>, TError> }
+/** @summary Get Holdings Coverage Route */
+export function useGetHoldingsCoverage<TData = Awaited<ReturnType<typeof getHoldingsCoverage>>, TError = void>(
+ params?: GetHoldingsCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHoldingsCoverage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHoldingsCoverage>>,
+          TError,
+          Awaited<ReturnType<typeof getHoldingsCoverage>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHoldingsCoverage>>, TError> }
+/** @summary Get Holdings Coverage Route */
+export function useGetHoldingsCoverage<TData = Awaited<ReturnType<typeof getHoldingsCoverage>>, TError = void>(
+ params?: GetHoldingsCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHoldingsCoverage>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHoldingsCoverage>>, TError> }
+/** @summary Get Holdings Coverage Route */
+export function useGetHoldingsCoverage<TData = Awaited<ReturnType<typeof getHoldingsCoverage>>, TError = void>(
+ params?: GetHoldingsCoverageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHoldingsCoverage>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHoldingsCoverage>>, TError> } {
+
+  const queryOptions = getGetHoldingsCoverageQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHoldingsCoverage>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type exportHoldingsParquetResponse200 = {
+  data: ParquetExportResultDTO
+  status: 200
+}
+
+export type exportHoldingsParquetResponse403 = {
+  data: void
+  status: 403
+}
+
+export type exportHoldingsParquetResponse422 = {
+  data: void
+  status: 422
+}
+
+export type exportHoldingsParquetResponse503 = {
+  data: void
+  status: 503
+}
+
+export type exportHoldingsParquetResponseSuccess = (exportHoldingsParquetResponse200) & {
+  headers: Headers;
+};
+export type exportHoldingsParquetResponseError = (exportHoldingsParquetResponse403 | exportHoldingsParquetResponse422 | exportHoldingsParquetResponse503) & {
+  headers: Headers;
+};
+
+export type exportHoldingsParquetResponse = (exportHoldingsParquetResponseSuccess | exportHoldingsParquetResponseError)
+
+export const getExportHoldingsParquetUrl = () => {
+
+
+
+
+  return `/api/v1/holdings/export-parquet`
+}
+
+/**
+ * @summary Post Export Holdings Parquet
+ */
+export const exportHoldingsParquet = async (exportHoldingsParquetRequestDTO: ExportHoldingsParquetRequestDTO, options?: RequestInit): Promise<exportHoldingsParquetResponse> => {
+
+  const res = await fetch(getExportHoldingsParquetUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(exportHoldingsParquetRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: exportHoldingsParquetResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as exportHoldingsParquetResponse
+}
+
+
+
+
+
+export const getExportHoldingsParquetMutationKey = () => ['exportHoldingsParquet'] as const;
+
+export const getExportHoldingsParquetMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof exportHoldingsParquet>>, TError,ExportHoldingsParquetMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof exportHoldingsParquet>>, TError,ExportHoldingsParquetMutationVariables, TContext> => {
+
+const mutationKey = getExportHoldingsParquetMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof exportHoldingsParquet>>, ExportHoldingsParquetMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  exportHoldingsParquet(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ExportHoldingsParquetMutationResult = NonNullable<Awaited<ReturnType<typeof exportHoldingsParquet>>>
+    export type ExportHoldingsParquetMutationBody = ExportHoldingsParquetRequestDTO
+    export type ExportHoldingsParquetMutationError = void
+    export type ExportHoldingsParquetMutationVariables = {data: ExportHoldingsParquetRequestDTO}
+
+    /** @summary Post Export Holdings Parquet */
+export const useExportHoldingsParquet = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof exportHoldingsParquet>>, TError,ExportHoldingsParquetMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof exportHoldingsParquet>>,
+        TError,
+        ExportHoldingsParquetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getExportHoldingsParquetMutationOptions(options), queryClient);
+    }
+
+export type listHoldingsSnapshotsResponse200 = {
+  data: HoldingsSnapshotView[]
+  status: 200
+}
+
+export type listHoldingsSnapshotsResponse422 = {
+  data: void
+  status: 422
+}
+
+export type listHoldingsSnapshotsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listHoldingsSnapshotsResponseSuccess = (listHoldingsSnapshotsResponse200) & {
+  headers: Headers;
+};
+export type listHoldingsSnapshotsResponseError = (listHoldingsSnapshotsResponse422 | listHoldingsSnapshotsResponse503) & {
+  headers: Headers;
+};
+
+export type listHoldingsSnapshotsResponse = (listHoldingsSnapshotsResponseSuccess | listHoldingsSnapshotsResponseError)
+
+export const getListHoldingsSnapshotsUrl = (params?: ListHoldingsSnapshotsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/holdings/snapshots?${stringifiedParams}` : `/api/v1/holdings/snapshots`
+}
+
+/**
+ * @summary Get Holdings Snapshots
+ */
+export const listHoldingsSnapshots = async (params?: ListHoldingsSnapshotsParams, options?: RequestInit): Promise<listHoldingsSnapshotsResponse> => {
+
+  const res = await fetch(getListHoldingsSnapshotsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listHoldingsSnapshotsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listHoldingsSnapshotsResponse
+}
+
+
+
+
+
+export const getListHoldingsSnapshotsQueryKey = (params?: ListHoldingsSnapshotsParams,) => {
+    const queryKey = [
+    `/api/v1/holdings/snapshots`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listHoldingsSnapshots>>, void>;
+    }
+
+
+export const getListHoldingsSnapshotsQueryOptions = <TData = Awaited<ReturnType<typeof listHoldingsSnapshots>>, TError = void>(params?: ListHoldingsSnapshotsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHoldingsSnapshots>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListHoldingsSnapshotsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listHoldingsSnapshots>>> = ({ signal }) => listHoldingsSnapshots(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listHoldingsSnapshots>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listHoldingsSnapshots>>, TError> }
+}
+
+export type ListHoldingsSnapshotsQueryResult = NonNullable<Awaited<ReturnType<typeof listHoldingsSnapshots>>>
+export type ListHoldingsSnapshotsQueryError = void
+
+
+/** @summary Get Holdings Snapshots */
+export function useListHoldingsSnapshots<TData = Awaited<ReturnType<typeof listHoldingsSnapshots>>, TError = void>(
+ params: undefined |  ListHoldingsSnapshotsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHoldingsSnapshots>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHoldingsSnapshots>>,
+          TError,
+          Awaited<ReturnType<typeof listHoldingsSnapshots>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listHoldingsSnapshots>>, TError> }
+/** @summary Get Holdings Snapshots */
+export function useListHoldingsSnapshots<TData = Awaited<ReturnType<typeof listHoldingsSnapshots>>, TError = void>(
+ params?: ListHoldingsSnapshotsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHoldingsSnapshots>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHoldingsSnapshots>>,
+          TError,
+          Awaited<ReturnType<typeof listHoldingsSnapshots>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listHoldingsSnapshots>>, TError> }
+/** @summary Get Holdings Snapshots */
+export function useListHoldingsSnapshots<TData = Awaited<ReturnType<typeof listHoldingsSnapshots>>, TError = void>(
+ params?: ListHoldingsSnapshotsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHoldingsSnapshots>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listHoldingsSnapshots>>, TError> }
+/** @summary Get Holdings Snapshots */
+export function useListHoldingsSnapshots<TData = Awaited<ReturnType<typeof listHoldingsSnapshots>>, TError = void>(
+ params?: ListHoldingsSnapshotsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHoldingsSnapshots>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listHoldingsSnapshots>>, TError> } {
+
+  const queryOptions = getListHoldingsSnapshotsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listHoldingsSnapshots>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type ingestHoldingsSnapshotResponse201 = {
+  data: HoldingsSnapshotView
+  status: 201
+}
+
+export type ingestHoldingsSnapshotResponse404 = {
+  data: void
+  status: 404
+}
+
+export type ingestHoldingsSnapshotResponse409 = {
+  data: void
+  status: 409
+}
+
+export type ingestHoldingsSnapshotResponse422 = {
+  data: void
+  status: 422
+}
+
+export type ingestHoldingsSnapshotResponse503 = {
+  data: void
+  status: 503
+}
+
+export type ingestHoldingsSnapshotResponseSuccess = (ingestHoldingsSnapshotResponse201) & {
+  headers: Headers;
+};
+export type ingestHoldingsSnapshotResponseError = (ingestHoldingsSnapshotResponse404 | ingestHoldingsSnapshotResponse409 | ingestHoldingsSnapshotResponse422 | ingestHoldingsSnapshotResponse503) & {
+  headers: Headers;
+};
+
+export type ingestHoldingsSnapshotResponse = (ingestHoldingsSnapshotResponseSuccess | ingestHoldingsSnapshotResponseError)
+
+export const getIngestHoldingsSnapshotUrl = () => {
+
+
+
+
+  return `/api/v1/holdings/snapshots`
+}
+
+/**
+ * @summary Post Holdings Snapshot
+ */
+export const ingestHoldingsSnapshot = async (holdingsSnapshotCreate: HoldingsSnapshotCreate, options?: RequestInit): Promise<ingestHoldingsSnapshotResponse> => {
+
+  const res = await fetch(getIngestHoldingsSnapshotUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(holdingsSnapshotCreate)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: ingestHoldingsSnapshotResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as ingestHoldingsSnapshotResponse
+}
+
+
+
+
+
+export const getIngestHoldingsSnapshotMutationKey = () => ['ingestHoldingsSnapshot'] as const;
+
+export const getIngestHoldingsSnapshotMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ingestHoldingsSnapshot>>, TError,IngestHoldingsSnapshotMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof ingestHoldingsSnapshot>>, TError,IngestHoldingsSnapshotMutationVariables, TContext> => {
+
+const mutationKey = getIngestHoldingsSnapshotMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ingestHoldingsSnapshot>>, IngestHoldingsSnapshotMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  ingestHoldingsSnapshot(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type IngestHoldingsSnapshotMutationResult = NonNullable<Awaited<ReturnType<typeof ingestHoldingsSnapshot>>>
+    export type IngestHoldingsSnapshotMutationBody = HoldingsSnapshotCreate
+    export type IngestHoldingsSnapshotMutationError = void
+    export type IngestHoldingsSnapshotMutationVariables = {data: HoldingsSnapshotCreate}
+
+    /** @summary Post Holdings Snapshot */
+export const useIngestHoldingsSnapshot = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ingestHoldingsSnapshot>>, TError,IngestHoldingsSnapshotMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof ingestHoldingsSnapshot>>,
+        TError,
+        IngestHoldingsSnapshotMutationVariables,
+        TContext
+      > => {
+      return useMutation(getIngestHoldingsSnapshotMutationOptions(options), queryClient);
+    }
+
+export type resolveHoldingsLookThroughResponse200 = {
+  data: LookThroughResponse
+  status: 200
+}
+
+export type resolveHoldingsLookThroughResponse422 = {
+  data: void
+  status: 422
+}
+
+export type resolveHoldingsLookThroughResponse503 = {
+  data: void
+  status: 503
+}
+
+export type resolveHoldingsLookThroughResponseSuccess = (resolveHoldingsLookThroughResponse200) & {
+  headers: Headers;
+};
+export type resolveHoldingsLookThroughResponseError = (resolveHoldingsLookThroughResponse422 | resolveHoldingsLookThroughResponse503) & {
+  headers: Headers;
+};
+
+export type resolveHoldingsLookThroughResponse = (resolveHoldingsLookThroughResponseSuccess | resolveHoldingsLookThroughResponseError)
+
+export const getResolveHoldingsLookThroughUrl = (instrumentId: string,
+    params?: ResolveHoldingsLookThroughParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/holdings/${instrumentId}/look-through?${stringifiedParams}` : `/api/v1/holdings/${instrumentId}/look-through`
+}
+
+/**
+ * @summary Get Holdings Look Through
+ */
+export const resolveHoldingsLookThrough = async (instrumentId: string,
+    params?: ResolveHoldingsLookThroughParams, options?: RequestInit): Promise<resolveHoldingsLookThroughResponse> => {
+
+  const res = await fetch(getResolveHoldingsLookThroughUrl(instrumentId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: resolveHoldingsLookThroughResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as resolveHoldingsLookThroughResponse
+}
+
+
+
+
+
+export const getResolveHoldingsLookThroughQueryKey = (instrumentId: string,
+    params?: ResolveHoldingsLookThroughParams,) => {
+    const queryKey = [
+    `/api/v1/holdings/${instrumentId}/look-through`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, void>;
+    }
+
+
+export const getResolveHoldingsLookThroughQueryOptions = <TData = Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, TError = void>(instrumentId: string,
+    params?: ResolveHoldingsLookThroughParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getResolveHoldingsLookThroughQueryKey(instrumentId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof resolveHoldingsLookThrough>>> = ({ signal }) => resolveHoldingsLookThrough(instrumentId,params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: instrumentId !== null && instrumentId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, TError> }
+}
+
+export type ResolveHoldingsLookThroughQueryResult = NonNullable<Awaited<ReturnType<typeof resolveHoldingsLookThrough>>>
+export type ResolveHoldingsLookThroughQueryError = void
+
+
+/** @summary Get Holdings Look Through */
+export function useResolveHoldingsLookThrough<TData = Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, TError = void>(
+ instrumentId: string,
+    params: undefined |  ResolveHoldingsLookThroughParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof resolveHoldingsLookThrough>>,
+          TError,
+          Awaited<ReturnType<typeof resolveHoldingsLookThrough>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, TError> }
+/** @summary Get Holdings Look Through */
+export function useResolveHoldingsLookThrough<TData = Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, TError = void>(
+ instrumentId: string,
+    params?: ResolveHoldingsLookThroughParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof resolveHoldingsLookThrough>>,
+          TError,
+          Awaited<ReturnType<typeof resolveHoldingsLookThrough>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, TError> }
+/** @summary Get Holdings Look Through */
+export function useResolveHoldingsLookThrough<TData = Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, TError = void>(
+ instrumentId: string,
+    params?: ResolveHoldingsLookThroughParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, TError> }
+/** @summary Get Holdings Look Through */
+export function useResolveHoldingsLookThrough<TData = Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, TError = void>(
+ instrumentId: string,
+    params?: ResolveHoldingsLookThroughParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, TError> } {
+
+  const queryOptions = getResolveHoldingsLookThroughQueryOptions(instrumentId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof resolveHoldingsLookThrough>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -8872,6 +9824,781 @@ export function useReconcileVirtualOwnership<TData = Awaited<ReturnType<typeof r
   const queryOptions = getReconcileVirtualOwnershipQueryOptions(environment,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reconcileVirtualOwnership>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type exportMacroParquetResponse200 = {
+  data: ParquetExportResultDTO
+  status: 200
+}
+
+export type exportMacroParquetResponse403 = {
+  data: void
+  status: 403
+}
+
+export type exportMacroParquetResponse422 = {
+  data: void
+  status: 422
+}
+
+export type exportMacroParquetResponse503 = {
+  data: void
+  status: 503
+}
+
+export type exportMacroParquetResponseSuccess = (exportMacroParquetResponse200) & {
+  headers: Headers;
+};
+export type exportMacroParquetResponseError = (exportMacroParquetResponse403 | exportMacroParquetResponse422 | exportMacroParquetResponse503) & {
+  headers: Headers;
+};
+
+export type exportMacroParquetResponse = (exportMacroParquetResponseSuccess | exportMacroParquetResponseError)
+
+export const getExportMacroParquetUrl = () => {
+
+
+
+
+  return `/api/v1/macro/export-parquet`
+}
+
+/**
+ * @summary Post Export Macro Parquet
+ */
+export const exportMacroParquet = async (exportMacroParquetRequestDTO: ExportMacroParquetRequestDTO, options?: RequestInit): Promise<exportMacroParquetResponse> => {
+
+  const res = await fetch(getExportMacroParquetUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(exportMacroParquetRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: exportMacroParquetResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as exportMacroParquetResponse
+}
+
+
+
+
+
+export const getExportMacroParquetMutationKey = () => ['exportMacroParquet'] as const;
+
+export const getExportMacroParquetMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof exportMacroParquet>>, TError,ExportMacroParquetMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof exportMacroParquet>>, TError,ExportMacroParquetMutationVariables, TContext> => {
+
+const mutationKey = getExportMacroParquetMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof exportMacroParquet>>, ExportMacroParquetMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  exportMacroParquet(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ExportMacroParquetMutationResult = NonNullable<Awaited<ReturnType<typeof exportMacroParquet>>>
+    export type ExportMacroParquetMutationBody = ExportMacroParquetRequestDTO
+    export type ExportMacroParquetMutationError = void
+    export type ExportMacroParquetMutationVariables = {data: ExportMacroParquetRequestDTO}
+
+    /** @summary Post Export Macro Parquet */
+export const useExportMacroParquet = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof exportMacroParquet>>, TError,ExportMacroParquetMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof exportMacroParquet>>,
+        TError,
+        ExportMacroParquetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getExportMacroParquetMutationOptions(options), queryClient);
+    }
+
+export type ingestMacroObservationResponse201 = {
+  data: MacroVintageView
+  status: 201
+}
+
+export type ingestMacroObservationResponse404 = {
+  data: void
+  status: 404
+}
+
+export type ingestMacroObservationResponse409 = {
+  data: void
+  status: 409
+}
+
+export type ingestMacroObservationResponse422 = {
+  data: void
+  status: 422
+}
+
+export type ingestMacroObservationResponse503 = {
+  data: void
+  status: 503
+}
+
+export type ingestMacroObservationResponseSuccess = (ingestMacroObservationResponse201) & {
+  headers: Headers;
+};
+export type ingestMacroObservationResponseError = (ingestMacroObservationResponse404 | ingestMacroObservationResponse409 | ingestMacroObservationResponse422 | ingestMacroObservationResponse503) & {
+  headers: Headers;
+};
+
+export type ingestMacroObservationResponse = (ingestMacroObservationResponseSuccess | ingestMacroObservationResponseError)
+
+export const getIngestMacroObservationUrl = () => {
+
+
+
+
+  return `/api/v1/macro/observations`
+}
+
+/**
+ * @summary Post Macro Observation
+ */
+export const ingestMacroObservation = async (macroObservationCreate: MacroObservationCreate, options?: RequestInit): Promise<ingestMacroObservationResponse> => {
+
+  const res = await fetch(getIngestMacroObservationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(macroObservationCreate)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: ingestMacroObservationResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as ingestMacroObservationResponse
+}
+
+
+
+
+
+export const getIngestMacroObservationMutationKey = () => ['ingestMacroObservation'] as const;
+
+export const getIngestMacroObservationMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ingestMacroObservation>>, TError,IngestMacroObservationMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof ingestMacroObservation>>, TError,IngestMacroObservationMutationVariables, TContext> => {
+
+const mutationKey = getIngestMacroObservationMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ingestMacroObservation>>, IngestMacroObservationMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  ingestMacroObservation(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type IngestMacroObservationMutationResult = NonNullable<Awaited<ReturnType<typeof ingestMacroObservation>>>
+    export type IngestMacroObservationMutationBody = MacroObservationCreate
+    export type IngestMacroObservationMutationError = void
+    export type IngestMacroObservationMutationVariables = {data: MacroObservationCreate}
+
+    /** @summary Post Macro Observation */
+export const useIngestMacroObservation = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ingestMacroObservation>>, TError,IngestMacroObservationMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof ingestMacroObservation>>,
+        TError,
+        IngestMacroObservationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getIngestMacroObservationMutationOptions(options), queryClient);
+    }
+
+export type listMacroSeriesResponse200 = {
+  data: MacroSeriesView[]
+  status: 200
+}
+
+export type listMacroSeriesResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listMacroSeriesResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listMacroSeriesResponseSuccess = (listMacroSeriesResponse200) & {
+  headers: Headers;
+};
+export type listMacroSeriesResponseError = (listMacroSeriesResponse422 | listMacroSeriesResponse503) & {
+  headers: Headers;
+};
+
+export type listMacroSeriesResponse = (listMacroSeriesResponseSuccess | listMacroSeriesResponseError)
+
+export const getListMacroSeriesUrl = (params?: ListMacroSeriesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/macro/series?${stringifiedParams}` : `/api/v1/macro/series`
+}
+
+/**
+ * @summary Get Macro Series Route
+ */
+export const listMacroSeries = async (params?: ListMacroSeriesParams, options?: RequestInit): Promise<listMacroSeriesResponse> => {
+
+  const res = await fetch(getListMacroSeriesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listMacroSeriesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listMacroSeriesResponse
+}
+
+
+
+
+
+export const getListMacroSeriesQueryKey = (params?: ListMacroSeriesParams,) => {
+    const queryKey = [
+    `/api/v1/macro/series`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listMacroSeries>>, HTTPValidationError | void>;
+    }
+
+
+export const getListMacroSeriesQueryOptions = <TData = Awaited<ReturnType<typeof listMacroSeries>>, TError = HTTPValidationError | void>(params?: ListMacroSeriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMacroSeries>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMacroSeriesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMacroSeries>>> = ({ signal }) => listMacroSeries(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMacroSeries>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMacroSeries>>, TError> }
+}
+
+export type ListMacroSeriesQueryResult = NonNullable<Awaited<ReturnType<typeof listMacroSeries>>>
+export type ListMacroSeriesQueryError = HTTPValidationError | void
+
+
+/** @summary Get Macro Series Route */
+export function useListMacroSeries<TData = Awaited<ReturnType<typeof listMacroSeries>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListMacroSeriesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMacroSeries>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMacroSeries>>,
+          TError,
+          Awaited<ReturnType<typeof listMacroSeries>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMacroSeries>>, TError> }
+/** @summary Get Macro Series Route */
+export function useListMacroSeries<TData = Awaited<ReturnType<typeof listMacroSeries>>, TError = HTTPValidationError | void>(
+ params?: ListMacroSeriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMacroSeries>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMacroSeries>>,
+          TError,
+          Awaited<ReturnType<typeof listMacroSeries>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMacroSeries>>, TError> }
+/** @summary Get Macro Series Route */
+export function useListMacroSeries<TData = Awaited<ReturnType<typeof listMacroSeries>>, TError = HTTPValidationError | void>(
+ params?: ListMacroSeriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMacroSeries>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMacroSeries>>, TError> }
+/** @summary Get Macro Series Route */
+export function useListMacroSeries<TData = Awaited<ReturnType<typeof listMacroSeries>>, TError = HTTPValidationError | void>(
+ params?: ListMacroSeriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMacroSeries>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMacroSeries>>, TError> } {
+
+  const queryOptions = getListMacroSeriesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMacroSeries>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type registerMacroSeriesResponse201 = {
+  data: MacroSeriesView
+  status: 201
+}
+
+export type registerMacroSeriesResponse404 = {
+  data: void
+  status: 404
+}
+
+export type registerMacroSeriesResponse409 = {
+  data: void
+  status: 409
+}
+
+export type registerMacroSeriesResponse422 = {
+  data: void
+  status: 422
+}
+
+export type registerMacroSeriesResponse503 = {
+  data: void
+  status: 503
+}
+
+export type registerMacroSeriesResponseSuccess = (registerMacroSeriesResponse201) & {
+  headers: Headers;
+};
+export type registerMacroSeriesResponseError = (registerMacroSeriesResponse404 | registerMacroSeriesResponse409 | registerMacroSeriesResponse422 | registerMacroSeriesResponse503) & {
+  headers: Headers;
+};
+
+export type registerMacroSeriesResponse = (registerMacroSeriesResponseSuccess | registerMacroSeriesResponseError)
+
+export const getRegisterMacroSeriesUrl = () => {
+
+
+
+
+  return `/api/v1/macro/series`
+}
+
+/**
+ * @summary Post Macro Series
+ */
+export const registerMacroSeries = async (macroSeriesCreate: MacroSeriesCreate, options?: RequestInit): Promise<registerMacroSeriesResponse> => {
+
+  const res = await fetch(getRegisterMacroSeriesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(macroSeriesCreate)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: registerMacroSeriesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as registerMacroSeriesResponse
+}
+
+
+
+
+
+export const getRegisterMacroSeriesMutationKey = () => ['registerMacroSeries'] as const;
+
+export const getRegisterMacroSeriesMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerMacroSeries>>, TError,RegisterMacroSeriesMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof registerMacroSeries>>, TError,RegisterMacroSeriesMutationVariables, TContext> => {
+
+const mutationKey = getRegisterMacroSeriesMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerMacroSeries>>, RegisterMacroSeriesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  registerMacroSeries(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterMacroSeriesMutationResult = NonNullable<Awaited<ReturnType<typeof registerMacroSeries>>>
+    export type RegisterMacroSeriesMutationBody = MacroSeriesCreate
+    export type RegisterMacroSeriesMutationError = void
+    export type RegisterMacroSeriesMutationVariables = {data: MacroSeriesCreate}
+
+    /** @summary Post Macro Series */
+export const useRegisterMacroSeries = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerMacroSeries>>, TError,RegisterMacroSeriesMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof registerMacroSeries>>,
+        TError,
+        RegisterMacroSeriesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegisterMacroSeriesMutationOptions(options), queryClient);
+    }
+
+export type getMacroVintagesResponse200 = {
+  data: MacroVintageView[]
+  status: 200
+}
+
+export type getMacroVintagesResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getMacroVintagesResponse422 = {
+  data: void
+  status: 422
+}
+
+export type getMacroVintagesResponse503 = {
+  data: void
+  status: 503
+}
+
+export type getMacroVintagesResponseSuccess = (getMacroVintagesResponse200) & {
+  headers: Headers;
+};
+export type getMacroVintagesResponseError = (getMacroVintagesResponse404 | getMacroVintagesResponse422 | getMacroVintagesResponse503) & {
+  headers: Headers;
+};
+
+export type getMacroVintagesResponse = (getMacroVintagesResponseSuccess | getMacroVintagesResponseError)
+
+export const getGetMacroVintagesUrl = (seriesId: string,
+    params?: GetMacroVintagesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/macro/series/${seriesId}/vintages?${stringifiedParams}` : `/api/v1/macro/series/${seriesId}/vintages`
+}
+
+/**
+ * @summary Get Macro Vintages Route
+ */
+export const getMacroVintages = async (seriesId: string,
+    params?: GetMacroVintagesParams, options?: RequestInit): Promise<getMacroVintagesResponse> => {
+
+  const res = await fetch(getGetMacroVintagesUrl(seriesId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getMacroVintagesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getMacroVintagesResponse
+}
+
+
+
+
+
+export const getGetMacroVintagesQueryKey = (seriesId: string,
+    params?: GetMacroVintagesParams,) => {
+    const queryKey = [
+    `/api/v1/macro/series/${seriesId}/vintages`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getMacroVintages>>, void>;
+    }
+
+
+export const getGetMacroVintagesQueryOptions = <TData = Awaited<ReturnType<typeof getMacroVintages>>, TError = void>(seriesId: string,
+    params?: GetMacroVintagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMacroVintages>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMacroVintagesQueryKey(seriesId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMacroVintages>>> = ({ signal }) => getMacroVintages(seriesId,params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: seriesId !== null && seriesId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMacroVintages>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMacroVintages>>, TError> }
+}
+
+export type GetMacroVintagesQueryResult = NonNullable<Awaited<ReturnType<typeof getMacroVintages>>>
+export type GetMacroVintagesQueryError = void
+
+
+/** @summary Get Macro Vintages Route */
+export function useGetMacroVintages<TData = Awaited<ReturnType<typeof getMacroVintages>>, TError = void>(
+ seriesId: string,
+    params: undefined |  GetMacroVintagesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMacroVintages>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMacroVintages>>,
+          TError,
+          Awaited<ReturnType<typeof getMacroVintages>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMacroVintages>>, TError> }
+/** @summary Get Macro Vintages Route */
+export function useGetMacroVintages<TData = Awaited<ReturnType<typeof getMacroVintages>>, TError = void>(
+ seriesId: string,
+    params?: GetMacroVintagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMacroVintages>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMacroVintages>>,
+          TError,
+          Awaited<ReturnType<typeof getMacroVintages>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMacroVintages>>, TError> }
+/** @summary Get Macro Vintages Route */
+export function useGetMacroVintages<TData = Awaited<ReturnType<typeof getMacroVintages>>, TError = void>(
+ seriesId: string,
+    params?: GetMacroVintagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMacroVintages>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMacroVintages>>, TError> }
+/** @summary Get Macro Vintages Route */
+export function useGetMacroVintages<TData = Awaited<ReturnType<typeof getMacroVintages>>, TError = void>(
+ seriesId: string,
+    params?: GetMacroVintagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMacroVintages>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMacroVintages>>, TError> } {
+
+  const queryOptions = getGetMacroVintagesQueryOptions(seriesId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMacroVintages>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getYieldCurveResponse200 = {
+  data: YieldCurveResponse
+  status: 200
+}
+
+export type getYieldCurveResponse422 = {
+  data: void
+  status: 422
+}
+
+export type getYieldCurveResponse503 = {
+  data: void
+  status: 503
+}
+
+export type getYieldCurveResponseSuccess = (getYieldCurveResponse200) & {
+  headers: Headers;
+};
+export type getYieldCurveResponseError = (getYieldCurveResponse422 | getYieldCurveResponse503) & {
+  headers: Headers;
+};
+
+export type getYieldCurveResponse = (getYieldCurveResponseSuccess | getYieldCurveResponseError)
+
+export const getGetYieldCurveUrl = (curveDate: string,
+    params?: GetYieldCurveParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/macro/yield-curves/${curveDate}?${stringifiedParams}` : `/api/v1/macro/yield-curves/${curveDate}`
+}
+
+/**
+ * @summary Get Yield Curve Route
+ */
+export const getYieldCurve = async (curveDate: string,
+    params?: GetYieldCurveParams, options?: RequestInit): Promise<getYieldCurveResponse> => {
+
+  const res = await fetch(getGetYieldCurveUrl(curveDate,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getYieldCurveResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getYieldCurveResponse
+}
+
+
+
+
+
+export const getGetYieldCurveQueryKey = (curveDate: string,
+    params?: GetYieldCurveParams,) => {
+    const queryKey = [
+    `/api/v1/macro/yield-curves/${curveDate}`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getYieldCurve>>, void>;
+    }
+
+
+export const getGetYieldCurveQueryOptions = <TData = Awaited<ReturnType<typeof getYieldCurve>>, TError = void>(curveDate: string,
+    params?: GetYieldCurveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYieldCurve>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetYieldCurveQueryKey(curveDate,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getYieldCurve>>> = ({ signal }) => getYieldCurve(curveDate,params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: curveDate !== null && curveDate !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getYieldCurve>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getYieldCurve>>, TError> }
+}
+
+export type GetYieldCurveQueryResult = NonNullable<Awaited<ReturnType<typeof getYieldCurve>>>
+export type GetYieldCurveQueryError = void
+
+
+/** @summary Get Yield Curve Route */
+export function useGetYieldCurve<TData = Awaited<ReturnType<typeof getYieldCurve>>, TError = void>(
+ curveDate: string,
+    params: undefined |  GetYieldCurveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYieldCurve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getYieldCurve>>,
+          TError,
+          Awaited<ReturnType<typeof getYieldCurve>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getYieldCurve>>, TError> }
+/** @summary Get Yield Curve Route */
+export function useGetYieldCurve<TData = Awaited<ReturnType<typeof getYieldCurve>>, TError = void>(
+ curveDate: string,
+    params?: GetYieldCurveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYieldCurve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getYieldCurve>>,
+          TError,
+          Awaited<ReturnType<typeof getYieldCurve>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getYieldCurve>>, TError> }
+/** @summary Get Yield Curve Route */
+export function useGetYieldCurve<TData = Awaited<ReturnType<typeof getYieldCurve>>, TError = void>(
+ curveDate: string,
+    params?: GetYieldCurveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYieldCurve>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getYieldCurve>>, TError> }
+/** @summary Get Yield Curve Route */
+export function useGetYieldCurve<TData = Awaited<ReturnType<typeof getYieldCurve>>, TError = void>(
+ curveDate: string,
+    params?: GetYieldCurveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYieldCurve>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getYieldCurve>>, TError> } {
+
+  const queryOptions = getGetYieldCurveQueryOptions(curveDate,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getYieldCurve>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

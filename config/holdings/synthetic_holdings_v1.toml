@@ -1,0 +1,80 @@
+schema_version = "1.0"
+dataset_name = "synthetic_holdings_v1"
+description = "Synthetic-only nested fund holdings, diamond DAG overlap, and partial disclosure sample for M07c verification."
+is_synthetic = true
+
+[[snapshots]]
+parent_instrument_id = "inst_synth_fof"
+provider_id = "synth_prov_a"
+as_of_date = "2024-05-24"
+disclosure_source = "synthetic_fixture_v1"
+effective_at = "2024-05-24T20:00:00Z"
+published_at = "2024-05-25T12:00:00Z"
+known_at = "2024-05-25T12:05:00Z"
+is_synthetic = true
+
+  [[snapshots.entries]]
+  child_instrument_id = "inst_synth_etf_a"
+  child_is_registered = true
+  weight_str = "0.60"
+  asset_class = "etf"
+  region = "US"
+
+  [[snapshots.entries]]
+  child_instrument_id = "inst_synth_etf_b"
+  child_is_registered = true
+  weight_str = "0.40"
+  asset_class = "etf"
+  region = "GLOBAL"
+
+[[snapshots]]
+parent_instrument_id = "inst_synth_etf_a"
+provider_id = "synth_prov_a"
+as_of_date = "2024-05-24"
+disclosure_source = "synthetic_fixture_v1"
+effective_at = "2024-05-24T20:00:00Z"
+published_at = "2024-05-25T12:00:00Z"
+known_at = "2024-05-25T12:05:00Z"
+is_synthetic = true
+
+  [[snapshots.entries]]
+  child_instrument_id = "synth_leaf_common"
+  child_is_registered = false
+  weight_str = "0.50"
+  asset_class = "equity"
+  sector = "technology"
+  region = "US"
+
+  [[snapshots.entries]]
+  child_instrument_id = "synth_leaf_alpha"
+  child_is_registered = false
+  weight_str = "0.50"
+  asset_class = "equity"
+  sector = "healthcare"
+  region = "US"
+
+[[snapshots]]
+parent_instrument_id = "inst_synth_etf_b"
+provider_id = "synth_prov_a"
+as_of_date = "2024-05-24"
+disclosure_source = "synthetic_fixture_v1"
+effective_at = "2024-05-24T20:00:00Z"
+published_at = "2024-05-25T12:00:00Z"
+known_at = "2024-05-25T12:05:00Z"
+is_synthetic = true
+
+  [[snapshots.entries]]
+  child_instrument_id = "synth_leaf_common"
+  child_is_registered = false
+  weight_str = "0.25"
+  asset_class = "equity"
+  sector = "technology"
+  region = "US"
+
+  [[snapshots.entries]]
+  child_instrument_id = "synth_leaf_beta"
+  child_is_registered = false
+  weight_str = "0.50"
+  asset_class = "fixed_income"
+  sector = "government"
+  region = "EX_US"

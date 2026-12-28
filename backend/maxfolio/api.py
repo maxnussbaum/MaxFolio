@@ -55,6 +55,34 @@ from .execution_modes import (
     list_mode_policies,
     list_strategy_execution_configs,
 )
+from .holdings_macro import (
+    HoldingsCoverageResponse,
+    HoldingsCycleError,
+    HoldingsMacroConflictError,
+    HoldingsMacroNotFoundError,
+    HoldingsMacroServiceError,
+    HoldingsSnapshotCreate,
+    HoldingsSnapshotView,
+    LookThroughResponse,
+    MacroObservationCreate,
+    MacroSeriesCreate,
+    MacroSeriesKind,
+    MacroSeriesView,
+    MacroVintageView,
+    VintageMode,
+    YieldCurveResponse,
+    check_export_allowed,
+    get_holdings_coverage,
+    get_macro_vintages,
+    get_yield_curve,
+    ingest_holdings_snapshot,
+    ingest_macro_observation,
+    list_holdings_snapshots,
+    list_macro_series,
+    register_macro_series,
+    resolve_holdings_look_through,
+)
+from .holdings_macro_store import export_holdings_to_parquet, export_macro_to_parquet
 from .instruments import (
     CalendarBindingDTO,
     CalendarBindingInputDTO,
@@ -164,6 +192,7 @@ from .price_ingestion import (
     reverse_price_override,
     run_backfill,
 )
+from .price_store import default_parquet_root
 from .projections import (
     AppendPositionEventRequest,
     LotStatus,
@@ -2052,6 +2081,319 @@ def post_reverse_price_override(
     except PriceConflictValidationError as exc:
         raise HTTPException(409, str(exc)) from exc
     except (PriceHistoryServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+class ExportHoldingsParquetRequestDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    parent_instrument_id: str | None = None
+
+
+class ExportMacroParquetRequestDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    series_id: str | None = None
+
+
+class ParquetExportResultDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    files_written: list[str]
+    file_count: int
+
+
+@app.post(
+    "/api/v1/holdings/snapshots",
+    operation_id="ingestHoldingsSnapshot",
+    status_code=201,
+    responses={
+        404: {"description": "Instrument or provider not found"},
+        409: {"description": "Conflicting snapshot identifier"},
+        422: {"description": "Invalid holdings snapshot payload"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_holdings_snapshot(payload: HoldingsSnapshotCreate) -> HoldingsSnapshotView:
+    try:
+        with Session(engine()) as session:
+            result = ingest_holdings_snapshot(session, payload)
+            session.commit()
+            return result
+    except HoldingsMacroNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except HoldingsMacroConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (HoldingsMacroServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/holdings/snapshots",
+    operation_id="listHoldingsSnapshots",
+    responses={
+        422: {"description": "Invalid query parameter"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_holdings_snapshots(
+    parent_instrument_id: str | None = Query(default=None),
+    as_of_known_at: str | None = Query(default=None),
+) -> list[HoldingsSnapshotView]:
+    try:
+        with Session(engine()) as session:
+            return list_holdings_snapshots(
+                session,
+                parent_instrument_id=parent_instrument_id,
+                as_of_known_at=as_of_known_at,
+            )
+    except (HoldingsMacroServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/holdings/{instrument_id}/look-through",
+    operation_id="resolveHoldingsLookThrough",
+    responses={
+        422: {"description": "Cycle detected or invalid parameters"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_holdings_look_through(
+    instrument_id: Annotated[str, Path(min_length=1, max_length=128)],
+    as_of_known_at: str | None = Query(default=None),
+    max_depth: int = Query(default=16, ge=1, le=64),
+) -> LookThroughResponse:
+    try:
+        with Session(engine()) as session:
+            return resolve_holdings_look_through(
+                session,
+                root_instrument_id=instrument_id,
+                as_of_known_at=as_of_known_at,
+                max_depth=max_depth,
+            )
+    except (HoldingsCycleError, HoldingsMacroServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/holdings/coverage",
+    operation_id="getHoldingsCoverage",
+    responses={
+        422: {"description": "Invalid query parameter"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_holdings_coverage_route(
+    instrument_ids: Annotated[list[str] | None, Query()] = None,
+    as_of_known_at: Annotated[str | None, Query()] = None,
+) -> HoldingsCoverageResponse:
+    try:
+        with Session(engine()) as session:
+            return get_holdings_coverage(
+                session,
+                instrument_ids=instrument_ids or [],
+                as_of_known_at=as_of_known_at,
+            )
+    except (HoldingsMacroServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/holdings/export-parquet",
+    operation_id="exportHoldingsParquet",
+    responses={
+        403: {"description": "Export denied by retention policy"},
+        422: {"description": "Invalid export parameters"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_export_holdings_parquet(
+    payload: ExportHoldingsParquetRequestDTO,
+) -> ParquetExportResultDTO:
+    try:
+        with Session(engine()) as session:
+            check_export_allowed(session)
+            out_dir = default_parquet_root() / "holdings"
+            paths = export_holdings_to_parquet(
+                session,
+                out_dir,
+                parent_instrument_id=payload.parent_instrument_id,
+            )
+            return ParquetExportResultDTO(
+                files_written=[str(p) for p in paths], file_count=len(paths)
+            )
+    except RetentionDeniedError as exc:
+        raise HTTPException(403, str(exc)) from exc
+    except (HoldingsMacroServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/macro/series",
+    operation_id="registerMacroSeries",
+    status_code=201,
+    responses={
+        404: {"description": "Provider not found"},
+        409: {"description": "Conflicting macro series definition"},
+        422: {"description": "Invalid macro series payload"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_macro_series(payload: MacroSeriesCreate) -> MacroSeriesView:
+    try:
+        with Session(engine()) as session:
+            result = register_macro_series(session, payload)
+            session.commit()
+            return result
+    except HoldingsMacroNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except HoldingsMacroConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (HoldingsMacroServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/macro/series",
+    operation_id="listMacroSeries",
+    responses={
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_macro_series_route(
+    series_kind: Annotated[MacroSeriesKind | None, Query()] = None,
+) -> list[MacroSeriesView]:
+    try:
+        with Session(engine()) as session:
+            return list_macro_series(session, series_kind=series_kind)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/macro/observations",
+    operation_id="ingestMacroObservation",
+    status_code=201,
+    responses={
+        404: {"description": "Series or provider not found"},
+        409: {"description": "Conflicting observation identifier"},
+        422: {"description": "Invalid macro observation payload"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_macro_observation(payload: MacroObservationCreate) -> MacroVintageView:
+    try:
+        with Session(engine()) as session:
+            result = ingest_macro_observation(session, payload)
+            session.commit()
+            return result
+    except HoldingsMacroNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except HoldingsMacroConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (HoldingsMacroServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/macro/series/{series_id}/vintages",
+    operation_id="getMacroVintages",
+    responses={
+        404: {"description": "Macro series not found"},
+        422: {"description": "Invalid vintage query parameters"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_macro_vintages_route(
+    series_id: Annotated[str, Path(min_length=1, max_length=128)],
+    as_of_known_at: Annotated[str | None, Query()] = None,
+    mode: Annotated[VintageMode, Query()] = "latest_as_of",
+) -> list[MacroVintageView]:
+    try:
+        with Session(engine()) as session:
+            return get_macro_vintages(
+                session,
+                series_id=series_id,
+                as_of_known_at=as_of_known_at,
+                mode=mode,
+            )
+    except HoldingsMacroNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (HoldingsMacroServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/macro/yield-curves/{curve_date}",
+    operation_id="getYieldCurve",
+    responses={
+        422: {"description": "Invalid curve date or timestamp"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_yield_curve_route(
+    curve_date: Annotated[str, Path(min_length=10, max_length=10)],
+    as_of_known_at: str | None = Query(default=None),
+) -> YieldCurveResponse:
+    try:
+        with Session(engine()) as session:
+            return get_yield_curve(
+                session,
+                curve_date=curve_date,
+                as_of_known_at=as_of_known_at,
+            )
+    except (HoldingsMacroServiceError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/macro/export-parquet",
+    operation_id="exportMacroParquet",
+    responses={
+        403: {"description": "Export denied by retention policy"},
+        422: {"description": "Invalid export parameters"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_export_macro_parquet(
+    payload: ExportMacroParquetRequestDTO,
+) -> ParquetExportResultDTO:
+    try:
+        with Session(engine()) as session:
+            check_export_allowed(session)
+            out_dir = default_parquet_root() / "macro"
+            paths = export_macro_to_parquet(
+                session,
+                out_dir,
+                series_id=payload.series_id,
+            )
+            return ParquetExportResultDTO(
+                files_written=[str(p) for p in paths], file_count=len(paths)
+            )
+    except RetentionDeniedError as exc:
+        raise HTTPException(403, str(exc)) from exc
+    except (HoldingsMacroServiceError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc

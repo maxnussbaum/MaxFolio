@@ -411,11 +411,20 @@ epic = "Data"
 title = "Load holdings and macro vintages"
 priority = "P1"
 size = "M"
-status = "planned"
+status = "verified-local"
 dependencies = ["M07b"]
 requirements = "218-219 226-228 240"
 acceptance = "Resolve nested funds without cycles. Disclose unknown exposure and distinguish revised macro values from first release."
-evidence = []
+evidence = [
+  "crates/domain/src/holdings_macro.rs",
+  "migrations/versions/0016_holdings_and_macro_vintages.py",
+  "backend/maxfolio/holdings_macro.py",
+  "backend/maxfolio/holdings_macro_store.py",
+  "config/holdings/synthetic_holdings_v1.toml",
+  "config/macro/synthetic_macro_vintages_v1.toml",
+  "frontend/src/MarketsPanel.tsx",
+  "tests/test_holdings_macro.py",
+]
 github_issue = 39
 
 [[feature]]

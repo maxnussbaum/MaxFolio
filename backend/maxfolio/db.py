@@ -3042,6 +3042,227 @@ class PriceIngestionCheckpoint(Base):
     )
 
 
+class HoldingsSnapshot(Base):
+    __tablename__ = "holdings_snapshots"
+    __table_args__: tuple[CheckConstraint | UniqueConstraint | Index, ...] = (
+        CheckConstraint("entry_count >= 0", name="ck_holdings_snapshots_entry_count"),
+        UniqueConstraint(
+            "parent_instrument_id",
+            "provider_id",
+            "as_of_date",
+            "content_hash",
+            name="uq_holdings_snapshots_natural_key",
+        ),
+        Index(
+            "ix_holdings_snapshots_lookup",
+            "parent_instrument_id",
+            "as_of_date",
+            "known_at",
+        ),
+    )
+
+    snapshot_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    parent_instrument_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey(
+            "instruments.instrument_id",
+            name="fk_holdings_snapshots_parent_instrument_id",
+        ),
+        nullable=False,
+    )
+    provider_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey(
+            "market_data_providers.provider_id",
+            name="fk_holdings_snapshots_provider_id",
+        ),
+        nullable=False,
+    )
+    manifest_hash: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey(
+            "data_manifests.manifest_hash",
+            name="fk_holdings_snapshots_manifest_hash",
+        ),
+        nullable=False,
+    )
+    as_of_date: Mapped[str] = mapped_column(String(10), nullable=False)
+    disclosure_source: Mapped[str] = mapped_column(String(128), nullable=False)
+    reported_total_weight_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    disclosed_weight_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    unknown_weight_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    entry_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    published_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class HoldingsEntry(Base):
+    __tablename__ = "holdings_entries"
+    __table_args__: tuple[UniqueConstraint | Index, ...] = (
+        UniqueConstraint(
+            "snapshot_id",
+            "child_instrument_id",
+            name="uq_holdings_entries_snapshot_child",
+        ),
+        Index("ix_holdings_entries_child", "child_instrument_id"),
+    )
+
+    entry_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    snapshot_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey(
+            "holdings_snapshots.snapshot_id",
+            name="fk_holdings_entries_snapshot_id",
+        ),
+        nullable=False,
+    )
+    child_instrument_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    child_is_registered: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    weight_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    asset_class: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    sector: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    region: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class MacroSeriesDefinition(Base):
+    __tablename__ = "macro_series_definitions"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "series_kind IN ('economic_indicator', 'yield_curve_point', 'credit_spread', 'financing_rate')",
+            name="ck_macro_series_definitions_kind",
+        ),
+        CheckConstraint(
+            "frequency IN ('daily', 'weekly', 'monthly', 'quarterly', 'annual', 'event_driven')",
+            name="ck_macro_series_definitions_frequency",
+        ),
+        CheckConstraint(
+            "tenor_months IS NULL OR tenor_months > 0",
+            name="ck_macro_series_definitions_tenor_positive",
+        ),
+        CheckConstraint(
+            "series_kind <> 'yield_curve_point' OR tenor_months IS NOT NULL",
+            name="ck_macro_series_definitions_yc_requires_tenor",
+        ),
+        Index("ix_macro_series_definitions_kind", "series_kind"),
+    )
+
+    series_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    series_kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    name: Mapped[str] = mapped_column(String(256), nullable=False)
+    unit: Mapped[str] = mapped_column(String(64), nullable=False)
+    frequency: Mapped[str] = mapped_column(String(32), nullable=False)
+    provider_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey(
+            "market_data_providers.provider_id",
+            name="fk_macro_series_definitions_provider_id",
+        ),
+        nullable=False,
+    )
+    manifest_hash: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey(
+            "data_manifests.manifest_hash",
+            name="fk_macro_series_definitions_manifest_hash",
+        ),
+        nullable=False,
+    )
+    tenor_months: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    reference_series_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    currency: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class MacroObservation(Base):
+    __tablename__ = "macro_observations"
+    __table_args__: tuple[CheckConstraint | UniqueConstraint | Index, ...] = (
+        CheckConstraint(
+            "revision_number >= 1",
+            name="ck_macro_observations_revision_positive",
+        ),
+        CheckConstraint(
+            "release_kind IN ('first_release', 'revised')",
+            name="ck_macro_observations_release_kind",
+        ),
+        UniqueConstraint(
+            "series_id",
+            "observation_period",
+            "revision_number",
+            "provider_id",
+            "content_hash",
+            name="uq_macro_observations_natural_key",
+        ),
+        Index(
+            "ix_macro_observations_lookup",
+            "series_id",
+            "observation_period",
+            "known_at",
+        ),
+        Index("ix_macro_observations_partition_year", "partition_year"),
+    )
+
+    observation_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    series_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey(
+            "macro_series_definitions.series_id",
+            name="fk_macro_observations_series_id",
+        ),
+        nullable=False,
+    )
+    provider_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey(
+            "market_data_providers.provider_id",
+            name="fk_macro_observations_provider_id",
+        ),
+        nullable=False,
+    )
+    manifest_hash: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey(
+            "data_manifests.manifest_hash",
+            name="fk_macro_observations_manifest_hash",
+        ),
+        nullable=False,
+    )
+    observation_period: Mapped[str] = mapped_column(String(32), nullable=False)
+    value_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    revision_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    release_kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    published_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    partition_year: Mapped[int] = mapped_column(Integer, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)
