@@ -694,19 +694,19 @@ pub fn compute_split_adjustment_factors(
             cum_split *= s_mult;
             cum_tr *= s_mult;
         }
-        if let Some(&div_amt) = cash_dividends.get(&d) {
-            if idx > 0 {
-                let prev_date = ordered_dates[idx - 1];
-                if let Some(&prev_close) = closes_by_date.get(&prev_date) {
-                    if prev_close <= div_amt {
-                        return Err(PriceHistoryError::InvalidOhlcBounds(format!(
-                            "cash dividend ({div_amt}) must be strictly less than prior close ({prev_close}) on {}",
-                            prev_date.format("%Y-%m-%d")
-                        )));
-                    }
-                    let tr_mult = (prev_close - div_amt) / prev_close;
-                    cum_tr *= tr_mult;
+        if let Some(&div_amt) = cash_dividends.get(&d)
+            && idx > 0
+        {
+            let prev_date = ordered_dates[idx - 1];
+            if let Some(&prev_close) = closes_by_date.get(&prev_date) {
+                if prev_close <= div_amt {
+                    return Err(PriceHistoryError::InvalidOhlcBounds(format!(
+                        "cash dividend ({div_amt}) must be strictly less than prior close ({prev_close}) on {}",
+                        prev_date.format("%Y-%m-%d")
+                    )));
                 }
+                let tr_mult = (prev_close - div_amt) / prev_close;
+                cum_tr *= tr_mult;
             }
         }
     }
@@ -769,14 +769,15 @@ pub fn classify_price_gaps(
             });
             continue;
         }
-        if let Some(inc) = inception {
-            if d < inc && !observed.contains(d_str) {
-                gaps.push(ClassifiedGap {
-                    date: day.date.clone(),
-                    gap_kind: GapKind::PreInception,
-                });
-                continue;
-            }
+        if let Some(inc) = inception
+            && d < inc
+            && !observed.contains(d_str)
+        {
+            gaps.push(ClassifiedGap {
+                date: day.date.clone(),
+                gap_kind: GapKind::PreInception,
+            });
+            continue;
         }
         match day.status.as_str() {
             "closed" => {
@@ -1104,16 +1105,18 @@ mod tests {
     }
 
     #[test]
-    fn valid_bar_passes_schema_validation() {
-        let json = serde_json::to_string(&sample_bar()).expect("serialize");
+    fn valid_bar_passes_schema_validation() -> Result<(), Box<dyn std::error::Error>> {
+        let json = serde_json::to_string(&sample_bar())?;
         let res = validate_price_bar_json(&json, PRICE_BAR_SCHEMA_VERSION);
         assert!(res.valid, "expected valid: {res:?}");
         assert!(res.content_hash.is_some());
         assert!(res.quarantine_reason.is_none());
+        Ok(())
     }
 
     #[test]
-    fn incompatible_schema_and_unexpected_field_are_quarantined() {
+    fn incompatible_schema_and_unexpected_field_are_quarantined()
+    -> Result<(), Box<dyn std::error::Error>> {
         let bad_ver = serde_json::json!({ "schema_version": "9.9" }).to_string();
         let res = validate_price_bar_json(&bad_ver, PRICE_BAR_SCHEMA_VERSION);
         assert!(!res.valid);
@@ -1124,10 +1127,12 @@ mod tests {
             Some("schema_version_mismatch")
         );
 
-        let mut val: serde_json::Value = serde_json::to_value(sample_bar()).expect("to_value");
-        val.as_object_mut()
-            .expect("object")
-            .insert("surprise".to_string(), serde_json::json!(123));
+        let mut val: serde_json::Value = serde_json::to_value(sample_bar())?;
+        if let Some(obj) = val.as_object_mut() {
+            obj.insert("surprise".to_string(), serde_json::json!(123));
+        } else {
+            return Err("expected JSON object".into());
+        }
         let res2 = validate_price_bar_json(&val.to_string(), PRICE_BAR_SCHEMA_VERSION);
         assert!(!res2.valid);
         assert_eq!(
@@ -1136,13 +1141,14 @@ mod tests {
                 .map(|r| r.reason_code.as_str()),
             Some("unexpected_field")
         );
+        Ok(())
     }
 
     #[test]
-    fn intraday_granularity_requires_justification() {
+    fn intraday_granularity_requires_justification() -> Result<(), Box<dyn std::error::Error>> {
         let mut bar = sample_bar();
         bar.granularity = BarGranularity::Minute5;
-        let json = serde_json::to_string(&bar).expect("serialize");
+        let json = serde_json::to_string(&bar)?;
         let res = validate_price_bar_json(&json, PRICE_BAR_SCHEMA_VERSION);
         assert!(!res.valid);
         assert_eq!(
@@ -1152,15 +1158,16 @@ mod tests {
             Some("intraday_justification_missing")
         );
         bar.intraday_justification = Some("intraday liquidity study".to_string());
-        let json2 = serde_json::to_string(&bar).expect("serialize");
+        let json2 = serde_json::to_string(&bar)?;
         assert!(validate_price_bar_json(&json2, PRICE_BAR_SCHEMA_VERSION).valid);
+        Ok(())
     }
 
     #[test]
-    fn invalid_ohlc_bounds_are_quarantined() {
+    fn invalid_ohlc_bounds_are_quarantined() -> Result<(), Box<dyn std::error::Error>> {
         let mut bar = sample_bar();
         bar.high_str = "98.00".to_string();
-        let json = serde_json::to_string(&bar).expect("serialize");
+        let json = serde_json::to_string(&bar)?;
         let res = validate_price_bar_json(&json, PRICE_BAR_SCHEMA_VERSION);
         assert!(!res.valid);
         assert_eq!(
@@ -1169,10 +1176,12 @@ mod tests {
                 .map(|r| r.reason_code.as_str()),
             Some("invalid_ohlc_bounds")
         );
+        Ok(())
     }
 
     #[test]
-    fn split_and_dividend_adjustment_factors_match_exact_decimal() {
+    fn split_and_dividend_adjustment_factors_match_exact_decimal()
+    -> Result<(), Box<dyn std::error::Error>> {
         let closes = vec![
             SessionClose {
                 session_date: "2024-05-23".into(),
@@ -1203,8 +1212,7 @@ mod tests {
                 cash_amount_str: Some("1.00".into()),
             },
         ];
-        let factors = compute_split_adjustment_factors(&closes, &actions, "2024-05-28")
-            .expect("compute factors");
+        let factors = compute_split_adjustment_factors(&closes, &actions, "2024-05-28")?;
         assert_eq!(factors.len(), 3);
         assert_eq!(factors[0].split_factor_str, "0.5");
         assert_eq!(factors[1].split_factor_str, "1");
@@ -1213,22 +1221,25 @@ mod tests {
         assert_eq!(factors[1].total_return_factor_str, "0.99");
         // Total return on 2024-05-23 = 0.99 * 0.5 = 0.495
         assert_eq!(factors[0].total_return_factor_str, "0.495");
+        Ok(())
     }
 
     #[test]
-    fn conflict_detection_reports_field_diffs() {
+    fn conflict_detection_reports_field_diffs() -> Result<(), Box<dyn std::error::Error>> {
         let a = sample_bar();
         let mut b = sample_bar();
         b.provider_id = "synth_prov_b".into();
         b.close_str = "104.25".into();
-        let res = detect_bar_conflict(&a, &b).expect("detect");
+        let res = detect_bar_conflict(&a, &b)?;
         assert!(res.has_conflict);
         assert_eq!(res.diffs.len(), 1);
         assert_eq!(res.diffs[0].field, "close_str");
+        Ok(())
     }
 
     #[test]
-    fn gap_classification_distinguishes_holiday_early_halt_missing_synthetic() {
+    fn gap_classification_distinguishes_holiday_early_halt_missing_synthetic()
+    -> Result<(), Box<dyn std::error::Error>> {
         let days = vec![
             CalendarDayExpectation {
                 date: "2024-05-22".into(),
@@ -1257,13 +1268,13 @@ mod tests {
             &["2024-05-23".into()],
             &["2024-05-28".into()],
             None,
-        )
-        .expect("classify");
+        )?;
         assert_eq!(gaps[0].gap_kind, GapKind::MissingUnexplained);
         assert_eq!(gaps[1].gap_kind, GapKind::TradingHalt);
         assert_eq!(gaps[2].gap_kind, GapKind::EarlyClose);
         assert_eq!(gaps[3].gap_kind, GapKind::ExpectedHoliday);
         assert_eq!(gaps[4].gap_kind, GapKind::SyntheticFilled);
+        Ok(())
     }
 
     #[test]
@@ -1316,7 +1327,7 @@ mod tests {
     }
 
     #[test]
-    fn retention_policy_fails_closed() {
+    fn retention_policy_fails_closed() -> Result<(), Box<dyn std::error::Error>> {
         let policy = RetentionPolicyInput {
             retention_limit_days: Some(30),
             export_allowed: false,
@@ -1328,8 +1339,7 @@ mod tests {
                 "2024-06-01",
                 "2024-04-01",
                 RetentionRequestKind::Read
-            )
-            .unwrap()
+            )?
             .allowed
         );
         assert!(
@@ -1338,8 +1348,7 @@ mod tests {
                 "2024-06-01",
                 "2024-05-20",
                 RetentionRequestKind::Read
-            )
-            .unwrap()
+            )?
             .allowed
         );
         assert!(
@@ -1348,8 +1357,7 @@ mod tests {
                 "2024-06-01",
                 "2024-05-20",
                 RetentionRequestKind::Export
-            )
-            .unwrap()
+            )?
             .allowed
         );
         assert!(
@@ -1358,25 +1366,26 @@ mod tests {
                 "2024-06-01",
                 "2024-05-20",
                 RetentionRequestKind::Redistribute
-            )
-            .unwrap()
+            )?
             .allowed
         );
+        Ok(())
     }
 
     #[test]
-    fn adaptive_poll_interval_scales_and_caps() {
-        let d0 = compute_adaptive_poll_interval("healthy", 0, 10, 120).unwrap();
+    fn adaptive_poll_interval_scales_and_caps() -> Result<(), Box<dyn std::error::Error>> {
+        let d0 = compute_adaptive_poll_interval("healthy", 0, 10, 120)?;
         assert_eq!(d0.mode, "stream");
         assert_eq!(d0.next_interval_seconds, 10);
 
-        let d1 = compute_adaptive_poll_interval("degraded", 2, 10, 120).unwrap();
+        let d1 = compute_adaptive_poll_interval("degraded", 2, 10, 120)?;
         assert_eq!(d1.mode, "polling");
         assert_eq!(d1.next_interval_seconds, 40);
 
-        let d2 = compute_adaptive_poll_interval("outage", 5, 10, 120).unwrap();
+        let d2 = compute_adaptive_poll_interval("outage", 5, 10, 120)?;
         assert_eq!(d2.mode, "outage_backoff");
         assert_eq!(d2.next_interval_seconds, 120);
+        Ok(())
     }
 
     proptest! {
