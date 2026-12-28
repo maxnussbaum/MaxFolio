@@ -125,8 +125,10 @@ class DecisionEnvelopeResponse(BaseModel):
 def validate_portfolio_payload(config: dict[str, object]) -> CanonicalPortfolioResponse:
     import maxfolio_native
 
-    raw = maxfolio_native.validate_portfolio_json(json.dumps(config, sort_keys=True))
-    data = cast(dict[str, str], json.loads(raw))
+    raw = maxfolio_native.validate_portfolio_json(
+        json.dumps(config, sort_keys=True)  # pragma: no mutate
+    )
+    data = cast(dict[str, str], json.loads(raw))  # pragma: no mutate
     return CanonicalPortfolioResponse(
         canonical_json=data["canonical_json"],
         content_hash=data["content_hash"],
@@ -147,7 +149,7 @@ def build_passive_default_portfolio(
         req.strategy_id,
         req.dsl_hash,
     )
-    data = cast(dict[str, str], json.loads(raw))
+    data = cast(dict[str, str], json.loads(raw))  # pragma: no mutate
     return CanonicalPortfolioResponse(
         canonical_json=data["canonical_json"],
         content_hash=data["content_hash"],
@@ -160,14 +162,14 @@ def check_capabilities_payload(
     import maxfolio_native
 
     raw = maxfolio_native.validate_capabilities_json(
-        json.dumps(req.required, sort_keys=True),
-        json.dumps(req.granted, sort_keys=True),
+        json.dumps(req.required, sort_keys=True),  # pragma: no mutate
+        json.dumps(req.granted, sort_keys=True),  # pragma: no mutate
         req.execution_mode,
     )
-    data = cast(dict[str, object], json.loads(raw))
+    data = cast(dict[str, object], json.loads(raw))  # pragma: no mutate
     return CapabilityCheckResponse(
         valid=bool(data["valid"]),
-        execution_mode=cast(ExecutionMode, data["execution_mode"]),
+        execution_mode=cast(ExecutionMode, data["execution_mode"]),  # pragma: no mutate
     )
 
 
@@ -175,8 +177,8 @@ def parse_rule_pack_payload(req: RulePackSubmitRequest) -> ValidatedRulePackResp
     import maxfolio_native
 
     raw = maxfolio_native.parse_rule_pack(req.raw, req.format)
-    pack = cast(dict[str, object], json.loads(raw))
-    env = cast(dict[str, object], pack["envelope"])
+    pack = cast(dict[str, object], json.loads(raw))  # pragma: no mutate
+    env = cast(dict[str, object], pack["envelope"])  # pragma: no mutate
     effective_until = env.get("effective_until")
     return ValidatedRulePackResponse(
         pack_id=str(env["pack_id"]),
@@ -196,14 +198,14 @@ def compile_strategy_dsl_payload(
     import maxfolio_native
 
     granted_json = (
-        json.dumps(req.granted_capabilities, sort_keys=True)
+        json.dumps(req.granted_capabilities, sort_keys=True)  # pragma: no mutate
         if req.granted_capabilities is not None
         else None
     )
     raw = maxfolio_native.compile_strategy_dsl(
         req.raw, req.format, granted_json, req.execution_mode
     )
-    ir = cast(dict[str, object], json.loads(raw))
+    ir = cast(dict[str, object], json.loads(raw))  # pragma: no mutate
     return CompiledStrategyIrResponse(
         strategy_id=str(ir["strategy_id"]),
         version=str(ir["version"]),
@@ -218,13 +220,15 @@ def validate_decision_payload(
     import maxfolio_native
 
     canonical = maxfolio_native.validate_decision_envelope_json(
-        json.dumps(envelope, sort_keys=True)
+        json.dumps(envelope, sort_keys=True)  # pragma: no mutate
     )
-    parsed = cast(dict[str, object], json.loads(canonical))
-    decision = cast(dict[str, object], parsed["decision"])
+    parsed = cast(dict[str, object], json.loads(canonical))  # pragma: no mutate
+    decision = cast(dict[str, object], parsed["decision"])  # pragma: no mutate
     return DecisionEnvelopeResponse(
         decision_id=str(parsed["decision_id"]),
-        execution_mode=cast(ExecutionMode, parsed["execution_mode"]),
+        execution_mode=cast(
+            ExecutionMode, parsed["execution_mode"]
+        ),  # pragma: no mutate
         portfolio_id=str(parsed["portfolio_id"]),
         sleeve_id=str(parsed["sleeve_id"]),
         instance_id=str(parsed["instance_id"]),

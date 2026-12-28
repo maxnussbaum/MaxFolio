@@ -48,3 +48,9 @@ dist/
 *strategy*.yml
 *.private.*
 *.secret.*
+crates/domain/fuzz/target/
+crates/domain/fuzz/artifacts/
+.mutmut-cache/
+mutants/
+mutmut-out/
+fuzz-*.log

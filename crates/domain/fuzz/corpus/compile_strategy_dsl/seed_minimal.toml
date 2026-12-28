@@ -1,0 +1,46 @@
+
+schema_version = "1.0.0"
+strategy_id = "strat-three-fund-synth"
+version = "0.1.0"
+
+[universe]
+kind = "static_list"
+symbols = ["SYNTH_EQ_A", "SYNTH_EQ_B", "SYNTH_BOND_A"]
+allowed_instrument_classes = ["etf", "cash_equivalent"]
+
+[capabilities]
+required_instruments = ["etf", "cash_equivalent"]
+required_market_data = ["end_of_day_prices"]
+required_execution_features = ["market_orders"]
+required_risk_models = ["basic_exposure"]
+allowed_execution_modes = ["disabled", "backtest", "replay", "local_simulation"]
+
+[[signals]]
+kind = "constant_weight"
+symbol = "SYNTH_EQ_A"
+weight = "0.5000"
+scale = 4
+
+[[signals]]
+kind = "constant_weight"
+symbol = "SYNTH_EQ_B"
+weight = "0.2000"
+scale = 4
+
+[[signals]]
+kind = "constant_weight"
+symbol = "SYNTH_BOND_A"
+weight = "0.3000"
+scale = 4
+
+[construction]
+kind = "fixed_weights"
+min_cash_buffer_bps = 0
+
+[rebalance_trigger]
+kind = "drift_band"
+threshold_bps = 500
+
+[preferences]
+tax_awareness_mode = "tax_aware"
+max_turnover_annual_bps = 2500

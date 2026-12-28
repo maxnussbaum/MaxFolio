@@ -895,11 +895,11 @@ epic = "Foundation"
 title = "Wire cargo-fuzz and mutmut verification gates"
 priority = "P1"
 size = "M"
-status = "planned"
+status = "verified-local"
 dependencies = ["M00d","M01d"]
 requirements = "670 672"
 acceptance = "Add bounded cargo-fuzz targets for declarative rule-pack and Strategy DSL parsers plus Hypothesis boundary fuzzing, and wire mutmut alongside cargo-mutants in nightly.yml with uploaded survivor artifacts."
-evidence = []
+evidence = ["crates/domain/fuzz/Cargo.toml", "crates/domain/fuzz/fuzz_targets/parse_rule_pack.rs", "crates/domain/fuzz/fuzz_targets/compile_strategy_dsl.rs", "tests/test_api_fuzz.py", "scripts/run_mutmut.py", "tests/test_run_mutmut.py", "tests/test_sleeves_and_decisions.py", ".github/workflows/nightly.yml", "docs/TESTING.md"]
 github_issue = 119
 
 [[feature]]
