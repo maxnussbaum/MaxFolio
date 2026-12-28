@@ -9,6 +9,26 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from .calendars import (
+    CalendarConflictError,
+    CalendarError,
+    CalendarEventDTO,
+    CalendarEventInputDTO,
+    CalendarKind,
+    CalendarLayerInputDTO,
+    CalendarSnapshotRecordDTO,
+    InstrumentDayContextDTO,
+    ResolvedDayDTO,
+    SettlementDateResultDTO,
+    UnifiedEventKind,
+    compute_settlement_date,
+    list_calendar_events,
+    load_calendar_layers,
+    persist_calendar_snapshot,
+    record_calendar_event,
+    resolve_day,
+    validate_and_hash_layer,
+)
 from .db import engine, lookup
 from .degradation import (
     CheckpointDTO,
@@ -32,6 +52,30 @@ from .execution_modes import (
     list_execution_mode_audit_events,
     list_mode_policies,
     list_strategy_execution_configs,
+)
+from .instruments import (
+    CalendarBindingDTO,
+    CalendarBindingInputDTO,
+    InstrumentClass,
+    InstrumentConflictError,
+    InstrumentDTO,
+    InstrumentError,
+    InstrumentInputDTO,
+    InstrumentNotFoundError,
+    MarketDataProviderDTO,
+    MarketDataProviderInputDTO,
+    MarketDataTier,
+    SymbolMappingDTO,
+    SymbolMappingInputDTO,
+    bind_instrument_calendar,
+    get_instrument,
+    list_instruments,
+    list_providers,
+    register_instrument,
+    register_provider,
+    register_symbol_mapping,
+    resolve_instrument_behavior,
+    resolve_symbol,
 )
 from .ledger import (
     CashBalanceResponse,
@@ -1206,3 +1250,359 @@ def post_simulate_telemetry(
         posthog_offline_failures=sink.offline_failures,
         queue_dropped=queue.dropped_count,
     )
+
+
+# ---------------------------------------------------------------------------
+# M07a: Instrument Master, Provider Registry & Tiered Calendars
+# ---------------------------------------------------------------------------
+
+
+@app.post(
+    "/api/v1/market-data/providers",
+    operation_id="registerMarketDataProvider",
+    responses={
+        409: {"description": "Conflicting provider record"},
+        422: {"description": "Invalid provider input or reference"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_register_market_data_provider(
+    req: MarketDataProviderInputDTO,
+) -> MarketDataProviderDTO:
+    try:
+        with Session(engine()) as session:
+            result = register_provider(session, req)
+            session.commit()
+            return result
+    except InstrumentConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except InstrumentError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/market-data/providers",
+    operation_id="listMarketDataProviders",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_market_data_providers(
+    tier: Annotated[MarketDataTier | None, Query()] = None,
+    enabled_only: Annotated[bool, Query()] = False,
+) -> list[MarketDataProviderDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_providers(session, tier=tier, enabled_only=enabled_only)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/instruments",
+    operation_id="registerInstrument",
+    responses={
+        409: {"description": "Conflicting instrument record"},
+        422: {"description": "Invalid instrument input or reference"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_register_instrument(req: InstrumentInputDTO) -> InstrumentDTO:
+    try:
+        with Session(engine()) as session:
+            result = register_instrument(session, req)
+            session.commit()
+            return result
+    except InstrumentConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except InstrumentError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/instruments",
+    operation_id="listInstruments",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_instruments(
+    is_research_only: Annotated[bool | None, Query()] = None,
+    instrument_class: Annotated[InstrumentClass | None, Query()] = None,
+) -> list[InstrumentDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_instruments(
+                session,
+                is_research_only=is_research_only,
+                instrument_class=instrument_class,
+            )
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/instruments/resolve",
+    operation_id="resolveSymbol",
+    responses={
+        404: {"description": "No matching symbol mapping"},
+        422: {"description": "Invalid or ambiguous symbol query"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_resolve_symbol(
+    symbol: Annotated[str, Query(min_length=1, max_length=32)],
+    venue_mic: Annotated[str, Query(min_length=4, max_length=4)],
+    effective_at: Annotated[str, Query(min_length=1)],
+    as_of_known_at: Annotated[str, Query(min_length=1)],
+) -> SymbolMappingDTO:
+    try:
+        with Session(engine()) as session:
+            resolved = resolve_symbol(
+                session, symbol, venue_mic, effective_at, as_of_known_at
+            )
+    except InstrumentError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+    if resolved is None:
+        raise HTTPException(404, f"No mapping for {symbol}@{venue_mic}")
+    return resolved
+
+
+@app.get(
+    "/api/v1/instruments/{instrument_id}",
+    operation_id="getInstrument",
+    responses={
+        404: {"description": "Instrument not found"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_instrument_by_id(
+    instrument_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> InstrumentDTO:
+    try:
+        with Session(engine()) as session:
+            return get_instrument(session, instrument_id)
+    except InstrumentNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/instruments/{instrument_id}/symbols",
+    operation_id="registerSymbolMapping",
+    responses={
+        404: {"description": "Instrument not found"},
+        409: {"description": "Overlapping symbol mapping"},
+        422: {"description": "Invalid symbol mapping input or reference"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_register_symbol_mapping(
+    instrument_id: Annotated[str, Path(min_length=1, max_length=128)],
+    req: SymbolMappingInputDTO,
+) -> SymbolMappingDTO:
+    try:
+        with Session(engine()) as session:
+            result = register_symbol_mapping(session, instrument_id, req)
+            session.commit()
+            return result
+    except InstrumentNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except InstrumentConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except InstrumentError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/instruments/{instrument_id}/calendars",
+    operation_id="bindInstrumentCalendar",
+    responses={
+        404: {"description": "Instrument not found"},
+        409: {"description": "Overlapping calendar binding"},
+        422: {"description": "Invalid calendar binding input or reference"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_bind_instrument_calendar(
+    instrument_id: Annotated[str, Path(min_length=1, max_length=128)],
+    req: CalendarBindingInputDTO,
+) -> CalendarBindingDTO:
+    try:
+        with Session(engine()) as session:
+            result = bind_instrument_calendar(session, instrument_id, req)
+            session.commit()
+            return result
+    except InstrumentNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except InstrumentConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except InstrumentError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/instruments/{instrument_id}/calendar-day",
+    operation_id="resolveInstrumentDay",
+    responses={
+        404: {"description": "Instrument or binding not found"},
+        422: {"description": "Calendar coverage missing or invalid"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_resolve_instrument_day(
+    instrument_id: Annotated[str, Path(min_length=1, max_length=128)],
+    target_date: Annotated[str, Query(min_length=10, max_length=10)],
+    as_of_known_at: Annotated[str | None, Query()] = None,
+) -> InstrumentDayContextDTO:
+    try:
+        with Session(engine()) as session:
+            return resolve_instrument_behavior(
+                session,
+                instrument_id,
+                target_date,
+                as_of_known_at=as_of_known_at,
+            )
+    except InstrumentNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (InstrumentError, CalendarError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/calendars/snapshots",
+    operation_id="persistCalendarSnapshot",
+    responses={
+        409: {"description": "Conflicting calendar snapshot"},
+        422: {"description": "Invalid calendar layer"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_persist_calendar_snapshot(
+    req: CalendarLayerInputDTO,
+) -> CalendarSnapshotRecordDTO:
+    try:
+        validated = validate_and_hash_layer(req.model_dump(mode="json"))
+        with Session(engine()) as session:
+            result = persist_calendar_snapshot(session, validated)
+            session.commit()
+            return result
+    except CalendarConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except CalendarError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/calendars/resolve",
+    operation_id="resolveCalendarDay",
+    responses={
+        422: {"description": "No calendar tier covers date"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_resolve_calendar_day(
+    calendar_id: Annotated[str, Query(min_length=1, max_length=64)],
+    calendar_kind: Annotated[CalendarKind, Query()],
+    target_date: Annotated[str, Query(min_length=10, max_length=10)],
+) -> ResolvedDayDTO:
+    try:
+        with Session(engine()) as session:
+            layers = load_calendar_layers(session, calendar_ids=[calendar_id])
+        return resolve_day(layers, calendar_id, calendar_kind, target_date)
+    except CalendarError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/calendars/settlement",
+    operation_id="computeSettlementDate",
+    responses={
+        422: {"description": "Invalid cycle or missing settlement coverage"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_compute_settlement_date(
+    trade_date: Annotated[str, Query(min_length=10, max_length=10)],
+    cycle_days: Annotated[int, Query(ge=0, le=10)],
+    settlement_calendar_id: Annotated[str, Query(min_length=1, max_length=64)],
+) -> SettlementDateResultDTO:
+    try:
+        with Session(engine()) as session:
+            layers = load_calendar_layers(
+                session, calendar_ids=[settlement_calendar_id]
+            )
+        return compute_settlement_date(
+            trade_date, cycle_days, layers, settlement_calendar_id
+        )
+    except CalendarError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/calendars/events",
+    operation_id="recordCalendarEvent",
+    responses={
+        409: {"description": "Conflicting calendar event"},
+        422: {"description": "Invalid calendar event"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_record_calendar_event(req: CalendarEventInputDTO) -> CalendarEventDTO:
+    try:
+        with Session(engine()) as session:
+            result = record_calendar_event(session, req)
+            session.commit()
+            return result
+    except CalendarConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except CalendarError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/calendars/events",
+    operation_id="listCalendarEvents",
+    responses={
+        422: {"description": "Invalid date filter"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_calendar_events(
+    start_date: Annotated[str | None, Query()] = None,
+    end_date: Annotated[str | None, Query()] = None,
+    event_kind: Annotated[UnifiedEventKind | None, Query()] = None,
+    instrument_id: Annotated[str | None, Query()] = None,
+    calendar_id: Annotated[str | None, Query()] = None,
+) -> list[CalendarEventDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_calendar_events(
+                session,
+                start_date=start_date,
+                end_date=end_date,
+                event_kind=event_kind,
+                instrument_id=instrument_id,
+                calendar_id=calendar_id,
+            )
+    except CalendarError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc

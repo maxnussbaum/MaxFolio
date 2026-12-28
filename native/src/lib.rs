@@ -1996,6 +1996,162 @@ fn validate_intraday_schedule_json(policy_json: &str, mode: &str) -> PyResult<St
         .map_err(|err| PyValueError::new_err(format!("failed to serialize schedule check: {err}")))
 }
 
+fn parse_calendar_kind(raw: &str) -> PyResult<maxfolio_domain::CalendarKind> {
+    match raw {
+        "trading" => Ok(maxfolio_domain::CalendarKind::Trading),
+        "settlement" => Ok(maxfolio_domain::CalendarKind::Settlement),
+        "bank" => Ok(maxfolio_domain::CalendarKind::Bank),
+        "exceptional_override" => Ok(maxfolio_domain::CalendarKind::ExceptionalOverride),
+        _ => Err(PyValueError::new_err(format!(
+            "invalid calendar_kind {raw:?}"
+        ))),
+    }
+}
+
+#[pyfunction]
+fn parse_calendar_layer_json(raw: &str, format: &str) -> PyResult<String> {
+    let fmt = match format {
+        "toml" => maxfolio_domain::RulePackFormat::Toml,
+        "json" => maxfolio_domain::RulePackFormat::Json,
+        _ => {
+            return Err(PyValueError::new_err(format!(
+                "invalid calendar format {format:?}: expected 'toml' or 'json'"
+            )));
+        }
+    };
+    let layer = maxfolio_domain::parse_calendar_layer(raw, fmt)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&layer)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize calendar layer: {err}")))
+}
+
+#[pyfunction]
+fn validate_and_hash_calendar_layer_json(layer_input_json: &str) -> PyResult<String> {
+    let input: maxfolio_domain::CalendarLayerInput = serde_json::from_str(layer_input_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid calendar layer input: {err}")))?;
+    let layer = maxfolio_domain::validate_calendar_layer_input(input)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&layer)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize calendar layer: {err}")))
+}
+
+#[pyfunction]
+fn validate_symbol_mappings_json(mappings_json: &str) -> PyResult<String> {
+    let mappings: Vec<maxfolio_domain::SymbolMapping> = serde_json::from_str(mappings_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid symbol mappings JSON: {err}")))?;
+    maxfolio_domain::validate_non_overlapping_symbol_mappings(&mappings)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&serde_json::json!({ "valid": true, "count": mappings.len() }))
+        .map_err(|err| PyValueError::new_err(err.to_string()))
+}
+
+#[pyfunction]
+fn resolve_symbol_mapping_json(
+    mappings_json: &str,
+    symbol: &str,
+    venue_mic: &str,
+    effective_at: &str,
+    as_of_known_at: &str,
+) -> PyResult<Option<String>> {
+    let mappings: Vec<maxfolio_domain::SymbolMapping> = serde_json::from_str(mappings_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid symbol mappings JSON: {err}")))?;
+    let sym = maxfolio_domain::Symbol::parse(symbol)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    let mic = maxfolio_domain::VenueMic::parse(venue_mic)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    let eff = DomainTimestamp::parse_rfc3339(effective_at).map_err(time_err)?;
+    let known = DomainTimestamp::parse_rfc3339(as_of_known_at).map_err(time_err)?;
+    let resolved = maxfolio_domain::resolve_symbol(&mappings, &sym, &mic, eff, known)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    match resolved {
+        Some(m) => Ok(Some(serde_json::to_string(m).map_err(|err| {
+            PyValueError::new_err(format!("failed to serialize mapping: {err}"))
+        })?)),
+        None => Ok(None),
+    }
+}
+
+#[pyfunction]
+fn validate_calendar_bindings_json(bindings_json: &str) -> PyResult<String> {
+    let bindings: Vec<maxfolio_domain::CalendarBinding> = serde_json::from_str(bindings_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid calendar bindings JSON: {err}")))?;
+    maxfolio_domain::validate_non_overlapping_calendar_bindings(&bindings)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&serde_json::json!({ "valid": true, "count": bindings.len() }))
+        .map_err(|err| PyValueError::new_err(err.to_string()))
+}
+
+#[pyfunction]
+fn resolve_calendar_binding_json(
+    bindings_json: &str,
+    instrument_id: &str,
+    effective_at: &str,
+    as_of_known_at: &str,
+) -> PyResult<String> {
+    let bindings: Vec<maxfolio_domain::CalendarBinding> = serde_json::from_str(bindings_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid calendar bindings JSON: {err}")))?;
+    let inst = DomainInstrumentId::parse(instrument_id).map_err(identity_err)?;
+    let eff = DomainTimestamp::parse_rfc3339(effective_at).map_err(time_err)?;
+    let known = DomainTimestamp::parse_rfc3339(as_of_known_at).map_err(time_err)?;
+    let binding = maxfolio_domain::resolve_calendar_binding(&bindings, &inst, eff, known)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(binding).map_err(|err| {
+        PyValueError::new_err(format!("failed to serialize calendar binding: {err}"))
+    })
+}
+
+#[pyfunction]
+fn resolve_calendar_day_json(
+    layers_json: &str,
+    calendar_id: &str,
+    calendar_kind: &str,
+    date_str: &str,
+) -> PyResult<String> {
+    let layers: Vec<maxfolio_domain::CalendarLayer> = serde_json::from_str(layers_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid calendar layers JSON: {err}")))?;
+    let kind = parse_calendar_kind(calendar_kind)?;
+    let resolved = maxfolio_domain::resolve_day(&layers, calendar_id, kind, date_str)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&resolved)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize resolved day: {err}")))
+}
+
+#[pyfunction]
+fn resolve_instrument_day_json(
+    binding_json: &str,
+    layers_json: &str,
+    date_str: &str,
+) -> PyResult<String> {
+    let binding: maxfolio_domain::CalendarBinding = serde_json::from_str(binding_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid calendar binding JSON: {err}")))?;
+    let layers: Vec<maxfolio_domain::CalendarLayer> = serde_json::from_str(layers_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid calendar layers JSON: {err}")))?;
+    let ctx = maxfolio_domain::resolve_instrument_day(&binding, &layers, date_str)
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&ctx)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize instrument day: {err}")))
+}
+
+#[pyfunction]
+fn compute_settlement_date_json(
+    trade_date: &str,
+    cycle_days: u8,
+    layers_json: &str,
+    settlement_calendar_id: &str,
+) -> PyResult<String> {
+    let layers: Vec<maxfolio_domain::CalendarLayer> = serde_json::from_str(layers_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid calendar layers JSON: {err}")))?;
+    let res = maxfolio_domain::compute_settlement_date(
+        trade_date,
+        cycle_days,
+        &layers,
+        settlement_calendar_id,
+    )
+    .map_err(|err| PyValueError::new_err(err.to_string()))?;
+    serde_json::to_string(&res)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize settlement date: {err}")))
+}
+
 #[pymodule]
 fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("VERSION", maxfolio_domain::VERSION)?;
@@ -2052,5 +2208,14 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(validate_mode_transition_json, m)?)?;
     m.add_function(wrap_pyfunction!(check_execution_port_access_json, m)?)?;
     m.add_function(wrap_pyfunction!(validate_intraday_schedule_json, m)?)?;
+    m.add_function(wrap_pyfunction!(parse_calendar_layer_json, m)?)?;
+    m.add_function(wrap_pyfunction!(validate_and_hash_calendar_layer_json, m)?)?;
+    m.add_function(wrap_pyfunction!(validate_symbol_mappings_json, m)?)?;
+    m.add_function(wrap_pyfunction!(resolve_symbol_mapping_json, m)?)?;
+    m.add_function(wrap_pyfunction!(validate_calendar_bindings_json, m)?)?;
+    m.add_function(wrap_pyfunction!(resolve_calendar_binding_json, m)?)?;
+    m.add_function(wrap_pyfunction!(resolve_calendar_day_json, m)?)?;
+    m.add_function(wrap_pyfunction!(resolve_instrument_day_json, m)?)?;
+    m.add_function(wrap_pyfunction!(compute_settlement_date_json, m)?)?;
     Ok(())
 }

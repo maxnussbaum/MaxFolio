@@ -138,3 +138,17 @@ Migration `0013_health_and_incidents.py` adds operational observability, inciden
 - `alert_policies` — configurable alert threshold/routing policies for offline simulated sinks.
 - `heartbeats` — liveness heartbeat records.
 - `operational_events` — append-only operational event log.
+
+## Migration 0014: Instrument Master & Tiered Calendars (`M07a`)
+
+Migration `0014_instrument_master_and_calendars.py` adds the instrument master, market data provider registry, dated symbol mappings, versioned calendar bindings, hash-pinned calendar snapshots, and unified event calendar (`Q136`, `Q206`–`Q210`, `Q229`–`Q230`):
+
+- `market_data_providers` (`provider_id` PK; FK `manifest_hash -> data_manifests`) — independent provider registry with `tier` (`free_baseline` / `costed_upgrade`), `priority`, `enrichment_stage` (`discovery` / `core_reference` / `enrichment` / `research_only`), licensing note, and optional `retention_limit_days`.
+- `instruments` (`instrument_id` PK; FK `provenance_provider_id`, `manifest_hash`) — immutable, hash-pinned stable instrument identities carrying `instrument_class`, `currency`, `is_research_only` (`Q209`), and `primary_venue_mic`. Append-only.
+- `instrument_symbol_mappings` (`mapping_id` PK; FK `instrument_id`, `source_provider_id`) — dated, bitemporal `(symbol, venue_mic, effective_from, effective_until, known_at, revision)` mappings supporting ticker reuse across distinct instruments with fail-closed overlap rejection in Rust (`crates/domain/src/instrument.rs`). Append-only.
+- `instrument_calendar_bindings` (`binding_id` PK; FK `instrument_id`) — versioned bindings coupling every instrument to explicit `trading_calendar_id`, `settlement_calendar_id`, `bank_calendar_id`, `settlement_cycle_days` (`0..=10`), optional `default_settlement_cutoff_local` (`HH:MM`), and `timezone` (supporting historical transitions such as US `T+2` → `T+1` on `2024-05-28`). Append-only.
+- `calendar_snapshots` (`snapshot_id` PK; unique `content_hash`) — immutable, SHA-256 hash-pinned normalized `CalendarLayer` payloads (including multi-session `SessionWindow` lists and `settlement_cutoff_utc`) backing the pure Rust tiered resolver (`ExceptionalOverride` > `DeclarativePack` > `PythonAdapter` > fail closed). Append-only.
+- `market_event_calendar` (`event_id` PK; FK `source_provider_id`, optional `instrument_id`) — unified configurable event calendar covering macro releases, dividends, corporate actions, rebalance windows, trading halts, early closes, settlement holidays, and bank holidays. Append-only.
+
+`instruments`, `instrument_symbol_mappings`, `instrument_calendar_bindings`, `calendar_snapshots`, and `market_event_calendar` enforce append-only immutability via `BEFORE UPDATE OR DELETE` triggers (`prevent_m07a_mutation()`). Static historical calendar packs live under `config/calendars/` (TOML/JSON).
+

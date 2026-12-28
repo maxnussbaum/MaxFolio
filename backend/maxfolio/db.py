@@ -2329,6 +2329,270 @@ class OperationalEventRecord(Base):
     )
 
 
+class MarketDataProvider(Base):
+    __tablename__ = "market_data_providers"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "tier IN ('free_baseline', 'costed_upgrade')",
+            name="ck_market_data_providers_tier",
+        ),
+        CheckConstraint(
+            "enrichment_stage IN ('discovery', 'core_reference', 'enrichment', 'research_only')",
+            name="ck_market_data_providers_enrichment_stage",
+        ),
+        CheckConstraint(
+            "priority >= 0",
+            name="ck_market_data_providers_priority_nonneg",
+        ),
+        CheckConstraint(
+            "retention_limit_days IS NULL OR retention_limit_days > 0",
+            name="ck_market_data_providers_retention_pos",
+        ),
+    )
+
+    provider_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    display_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    tier: Mapped[str] = mapped_column(String(32), nullable=False)
+    priority: Mapped[int] = mapped_column(Integer, nullable=False)
+    enrichment_stage: Mapped[str] = mapped_column(String(32), nullable=False)
+    supported_classes: Mapped[list[str]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    licensing_note: Mapped[str] = mapped_column(String(512), nullable=False)
+    retention_limit_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )
+    manifest_hash: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("data_manifests.manifest_hash", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class Instrument(Base):
+    __tablename__ = "instruments"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "instrument_class IN ('etf', 'equity', 'cash_equivalent', 'fixed_income', "
+            "'mutual_fund', 'option', 'future', 'other_approved')",
+            name="ck_instruments_class",
+        ),
+    )
+
+    instrument_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    instrument_class: Mapped[str] = mapped_column(String(32), nullable=False)
+    currency: Mapped[str] = mapped_column(String(16), nullable=False)
+    is_research_only: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    primary_venue_mic: Mapped[str] = mapped_column(String(4), nullable=False)
+    description: Mapped[str] = mapped_column(String(512), nullable=False)
+    provenance_provider_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("market_data_providers.provider_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    manifest_hash: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("data_manifests.manifest_hash", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class InstrumentSymbolMapping(Base):
+    __tablename__ = "instrument_symbol_mappings"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "effective_until IS NULL OR effective_until > effective_from",
+            name="ck_instrument_symbol_mappings_range",
+        ),
+        CheckConstraint(
+            "revision >= 1",
+            name="ck_instrument_symbol_mappings_revision_pos",
+        ),
+        Index(
+            "ix_instrument_symbol_mappings_lookup",
+            "symbol",
+            "venue_mic",
+            "effective_from",
+            "known_at",
+        ),
+    )
+
+    mapping_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    instrument_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("instruments.instrument_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    symbol: Mapped[str] = mapped_column(String(32), nullable=False)
+    venue_mic: Mapped[str] = mapped_column(String(4), nullable=False)
+    effective_from: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    effective_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    source_provider_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("market_data_providers.provider_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    revision: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("1")
+    )
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class InstrumentCalendarBinding(Base):
+    __tablename__ = "instrument_calendar_bindings"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "settlement_cycle_days >= 0 AND settlement_cycle_days <= 10",
+            name="ck_instrument_calendar_bindings_cycle",
+        ),
+        CheckConstraint(
+            "effective_until IS NULL OR effective_until > effective_from",
+            name="ck_instrument_calendar_bindings_range",
+        ),
+        Index(
+            "ix_instrument_calendar_bindings_lookup",
+            "instrument_id",
+            "effective_from",
+            "known_at",
+        ),
+    )
+
+    binding_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    instrument_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("instruments.instrument_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    trading_calendar_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    settlement_calendar_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    bank_calendar_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    settlement_cycle_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    default_settlement_cutoff_local: Mapped[str | None] = mapped_column(
+        String(5), nullable=True
+    )
+    timezone: Mapped[str] = mapped_column(String(64), nullable=False)
+    effective_from: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    effective_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class CalendarSnapshot(Base):
+    __tablename__ = "calendar_snapshots"
+    __table_args__: tuple[UniqueConstraint | CheckConstraint | Index, ...] = (
+        UniqueConstraint("content_hash", name="uq_calendar_snapshots_content_hash"),
+        CheckConstraint(
+            "calendar_kind IN ('trading', 'settlement', 'bank', 'exceptional_override')",
+            name="ck_calendar_snapshots_kind",
+        ),
+        CheckConstraint(
+            "tier IN ('exceptional_override', 'declarative_pack', 'python_adapter')",
+            name="ck_calendar_snapshots_tier",
+        ),
+        CheckConstraint(
+            "effective_until >= effective_from",
+            name="ck_calendar_snapshots_range",
+        ),
+        Index(
+            "ix_calendar_snapshots_lookup",
+            "calendar_id",
+            "calendar_kind",
+            "effective_from",
+            "effective_until",
+        ),
+    )
+
+    snapshot_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    calendar_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    calendar_kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    tier: Mapped[str] = mapped_column(String(32), nullable=False)
+    tier_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    timezone: Mapped[str] = mapped_column(String(64), nullable=False)
+    effective_from: Mapped[date] = mapped_column(Date, nullable=False)
+    effective_until: Mapped[date] = mapped_column(Date, nullable=False)
+    provenance_source: Mapped[str] = mapped_column(String(256), nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    payload: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class MarketEventCalendar(Base):
+    __tablename__ = "market_event_calendar"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "event_kind IN ('macro_release', 'dividend_ex_date', 'dividend_pay_date', "
+            "'corporate_action', 'rebalance_window', 'trading_halt', "
+            "'exchange_early_close', 'settlement_holiday', 'bank_holiday', 'custom')",
+            name="ck_market_event_calendar_kind",
+        ),
+        Index(
+            "ix_market_event_calendar_lookup",
+            "local_date",
+            "event_kind",
+        ),
+    )
+
+    event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    event_kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    title: Mapped[str] = mapped_column(String(256), nullable=False)
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    known_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    local_date: Mapped[date] = mapped_column(Date, nullable=False)
+    instrument_id: Mapped[str | None] = mapped_column(
+        String(128),
+        ForeignKey("instruments.instrument_id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    calendar_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    source_provider_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("market_data_providers.provider_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    provenance_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    metadata_json: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)

@@ -1,0 +1,105 @@
+schema_version = "1"
+calendar_id = "US_FEDWIRE"
+calendar_kind = "settlement"
+tier = "declarative_pack"
+tier_id = "repo_pack:us_settlement_2024_fixture"
+timezone = "America/New_York"
+effective_from = "2024-07-01"
+effective_until = "2024-12-31"
+provenance_source = "synthetic_fixture:us_fedwire_2024"
+
+[days."2024-07-03"]
+status = "open"
+settlement_cutoff_utc = "2024-07-03T22:00:00Z"
+sessions = []
+
+[days."2024-07-04"]
+status = "holiday"
+reason = "Independence Day (Fedwire closed)"
+sessions = []
+
+[days."2024-07-05"]
+status = "open"
+settlement_cutoff_utc = "2024-07-05T22:00:00Z"
+sessions = []
+
+[days."2024-10-11"]
+status = "open"
+settlement_cutoff_utc = "2024-10-11T22:00:00Z"
+sessions = []
+
+[days."2024-10-12"]
+status = "weekend"
+sessions = []
+
+[days."2024-10-13"]
+status = "weekend"
+sessions = []
+
+[days."2024-10-14"]
+status = "holiday"
+reason = "Columbus Day (Fedwire / settlement closed; equity trading open)"
+sessions = []
+
+[days."2024-10-15"]
+status = "open"
+settlement_cutoff_utc = "2024-10-15T22:00:00Z"
+sessions = []
+
+[days."2024-10-16"]
+status = "open"
+settlement_cutoff_utc = "2024-10-16T22:00:00Z"
+sessions = []
+
+[days."2024-11-08"]
+status = "open"
+settlement_cutoff_utc = "2024-11-08T23:00:00Z"
+sessions = []
+
+[days."2024-11-09"]
+status = "weekend"
+sessions = []
+
+[days."2024-11-10"]
+status = "weekend"
+sessions = []
+
+[days."2024-11-11"]
+status = "holiday"
+reason = "Veterans Day (Fedwire / settlement closed; equity trading open)"
+sessions = []
+
+[days."2024-11-12"]
+status = "open"
+settlement_cutoff_utc = "2024-11-12T23:00:00Z"
+sessions = []
+
+[days."2024-11-13"]
+status = "open"
+settlement_cutoff_utc = "2024-11-13T23:00:00Z"
+sessions = []
+
+[days."2024-11-28"]
+status = "holiday"
+reason = "Thanksgiving Day"
+sessions = []
+
+[days."2024-11-29"]
+status = "open"
+settlement_cutoff_utc = "2024-11-29T23:00:00Z"
+sessions = []
+
+[days."2024-12-24"]
+status = "open"
+settlement_cutoff_utc = "2024-12-24T23:00:00Z"
+sessions = []
+
+[days."2024-12-25"]
+status = "holiday"
+reason = "Christmas Day"
+sessions = []
+
+[days."2024-12-26"]
+status = "open"
+settlement_cutoff_utc = "2024-12-26T23:00:00Z"
+sessions = []

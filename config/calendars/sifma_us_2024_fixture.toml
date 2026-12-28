@@ -1,0 +1,45 @@
+schema_version = "1"
+calendar_id = "SIFMA_US"
+calendar_kind = "trading"
+tier = "declarative_pack"
+tier_id = "repo_pack:sifma_us_2024_fixture"
+timezone = "America/New_York"
+effective_from = "2024-07-01"
+effective_until = "2024-12-31"
+provenance_source = "synthetic_fixture:sifma_us_2024"
+
+[days."2024-07-03"]
+status = "early_close"
+reason = "SIFMA US bond market early close (14:00 ET)"
+sessions = [
+  { kind = "regular", open_utc = "2024-07-03T12:00:00Z", close_utc = "2024-07-03T18:00:00Z" },
+]
+
+[days."2024-07-04"]
+status = "holiday"
+reason = "Independence Day"
+sessions = []
+
+[days."2024-10-14"]
+status = "holiday"
+reason = "Columbus Day (US bond market closed)"
+sessions = []
+
+[days."2024-11-11"]
+status = "holiday"
+reason = "Veterans Day (US bond market closed)"
+sessions = []
+
+[days."2024-11-29"]
+status = "early_close"
+reason = "SIFMA day after Thanksgiving early close (14:00 ET)"
+sessions = [
+  { kind = "regular", open_utc = "2024-11-29T13:00:00Z", close_utc = "2024-11-29T19:00:00Z" },
+]
+
+[days."2024-12-24"]
+status = "early_close"
+reason = "SIFMA Christmas Eve early close (14:00 ET)"
+sessions = [
+  { kind = "regular", open_utc = "2024-12-24T13:00:00Z", close_utc = "2024-12-24T19:00:00Z" },
+]
