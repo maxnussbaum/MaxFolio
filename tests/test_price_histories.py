@@ -1261,3 +1261,51 @@ def test_missing_fixture_returns_422(
     )
     assert resp.status_code == 422
     assert "fixture" in resp.text.lower()
+
+
+def test_non_unique_integrity_error_propagates(tmp_path: Path) -> None:
+    from sqlalchemy import text
+    from sqlalchemy.exc import IntegrityError
+
+    fk_eng = create_engine(f"sqlite:///{tmp_path / 'fk_check.db'}")
+    Base.metadata.create_all(fk_eng)
+    try:
+        with Session(fk_eng) as s:
+            _seed_base(s)
+            _ = s.execute(text("PRAGMA foreign_keys=ON"))
+            bad_fk_bar: dict[str, object] = {
+                "schema_version": "1.0",
+                "instrument_id": "inst_nonexistent_fk",
+                "provider_id": "synth_prov_a",
+                "venue_mic": "XNYS",
+                "granularity": "daily",
+                "session_date": "2024-05-24",
+                "open_str": "100.00",
+                "high_str": "105.00",
+                "low_str": "99.00",
+                "close_str": "101.00",
+                "volume_str": "1000",
+                "currency": "USD",
+                "bar_timestamp_utc": "2024-05-24T17:00:00Z",
+                "effective_at": "2024-05-24T17:00:00Z",
+                "known_at": "2024-05-24T17:05:00Z",
+                "is_synthetic": True,
+            }
+            with pytest.raises(IntegrityError):
+                ingest_price_chunk(
+                    s,
+                    PriceChunkInputDTO(
+                        run_id="r_fk_fail",
+                        idempotency_key="ik_fk_fail",
+                        provider_id="synth_prov_a",
+                        manifest_hash=MANIFEST_HASH,
+                        instrument_id="inst_synth_eq",
+                        chunk_key="c_fk",
+                        chunk_start_date="2024-05-24",
+                        chunk_end_date="2024-05-24",
+                        raw_bars=[bad_fk_bar],
+                        processed_at="2024-05-25T00:00:00Z",
+                    ),
+                )
+    finally:
+        fk_eng.dispose()

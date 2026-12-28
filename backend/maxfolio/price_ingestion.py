@@ -86,6 +86,23 @@ def _format_utc(value: datetime) -> str:
     ).to_rfc3339()
 
 
+def _is_unique_violation(exc: IntegrityError) -> bool:
+    """Return True only for UNIQUE / PRIMARY KEY violations, never FK/CHECK/NOT NULL."""
+    orig: object = getattr(exc, "orig", None)
+    if orig is not None:
+        sqlstate: object = getattr(orig, "sqlstate", None) or getattr(
+            orig, "pgcode", None
+        )
+        if sqlstate is None:
+            diag: object = getattr(orig, "diag", None)
+            if diag is not None:
+                sqlstate = getattr(diag, "sqlstate", None)
+        if sqlstate is not None:
+            return str(sqlstate) == "23505"
+    msg = str(orig if orig is not None else exc).lower()
+    return "unique constraint failed" in msg or "primary key constraint failed" in msg
+
+
 def _sha256_canonical(payload: dict[str, object]) -> str:
     encoded = json.dumps(
         payload, sort_keys=True, separators=(",", ":"), allow_nan=False
@@ -623,8 +640,9 @@ def ingest_price_chunk(
                         )
                         session.flush()
                     quarantined_count += 1
-                except IntegrityError:
-                    pass
+                except IntegrityError as exc:
+                    if not _is_unique_violation(exc):
+                        raise
             continue
         valid_bars.append((raw_bar, str(val["content_hash"])))
 
@@ -672,8 +690,9 @@ def ingest_price_chunk(
                     )
                     session.flush()
                 quarantined_count += 1
-            except IntegrityError:
-                pass
+            except IntegrityError as exc:
+                if not _is_unique_violation(exc):
+                    raise
     valid_bars = deduped_bars
 
     dataset_id: str | None = None
@@ -785,8 +804,9 @@ def ingest_price_chunk(
                             session.flush()
                         bars_written += 1
                         inserted = True
-                    except IntegrityError:
-                        pass
+                    except IntegrityError as exc:
+                        if not _is_unique_violation(exc):
+                            raise
                     if not inserted:
                         continue
 
