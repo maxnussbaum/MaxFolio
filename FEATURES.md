@@ -8,7 +8,7 @@ See ROADMAP.md for acceptance tests. Dependencies govern eligibility.
 | M00b | Prove nonfinancial connectivity | P0 | verified-local | #15 | — | — |
 | M00c | Verify clean Compose startup | P0 | complete | #16 | — | — |
 | M00d | Enforce engineering gates | P0 | verified-local | #17 | — | M00a |
-| M00e | Maintain contributor-facing documentation | P0 | planned | #18 | — | M00a |
+| M00e | Maintain contributor-facing documentation | P0 | verified-local | #18 | — | M00a |
 | M00f | Wire cargo-fuzz and mutmut verification gates | P1 | planned | #119 | — | M00d, M01d |
 | M00g | Prove critical Rust invariants with Verus | P2 | planned | #120 | — | M03a, M03c, M10a, M28a |
 | M00h | Verify Kani nightly proofs and expand harnesses | P1 | active | #121 | — | M00d, M03a |

@@ -4,7 +4,7 @@
 
 0.1.0 · Development foundation · Single owner · Local use only
 
-This release proves that the repository builds and supports a nonfinancial workflow. The SPA has theme controls, API status and twelve intentionally disabled sections. The only persisted application object is a verification receipt. There is no portfolio, demo valuation, trade submission, bank transfer, broker login, authentication, backup, or active analytics collection. Never load real financial records into this version.
+This release provides the local development foundation with `execution: "disabled"`. The SPA has theme controls, API status, an active `Operations` panel (`M23c`), and 11 intentionally disabled planned sections. Persistence spans migrations `0001`–`0013` (verification receipts, observations, outcomes/outbox, execution leases, scheduling, sleeves/decisions, ledger, projections, virtual ownership, reconciliation, degraded service, execution-mode isolation, and health/incidents). There is no live brokerage connection, trade submission, bank transfer, broker login, authentication, backup, or active analytics collection. Never load real financial records into this version.
 
 ## Start locally
 
@@ -14,6 +14,7 @@ Use a POSIX shell with Python 3.12, GNU Make, curl, Docker Engine and Docker Com
 make start
 make status
 make smoke
+make verify-compose
 ```
 
 Open [Maxfolio](http://127.0.0.1:8080). Allow initial image builds, migrations and Temporal namespace creation to complete before the smoke test. The smoke test requests a fixed UUID and looks it up through the API. Repeat it to reuse the same receipt. In another terminal, use `docker compose logs --tail=50 worker temporal` if the worker is waiting. Use `make stop` to retain volumes. Bootstrap creates a local random database password in an ignored .env and preserves it on subsequent runs.
@@ -22,7 +23,7 @@ This development stack binds the web port to loopback and uses a shared developm
 
 ## Work on the project
 
-Install Rust with rustup, Python 3.12 with development headers, uv 0.13.15, Node 24, pnpm 11.25.0 and a native toolchain. The repository pins Rust 1.90. Run the following from the root.
+Install Rust with rustup, Python 3.12 with development headers, uv 0.13.15, Node 24, pnpm 11.25.0 and a native toolchain. The repository pins Rust 1.90.0. Run the following from the root.
 
 ```sh
 make doctor

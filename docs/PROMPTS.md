@@ -1,7 +1,7 @@
 # Agent prompts
 
 ## Continue
-Read AGENTS.md and PROJECT_CONTEXT.md. Run make roadmap-next. Inspect M00c or the highest eligible incomplete feature and its Q references. Implement one independently verifiable acceptance slice using TDD. Update evidence and run make roadmap and make verify build. Preserve the disabled financial boundary.
+Read AGENTS.md and PROJECT_CONTEXT.md. Run make roadmap-next. Inspect the highest eligible incomplete feature from `make roadmap-next` and its Q references. Implement one independently verifiable acceptance slice using TDD. Update evidence and run make roadmap and make verify build. Preserve the disabled financial boundary.
 
 ## Feature
 Read the feature by ID with make feature FEATURE=M01a. Identify dependencies and policy constraints. Show the failing test, implementation, relevant validations, limitations and next eligible task.

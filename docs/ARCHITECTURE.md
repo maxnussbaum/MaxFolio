@@ -2,7 +2,7 @@
 
 ## Current implementation (0.1.0)
 
-React uses Orval hooks over two FastAPI GET routes. Status reports the application version and permanently disabled execution. The verification endpoint reads a PostgreSQL row. A local CLI starts a Temporal workflow using a caller-supplied UUID. Its only activity inserts the UUID with conflict suppression. Duplicate completed workflows reuse the prior result. PostgreSQL enforces uniqueness even after workflow history expires. There are no broker calls or financial calculations. The PyO3 extension exposes only the Rust release version.
+React uses Orval hooks generated from the OpenAPI schema over FastAPI routes spanning status (`execution: "disabled"`), verification checks, sleeves/capabilities, accounting/ledger/projections/virtual ownership/reconciliation, degraded-service health, execution-mode isolation, and operations/incidents/emergency stops (`M23c`, with an active `Operations` panel and 11 disabled planned sections). PostgreSQL persists migrations `0001`–`0013`, enforcing append-only audit trails, environment isolation, and uniqueness even after workflow history expires. Temporal coordinates durable workflows and local history replay. The PyO3 native extension exposes JSON boundaries into Rust crates (`domain`, `accounting`, etc.) alongside the release version. There are no live brokerage calls or real financial records.
 
 ## Target architecture
 

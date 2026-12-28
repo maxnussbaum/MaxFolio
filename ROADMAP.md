@@ -546,11 +546,13 @@ Evidence Makefile · deny.toml · config/coverage_targets.toml · scripts/archit
 
 ### M00e · Maintain contributor-facing documentation
 
-Foundation · P0 · S · **planned** · Issue #18
+Foundation · P0 · S · **verified-local** · Issue #18
 
 Refresh generated references, verify clean exports and test entry commands against a clean checkout.
 
 Requires M00a. Decisions 574-599.
+
+Evidence tests/test_docs.py · README.md · PROJECT_CONTEXT.md · CONTRIBUTING.md · SECURITY.md · docs/PROMPTS.md · docs/ARCHITECTURE.md · docs/DATA_MODEL.md · docs/VALIDATION.md
 
 ### M00f · Wire cargo-fuzz and mutmut verification gates
 

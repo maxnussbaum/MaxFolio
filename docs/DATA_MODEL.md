@@ -111,5 +111,30 @@ Migration `0010_reconciliation.py` adds environment-isolated reconciliation, dis
 
 Temporal coordination runs through `ReconciliationRecoveryWorkflow`, which evaluates freshness, isolates unhealthy streaming sources into `outage` state (reusing `M04b` `source_health_states` and marking analytics stale), sleeps deterministic backoff, and escalates to `recovery_check`.
 
+## Migration 0011: Degraded Service & Checkpoints (`M04c`)
 
+Migration `0011_degraded_service.py` adds environment-isolated degraded-service tracking tables:
 
+- `workflow_checkpoints` — durable workflow checkpoints supporting clean drain and resume across `SIGTERM`/`SIGINT` or memory pressure.
+- `unresolved_failures` — retained classified failures surfaced via `/api/v1/health/failures`.
+- `capability_health_states` — layered capability readiness states distinguishing optional degraded integrations from core readiness.
+- `degradation_events` — append-only audit trail of degradation transitions and recovery events.
+
+## Migration 0012: Execution-Mode Isolation & Experiment Cache (`M04d`)
+
+Migration `0012_execution_mode_isolation.py` adds execution-mode isolation and caching tables:
+
+- `strategy_execution_configs` — persisted per-strategy configurations across the 10 canonical execution modes.
+- `execution_mode_audit_events` — append-only transition and admission audit trail.
+- `experiment_cache_entries` — content-addressed experiment cache entries restricted to `research` and `simulated` environments via PostgreSQL `CHECK` constraints.
+
+## Migration 0013: Health Reporting, Incidents & Emergency Stops (`M23c`)
+
+Migration `0013_health_and_incidents.py` adds operational observability, incident management, and stop-latch tables:
+
+- `emergency_stops` — persisted stop latches across `global`, `research`, `simulated`, `shadow`, and `live` scopes requiring explicit `RESUME <SCOPE>` confirmation and reason to clear.
+- `emergency_stop_events` — append-only emergency-stop trigger/resume audit trail.
+- `incidents` — operational incident records with resolution tracking.
+- `alert_policies` — configurable alert threshold/routing policies for offline simulated sinks.
+- `heartbeats` — liveness heartbeat records.
+- `operational_events` — append-only operational event log.

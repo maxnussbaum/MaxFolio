@@ -882,11 +882,11 @@ epic = "Foundation"
 title = "Maintain contributor-facing documentation"
 priority = "P0"
 size = "S"
-status = "planned"
+status = "verified-local"
 dependencies = ["M00a"]
 requirements = "574-599"
 acceptance = "Refresh generated references, verify clean exports and test entry commands against a clean checkout."
-evidence = []
+evidence = ["tests/test_docs.py", "README.md", "PROJECT_CONTEXT.md", "CONTRIBUTING.md", "SECURITY.md", "docs/PROMPTS.md", "docs/ARCHITECTURE.md", "docs/DATA_MODEL.md", "docs/VALIDATION.md"]
 github_issue = 18
 
 [[feature]]
