@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { Alert, Badge, Button, Input, NativeSelect } from './components/ui'
+import { WidgetCard } from './components/WidgetCard'
 import {
+  getGetHealthDigestQueryKey,
   getGetLocalDiagnosticsQueryKey,
   getListIncidentsQueryKey,
-  getGetHealthDigestQueryKey,
   useGetHealthDigest,
   useGetLocalDiagnostics,
   useListIncidents,
@@ -140,15 +142,17 @@ export function OperationsPanel() {
         : 'Clear'
 
   return (
-    <section className="ops-panel" aria-label="Operations diagnostics">
-      <div className="ops-header">
-        <div>
-          <small>Operations &amp; Safety</small>
-          <h1>Local diagnostics</h1>
+    <section className="flex flex-col gap-5 py-6" aria-label="Operations diagnostics">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <span className="mf-eyebrow">Operations &amp; Safety</span>
+          <h1 className="m-0 text-3xl font-bold tracking-tight text-ink">
+            Local diagnostics
+          </h1>
         </div>
-        <label className="ops-env-label">
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
           Environment
-          <select
+          <NativeSelect
             aria-label="Operations environment"
             value={environment}
             onChange={(event) => setEnvironment(event.target.value as Environment)}
@@ -158,45 +162,33 @@ export function OperationsPanel() {
                 {env}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       </div>
 
-      {actionError && (
-        <p className="ops-banner ops-error" role="alert">
-          {actionError}
-        </p>
-      )}
+      {actionError && <Alert variant="danger">{actionError}</Alert>}
       {(diagFailed || incidentsFailed) && (
-        <p className="ops-banner ops-error" role="alert">
+        <Alert variant="danger">
           Diagnostics data unavailable — emergency stop state cannot be confirmed.
-        </p>
+        </Alert>
       )}
-      {actionMessage && (
-        <p className="ops-banner ops-ok" role="status">
-          {actionMessage}
-        </p>
-      )}
+      {actionMessage && <Alert variant="success">{actionMessage}</Alert>}
 
-      <div className="ops-grid">
-        <article className="ops-card">
-          <h2>Emergency stop</h2>
-          <p>
-            Status: <strong>{stopStatusLabel}</strong>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <WidgetCard title="Emergency stop" badge={environment}>
+          <p className="m-0 text-sm text-muted">
+            Status: <strong className="text-ink">{stopStatusLabel}</strong>
           </p>
-          <div className="ops-badges">
+          <div className="flex flex-wrap gap-1.5">
             {(diag?.emergency_stops ?? []).map((stop) => (
-              <span
-                key={stop.scope}
-                className={stop.active ? 'ops-badge ops-badge-stop' : 'ops-badge'}
-              >
+              <Badge key={stop.scope} variant={stop.active ? 'danger' : 'outline'}>
                 {stop.scope}: {stop.active ? 'STOPPED' : 'clear'}
-              </span>
+              </Badge>
             ))}
           </div>
-          <label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
             Scope
-            <select
+            <NativeSelect
               aria-label="Stop scope"
               value={stopScope}
               onChange={(event) => setStopScope(event.target.value as StopScope)}
@@ -206,112 +198,138 @@ export function OperationsPanel() {
                   {scope}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
-          <label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
             Stop reason
-            <input
+            <Input
               type="text"
               value={stopReason}
               placeholder="Reason for stop"
               onChange={(event) => setStopReason(event.target.value)}
             />
           </label>
-          <button type="button" className="ops-btn ops-btn-danger" onClick={handleTriggerStop}>
+          <Button variant="danger" onClick={handleTriggerStop}>
             Trigger emergency stop
-          </button>
+          </Button>
 
-          <hr />
-          <label>
-            Confirmation phrase (<code>RESUME {stopScope.toUpperCase()}</code>)
-            <input
+          <hr className="w-full border-0 border-t border-line" />
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+            <span>
+              Confirmation phrase (<code>RESUME {stopScope.toUpperCase()}</code>)
+            </span>
+            <Input
               type="text"
               value={resumePhrase}
               placeholder={`RESUME ${stopScope.toUpperCase()}`}
               onChange={(event) => setResumePhrase(event.target.value)}
             />
           </label>
-          <label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
             Resume reason
-            <input
+            <Input
               type="text"
               value={resumeReason}
               placeholder="Reason to clear latch"
               onChange={(event) => setResumeReason(event.target.value)}
             />
           </label>
-          <button type="button" className="ops-btn" onClick={handleResumeStop}>
+          <Button variant="outline" onClick={handleResumeStop}>
             Resume scope
-          </button>
-        </article>
+          </Button>
+        </WidgetCard>
 
-        <article className="ops-card">
-          <h2>Health &amp; privacy checks</h2>
-          {diagnosticsQuery.isPending && <p>Loading diagnostics…</p>}
+        <WidgetCard title="Health & privacy checks">
+          {diagnosticsQuery.isPending && (
+            <p className="m-0 text-sm text-muted">Loading diagnostics…</p>
+          )}
           {diag && (
-            <dl className="ops-dl">
-              <dt>Core readiness</dt>
-              <dd>{diag.layered_health.core_readiness ? 'Ready' : 'Degraded'}</dd>
-              <dt>Telemetry mode</dt>
-              <dd>{diag.privacy_check.telemetry_mode}</dd>
-              <dt>Replay enabled</dt>
-              <dd>{diag.privacy_check.replay_enabled ? 'Yes' : 'No'}</dd>
-              <dt>Financial fields blocked</dt>
-              <dd>{diag.privacy_check.financial_fields_blocked ? 'Yes' : 'No'}</dd>
-              <dt>Allowlisted keys</dt>
-              <dd>{diag.privacy_check.allowlisted_key_count}</dd>
-              <dt>Migration head</dt>
-              <dd>{diag.schema_versions.migration_head ?? 'unknown'}</dd>
+            <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+              <dt className="text-muted">Core readiness</dt>
+              <dd className="m-0 font-semibold text-ink">
+                {diag.layered_health.core_readiness ? 'Ready' : 'Degraded'}
+              </dd>
+              <dt className="text-muted">Telemetry mode</dt>
+              <dd className="m-0 font-semibold text-ink">{diag.privacy_check.telemetry_mode}</dd>
+              <dt className="text-muted">Replay enabled</dt>
+              <dd className="m-0 font-semibold text-ink">
+                {diag.privacy_check.replay_enabled ? 'Yes' : 'No'}
+              </dd>
+              <dt className="text-muted">Financial fields blocked</dt>
+              <dd className="m-0 font-semibold text-ink">
+                {diag.privacy_check.financial_fields_blocked ? 'Yes' : 'No'}
+              </dd>
+              <dt className="text-muted">Allowlisted keys</dt>
+              <dd className="m-0 font-semibold text-ink">
+                {diag.privacy_check.allowlisted_key_count}
+              </dd>
+              <dt className="text-muted">Migration head</dt>
+              <dd className="m-0 font-semibold text-ink">
+                {diag.schema_versions.migration_head ?? 'unknown'}
+              </dd>
             </dl>
           )}
-          <h3>Heartbeats</h3>
-          {diag && diag.heartbeats.length === 0 && <p>No heartbeats recorded yet.</p>}
-          <ul className="ops-list">
+          <h3 className="m-0 text-sm font-semibold text-ink">Heartbeats</h3>
+          {diag && diag.heartbeats.length === 0 && (
+            <p className="m-0 text-sm text-muted">No heartbeats recorded yet.</p>
+          )}
+          <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
             {(diag?.heartbeats ?? []).map((hb) => (
-              <li key={`${hb.environment}:${hb.service_name}`}>
+              <li
+                key={`${hb.environment}:${hb.service_name}`}
+                className="flex items-center justify-between gap-2"
+              >
                 <span>{hb.service_name}</span>
-                <strong>{hb.overdue ? 'OVERDUE' : 'healthy'}</strong>
+                <Badge variant={hb.overdue ? 'danger' : 'accent'}>
+                  {hb.overdue ? 'OVERDUE' : 'healthy'}
+                </Badge>
               </li>
             ))}
           </ul>
           {digest && (
-            <div className="ops-digest">
-              <h3>Digest ({digest.template_name})</h3>
-              <p>
+            <div className="border-t border-line pt-2 text-sm">
+              <h3 className="m-0 text-sm font-semibold text-ink">
+                Digest ({digest.template_name})
+              </h3>
+              <p className="m-0 text-muted">
                 Open incidents: {digest.open_incident_count} · Overdue heartbeats:{' '}
                 {digest.overdue_heartbeat_count}
               </p>
             </div>
           )}
-        </article>
+        </WidgetCard>
 
-        <article className="ops-card ops-card-wide">
-          <h2>Open incidents ({incidents.length})</h2>
-          {incidents.length === 0 && <p>No open incidents for {environment}.</p>}
-          <ul className="ops-list">
+        <WidgetCard title={`Open incidents (${incidents.length})`} className="lg:col-span-2">
+          {incidents.length === 0 && (
+            <p className="m-0 text-sm text-muted">No open incidents for {environment}.</p>
+          )}
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {incidents.map((inc) => (
-              <li key={inc.incident_id} className="ops-incident">
-                <div>
-                  <strong>
+              <li
+                key={inc.incident_id}
+                className="flex flex-wrap items-start justify-between gap-3 border-t border-line pt-3 first:border-t-0 first:pt-0"
+              >
+                <div className="flex flex-col gap-1">
+                  <strong className="text-sm text-ink">
                     [{inc.severity.toUpperCase()}] {inc.component} / {inc.error_code} (x
                     {inc.occurrence_count})
                   </strong>
-                  <p>{inc.sanitized_message}</p>
-                  <small>
+                  <p className="m-0 text-sm text-muted">{inc.sanitized_message}</p>
+                  <span className="text-xs text-muted">
                     Hint: {inc.actionable_hint} · Deep link: {inc.deep_link}
-                  </small>
+                  </span>
                 </div>
-                <button
-                  type="button"
-                  className="ops-btn"
+                <Button
+                  size="sm"
+                  variant="outline"
                   onClick={() => handleResolveIncident(inc.incident_id)}
                 >
                   Resolve
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
-        </article>
+        </WidgetCard>
       </div>
     </section>
   )

@@ -300,11 +300,28 @@ epic = "Interface"
 title = "Build shared component primitives"
 priority = "P1"
 size = "M"
-status = "planned"
+status = "verified-local"
 dependencies = ["M00a"]
 requirements = "316-326 346-357 527-529"
 acceptance = "Exercise keyboard navigation, themes, privacy masking and responsive table layouts with synthetic fixtures."
-evidence = []
+evidence = [
+  "frontend/src/styles/tokens.css",
+  "frontend/src/styles/tokens.test.ts",
+  "frontend/src/domain/preferences.ts",
+  "frontend/src/domain/format.ts",
+  "frontend/src/domain/search.ts",
+  "frontend/src/components/ui/data-table.tsx",
+  "frontend/src/components/CommandPalette.tsx",
+  "frontend/src/OverviewPanel.tsx",
+  "frontend/src/Shell.tsx",
+  "frontend/src/a11y.test.tsx",
+  "scripts/browser_smoke.py",
+  "scripts/visual_regression.py",
+  "tests/visual/baselines/overview-light-desktop.png",
+  "tests/visual/baselines/overview-dark-desktop.png",
+  "tests/visual/baselines/overview-contrast-desktop.png",
+  "tests/visual/baselines/overview-light-mobile.png"
+]
 github_issue = 32
 
 [[feature]]

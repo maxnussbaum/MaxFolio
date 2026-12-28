@@ -1,23 +1,63 @@
-import { expect, test } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Shell } from './Shell'
 
-test('no financial controls are enabled except Markets and Operations diagnostics', () => {
+beforeEach(() => {
+  localStorage.clear()
+})
+
+afterEach(cleanup)
+
+function renderShell(status = 'Offline') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  return render(
     <QueryClientProvider client={client}>
-      <Shell status="Offline" />
+      <Shell status={status} />
     </QueryClientProvider>,
   )
-  const nav = screen.getByRole('navigation')
-  expect(nav.querySelectorAll('button:disabled').length).toBe(10)
+}
+
+test('no financial controls are enabled except Overview, Markets and Operations diagnostics', () => {
+  renderShell()
+  const nav = screen.getByRole('navigation', { name: 'Workspaces' })
+  expect(nav.querySelectorAll('button:disabled').length).toBe(9)
+  expect(screen.getByRole('button', { name: /Overview/i })).toBeTruthy()
   expect(screen.getByRole('button', { name: /Operations/i })).toBeTruthy()
   expect(screen.getByRole('button', { name: /Markets/i })).toBeTruthy()
   expect(screen.getByText('Trading disabled')).toBeTruthy()
-  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'dark' } })
+
+  fireEvent.change(screen.getByRole('combobox', { name: 'Appearance' }), {
+    target: { value: 'dark' },
+  })
   expect(document.querySelector('[data-theme="dark"]')).toBeTruthy()
+  expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+
   fireEvent.click(screen.getByRole('button', { name: /Markets/i }))
   expect(screen.getByText(/Markets, holdings & macro vintages/i)).toBeTruthy()
+  expect(screen.getByRole('navigation', { name: 'Breadcrumb' }).textContent).toContain('Markets')
 })
 
+test('supports density toggle, privacy masking, and keyboard command palette', () => {
+  renderShell()
+  expect(screen.getByText('$100,380.75')).toBeTruthy()
+
+  // Toggle privacy mask — raw currency value must disappear from DOM text
+  fireEvent.click(screen.getByRole('switch', { name: 'Privacy mask' }))
+  expect(document.querySelector('[data-privacy="masked"]')).toBeTruthy()
+  expect(screen.queryByText('$100,380.75')).toBeNull()
+  expect(screen.getAllByLabelText('Hidden value').length).toBeGreaterThanOrEqual(1)
+
+  // Toggle compact density
+  fireEvent.click(screen.getByRole('switch', { name: 'Compact density' }))
+  expect(document.querySelector('[data-density="professional"]')).toBeTruthy()
+  expect(document.documentElement.getAttribute('data-density')).toBe('professional')
+
+  // Open command palette with Ctrl+K and switch to High contrast theme
+  fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+  const searchInput = screen.getByPlaceholderText('Type a command or search…')
+  fireEvent.change(searchInput, { target: { value: 'contrast' } })
+  fireEvent.click(screen.getByText('Theme: High contrast'))
+  expect(document.querySelector('[data-theme="contrast"]')).toBeTruthy()
+  expect(document.documentElement.getAttribute('data-theme')).toBe('contrast')
+})

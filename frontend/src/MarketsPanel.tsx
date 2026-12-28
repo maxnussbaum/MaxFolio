@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Alert, Badge, Input, NativeSelect } from './components/ui'
+import { WidgetCard } from './components/WidgetCard'
 import {
   useGetMacroVintages,
   useGetPriceCoverage,
@@ -92,24 +94,32 @@ export function MarketsPanel() {
     (macroVintagesQuery.data !== undefined && macroVintagesQuery.data.status >= 400)
 
   return (
-    <section className="markets-panel" aria-label="Market data coverage and quality">
-      <small>Data quality &amp; provenance (M07b / M07c)</small>
-      <h1>Markets, holdings &amp; macro vintages</h1>
-      <p>
-        Read-only view of bitemporal price coverage, nested holdings look-through with
-        explicit unknown exposure, macro series vintages, conflicts, quarantine, and
-        retention policies.
-      </p>
-      {hasQueryError && (
-        <p role="alert">
-          Unable to load one or more market data endpoints. Check API connectivity and retry.
+    <section
+      className="flex flex-col gap-5 py-6"
+      aria-label="Market data coverage and quality"
+    >
+      <div className="flex flex-col gap-2">
+        <span className="mf-eyebrow">Data quality &amp; provenance (M07b / M07c)</span>
+        <h1 className="m-0 text-3xl font-bold tracking-tight text-ink">
+          Markets, holdings &amp; macro vintages
+        </h1>
+        <p className="m-0 max-w-2xl text-sm leading-relaxed text-muted">
+          Read-only view of bitemporal price coverage, nested holdings look-through with
+          explicit unknown exposure, macro series vintages, conflicts, quarantine, and
+          retention policies.
         </p>
+      </div>
+
+      {hasQueryError && (
+        <Alert variant="danger">
+          Unable to load one or more market data endpoints. Check API connectivity and retry.
+        </Alert>
       )}
 
-      <div className="ops-controls" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-        <label>
-          Instrument{' '}
-          <select
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+          Instrument
+          <NativeSelect
             aria-label="Instrument"
             value={selectedInstrument}
             onChange={(e) => setSelectedInstrument(e.target.value)}
@@ -123,29 +133,29 @@ export function MarketsPanel() {
                 </option>
               ))
             )}
-          </select>
+          </NativeSelect>
         </label>
-        <label>
-          Start{' '}
-          <input
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+          Start
+          <Input
             aria-label="Start date"
             type="text"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
           />
         </label>
-        <label>
-          End{' '}
-          <input
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+          End
+          <Input
             aria-label="End date"
             type="text"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
           />
         </label>
-        <label>
-          As-of known time (RFC3339){' '}
-          <input
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+          As-of known time (RFC3339)
+          <Input
             aria-label="As-of known time"
             type="text"
             placeholder="2024-06-01T00:00:00Z"
@@ -155,165 +165,190 @@ export function MarketsPanel() {
         </label>
       </div>
 
-      <h2>Coverage summary</h2>
-      {coverage ? (
-        <div>
-          <p>
-            Completeness: <strong>{(coverage.completeness_ratio * 100).toFixed(1)}%</strong>{' '}
-            ({coverage.observed_sessions} / {coverage.expected_open_sessions} sessions) ·{' '}
-            Synthetic bars: <strong>{coverage.synthetic_bar_count}</strong> ·{' '}
-            Proxy sessions: <strong>{coverage.proxy_session_count}</strong> ·{' '}
-            Conflicts: <strong>{coverage.unresolved_conflict_count}</strong> ·{' '}
-            Quarantined: <strong>{coverage.quarantined_record_count}</strong>
-          </p>
-          <h3>Classified gaps ({coverage.gaps.length})</h3>
-          {coverage.gaps.length === 0 ? (
-            <p>No gaps recorded in window.</p>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <WidgetCard title="Coverage summary" badge="Bitemporal">
+          {coverage ? (
+            <div className="flex flex-col gap-3 text-sm">
+              <p className="m-0 text-muted">
+                Completeness: <strong className="text-ink">{(coverage.completeness_ratio * 100).toFixed(1)}%</strong>{' '}
+                ({coverage.observed_sessions} / {coverage.expected_open_sessions} sessions) ·{' '}
+                Synthetic bars: <strong className="text-ink">{coverage.synthetic_bar_count}</strong> ·{' '}
+                Proxy sessions: <strong className="text-ink">{coverage.proxy_session_count}</strong> ·{' '}
+                Conflicts: <strong className="text-ink">{coverage.unresolved_conflict_count}</strong> ·{' '}
+                Quarantined: <strong className="text-ink">{coverage.quarantined_record_count}</strong>
+              </p>
+              <h3 className="m-0 text-sm font-semibold text-ink">
+                Classified gaps ({coverage.gaps.length})
+              </h3>
+              {coverage.gaps.length === 0 ? (
+                <p className="m-0 text-muted">No gaps recorded in window.</p>
+              ) : (
+                <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                  {coverage.gaps.map((g) => (
+                    <li key={`${g.date}-${g.gap_kind}`} className="flex items-center gap-2">
+                      <code>{g.date}</code>
+                      <Badge variant="outline">{g.gap_kind}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           ) : (
-            <ul>
-              {coverage.gaps.map((g) => (
-                <li key={`${g.date}-${g.gap_kind}`}>
-                  <code>{g.date}</code> — <span>{g.gap_kind}</span>
-                </li>
-              ))}
-            </ul>
+            <p className="m-0 text-sm text-muted">
+              No coverage report loaded for {selectedInstrument}.
+            </p>
           )}
-        </div>
-      ) : (
-        <p>No coverage report loaded for {selectedInstrument}.</p>
-      )}
+        </WidgetCard>
 
-      <h2>Holdings look-through &amp; unknown exposure</h2>
-      {lookThroughErrorDetail ? (
-        <p role="alert">Look-through rejected: {lookThroughErrorDetail}</p>
-      ) : lookThrough ? (
-        <div>
-          <p>
-            Disclosed: <strong>{lookThrough.disclosed_weight_str}</strong> ·{' '}
-            Unknown exposure: <strong>{lookThrough.unknown_exposure_str}</strong> ·{' '}
-            Total: <strong>{lookThrough.total_weight_str}</strong> ·{' '}
-            Max depth reached: <strong>{lookThrough.max_depth_reached}</strong>
-          </p>
-          {lookThrough.leaf_exposures.length === 0 ? (
-            <p>No disclosed leaf holdings for {selectedInstrument}.</p>
+        <WidgetCard title="Holdings look-through & unknown exposure" badge="Read-only">
+          {lookThroughErrorDetail ? (
+            <Alert variant="danger">Look-through rejected: {lookThroughErrorDetail}</Alert>
+          ) : lookThrough ? (
+            <div className="flex flex-col gap-3 text-sm">
+              <p className="m-0 text-muted">
+                Disclosed: <strong className="text-ink">{lookThrough.disclosed_weight_str}</strong> ·{' '}
+                Unknown exposure: <strong className="text-ink">{lookThrough.unknown_exposure_str}</strong> ·{' '}
+                Total: <strong className="text-ink">{lookThrough.total_weight_str}</strong> ·{' '}
+                Max depth reached: <strong className="text-ink">{lookThrough.max_depth_reached}</strong>
+              </p>
+              {lookThrough.leaf_exposures.length === 0 ? (
+                <p className="m-0 text-muted">
+                  No disclosed leaf holdings for {selectedInstrument}.
+                </p>
+              ) : (
+                <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                  {lookThrough.leaf_exposures.map((leaf) => (
+                    <li key={leaf.instrument_id}>
+                      <code>{leaf.instrument_id}</code> — <strong>{leaf.weight_str}</strong>{' '}
+                      <span className="text-muted">
+                        ({leaf.source_paths.map((p) => p.join(' -> ')).join('; ')})
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {lookThrough.undisclosed_nodes.length > 0 && (
+                <>
+                  <h3 className="m-0 text-sm font-semibold text-ink">
+                    Undisclosed nodes ({lookThrough.undisclosed_nodes.length})
+                  </h3>
+                  <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                    {lookThrough.undisclosed_nodes.map((node, idx) => (
+                      <li key={`${node.instrument_id}-${idx}`}>
+                        <code>{node.instrument_id}</code> — <strong>{node.weight_str}</strong>{' '}
+                        <span className="text-muted">({node.reason})</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
           ) : (
-            <ul>
-              {lookThrough.leaf_exposures.map((leaf) => (
-                <li key={leaf.instrument_id}>
-                  <code>{leaf.instrument_id}</code> — <strong>{leaf.weight_str}</strong>{' '}
-                  ({leaf.source_paths.map((p) => p.join(' -> ')).join('; ')})
-                </li>
-              ))}
-            </ul>
+            <p className="m-0 text-sm text-muted">
+              No holdings look-through loaded for {selectedInstrument}.
+            </p>
           )}
-          {lookThrough.undisclosed_nodes.length > 0 && (
-            <>
-              <h3>Undisclosed nodes ({lookThrough.undisclosed_nodes.length})</h3>
-              <ul>
-                {lookThrough.undisclosed_nodes.map((node, idx) => (
-                  <li key={`${node.instrument_id}-${idx}`}>
-                    <code>{node.instrument_id}</code> — <strong>{node.weight_str}</strong>{' '}
-                    ({node.reason})
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-      ) : (
-        <p>No holdings look-through loaded for {selectedInstrument}.</p>
-      )}
-
-      <h2>Macro series &amp; vintages</h2>
-      <div className="ops-controls" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
-        <label>
-          Macro series{' '}
-          <select
-            aria-label="Macro series"
-            value={activeSeriesId}
-            onChange={(e) => setSelectedSeries(e.target.value)}
-          >
-            {macroSeries.length === 0 ? (
-              <option value="">No series registered</option>
-            ) : (
-              macroSeries.map((s) => (
-                <option key={s.series_id} value={s.series_id}>
-                  {s.series_id} ({s.series_kind})
-                </option>
-              ))
-            )}
-          </select>
-        </label>
-        <label>
-          Vintage mode{' '}
-          <select
-            aria-label="Vintage mode"
-            value={vintageMode}
-            onChange={(e) => setVintageMode(e.target.value as VintageMode)}
-          >
-            <option value="latest_as_of">latest_as_of</option>
-            <option value="first_release">first_release</option>
-            <option value="full_history">full_history</option>
-          </select>
-        </label>
+        </WidgetCard>
       </div>
-      {macroVintages.length === 0 ? (
-        <p>No macro observations loaded for selected series.</p>
-      ) : (
-        <ul>
-          {macroVintages.map((v) => (
-            <li key={v.observation_id}>
-              <code>{v.observation_period}</code> — <strong>{v.value_str}</strong>{' '}
-              <span>[{v.release_kind}]</span> rev {v.revision_number} · first:{' '}
-              {v.first_release_value_str} · delta: {v.delta_from_first_release_str} · known:{' '}
-              <code>{v.known_at}</code>
-            </li>
-          ))}
-        </ul>
-      )}
 
-      <h2>Conflicting observations ({conflicts.length})</h2>
-      {conflicts.length === 0 ? (
-        <p>No price conflicts recorded.</p>
-      ) : (
-        <ul>
-          {conflicts.map((c) => (
-            <li key={c.conflict_id}>
-              <code>{c.session_date}</code> ({c.venue_mic}) — {c.resolution_status} (
-              {c.diff_json.map((d) => `${d.field}: ${d.existing} vs ${d.candidate}`).join(', ')})
-            </li>
-          ))}
-        </ul>
-      )}
+      <WidgetCard title="Macro series & vintages" badge="Revision aware">
+        <div className="flex flex-wrap gap-3">
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+            Macro series
+            <NativeSelect
+              aria-label="Macro series"
+              value={activeSeriesId}
+              onChange={(e) => setSelectedSeries(e.target.value)}
+            >
+              {macroSeries.length === 0 ? (
+                <option value="">No series registered</option>
+              ) : (
+                macroSeries.map((s) => (
+                  <option key={s.series_id} value={s.series_id}>
+                    {s.series_id} ({s.series_kind})
+                  </option>
+                ))
+              )}
+            </NativeSelect>
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+            Vintage mode
+            <NativeSelect
+              aria-label="Vintage mode"
+              value={vintageMode}
+              onChange={(e) => setVintageMode(e.target.value as VintageMode)}
+            >
+              <option value="latest_as_of">latest_as_of</option>
+              <option value="first_release">first_release</option>
+              <option value="full_history">full_history</option>
+            </NativeSelect>
+          </label>
+        </div>
+        {macroVintages.length === 0 ? (
+          <p className="m-0 text-sm text-muted">
+            No macro observations loaded for selected series.
+          </p>
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
+            {macroVintages.map((v) => (
+              <li key={v.observation_id}>
+                <code>{v.observation_period}</code> — <strong>{v.value_str}</strong>{' '}
+                <Badge variant="neutral">[{v.release_kind}]</Badge> rev {v.revision_number} · first:{' '}
+                {v.first_release_value_str} · delta: {v.delta_from_first_release_str} · known:{' '}
+                <code>{v.known_at}</code>
+              </li>
+            ))}
+          </ul>
+        )}
+      </WidgetCard>
 
-      <h2>Quarantined payloads ({quarantine.length})</h2>
-      {quarantine.length === 0 ? (
-        <p>No quarantined schema records.</p>
-      ) : (
-        <ul>
-          {quarantine.map((q) => (
-            <li key={q.quarantine_id}>
-              <code>{q.reason_code}</code> ({q.provider_id}, v{q.schema_version}): {q.detail}
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <WidgetCard title={`Conflicting observations (${conflicts.length})`}>
+          {conflicts.length === 0 ? (
+            <p className="m-0 text-sm text-muted">No price conflicts recorded.</p>
+          ) : (
+            <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
+              {conflicts.map((c) => (
+                <li key={c.conflict_id}>
+                  <code>{c.session_date}</code> ({c.venue_mic}) — {c.resolution_status} (
+                  {c.diff_json.map((d) => `${d.field}: ${d.existing} vs ${d.candidate}`).join(', ')})
+                </li>
+              ))}
+            </ul>
+          )}
+        </WidgetCard>
 
-      <h2>Retention &amp; export policies ({policies.length})</h2>
-      {policies.length === 0 ? (
-        <p>No explicit retention policies registered.</p>
-      ) : (
-        <ul>
-          {policies.map((p) => (
-            <li key={p.policy_id}>
-              <strong>{p.provider_id}</strong> — limit:{' '}
-              {p.retention_limit_days ?? 'unlimited'} days · export:{' '}
-              {p.export_allowed ? 'allowed' : 'denied'} · redistribute:{' '}
-              {p.redistribution_allowed ? 'allowed' : 'denied'}
-            </li>
-          ))}
-        </ul>
-      )}
+        <WidgetCard title={`Quarantined payloads (${quarantine.length})`}>
+          {quarantine.length === 0 ? (
+            <p className="m-0 text-sm text-muted">No quarantined schema records.</p>
+          ) : (
+            <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
+              {quarantine.map((q) => (
+                <li key={q.quarantine_id}>
+                  <code>{q.reason_code}</code> ({q.provider_id}, v{q.schema_version}): {q.detail}
+                </li>
+              ))}
+            </ul>
+          )}
+        </WidgetCard>
+
+        <WidgetCard title={`Retention & export policies (${policies.length})`}>
+          {policies.length === 0 ? (
+            <p className="m-0 text-sm text-muted">No explicit retention policies registered.</p>
+          ) : (
+            <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
+              {policies.map((p) => (
+                <li key={p.policy_id}>
+                  <strong>{p.provider_id}</strong> — limit:{' '}
+                  {p.retention_limit_days ?? 'unlimited'} days · export:{' '}
+                  {p.export_allowed ? 'allowed' : 'denied'} · redistribute:{' '}
+                  {p.redistribution_allowed ? 'allowed' : 'denied'}
+                </li>
+              ))}
+            </ul>
+          )}
+        </WidgetCard>
+      </div>
     </section>
   )
 }
