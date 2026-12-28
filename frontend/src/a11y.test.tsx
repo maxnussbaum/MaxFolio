@@ -1,0 +1,60 @@
+import { cleanup, fireEvent, render } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { axe } from 'vitest-axe'
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { Shell } from './Shell'
+
+beforeEach(() => {
+  localStorage.clear()
+})
+
+afterEach(cleanup)
+
+function renderShell() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <Shell status="API ready" />
+    </QueryClientProvider>,
+  )
+}
+
+describe('accessibility (axe-core WCAG 2.2 AA)', () => {
+  test('Overview has no axe violations across light, dark, and contrast themes', async () => {
+    const { container, getByRole } = renderShell()
+    const select = getByRole('combobox', { name: 'Appearance' })
+
+    for (const theme of ['light', 'dark', 'contrast'] as const) {
+      fireEvent.change(select, { target: { value: theme } })
+      const results = await axe(container, {
+        rules: {
+          // jsdom lacks computed CSS layout for color-contrast; verified in real Chromium
+          'color-contrast': { enabled: false },
+        },
+      })
+      expect(results.violations, `axe violations in ${theme}`).toEqual([])
+    }
+  })
+
+  test('Privacy-masked Overview, Markets, and Operations views have no axe violations', async () => {
+    const { container, getByRole } = renderShell()
+    fireEvent.click(getByRole('switch', { name: 'Privacy mask' }))
+
+    const overviewResults = await axe(container, {
+      rules: { 'color-contrast': { enabled: false } },
+    })
+    expect(overviewResults.violations).toEqual([])
+
+    fireEvent.click(getByRole('button', { name: /Markets/i }))
+    const marketsResults = await axe(container, {
+      rules: { 'color-contrast': { enabled: false } },
+    })
+    expect(marketsResults.violations).toEqual([])
+
+    fireEvent.click(getByRole('button', { name: /Operations/i }))
+    const opsResults = await axe(container, {
+      rules: { 'color-contrast': { enabled: false } },
+    })
+    expect(opsResults.violations).toEqual([])
+  })
+})

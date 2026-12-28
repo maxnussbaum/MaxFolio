@@ -190,11 +190,13 @@ Evidence backend/maxfolio/degradation.py · backend/maxfolio/workflow.py · back
 
 ### M05a · Build shared component primitives
 
-Interface · P1 · M · **planned** · Issue #32 · Epics E13
+Interface · P1 · M · **verified-local** · Issue #32 · Epics E13
 
 Exercise keyboard navigation, themes, privacy masking and responsive table layouts with synthetic fixtures.
 
 Requires M00a. Decisions 316-326 346-357 527-529.
+
+Evidence frontend/src/styles/tokens.css · frontend/src/styles/tokens.test.ts · frontend/src/domain/preferences.ts · frontend/src/domain/format.ts · frontend/src/domain/search.ts · frontend/src/components/ui/data-table.tsx · frontend/src/components/CommandPalette.tsx · frontend/src/OverviewPanel.tsx · frontend/src/Shell.tsx · frontend/src/a11y.test.tsx · scripts/browser_smoke.py · scripts/visual_regression.py · tests/visual/baselines/overview-light-desktop.png · tests/visual/baselines/overview-dark-desktop.png · tests/visual/baselines/overview-contrast-desktop.png · tests/visual/baselines/overview-light-mobile.png
 
 ### M05b · Build configuration and explanation controls
 
