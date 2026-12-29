@@ -13956,6 +13956,8 @@
             "name": "draft_id",
             "required": true,
             "schema": {
+              "maxLength": 128,
+              "minLength": 1,
               "title": "Draft Id",
               "type": "string"
             }
@@ -14004,6 +14006,8 @@
             "name": "draft_id",
             "required": true,
             "schema": {
+              "maxLength": 128,
+              "minLength": 1,
               "title": "Draft Id",
               "type": "string"
             }

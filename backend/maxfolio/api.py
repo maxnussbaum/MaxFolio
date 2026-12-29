@@ -4183,7 +4183,7 @@ def create_onboarding_draft_route(
     },
 )
 def update_onboarding_draft_route(
-    draft_id: str,
+    draft_id: Annotated[str, Path(min_length=1, max_length=128)],
     payload: OnboardingDraftUpdateRequest,
 ) -> OnboardingDraftDTO:
     try:
@@ -4206,7 +4206,9 @@ def update_onboarding_draft_route(
         503: {"description": "Persistence unavailable"},
     },
 )
-def complete_onboarding_draft_route(draft_id: str) -> OnboardingDraftDTO:
+def complete_onboarding_draft_route(
+    draft_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> OnboardingDraftDTO:
     try:
         with Session(engine()) as session:
             return complete_onboarding_draft(session, draft_id)

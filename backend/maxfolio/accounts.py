@@ -81,20 +81,29 @@ class TaxTypePackResponse(BaseModel):
 
 
 def load_tax_type_pack() -> TaxTypePackResponse:
-    raw_bytes = _TAX_TYPES_PACK_PATH.read_bytes()
-    content_hash = hashlib.sha256(raw_bytes).hexdigest()
-    parsed = cast(dict[str, object], tomllib.loads(raw_bytes.decode("utf-8")))
-    raw_types = cast(list[dict[str, object]], parsed["tax_types"])
-    tax_types = [TaxTypeDescriptor.model_validate(item) for item in raw_types]
-    return TaxTypePackResponse(
-        pack_id=str(parsed["pack_id"]),
-        version=str(parsed["version"]),
-        effective_date=str(parsed["effective_date"]),
-        provenance_source=str(parsed["provenance_source"]),
-        content_hash=content_hash,
-        is_synthetic=bool(parsed["is_synthetic"]),
-        tax_types=tax_types,
-    )
+    try:
+        raw_bytes = _TAX_TYPES_PACK_PATH.read_bytes()
+        content_hash = hashlib.sha256(raw_bytes).hexdigest()
+        parsed = cast(dict[str, object], tomllib.loads(raw_bytes.decode("utf-8")))
+        raw_types = cast(list[dict[str, object]], parsed["tax_types"])
+        tax_types = [TaxTypeDescriptor.model_validate(item) for item in raw_types]
+        return TaxTypePackResponse(
+            pack_id=str(parsed["pack_id"]),
+            version=str(parsed["version"]),
+            effective_date=str(parsed["effective_date"]),
+            provenance_source=str(parsed["provenance_source"]),
+            content_hash=content_hash,
+            is_synthetic=bool(parsed["is_synthetic"]),
+            tax_types=tax_types,
+        )
+    except (
+        OSError,
+        UnicodeDecodeError,
+        tomllib.TOMLDecodeError,
+        KeyError,
+        ValueError,
+    ) as exc:
+        raise AccountValidationError(f"failed to load tax type pack: {exc}") from exc
 
 
 def get_account_providers() -> list[ProviderDescriptor]:
@@ -579,7 +588,13 @@ def create_onboarding_draft(
         created_at=stamp,
     )
     db.add(rec)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise AccountValidationError(
+            f"draft {rec.draft_id!r} could not be created due to constraint conflict"
+        ) from exc
     return _to_draft_dto(rec)
 
 
@@ -602,7 +617,13 @@ def update_onboarding_draft(
     rec.completed_step_ids_json = list(req.completed_step_ids)
     rec.draft_values_json = dict(req.draft_values)
     rec.updated_at = (now or datetime.now(UTC)).astimezone(UTC)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise AccountValidationError(
+            f"draft {draft_id!r} could not be updated due to constraint conflict"
+        ) from exc
     return _to_draft_dto(rec)
 
 
@@ -614,7 +635,13 @@ def complete_onboarding_draft(
         raise AccountNotFoundError(f"draft {draft_id!r} not found")
     rec.status = "completed"
     rec.updated_at = (now or datetime.now(UTC)).astimezone(UTC)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise AccountValidationError(
+            f"draft {draft_id!r} could not be completed due to constraint conflict"
+        ) from exc
     return _to_draft_dto(rec)
 
 
@@ -651,11 +678,17 @@ def upsert_position(
 ) -> PositionDTO:
     if db.get(AccountRecord, account_id) is None:
         raise AccountNotFoundError(f"account {account_id!r} not found")
-    _validate_finite_decimal(req.quantity, "quantity")
-    if req.cost_basis is not None:
+    quantity = _validate_finite_decimal(req.quantity, "quantity")
+    cost_basis = (
         _validate_finite_decimal(req.cost_basis, "cost_basis")
-    if req.market_value is not None:
+        if req.cost_basis is not None
+        else None
+    )
+    market_value = (
         _validate_finite_decimal(req.market_value, "market_value")
+        if req.market_value is not None
+        else None
+    )
 
     stamp = (now or datetime.now(UTC)).astimezone(UTC)
     sym = req.symbol.strip().upper()
@@ -666,9 +699,9 @@ def upsert_position(
         )
     )
     if existing is not None:
-        existing.quantity = req.quantity
-        existing.cost_basis = req.cost_basis
-        existing.market_value = req.market_value
+        existing.quantity = quantity
+        existing.cost_basis = cost_basis
+        existing.market_value = market_value
         existing.currency = req.currency.upper()
         existing.as_of_date = req.as_of_date
         existing.freshness_status = req.freshness_status
@@ -679,9 +712,9 @@ def upsert_position(
             position_id=f"pos-{uuid4().hex[:16]}",
             account_id=account_id,
             symbol=sym,
-            quantity=req.quantity,
-            cost_basis=req.cost_basis,
-            market_value=req.market_value,
+            quantity=quantity,
+            cost_basis=cost_basis,
+            market_value=market_value,
             currency=req.currency.upper(),
             as_of_date=req.as_of_date,
             source_import_id=None,
@@ -689,7 +722,13 @@ def upsert_position(
             updated_at=stamp,
         )
         db.add(rec)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise AccountValidationError(
+            f"position for {sym!r} in account {account_id!r} conflicts with an existing record"
+        ) from exc
     return PositionDTO(
         position_id=rec.position_id,
         account_id=rec.account_id,
@@ -817,12 +856,14 @@ def aggregate_accounts(
             "base_currency": req.base_currency,
         }
     )
-    import maxfolio_native
-
     try:
+        import maxfolio_native
+
         decoded_agg = cast(
             object, json.loads(maxfolio_native.account_aggregate_json(payload))
         )
+    except ImportError as exc:
+        raise AccountValidationError("native aggregation engine unavailable") from exc
     except Exception as exc:
         raise AccountValidationError(str(exc)) from exc
     if not isinstance(decoded_agg, dict):
@@ -891,15 +932,17 @@ def check_account_order_eligibility(
             "mode": req.execution_mode,
         }
     )
-    import maxfolio_native
-
     try:
+        import maxfolio_native
+
         decoded_elig = cast(
             object,
             json.loads(
                 maxfolio_native.account_evaluate_order_eligibility_json(payload)
             ),
         )
+    except ImportError as exc:
+        raise AccountValidationError("native eligibility engine unavailable") from exc
     except Exception as exc:
         raise AccountValidationError(str(exc)) from exc
     if not isinstance(decoded_elig, dict):

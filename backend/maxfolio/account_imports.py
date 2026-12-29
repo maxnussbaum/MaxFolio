@@ -455,12 +455,14 @@ def preview_account_import(
             "existing_fingerprints": sorted(existing_fps),
         }
     )
-    import maxfolio_native
-
     try:
+        import maxfolio_native
+
         decoded_raw = cast(
             object, json.loads(maxfolio_native.account_classify_import_json(payload))
         )
+    except ImportError as exc:
+        raise ImportFormatError("native import engine unavailable") from exc
     except Exception as exc:
         raise ImportFormatError(f"native import classification failed: {exc}") from exc
     if not isinstance(decoded_raw, dict):
@@ -569,8 +571,7 @@ def commit_account_import(
             status="committed",
             committed_rows=0,
             skipped_duplicate_rows=batch.duplicate_in_batch_rows
-            + batch.duplicate_existing_rows
-            + batch.new_rows,
+            + batch.duplicate_existing_rows,
             invalid_rows=batch.invalid_rows,
             committed_at=(batch.committed_at or committed_at).isoformat(),
         )
