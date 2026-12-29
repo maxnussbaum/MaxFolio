@@ -3893,6 +3893,258 @@ class SimEventRecord(Base):
     )
 
 
+class HouseholdOwnerRecord(Base):
+    __tablename__ = "household_owners"
+    __table_args__: tuple[UniqueConstraint | CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "visibility IN ('visible', 'masked', 'hidden')",
+            name="ck_household_owners_visibility",
+        ),
+    )
+
+    owner_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    display_label: Mapped[str] = mapped_column(String(128), nullable=False)
+    relationship: Mapped[str] = mapped_column(String(64), nullable=False)
+    visibility: Mapped[str] = mapped_column(String(16), nullable=False)
+    is_primary: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class AccountGroupRecord(Base):
+    __tablename__ = "account_groups"
+    __table_args__: tuple[UniqueConstraint | CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "default_environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_account_groups_environment",
+        ),
+    )
+
+    group_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    read_only_constraint: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
+    default_environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    description: Mapped[str] = mapped_column(
+        String(512), nullable=False, default="", server_default=text("''")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class AccountRecord(Base):
+    __tablename__ = "accounts"
+    __table_args__: tuple[UniqueConstraint | CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "permission_level IN ('read_only', 'observation_only', 'paper_simulation')",
+            name="ck_accounts_permission_level",
+        ),
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_accounts_environment",
+        ),
+        CheckConstraint(
+            "history_completeness IN ('complete', 'partial', 'missing_gap', 'unverified')",
+            name="ck_accounts_history_completeness",
+        ),
+        CheckConstraint(
+            "(permission_level = 'read_only' AND read_only = true) "
+            "OR (permission_level = 'observation_only' AND read_only = true) "
+            "OR (permission_level = 'paper_simulation')",
+            name="ck_accounts_readonly_invariant",
+        ),
+        Index("ix_accounts_owner_id", "owner_id"),
+        Index("ix_accounts_group_id", "group_id"),
+    )
+
+    account_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    owner_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("household_owners.owner_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    group_id: Mapped[str | None] = mapped_column(
+        String(128),
+        ForeignKey("account_groups.group_id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    provider_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    label: Mapped[str] = mapped_column(String(128), nullable=False)
+    tax_type_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    permission_level: Mapped[str] = mapped_column(String(32), nullable=False)
+    read_only: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
+    environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    base_currency: Mapped[str] = mapped_column(String(8), nullable=False)
+    history_completeness: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="unverified",
+        server_default=text("'unverified'"),
+    )
+    last_synced_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class OnboardingDraftRecord(Base):
+    __tablename__ = "onboarding_drafts"
+    __table_args__: tuple[UniqueConstraint | CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "status IN ('in_progress', 'completed', 'discarded')",
+            name="ck_onboarding_drafts_status",
+        ),
+    )
+
+    draft_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    schema_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    schema_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    schema_content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    current_step_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    completed_step_ids_json: Mapped[list[str]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    draft_values_json: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(24), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class AccountImportBatchRecord(Base):
+    __tablename__ = "account_import_batches"
+    __table_args__: tuple[UniqueConstraint | CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "format IN ('csv', 'xlsx', 'json', 'ofx')",
+            name="ck_account_import_batches_format",
+        ),
+        CheckConstraint(
+            "status IN ('previewed', 'committed', 'discarded')",
+            name="ck_account_import_batches_status",
+        ),
+        Index("ix_account_import_batches_account_id", "account_id"),
+    )
+
+    import_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    account_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("accounts.account_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    format: Mapped[str] = mapped_column(String(16), nullable=False)
+    filename: Mapped[str] = mapped_column(String(256), nullable=False)
+    file_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False)
+    total_rows: Mapped[int] = mapped_column(Integer, nullable=False)
+    new_rows: Mapped[int] = mapped_column(Integer, nullable=False)
+    duplicate_in_batch_rows: Mapped[int] = mapped_column(Integer, nullable=False)
+    duplicate_existing_rows: Mapped[int] = mapped_column(Integer, nullable=False)
+    invalid_rows: Mapped[int] = mapped_column(Integer, nullable=False)
+    preview_json: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    committed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class AccountPositionRecord(Base):
+    __tablename__ = "account_positions"
+    __table_args__: tuple[UniqueConstraint | CheckConstraint | Index, ...] = (
+        UniqueConstraint("account_id", "symbol", name="uq_account_positions_acct_sym"),
+        Index("ix_account_positions_account_id", "account_id"),
+        Index("ix_account_positions_source_import_id", "source_import_id"),
+    )
+
+    position_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    account_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("accounts.account_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    symbol: Mapped[str] = mapped_column(String(32), nullable=False)
+    quantity: Mapped[str] = mapped_column(String(64), nullable=False)
+    cost_basis: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    market_value: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    currency: Mapped[str] = mapped_column(String(8), nullable=False)
+    as_of_date: Mapped[str] = mapped_column(String(32), nullable=False)
+    source_import_id: Mapped[str | None] = mapped_column(
+        String(128),
+        ForeignKey("account_import_batches.import_id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    freshness_status: Mapped[str] = mapped_column(String(24), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class AccountTransactionRecord(Base):
+    __tablename__ = "account_transactions"
+    __table_args__: tuple[UniqueConstraint | CheckConstraint | Index, ...] = (
+        UniqueConstraint(
+            "account_id", "fingerprint", name="uq_account_transactions_acct_fp"
+        ),
+        CheckConstraint(
+            "tx_kind IN ('buy', 'sell', 'dividend', 'deposit', 'withdrawal', 'fee', 'adjustment')",
+            name="ck_account_transactions_kind",
+        ),
+        CheckConstraint(
+            "completeness_flag IN ('complete', 'partial', 'missing_gap', 'unverified')",
+            name="ck_account_transactions_completeness",
+        ),
+        Index("ix_account_transactions_account_id", "account_id"),
+        Index("ix_account_transactions_source_import_id", "source_import_id"),
+    )
+
+    transaction_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    account_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("accounts.account_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    tx_kind: Mapped[str] = mapped_column(String(24), nullable=False)
+    symbol: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    quantity: Mapped[str] = mapped_column(String(64), nullable=False)
+    price: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    amount: Mapped[str] = mapped_column(String(64), nullable=False)
+    currency: Mapped[str] = mapped_column(String(8), nullable=False)
+    trade_date: Mapped[str] = mapped_column(String(32), nullable=False)
+    external_tx_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    source_import_id: Mapped[str | None] = mapped_column(
+        String(128),
+        ForeignKey("account_import_batches.import_id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    completeness_flag: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="unverified",
+        server_default=text("'unverified'"),
+    )
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)

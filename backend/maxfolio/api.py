@@ -13,6 +13,55 @@ from sqlalchemy.orm import Session
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from .account_imports import (
+    ImportCommitResponse,
+    ImportFormatError,
+    ImportNotFoundError,
+    ImportPreviewRequest,
+    ImportPreviewResponse,
+    commit_account_import,
+    list_account_imports,
+    preview_account_import,
+)
+from .accounts import (
+    AccountCreateRequest,
+    AccountDTO,
+    AccountEligibilityCheckRequest,
+    AccountEligibilityCheckResponse,
+    AccountGroupCreateRequest,
+    AccountGroupDTO,
+    AccountNotFoundError,
+    AccountValidationError,
+    AggregateAccountsRequest,
+    AggregateAccountsResponse,
+    HouseholdOwnerCreateRequest,
+    HouseholdOwnerDTO,
+    OnboardingDraftCreateRequest,
+    OnboardingDraftDTO,
+    OnboardingDraftUpdateRequest,
+    PositionDTO,
+    PositionUpsertRequest,
+    TaxTypePackResponse,
+    TransactionDTO,
+    aggregate_accounts,
+    check_account_order_eligibility,
+    complete_onboarding_draft,
+    create_account,
+    create_account_group,
+    create_household_owner,
+    create_onboarding_draft,
+    get_account,
+    get_account_providers,
+    list_account_groups,
+    list_accounts,
+    list_household_owners,
+    list_onboarding_drafts,
+    list_transactions,
+    load_tax_type_pack,
+    update_onboarding_draft,
+    upsert_position,
+)
+from .accounts import list_positions as list_account_positions
 from .calendars import (
     CalendarConflictError,
     CalendarError,
@@ -227,6 +276,7 @@ from .projections import (
     list_tax_lots,
     rebuild_position_projections,
 )
+from .providers.alpaca import ProviderDescriptor
 from .reconciliation import (
     DiscrepancyNotFoundError,
     DiscrepancyResponse,
@@ -3989,3 +4039,425 @@ def post_simulator_dst_run_route(
         return run_sim_dst_scenario(payload)
     except SimulatorError as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+# ---------------------------------------------------------------------------
+# M08a: Manual and direct accounts, onboarding wizard, imports & read-only guard
+# ---------------------------------------------------------------------------
+
+
+@app.get(
+    "/api/v1/accounts/tax-types",
+    operation_id="getAccountTaxTypes",
+    response_model=TaxTypePackResponse,
+)
+def get_account_tax_types_route() -> TaxTypePackResponse:
+    return load_tax_type_pack()
+
+
+@app.get(
+    "/api/v1/accounts/providers",
+    operation_id="listAccountProviders",
+    response_model=list[ProviderDescriptor],
+)
+def list_account_providers_route() -> list[ProviderDescriptor]:
+    return get_account_providers()
+
+
+@app.get(
+    "/api/v1/accounts/owners",
+    operation_id="listHouseholdOwners",
+    response_model=list[HouseholdOwnerDTO],
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def list_household_owners_route() -> list[HouseholdOwnerDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_household_owners(session)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/accounts/owners",
+    operation_id="createHouseholdOwner",
+    response_model=HouseholdOwnerDTO,
+    status_code=201,
+    responses={
+        422: {"description": "Invalid owner request"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def create_household_owner_route(
+    payload: HouseholdOwnerCreateRequest,
+) -> HouseholdOwnerDTO:
+    try:
+        with Session(engine()) as session:
+            return create_household_owner(session, payload)
+    except AccountValidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/accounts/groups",
+    operation_id="listAccountGroups",
+    response_model=list[AccountGroupDTO],
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def list_account_groups_route() -> list[AccountGroupDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_account_groups(session)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/accounts/groups",
+    operation_id="createAccountGroup",
+    response_model=AccountGroupDTO,
+    status_code=201,
+    responses={
+        422: {"description": "Invalid account group request"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def create_account_group_route(
+    payload: AccountGroupCreateRequest,
+) -> AccountGroupDTO:
+    try:
+        with Session(engine()) as session:
+            return create_account_group(session, payload)
+    except AccountValidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/accounts/onboarding/drafts",
+    operation_id="listOnboardingDrafts",
+    response_model=list[OnboardingDraftDTO],
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def list_onboarding_drafts_route() -> list[OnboardingDraftDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_onboarding_drafts(session)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/accounts/onboarding/drafts",
+    operation_id="createOnboardingDraft",
+    response_model=OnboardingDraftDTO,
+    status_code=201,
+    responses={
+        422: {"description": "Invalid onboarding draft request"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def create_onboarding_draft_route(
+    payload: OnboardingDraftCreateRequest,
+) -> OnboardingDraftDTO:
+    try:
+        with Session(engine()) as session:
+            return create_onboarding_draft(session, payload)
+    except AccountValidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.put(
+    "/api/v1/accounts/onboarding/drafts/{draft_id}",
+    operation_id="updateOnboardingDraft",
+    response_model=OnboardingDraftDTO,
+    responses={
+        404: {"description": "Draft not found"},
+        422: {"description": "Schema content hash mismatch or invalid payload"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def update_onboarding_draft_route(
+    draft_id: Annotated[str, Path(min_length=1, max_length=128)],
+    payload: OnboardingDraftUpdateRequest,
+) -> OnboardingDraftDTO:
+    try:
+        with Session(engine()) as session:
+            return update_onboarding_draft(session, draft_id, payload)
+    except AccountNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except AccountValidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/accounts/onboarding/drafts/{draft_id}/complete",
+    operation_id="completeOnboardingDraft",
+    response_model=OnboardingDraftDTO,
+    responses={
+        404: {"description": "Draft not found"},
+        422: {"description": "Draft could not be completed"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def complete_onboarding_draft_route(
+    draft_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> OnboardingDraftDTO:
+    try:
+        with Session(engine()) as session:
+            return complete_onboarding_draft(session, draft_id)
+    except AccountNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except AccountValidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/accounts/aggregate",
+    operation_id="aggregateAccounts",
+    response_model=AggregateAccountsResponse,
+    responses={
+        422: {"description": "Invalid aggregation request or currency mismatch"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def aggregate_accounts_route(
+    payload: AggregateAccountsRequest,
+) -> AggregateAccountsResponse:
+    try:
+        with Session(engine()) as session:
+            return aggregate_accounts(session, payload)
+    except AccountValidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/accounts",
+    operation_id="listAccounts",
+    response_model=list[AccountDTO],
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def list_accounts_route() -> list[AccountDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_accounts(session)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/accounts",
+    operation_id="createAccount",
+    response_model=AccountDTO,
+    status_code=201,
+    responses={
+        404: {"description": "Referenced owner or group not found"},
+        422: {"description": "Account configuration violated invariant"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def create_account_route(payload: AccountCreateRequest) -> AccountDTO:
+    try:
+        with Session(engine()) as session:
+            return create_account(session, payload)
+    except AccountNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except AccountValidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/accounts/{account_id}",
+    operation_id="getAccount",
+    response_model=AccountDTO,
+    responses={
+        404: {"description": "Account not found"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_account_route(
+    account_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> AccountDTO:
+    try:
+        with Session(engine()) as session:
+            return get_account(session, account_id)
+    except AccountNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/accounts/{account_id}/positions",
+    operation_id="listAccountPositions",
+    response_model=list[PositionDTO],
+    responses={
+        404: {"description": "Account not found"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def list_account_positions_route(
+    account_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> list[PositionDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_account_positions(session, account_id)
+    except AccountNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/accounts/{account_id}/positions",
+    operation_id="upsertAccountPosition",
+    response_model=PositionDTO,
+    responses={
+        404: {"description": "Account not found"},
+        422: {"description": "Invalid position request"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def upsert_account_position_route(
+    account_id: Annotated[str, Path(min_length=1, max_length=128)],
+    payload: PositionUpsertRequest,
+) -> PositionDTO:
+    try:
+        with Session(engine()) as session:
+            return upsert_position(session, account_id, payload)
+    except AccountNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (AccountValidationError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/accounts/{account_id}/transactions",
+    operation_id="listAccountTransactions",
+    response_model=list[TransactionDTO],
+    responses={
+        404: {"description": "Account not found"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def list_account_transactions_route(
+    account_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> list[TransactionDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_transactions(session, account_id)
+    except AccountNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/accounts/{account_id}/imports/preview",
+    operation_id="previewAccountImport",
+    response_model=ImportPreviewResponse,
+    responses={
+        404: {"description": "Account not found"},
+        422: {"description": "Malformed or oversized import payload"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def preview_account_import_route(
+    account_id: Annotated[str, Path(min_length=1, max_length=128)],
+    payload: ImportPreviewRequest,
+) -> ImportPreviewResponse:
+    try:
+        with Session(engine()) as session:
+            return preview_account_import(session, account_id, payload)
+    except ImportNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ImportFormatError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/accounts/{account_id}/imports/{import_id}/commit",
+    operation_id="commitAccountImport",
+    response_model=ImportCommitResponse,
+    responses={
+        404: {"description": "Account or import batch not found"},
+        422: {"description": "Import batch cannot be committed"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def commit_account_import_route(
+    account_id: Annotated[str, Path(min_length=1, max_length=128)],
+    import_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> ImportCommitResponse:
+    try:
+        with Session(engine()) as session:
+            return commit_account_import(session, account_id, import_id)
+    except ImportNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ImportFormatError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/accounts/{account_id}/imports",
+    operation_id="listAccountImports",
+    response_model=list[ImportPreviewResponse],
+    responses={
+        404: {"description": "Account not found"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def list_account_imports_route(
+    account_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> list[ImportPreviewResponse]:
+    try:
+        with Session(engine()) as session:
+            return list_account_imports(session, account_id)
+    except ImportNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/accounts/{account_id}/eligibility-check",
+    operation_id="checkAccountOrderEligibility",
+    response_model=AccountEligibilityCheckResponse,
+    responses={
+        404: {"description": "Account not found"},
+        422: {"description": "Invalid eligibility check request"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def check_account_order_eligibility_route(
+    account_id: Annotated[str, Path(min_length=1, max_length=128)],
+    payload: AccountEligibilityCheckRequest,
+) -> AccountEligibilityCheckResponse:
+    try:
+        with Session(engine()) as session:
+            return check_account_order_eligibility(session, account_id, payload)
+    except AccountNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except AccountValidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc

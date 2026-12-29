@@ -17,6 +17,217 @@ import type {
   UseQueryResult
 } from '@tanstack/react-query';
 
+export type AccountCreateRequestEnvironment = typeof AccountCreateRequestEnvironment[keyof typeof AccountCreateRequestEnvironment];
+
+
+export const AccountCreateRequestEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type AccountCreateRequestHistoryCompleteness = typeof AccountCreateRequestHistoryCompleteness[keyof typeof AccountCreateRequestHistoryCompleteness];
+
+
+export const AccountCreateRequestHistoryCompleteness = {
+  complete: 'complete',
+  partial: 'partial',
+  missing_gap: 'missing_gap',
+  unverified: 'unverified',
+} as const;
+
+export type AccountCreateRequestPermissionLevel = typeof AccountCreateRequestPermissionLevel[keyof typeof AccountCreateRequestPermissionLevel];
+
+
+export const AccountCreateRequestPermissionLevel = {
+  read_only: 'read_only',
+  observation_only: 'observation_only',
+  paper_simulation: 'paper_simulation',
+} as const;
+
+export interface AccountCreateRequest {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  account_id: string;
+  /**
+     * @minLength 3
+     * @maxLength 8
+     */
+  base_currency?: string;
+  environment?: AccountCreateRequestEnvironment;
+  group_id?: string | null;
+  history_completeness?: AccountCreateRequestHistoryCompleteness;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  label: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  owner_id: string;
+  permission_level?: AccountCreateRequestPermissionLevel;
+  provider_id?: string;
+  tax_type_id?: string;
+}
+
+export type AccountDTOEnvironment = typeof AccountDTOEnvironment[keyof typeof AccountDTOEnvironment];
+
+
+export const AccountDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type AccountDTOHistoryCompleteness = typeof AccountDTOHistoryCompleteness[keyof typeof AccountDTOHistoryCompleteness];
+
+
+export const AccountDTOHistoryCompleteness = {
+  complete: 'complete',
+  partial: 'partial',
+  missing_gap: 'missing_gap',
+  unverified: 'unverified',
+} as const;
+
+export type AccountDTOPermissionLevel = typeof AccountDTOPermissionLevel[keyof typeof AccountDTOPermissionLevel];
+
+
+export const AccountDTOPermissionLevel = {
+  read_only: 'read_only',
+  observation_only: 'observation_only',
+  paper_simulation: 'paper_simulation',
+} as const;
+
+export interface AccountDTO {
+  account_id: string;
+  base_currency: string;
+  created_at: string;
+  environment: AccountDTOEnvironment;
+  group_id: string | null;
+  history_completeness: AccountDTOHistoryCompleteness;
+  label: string;
+  last_synced_at: string | null;
+  owner_id: string;
+  permission_level: AccountDTOPermissionLevel;
+  provider_id: string;
+  read_only: boolean;
+  tax_type_id: string;
+}
+
+export type AccountEligibilityCheckRequestOrderType = typeof AccountEligibilityCheckRequestOrderType[keyof typeof AccountEligibilityCheckRequestOrderType];
+
+
+export const AccountEligibilityCheckRequestOrderType = {
+  market: 'market',
+  limit: 'limit',
+} as const;
+
+export interface AccountEligibilityCheckRequest {
+  execution_mode?: string;
+  expected_price?: string;
+  limit_price?: string | null;
+  order_type?: AccountEligibilityCheckRequestOrderType;
+  provider_id?: string | null;
+  quantity?: string;
+  symbol?: string;
+}
+
+export interface AccountEligibilityCheckResponse {
+  account_id: string;
+  eligible: boolean;
+  manual_fallback_guidance?: string | null;
+  provider_id: string;
+  reasons: string[];
+  template_version: string;
+}
+
+export type AccountGroupCreateRequestDefaultEnvironment = typeof AccountGroupCreateRequestDefaultEnvironment[keyof typeof AccountGroupCreateRequestDefaultEnvironment];
+
+
+export const AccountGroupCreateRequestDefaultEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface AccountGroupCreateRequest {
+  default_environment?: AccountGroupCreateRequestDefaultEnvironment;
+  /** @maxLength 512 */
+  description?: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  group_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  name: string;
+  read_only_constraint?: boolean;
+}
+
+export type AccountGroupDTODefaultEnvironment = typeof AccountGroupDTODefaultEnvironment[keyof typeof AccountGroupDTODefaultEnvironment];
+
+
+export const AccountGroupDTODefaultEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface AccountGroupDTO {
+  created_at: string;
+  default_environment: AccountGroupDTODefaultEnvironment;
+  description: string;
+  group_id: string;
+  name: string;
+  read_only_constraint: boolean;
+}
+
+export interface CashBalanceItem {
+  account_id: string;
+  amount: string;
+  currency?: string;
+}
+
+export interface AggregateAccountsRequest {
+  account_ids?: string[];
+  base_currency?: string;
+  cash_balances?: CashBalanceItem[];
+  group_id?: string | null;
+}
+
+export interface AggregatedSymbolDTO {
+  account_ids: string[];
+  symbol: string;
+  total_market_value: string;
+  total_quantity: string;
+}
+
+export type AggregateAccountsResponseBySymbol = {[key: string]: AggregatedSymbolDTO};
+
+export interface AggregateAccountsResponse {
+  base_currency: string;
+  by_symbol: AggregateAccountsResponseBySymbol;
+  completeness_warnings: string[];
+  eligible_for_orders: string[];
+  excluded_from_orders: string[];
+  included_account_ids: string[];
+  proposed_orders_count: number;
+  total_cash_value: string;
+  total_positions_value: string;
+  total_value: string;
+}
+
 export type AlertPolicyDTOEnvironment = typeof AlertPolicyDTOEnvironment[keyof typeof AlertPolicyDTOEnvironment];
 
 
@@ -860,6 +1071,38 @@ export interface CheckpointDTO {
   step_index: number;
   updated_at: string;
   workflow_id: string;
+}
+
+export type ClassifiedImportRowDTOClassification = typeof ClassifiedImportRowDTOClassification[keyof typeof ClassifiedImportRowDTOClassification];
+
+
+export const ClassifiedImportRowDTOClassification = {
+  new: 'new',
+  duplicate_in_batch: 'duplicate_in_batch',
+  duplicate_existing: 'duplicate_existing',
+  invalid: 'invalid',
+} as const;
+
+export interface ImportCandidateDTO {
+  account_id: string;
+  amount: string;
+  currency: string;
+  external_tx_id?: string | null;
+  price?: string | null;
+  quantity: string;
+  raw_error?: string | null;
+  row_index: number;
+  symbol?: string | null;
+  trade_date: string;
+  tx_kind: string;
+}
+
+export interface ClassifiedImportRowDTO {
+  candidate: ImportCandidateDTO;
+  classification: ClassifiedImportRowDTOClassification;
+  fingerprint: string;
+  reason?: string | null;
+  row_index: number;
 }
 
 export interface ClearLockdownRequestDTO {
@@ -1881,6 +2124,53 @@ export interface HostOwnershipLeaseDTO {
   owner_host_id: string;
 }
 
+export type HouseholdOwnerCreateRequestVisibility = typeof HouseholdOwnerCreateRequestVisibility[keyof typeof HouseholdOwnerCreateRequestVisibility];
+
+
+export const HouseholdOwnerCreateRequestVisibility = {
+  visible: 'visible',
+  masked: 'masked',
+  hidden: 'hidden',
+} as const;
+
+export interface HouseholdOwnerCreateRequest {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  display_label: string;
+  is_primary?: boolean;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  owner_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  relationship?: string;
+  visibility?: HouseholdOwnerCreateRequestVisibility;
+}
+
+export type HouseholdOwnerDTOVisibility = typeof HouseholdOwnerDTOVisibility[keyof typeof HouseholdOwnerDTOVisibility];
+
+
+export const HouseholdOwnerDTOVisibility = {
+  visible: 'visible',
+  masked: 'masked',
+  hidden: 'hidden',
+} as const;
+
+export interface HouseholdOwnerDTO {
+  created_at: string;
+  display_label: string;
+  is_primary: boolean;
+  owner_id: string;
+  relationship: string;
+  visibility: HouseholdOwnerDTOVisibility;
+}
+
 export type HouseholdVisibilityPolicyDTOVisibility = typeof HouseholdVisibilityPolicyDTOVisibility[keyof typeof HouseholdVisibilityPolicyDTOVisibility];
 
 
@@ -1900,6 +2190,102 @@ export interface HouseholdVisibilityPolicyDTO {
      */
   owner_id: string;
   visibility?: HouseholdVisibilityPolicyDTOVisibility;
+}
+
+export type ImportCommitResponseStatus = typeof ImportCommitResponseStatus[keyof typeof ImportCommitResponseStatus];
+
+
+export const ImportCommitResponseStatus = {
+  previewed: 'previewed',
+  committed: 'committed',
+  discarded: 'discarded',
+} as const;
+
+export interface ImportCommitResponse {
+  account_id: string;
+  committed_at: string;
+  committed_rows: number;
+  import_id: string;
+  invalid_rows: number;
+  skipped_duplicate_rows: number;
+  status: ImportCommitResponseStatus;
+}
+
+export type ImportPreviewRequestCompletenessFlag = typeof ImportPreviewRequestCompletenessFlag[keyof typeof ImportPreviewRequestCompletenessFlag];
+
+
+export const ImportPreviewRequestCompletenessFlag = {
+  complete: 'complete',
+  partial: 'partial',
+  missing_gap: 'missing_gap',
+  unverified: 'unverified',
+} as const;
+
+export type ImportPreviewRequestContentEncoding = typeof ImportPreviewRequestContentEncoding[keyof typeof ImportPreviewRequestContentEncoding];
+
+
+export const ImportPreviewRequestContentEncoding = {
+  utf8: 'utf8',
+  base64: 'base64',
+} as const;
+
+export type ImportPreviewRequestFormat = typeof ImportPreviewRequestFormat[keyof typeof ImportPreviewRequestFormat];
+
+
+export const ImportPreviewRequestFormat = {
+  csv: 'csv',
+  xlsx: 'xlsx',
+  json: 'json',
+  ofx: 'ofx',
+} as const;
+
+export interface ImportPreviewRequest {
+  completeness_flag?: ImportPreviewRequestCompletenessFlag;
+  /** @minLength 1 */
+  content: string;
+  content_encoding?: ImportPreviewRequestContentEncoding;
+  /**
+     * @minLength 1
+     * @maxLength 256
+     */
+  filename: string;
+  format: ImportPreviewRequestFormat;
+}
+
+export type ImportPreviewResponseFormat = typeof ImportPreviewResponseFormat[keyof typeof ImportPreviewResponseFormat];
+
+
+export const ImportPreviewResponseFormat = {
+  csv: 'csv',
+  xlsx: 'xlsx',
+  json: 'json',
+  ofx: 'ofx',
+} as const;
+
+export type ImportPreviewResponseStatus = typeof ImportPreviewResponseStatus[keyof typeof ImportPreviewResponseStatus];
+
+
+export const ImportPreviewResponseStatus = {
+  previewed: 'previewed',
+  committed: 'committed',
+  discarded: 'discarded',
+} as const;
+
+export interface ImportPreviewResponse {
+  account_id: string;
+  committed_at?: string | null;
+  created_at: string;
+  duplicate_existing_rows: number;
+  duplicate_in_batch_rows: number;
+  file_sha256: string;
+  filename: string;
+  format: ImportPreviewResponseFormat;
+  import_id: string;
+  invalid_rows: number;
+  new_rows: number;
+  rows: ClassifiedImportRowDTO[];
+  status: ImportPreviewResponseStatus;
+  total_rows: number;
 }
 
 export type IncidentDTOEnvironment = typeof IncidentDTOEnvironment[keyof typeof IncidentDTOEnvironment];
@@ -2757,6 +3143,56 @@ export interface ModePolicyDTO {
   task_queue: string | null;
 }
 
+export type OnboardingDraftCreateRequestDraftValues = { [key: string]: unknown };
+
+export interface OnboardingDraftCreateRequest {
+  completed_step_ids?: string[];
+  current_step_id?: string;
+  draft_values?: OnboardingDraftCreateRequestDraftValues;
+  schema_id?: string;
+}
+
+export type OnboardingDraftDTODraftValues = { [key: string]: unknown };
+
+export type OnboardingDraftDTOStatus = typeof OnboardingDraftDTOStatus[keyof typeof OnboardingDraftDTOStatus];
+
+
+export const OnboardingDraftDTOStatus = {
+  in_progress: 'in_progress',
+  completed: 'completed',
+  discarded: 'discarded',
+} as const;
+
+export interface OnboardingDraftDTO {
+  completed_step_ids: string[];
+  created_at: string;
+  current_step_id: string;
+  draft_id: string;
+  draft_values: OnboardingDraftDTODraftValues;
+  schema_content_hash: string;
+  schema_id: string;
+  schema_version: string;
+  status: OnboardingDraftDTOStatus;
+  updated_at: string;
+}
+
+export type OnboardingDraftUpdateRequestDraftValues = { [key: string]: unknown };
+
+export interface OnboardingDraftUpdateRequest {
+  completed_step_ids?: string[];
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  current_step_id: string;
+  draft_values?: OnboardingDraftUpdateRequestDraftValues;
+  /**
+     * @minLength 64
+     * @maxLength 64
+     */
+  schema_content_hash: string;
+}
+
 export type OperationBlockResponseEnvironment = typeof OperationBlockResponseEnvironment[keyof typeof OperationBlockResponseEnvironment];
 
 
@@ -2887,6 +3323,20 @@ export interface PortfolioValidateRequest {
   config: PortfolioValidateRequestConfig;
 }
 
+export interface PositionDTO {
+  account_id: string;
+  as_of_date: string;
+  cost_basis: string | null;
+  currency: string;
+  freshness_status: string;
+  market_value: string | null;
+  position_id: string;
+  quantity: string;
+  source_import_id: string | null;
+  symbol: string;
+  updated_at: string;
+}
+
 export type PositionDesignationResponseDesignationKind = typeof PositionDesignationResponseDesignationKind[keyof typeof PositionDesignationResponseDesignationKind];
 
 
@@ -2972,6 +3422,28 @@ export interface PositionProjectionResponse {
   quantity_scale: number;
   replay_hash: string;
   total_cost_basis: string;
+}
+
+export interface PositionUpsertRequest {
+  /**
+     * @minLength 1
+     * @maxLength 32
+     */
+  as_of_date: string;
+  cost_basis?: string | null;
+  /**
+     * @minLength 3
+     * @maxLength 8
+     */
+  currency?: string;
+  freshness_status?: string;
+  market_value?: string | null;
+  quantity: string;
+  /**
+     * @minLength 1
+     * @maxLength 32
+     */
+  symbol: string;
 }
 
 export type PostJournalRequestEnvironment = typeof PostJournalRequestEnvironment[keyof typeof PostJournalRequestEnvironment];
@@ -3099,6 +3571,27 @@ export interface PriceQuarantineDTO {
   quarantined_at: string;
   reason_code: string;
   schema_version: string;
+}
+
+export type ProviderDescriptorAdapterKind = typeof ProviderDescriptorAdapterKind[keyof typeof ProviderDescriptorAdapterKind];
+
+
+export const ProviderDescriptorAdapterKind = {
+  manual_direct: 'manual_direct',
+  synthetic_paper: 'synthetic_paper',
+  synthetic_shadow: 'synthetic_shadow',
+} as const;
+
+export interface ProviderDescriptor {
+  adapter_kind: ProviderDescriptorAdapterKind;
+  allowed_environments: string[];
+  display_name: string;
+  provider_id: string;
+  read_only: boolean;
+  summary: string;
+  supported_import_formats: string[];
+  supports_live_credentials: boolean;
+  template_version: string;
 }
 
 export interface ProxyLinkInputDTO {
@@ -4329,6 +4822,53 @@ export interface TaxLotResponse {
   transferred_from_lot_id: string | null;
 }
 
+export interface TaxTypeDescriptor {
+  allows_paper_simulation: boolean;
+  allows_tax_lots: boolean;
+  default_read_only: boolean;
+  description: string;
+  label: string;
+  tax_advantaged: boolean;
+  tax_type_id: string;
+}
+
+export interface TaxTypePackResponse {
+  content_hash: string;
+  effective_date: string;
+  is_synthetic: boolean;
+  pack_id: string;
+  provenance_source: string;
+  tax_types: TaxTypeDescriptor[];
+  version: string;
+}
+
+export type TransactionDTOCompletenessFlag = typeof TransactionDTOCompletenessFlag[keyof typeof TransactionDTOCompletenessFlag];
+
+
+export const TransactionDTOCompletenessFlag = {
+  complete: 'complete',
+  partial: 'partial',
+  missing_gap: 'missing_gap',
+  unverified: 'unverified',
+} as const;
+
+export interface TransactionDTO {
+  account_id: string;
+  amount: string;
+  completeness_flag: TransactionDTOCompletenessFlag;
+  currency: string;
+  external_tx_id: string | null;
+  fingerprint: string;
+  price: string | null;
+  quantity: string;
+  recorded_at: string;
+  source_import_id: string | null;
+  symbol: string | null;
+  trade_date: string;
+  transaction_id: string;
+  tx_kind: string;
+}
+
 export type TriggerEmergencyStopRequestScope = typeof TriggerEmergencyStopRequestScope[keyof typeof TriggerEmergencyStopRequestScope];
 
 
@@ -5348,6 +5888,2486 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export type listAccountsResponse200 = {
+  data: AccountDTO[]
+  status: 200
+}
+
+export type listAccountsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listAccountsResponseSuccess = (listAccountsResponse200) & {
+  headers: Headers;
+};
+export type listAccountsResponseError = (listAccountsResponse503) & {
+  headers: Headers;
+};
+
+export type listAccountsResponse = (listAccountsResponseSuccess | listAccountsResponseError)
+
+export const getListAccountsUrl = () => {
+
+
+
+
+  return `/api/v1/accounts`
+}
+
+/**
+ * @summary List Accounts Route
+ */
+export const listAccounts = async ( options?: RequestInit): Promise<listAccountsResponse> => {
+
+  const res = await fetch(getListAccountsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listAccountsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listAccountsResponse
+}
+
+
+
+
+
+export const getListAccountsQueryKey = () => {
+    const queryKey = [
+    `/api/v1/accounts`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAccounts>>, void>;
+    }
+
+
+export const getListAccountsQueryOptions = <TData = Awaited<ReturnType<typeof listAccounts>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAccountsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAccounts>>> = ({ signal }) => listAccounts({ ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccounts>>, TError> }
+}
+
+export type ListAccountsQueryResult = NonNullable<Awaited<ReturnType<typeof listAccounts>>>
+export type ListAccountsQueryError = void
+
+
+/** @summary List Accounts Route */
+export function useListAccounts<TData = Awaited<ReturnType<typeof listAccounts>>, TError = void>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccounts>>,
+          TError,
+          Awaited<ReturnType<typeof listAccounts>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccounts>>, TError> }
+/** @summary List Accounts Route */
+export function useListAccounts<TData = Awaited<ReturnType<typeof listAccounts>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccounts>>,
+          TError,
+          Awaited<ReturnType<typeof listAccounts>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccounts>>, TError> }
+/** @summary List Accounts Route */
+export function useListAccounts<TData = Awaited<ReturnType<typeof listAccounts>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccounts>>, TError> }
+/** @summary List Accounts Route */
+export function useListAccounts<TData = Awaited<ReturnType<typeof listAccounts>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccounts>>, TError> } {
+
+  const queryOptions = getListAccountsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccounts>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createAccountResponse201 = {
+  data: AccountDTO
+  status: 201
+}
+
+export type createAccountResponse404 = {
+  data: void
+  status: 404
+}
+
+export type createAccountResponse422 = {
+  data: void
+  status: 422
+}
+
+export type createAccountResponse503 = {
+  data: void
+  status: 503
+}
+
+export type createAccountResponseSuccess = (createAccountResponse201) & {
+  headers: Headers;
+};
+export type createAccountResponseError = (createAccountResponse404 | createAccountResponse422 | createAccountResponse503) & {
+  headers: Headers;
+};
+
+export type createAccountResponse = (createAccountResponseSuccess | createAccountResponseError)
+
+export const getCreateAccountUrl = () => {
+
+
+
+
+  return `/api/v1/accounts`
+}
+
+/**
+ * @summary Create Account Route
+ */
+export const createAccount = async (accountCreateRequest: AccountCreateRequest, options?: RequestInit): Promise<createAccountResponse> => {
+
+  const res = await fetch(getCreateAccountUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(accountCreateRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createAccountResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createAccountResponse
+}
+
+
+
+
+
+export const getCreateAccountMutationKey = () => ['createAccount'] as const;
+
+export const getCreateAccountMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAccount>>, TError,CreateAccountMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof createAccount>>, TError,CreateAccountMutationVariables, TContext> => {
+
+const mutationKey = getCreateAccountMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAccount>>, CreateAccountMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAccount(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAccountMutationResult = NonNullable<Awaited<ReturnType<typeof createAccount>>>
+    export type CreateAccountMutationBody = AccountCreateRequest
+    export type CreateAccountMutationError = void
+    export type CreateAccountMutationVariables = {data: AccountCreateRequest}
+
+    /** @summary Create Account Route */
+export const useCreateAccount = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAccount>>, TError,CreateAccountMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAccount>>,
+        TError,
+        CreateAccountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAccountMutationOptions(options), queryClient);
+    }
+
+export type aggregateAccountsResponse200 = {
+  data: AggregateAccountsResponse
+  status: 200
+}
+
+export type aggregateAccountsResponse422 = {
+  data: void
+  status: 422
+}
+
+export type aggregateAccountsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type aggregateAccountsResponseSuccess = (aggregateAccountsResponse200) & {
+  headers: Headers;
+};
+export type aggregateAccountsResponseError = (aggregateAccountsResponse422 | aggregateAccountsResponse503) & {
+  headers: Headers;
+};
+
+export type aggregateAccountsResponse = (aggregateAccountsResponseSuccess | aggregateAccountsResponseError)
+
+export const getAggregateAccountsUrl = () => {
+
+
+
+
+  return `/api/v1/accounts/aggregate`
+}
+
+/**
+ * @summary Aggregate Accounts Route
+ */
+export const aggregateAccounts = async (aggregateAccountsRequest: AggregateAccountsRequest, options?: RequestInit): Promise<aggregateAccountsResponse> => {
+
+  const res = await fetch(getAggregateAccountsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(aggregateAccountsRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: aggregateAccountsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as aggregateAccountsResponse
+}
+
+
+
+
+
+export const getAggregateAccountsMutationKey = () => ['aggregateAccounts'] as const;
+
+export const getAggregateAccountsMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof aggregateAccounts>>, TError,AggregateAccountsMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof aggregateAccounts>>, TError,AggregateAccountsMutationVariables, TContext> => {
+
+const mutationKey = getAggregateAccountsMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof aggregateAccounts>>, AggregateAccountsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  aggregateAccounts(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AggregateAccountsMutationResult = NonNullable<Awaited<ReturnType<typeof aggregateAccounts>>>
+    export type AggregateAccountsMutationBody = AggregateAccountsRequest
+    export type AggregateAccountsMutationError = void
+    export type AggregateAccountsMutationVariables = {data: AggregateAccountsRequest}
+
+    /** @summary Aggregate Accounts Route */
+export const useAggregateAccounts = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof aggregateAccounts>>, TError,AggregateAccountsMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof aggregateAccounts>>,
+        TError,
+        AggregateAccountsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAggregateAccountsMutationOptions(options), queryClient);
+    }
+
+export type listAccountGroupsResponse200 = {
+  data: AccountGroupDTO[]
+  status: 200
+}
+
+export type listAccountGroupsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listAccountGroupsResponseSuccess = (listAccountGroupsResponse200) & {
+  headers: Headers;
+};
+export type listAccountGroupsResponseError = (listAccountGroupsResponse503) & {
+  headers: Headers;
+};
+
+export type listAccountGroupsResponse = (listAccountGroupsResponseSuccess | listAccountGroupsResponseError)
+
+export const getListAccountGroupsUrl = () => {
+
+
+
+
+  return `/api/v1/accounts/groups`
+}
+
+/**
+ * @summary List Account Groups Route
+ */
+export const listAccountGroups = async ( options?: RequestInit): Promise<listAccountGroupsResponse> => {
+
+  const res = await fetch(getListAccountGroupsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listAccountGroupsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listAccountGroupsResponse
+}
+
+
+
+
+
+export const getListAccountGroupsQueryKey = () => {
+    const queryKey = [
+    `/api/v1/accounts/groups`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAccountGroups>>, void>;
+    }
+
+
+export const getListAccountGroupsQueryOptions = <TData = Awaited<ReturnType<typeof listAccountGroups>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountGroups>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAccountGroupsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAccountGroups>>> = ({ signal }) => listAccountGroups({ ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAccountGroups>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountGroups>>, TError> }
+}
+
+export type ListAccountGroupsQueryResult = NonNullable<Awaited<ReturnType<typeof listAccountGroups>>>
+export type ListAccountGroupsQueryError = void
+
+
+/** @summary List Account Groups Route */
+export function useListAccountGroups<TData = Awaited<ReturnType<typeof listAccountGroups>>, TError = void>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountGroups>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccountGroups>>,
+          TError,
+          Awaited<ReturnType<typeof listAccountGroups>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountGroups>>, TError> }
+/** @summary List Account Groups Route */
+export function useListAccountGroups<TData = Awaited<ReturnType<typeof listAccountGroups>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountGroups>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccountGroups>>,
+          TError,
+          Awaited<ReturnType<typeof listAccountGroups>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountGroups>>, TError> }
+/** @summary List Account Groups Route */
+export function useListAccountGroups<TData = Awaited<ReturnType<typeof listAccountGroups>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountGroups>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountGroups>>, TError> }
+/** @summary List Account Groups Route */
+export function useListAccountGroups<TData = Awaited<ReturnType<typeof listAccountGroups>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountGroups>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountGroups>>, TError> } {
+
+  const queryOptions = getListAccountGroupsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountGroups>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createAccountGroupResponse201 = {
+  data: AccountGroupDTO
+  status: 201
+}
+
+export type createAccountGroupResponse422 = {
+  data: void
+  status: 422
+}
+
+export type createAccountGroupResponse503 = {
+  data: void
+  status: 503
+}
+
+export type createAccountGroupResponseSuccess = (createAccountGroupResponse201) & {
+  headers: Headers;
+};
+export type createAccountGroupResponseError = (createAccountGroupResponse422 | createAccountGroupResponse503) & {
+  headers: Headers;
+};
+
+export type createAccountGroupResponse = (createAccountGroupResponseSuccess | createAccountGroupResponseError)
+
+export const getCreateAccountGroupUrl = () => {
+
+
+
+
+  return `/api/v1/accounts/groups`
+}
+
+/**
+ * @summary Create Account Group Route
+ */
+export const createAccountGroup = async (accountGroupCreateRequest: AccountGroupCreateRequest, options?: RequestInit): Promise<createAccountGroupResponse> => {
+
+  const res = await fetch(getCreateAccountGroupUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(accountGroupCreateRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createAccountGroupResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createAccountGroupResponse
+}
+
+
+
+
+
+export const getCreateAccountGroupMutationKey = () => ['createAccountGroup'] as const;
+
+export const getCreateAccountGroupMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAccountGroup>>, TError,CreateAccountGroupMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof createAccountGroup>>, TError,CreateAccountGroupMutationVariables, TContext> => {
+
+const mutationKey = getCreateAccountGroupMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAccountGroup>>, CreateAccountGroupMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAccountGroup(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAccountGroupMutationResult = NonNullable<Awaited<ReturnType<typeof createAccountGroup>>>
+    export type CreateAccountGroupMutationBody = AccountGroupCreateRequest
+    export type CreateAccountGroupMutationError = void
+    export type CreateAccountGroupMutationVariables = {data: AccountGroupCreateRequest}
+
+    /** @summary Create Account Group Route */
+export const useCreateAccountGroup = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAccountGroup>>, TError,CreateAccountGroupMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAccountGroup>>,
+        TError,
+        CreateAccountGroupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAccountGroupMutationOptions(options), queryClient);
+    }
+
+export type listOnboardingDraftsResponse200 = {
+  data: OnboardingDraftDTO[]
+  status: 200
+}
+
+export type listOnboardingDraftsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listOnboardingDraftsResponseSuccess = (listOnboardingDraftsResponse200) & {
+  headers: Headers;
+};
+export type listOnboardingDraftsResponseError = (listOnboardingDraftsResponse503) & {
+  headers: Headers;
+};
+
+export type listOnboardingDraftsResponse = (listOnboardingDraftsResponseSuccess | listOnboardingDraftsResponseError)
+
+export const getListOnboardingDraftsUrl = () => {
+
+
+
+
+  return `/api/v1/accounts/onboarding/drafts`
+}
+
+/**
+ * @summary List Onboarding Drafts Route
+ */
+export const listOnboardingDrafts = async ( options?: RequestInit): Promise<listOnboardingDraftsResponse> => {
+
+  const res = await fetch(getListOnboardingDraftsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listOnboardingDraftsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listOnboardingDraftsResponse
+}
+
+
+
+
+
+export const getListOnboardingDraftsQueryKey = () => {
+    const queryKey = [
+    `/api/v1/accounts/onboarding/drafts`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listOnboardingDrafts>>, void>;
+    }
+
+
+export const getListOnboardingDraftsQueryOptions = <TData = Awaited<ReturnType<typeof listOnboardingDrafts>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOnboardingDrafts>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOnboardingDraftsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOnboardingDrafts>>> = ({ signal }) => listOnboardingDrafts({ ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOnboardingDrafts>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOnboardingDrafts>>, TError> }
+}
+
+export type ListOnboardingDraftsQueryResult = NonNullable<Awaited<ReturnType<typeof listOnboardingDrafts>>>
+export type ListOnboardingDraftsQueryError = void
+
+
+/** @summary List Onboarding Drafts Route */
+export function useListOnboardingDrafts<TData = Awaited<ReturnType<typeof listOnboardingDrafts>>, TError = void>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOnboardingDrafts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOnboardingDrafts>>,
+          TError,
+          Awaited<ReturnType<typeof listOnboardingDrafts>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOnboardingDrafts>>, TError> }
+/** @summary List Onboarding Drafts Route */
+export function useListOnboardingDrafts<TData = Awaited<ReturnType<typeof listOnboardingDrafts>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOnboardingDrafts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOnboardingDrafts>>,
+          TError,
+          Awaited<ReturnType<typeof listOnboardingDrafts>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOnboardingDrafts>>, TError> }
+/** @summary List Onboarding Drafts Route */
+export function useListOnboardingDrafts<TData = Awaited<ReturnType<typeof listOnboardingDrafts>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOnboardingDrafts>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOnboardingDrafts>>, TError> }
+/** @summary List Onboarding Drafts Route */
+export function useListOnboardingDrafts<TData = Awaited<ReturnType<typeof listOnboardingDrafts>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOnboardingDrafts>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOnboardingDrafts>>, TError> } {
+
+  const queryOptions = getListOnboardingDraftsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOnboardingDrafts>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createOnboardingDraftResponse201 = {
+  data: OnboardingDraftDTO
+  status: 201
+}
+
+export type createOnboardingDraftResponse422 = {
+  data: void
+  status: 422
+}
+
+export type createOnboardingDraftResponse503 = {
+  data: void
+  status: 503
+}
+
+export type createOnboardingDraftResponseSuccess = (createOnboardingDraftResponse201) & {
+  headers: Headers;
+};
+export type createOnboardingDraftResponseError = (createOnboardingDraftResponse422 | createOnboardingDraftResponse503) & {
+  headers: Headers;
+};
+
+export type createOnboardingDraftResponse = (createOnboardingDraftResponseSuccess | createOnboardingDraftResponseError)
+
+export const getCreateOnboardingDraftUrl = () => {
+
+
+
+
+  return `/api/v1/accounts/onboarding/drafts`
+}
+
+/**
+ * @summary Create Onboarding Draft Route
+ */
+export const createOnboardingDraft = async (onboardingDraftCreateRequest: OnboardingDraftCreateRequest, options?: RequestInit): Promise<createOnboardingDraftResponse> => {
+
+  const res = await fetch(getCreateOnboardingDraftUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(onboardingDraftCreateRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createOnboardingDraftResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createOnboardingDraftResponse
+}
+
+
+
+
+
+export const getCreateOnboardingDraftMutationKey = () => ['createOnboardingDraft'] as const;
+
+export const getCreateOnboardingDraftMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOnboardingDraft>>, TError,CreateOnboardingDraftMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof createOnboardingDraft>>, TError,CreateOnboardingDraftMutationVariables, TContext> => {
+
+const mutationKey = getCreateOnboardingDraftMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createOnboardingDraft>>, CreateOnboardingDraftMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createOnboardingDraft(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateOnboardingDraftMutationResult = NonNullable<Awaited<ReturnType<typeof createOnboardingDraft>>>
+    export type CreateOnboardingDraftMutationBody = OnboardingDraftCreateRequest
+    export type CreateOnboardingDraftMutationError = void
+    export type CreateOnboardingDraftMutationVariables = {data: OnboardingDraftCreateRequest}
+
+    /** @summary Create Onboarding Draft Route */
+export const useCreateOnboardingDraft = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOnboardingDraft>>, TError,CreateOnboardingDraftMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createOnboardingDraft>>,
+        TError,
+        CreateOnboardingDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateOnboardingDraftMutationOptions(options), queryClient);
+    }
+
+export type updateOnboardingDraftResponse200 = {
+  data: OnboardingDraftDTO
+  status: 200
+}
+
+export type updateOnboardingDraftResponse404 = {
+  data: void
+  status: 404
+}
+
+export type updateOnboardingDraftResponse422 = {
+  data: void
+  status: 422
+}
+
+export type updateOnboardingDraftResponse503 = {
+  data: void
+  status: 503
+}
+
+export type updateOnboardingDraftResponseSuccess = (updateOnboardingDraftResponse200) & {
+  headers: Headers;
+};
+export type updateOnboardingDraftResponseError = (updateOnboardingDraftResponse404 | updateOnboardingDraftResponse422 | updateOnboardingDraftResponse503) & {
+  headers: Headers;
+};
+
+export type updateOnboardingDraftResponse = (updateOnboardingDraftResponseSuccess | updateOnboardingDraftResponseError)
+
+export const getUpdateOnboardingDraftUrl = (draftId: string,) => {
+
+
+
+
+  return `/api/v1/accounts/onboarding/drafts/${draftId}`
+}
+
+/**
+ * @summary Update Onboarding Draft Route
+ */
+export const updateOnboardingDraft = async (draftId: string,
+    onboardingDraftUpdateRequest: OnboardingDraftUpdateRequest, options?: RequestInit): Promise<updateOnboardingDraftResponse> => {
+
+  const res = await fetch(getUpdateOnboardingDraftUrl(draftId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(onboardingDraftUpdateRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: updateOnboardingDraftResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as updateOnboardingDraftResponse
+}
+
+
+
+
+
+export const getUpdateOnboardingDraftMutationKey = () => ['updateOnboardingDraft'] as const;
+
+export const getUpdateOnboardingDraftMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOnboardingDraft>>, TError,UpdateOnboardingDraftMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOnboardingDraft>>, TError,UpdateOnboardingDraftMutationVariables, TContext> => {
+
+const mutationKey = getUpdateOnboardingDraftMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOnboardingDraft>>, UpdateOnboardingDraftMutationVariables> = (props) => {
+          const {draftId,data} = props ?? {};
+
+          return  updateOnboardingDraft(draftId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOnboardingDraftMutationResult = NonNullable<Awaited<ReturnType<typeof updateOnboardingDraft>>>
+    export type UpdateOnboardingDraftMutationBody = OnboardingDraftUpdateRequest
+    export type UpdateOnboardingDraftMutationError = void
+    export type UpdateOnboardingDraftMutationVariables = {draftId: string;data: OnboardingDraftUpdateRequest}
+
+    /** @summary Update Onboarding Draft Route */
+export const useUpdateOnboardingDraft = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOnboardingDraft>>, TError,UpdateOnboardingDraftMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateOnboardingDraft>>,
+        TError,
+        UpdateOnboardingDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateOnboardingDraftMutationOptions(options), queryClient);
+    }
+
+export type completeOnboardingDraftResponse200 = {
+  data: OnboardingDraftDTO
+  status: 200
+}
+
+export type completeOnboardingDraftResponse404 = {
+  data: void
+  status: 404
+}
+
+export type completeOnboardingDraftResponse422 = {
+  data: void
+  status: 422
+}
+
+export type completeOnboardingDraftResponse503 = {
+  data: void
+  status: 503
+}
+
+export type completeOnboardingDraftResponseSuccess = (completeOnboardingDraftResponse200) & {
+  headers: Headers;
+};
+export type completeOnboardingDraftResponseError = (completeOnboardingDraftResponse404 | completeOnboardingDraftResponse422 | completeOnboardingDraftResponse503) & {
+  headers: Headers;
+};
+
+export type completeOnboardingDraftResponse = (completeOnboardingDraftResponseSuccess | completeOnboardingDraftResponseError)
+
+export const getCompleteOnboardingDraftUrl = (draftId: string,) => {
+
+
+
+
+  return `/api/v1/accounts/onboarding/drafts/${draftId}/complete`
+}
+
+/**
+ * @summary Complete Onboarding Draft Route
+ */
+export const completeOnboardingDraft = async (draftId: string, options?: RequestInit): Promise<completeOnboardingDraftResponse> => {
+
+  const res = await fetch(getCompleteOnboardingDraftUrl(draftId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: completeOnboardingDraftResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as completeOnboardingDraftResponse
+}
+
+
+
+
+
+export const getCompleteOnboardingDraftMutationKey = () => ['completeOnboardingDraft'] as const;
+
+export const getCompleteOnboardingDraftMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeOnboardingDraft>>, TError,CompleteOnboardingDraftMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof completeOnboardingDraft>>, TError,CompleteOnboardingDraftMutationVariables, TContext> => {
+
+const mutationKey = getCompleteOnboardingDraftMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeOnboardingDraft>>, CompleteOnboardingDraftMutationVariables> = (props) => {
+          const {draftId} = props ?? {};
+
+          return  completeOnboardingDraft(draftId,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteOnboardingDraftMutationResult = NonNullable<Awaited<ReturnType<typeof completeOnboardingDraft>>>
+
+    export type CompleteOnboardingDraftMutationError = void
+    export type CompleteOnboardingDraftMutationVariables = {draftId: string}
+
+    /** @summary Complete Onboarding Draft Route */
+export const useCompleteOnboardingDraft = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeOnboardingDraft>>, TError,CompleteOnboardingDraftMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeOnboardingDraft>>,
+        TError,
+        CompleteOnboardingDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteOnboardingDraftMutationOptions(options), queryClient);
+    }
+
+export type listHouseholdOwnersResponse200 = {
+  data: HouseholdOwnerDTO[]
+  status: 200
+}
+
+export type listHouseholdOwnersResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listHouseholdOwnersResponseSuccess = (listHouseholdOwnersResponse200) & {
+  headers: Headers;
+};
+export type listHouseholdOwnersResponseError = (listHouseholdOwnersResponse503) & {
+  headers: Headers;
+};
+
+export type listHouseholdOwnersResponse = (listHouseholdOwnersResponseSuccess | listHouseholdOwnersResponseError)
+
+export const getListHouseholdOwnersUrl = () => {
+
+
+
+
+  return `/api/v1/accounts/owners`
+}
+
+/**
+ * @summary List Household Owners Route
+ */
+export const listHouseholdOwners = async ( options?: RequestInit): Promise<listHouseholdOwnersResponse> => {
+
+  const res = await fetch(getListHouseholdOwnersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listHouseholdOwnersResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listHouseholdOwnersResponse
+}
+
+
+
+
+
+export const getListHouseholdOwnersQueryKey = () => {
+    const queryKey = [
+    `/api/v1/accounts/owners`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listHouseholdOwners>>, void>;
+    }
+
+
+export const getListHouseholdOwnersQueryOptions = <TData = Awaited<ReturnType<typeof listHouseholdOwners>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHouseholdOwners>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListHouseholdOwnersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listHouseholdOwners>>> = ({ signal }) => listHouseholdOwners({ ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listHouseholdOwners>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listHouseholdOwners>>, TError> }
+}
+
+export type ListHouseholdOwnersQueryResult = NonNullable<Awaited<ReturnType<typeof listHouseholdOwners>>>
+export type ListHouseholdOwnersQueryError = void
+
+
+/** @summary List Household Owners Route */
+export function useListHouseholdOwners<TData = Awaited<ReturnType<typeof listHouseholdOwners>>, TError = void>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHouseholdOwners>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHouseholdOwners>>,
+          TError,
+          Awaited<ReturnType<typeof listHouseholdOwners>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listHouseholdOwners>>, TError> }
+/** @summary List Household Owners Route */
+export function useListHouseholdOwners<TData = Awaited<ReturnType<typeof listHouseholdOwners>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHouseholdOwners>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHouseholdOwners>>,
+          TError,
+          Awaited<ReturnType<typeof listHouseholdOwners>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listHouseholdOwners>>, TError> }
+/** @summary List Household Owners Route */
+export function useListHouseholdOwners<TData = Awaited<ReturnType<typeof listHouseholdOwners>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHouseholdOwners>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listHouseholdOwners>>, TError> }
+/** @summary List Household Owners Route */
+export function useListHouseholdOwners<TData = Awaited<ReturnType<typeof listHouseholdOwners>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHouseholdOwners>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listHouseholdOwners>>, TError> } {
+
+  const queryOptions = getListHouseholdOwnersQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listHouseholdOwners>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createHouseholdOwnerResponse201 = {
+  data: HouseholdOwnerDTO
+  status: 201
+}
+
+export type createHouseholdOwnerResponse422 = {
+  data: void
+  status: 422
+}
+
+export type createHouseholdOwnerResponse503 = {
+  data: void
+  status: 503
+}
+
+export type createHouseholdOwnerResponseSuccess = (createHouseholdOwnerResponse201) & {
+  headers: Headers;
+};
+export type createHouseholdOwnerResponseError = (createHouseholdOwnerResponse422 | createHouseholdOwnerResponse503) & {
+  headers: Headers;
+};
+
+export type createHouseholdOwnerResponse = (createHouseholdOwnerResponseSuccess | createHouseholdOwnerResponseError)
+
+export const getCreateHouseholdOwnerUrl = () => {
+
+
+
+
+  return `/api/v1/accounts/owners`
+}
+
+/**
+ * @summary Create Household Owner Route
+ */
+export const createHouseholdOwner = async (householdOwnerCreateRequest: HouseholdOwnerCreateRequest, options?: RequestInit): Promise<createHouseholdOwnerResponse> => {
+
+  const res = await fetch(getCreateHouseholdOwnerUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(householdOwnerCreateRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createHouseholdOwnerResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createHouseholdOwnerResponse
+}
+
+
+
+
+
+export const getCreateHouseholdOwnerMutationKey = () => ['createHouseholdOwner'] as const;
+
+export const getCreateHouseholdOwnerMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createHouseholdOwner>>, TError,CreateHouseholdOwnerMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof createHouseholdOwner>>, TError,CreateHouseholdOwnerMutationVariables, TContext> => {
+
+const mutationKey = getCreateHouseholdOwnerMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createHouseholdOwner>>, CreateHouseholdOwnerMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createHouseholdOwner(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateHouseholdOwnerMutationResult = NonNullable<Awaited<ReturnType<typeof createHouseholdOwner>>>
+    export type CreateHouseholdOwnerMutationBody = HouseholdOwnerCreateRequest
+    export type CreateHouseholdOwnerMutationError = void
+    export type CreateHouseholdOwnerMutationVariables = {data: HouseholdOwnerCreateRequest}
+
+    /** @summary Create Household Owner Route */
+export const useCreateHouseholdOwner = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createHouseholdOwner>>, TError,CreateHouseholdOwnerMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createHouseholdOwner>>,
+        TError,
+        CreateHouseholdOwnerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateHouseholdOwnerMutationOptions(options), queryClient);
+    }
+
+export type listAccountProvidersResponse200 = {
+  data: ProviderDescriptor[]
+  status: 200
+}
+
+export type listAccountProvidersResponseSuccess = (listAccountProvidersResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listAccountProvidersResponse = (listAccountProvidersResponseSuccess)
+
+export const getListAccountProvidersUrl = () => {
+
+
+
+
+  return `/api/v1/accounts/providers`
+}
+
+/**
+ * @summary List Account Providers Route
+ */
+export const listAccountProviders = async ( options?: RequestInit): Promise<listAccountProvidersResponse> => {
+
+  const res = await fetch(getListAccountProvidersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listAccountProvidersResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listAccountProvidersResponse
+}
+
+
+
+
+
+export const getListAccountProvidersQueryKey = () => {
+    const queryKey = [
+    `/api/v1/accounts/providers`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAccountProviders>>, unknown>;
+    }
+
+
+export const getListAccountProvidersQueryOptions = <TData = Awaited<ReturnType<typeof listAccountProviders>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountProviders>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAccountProvidersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAccountProviders>>> = ({ signal }) => listAccountProviders({ ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAccountProviders>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountProviders>>, TError> }
+}
+
+export type ListAccountProvidersQueryResult = NonNullable<Awaited<ReturnType<typeof listAccountProviders>>>
+export type ListAccountProvidersQueryError = unknown
+
+
+/** @summary List Account Providers Route */
+export function useListAccountProviders<TData = Awaited<ReturnType<typeof listAccountProviders>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountProviders>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccountProviders>>,
+          TError,
+          Awaited<ReturnType<typeof listAccountProviders>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountProviders>>, TError> }
+/** @summary List Account Providers Route */
+export function useListAccountProviders<TData = Awaited<ReturnType<typeof listAccountProviders>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountProviders>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccountProviders>>,
+          TError,
+          Awaited<ReturnType<typeof listAccountProviders>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountProviders>>, TError> }
+/** @summary List Account Providers Route */
+export function useListAccountProviders<TData = Awaited<ReturnType<typeof listAccountProviders>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountProviders>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountProviders>>, TError> }
+/** @summary List Account Providers Route */
+export function useListAccountProviders<TData = Awaited<ReturnType<typeof listAccountProviders>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountProviders>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountProviders>>, TError> } {
+
+  const queryOptions = getListAccountProvidersQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountProviders>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getAccountTaxTypesResponse200 = {
+  data: TaxTypePackResponse
+  status: 200
+}
+
+export type getAccountTaxTypesResponseSuccess = (getAccountTaxTypesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getAccountTaxTypesResponse = (getAccountTaxTypesResponseSuccess)
+
+export const getGetAccountTaxTypesUrl = () => {
+
+
+
+
+  return `/api/v1/accounts/tax-types`
+}
+
+/**
+ * @summary Get Account Tax Types Route
+ */
+export const getAccountTaxTypes = async ( options?: RequestInit): Promise<getAccountTaxTypesResponse> => {
+
+  const res = await fetch(getGetAccountTaxTypesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAccountTaxTypesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getAccountTaxTypesResponse
+}
+
+
+
+
+
+export const getGetAccountTaxTypesQueryKey = () => {
+    const queryKey = [
+    `/api/v1/accounts/tax-types`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAccountTaxTypes>>, unknown>;
+    }
+
+
+export const getGetAccountTaxTypesQueryOptions = <TData = Awaited<ReturnType<typeof getAccountTaxTypes>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountTaxTypes>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAccountTaxTypesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAccountTaxTypes>>> = ({ signal }) => getAccountTaxTypes({ ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAccountTaxTypes>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccountTaxTypes>>, TError> }
+}
+
+export type GetAccountTaxTypesQueryResult = NonNullable<Awaited<ReturnType<typeof getAccountTaxTypes>>>
+export type GetAccountTaxTypesQueryError = unknown
+
+
+/** @summary Get Account Tax Types Route */
+export function useGetAccountTaxTypes<TData = Awaited<ReturnType<typeof getAccountTaxTypes>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountTaxTypes>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAccountTaxTypes>>,
+          TError,
+          Awaited<ReturnType<typeof getAccountTaxTypes>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccountTaxTypes>>, TError> }
+/** @summary Get Account Tax Types Route */
+export function useGetAccountTaxTypes<TData = Awaited<ReturnType<typeof getAccountTaxTypes>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountTaxTypes>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAccountTaxTypes>>,
+          TError,
+          Awaited<ReturnType<typeof getAccountTaxTypes>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccountTaxTypes>>, TError> }
+/** @summary Get Account Tax Types Route */
+export function useGetAccountTaxTypes<TData = Awaited<ReturnType<typeof getAccountTaxTypes>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountTaxTypes>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccountTaxTypes>>, TError> }
+/** @summary Get Account Tax Types Route */
+export function useGetAccountTaxTypes<TData = Awaited<ReturnType<typeof getAccountTaxTypes>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountTaxTypes>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccountTaxTypes>>, TError> } {
+
+  const queryOptions = getGetAccountTaxTypesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccountTaxTypes>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getAccountResponse200 = {
+  data: AccountDTO
+  status: 200
+}
+
+export type getAccountResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getAccountResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getAccountResponse503 = {
+  data: void
+  status: 503
+}
+
+export type getAccountResponseSuccess = (getAccountResponse200) & {
+  headers: Headers;
+};
+export type getAccountResponseError = (getAccountResponse404 | getAccountResponse422 | getAccountResponse503) & {
+  headers: Headers;
+};
+
+export type getAccountResponse = (getAccountResponseSuccess | getAccountResponseError)
+
+export const getGetAccountUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/v1/accounts/${accountId}`
+}
+
+/**
+ * @summary Get Account Route
+ */
+export const getAccount = async (accountId: string, options?: RequestInit): Promise<getAccountResponse> => {
+
+  const res = await fetch(getGetAccountUrl(accountId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAccountResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getAccountResponse
+}
+
+
+
+
+
+export const getGetAccountQueryKey = (accountId: string,) => {
+    const queryKey = [
+    `/api/v1/accounts/${accountId}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAccount>>, void | HTTPValidationError>;
+    }
+
+
+export const getGetAccountQueryOptions = <TData = Awaited<ReturnType<typeof getAccount>>, TError = void | HTTPValidationError>(accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccount>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAccountQueryKey(accountId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAccount>>> = ({ signal }) => getAccount(accountId, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: accountId !== null && accountId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAccount>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccount>>, TError> }
+}
+
+export type GetAccountQueryResult = NonNullable<Awaited<ReturnType<typeof getAccount>>>
+export type GetAccountQueryError = void | HTTPValidationError
+
+
+/** @summary Get Account Route */
+export function useGetAccount<TData = Awaited<ReturnType<typeof getAccount>>, TError = void | HTTPValidationError>(
+ accountId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccount>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAccount>>,
+          TError,
+          Awaited<ReturnType<typeof getAccount>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccount>>, TError> }
+/** @summary Get Account Route */
+export function useGetAccount<TData = Awaited<ReturnType<typeof getAccount>>, TError = void | HTTPValidationError>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccount>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAccount>>,
+          TError,
+          Awaited<ReturnType<typeof getAccount>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccount>>, TError> }
+/** @summary Get Account Route */
+export function useGetAccount<TData = Awaited<ReturnType<typeof getAccount>>, TError = void | HTTPValidationError>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccount>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccount>>, TError> }
+/** @summary Get Account Route */
+export function useGetAccount<TData = Awaited<ReturnType<typeof getAccount>>, TError = void | HTTPValidationError>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccount>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccount>>, TError> } {
+
+  const queryOptions = getGetAccountQueryOptions(accountId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccount>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type checkAccountOrderEligibilityResponse200 = {
+  data: AccountEligibilityCheckResponse
+  status: 200
+}
+
+export type checkAccountOrderEligibilityResponse404 = {
+  data: void
+  status: 404
+}
+
+export type checkAccountOrderEligibilityResponse422 = {
+  data: void
+  status: 422
+}
+
+export type checkAccountOrderEligibilityResponse503 = {
+  data: void
+  status: 503
+}
+
+export type checkAccountOrderEligibilityResponseSuccess = (checkAccountOrderEligibilityResponse200) & {
+  headers: Headers;
+};
+export type checkAccountOrderEligibilityResponseError = (checkAccountOrderEligibilityResponse404 | checkAccountOrderEligibilityResponse422 | checkAccountOrderEligibilityResponse503) & {
+  headers: Headers;
+};
+
+export type checkAccountOrderEligibilityResponse = (checkAccountOrderEligibilityResponseSuccess | checkAccountOrderEligibilityResponseError)
+
+export const getCheckAccountOrderEligibilityUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/v1/accounts/${accountId}/eligibility-check`
+}
+
+/**
+ * @summary Check Account Order Eligibility Route
+ */
+export const checkAccountOrderEligibility = async (accountId: string,
+    accountEligibilityCheckRequest: AccountEligibilityCheckRequest, options?: RequestInit): Promise<checkAccountOrderEligibilityResponse> => {
+
+  const res = await fetch(getCheckAccountOrderEligibilityUrl(accountId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(accountEligibilityCheckRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: checkAccountOrderEligibilityResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as checkAccountOrderEligibilityResponse
+}
+
+
+
+
+
+export const getCheckAccountOrderEligibilityMutationKey = () => ['checkAccountOrderEligibility'] as const;
+
+export const getCheckAccountOrderEligibilityMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkAccountOrderEligibility>>, TError,CheckAccountOrderEligibilityMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof checkAccountOrderEligibility>>, TError,CheckAccountOrderEligibilityMutationVariables, TContext> => {
+
+const mutationKey = getCheckAccountOrderEligibilityMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkAccountOrderEligibility>>, CheckAccountOrderEligibilityMutationVariables> = (props) => {
+          const {accountId,data} = props ?? {};
+
+          return  checkAccountOrderEligibility(accountId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckAccountOrderEligibilityMutationResult = NonNullable<Awaited<ReturnType<typeof checkAccountOrderEligibility>>>
+    export type CheckAccountOrderEligibilityMutationBody = AccountEligibilityCheckRequest
+    export type CheckAccountOrderEligibilityMutationError = void
+    export type CheckAccountOrderEligibilityMutationVariables = {accountId: string;data: AccountEligibilityCheckRequest}
+
+    /** @summary Check Account Order Eligibility Route */
+export const useCheckAccountOrderEligibility = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkAccountOrderEligibility>>, TError,CheckAccountOrderEligibilityMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof checkAccountOrderEligibility>>,
+        TError,
+        CheckAccountOrderEligibilityMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCheckAccountOrderEligibilityMutationOptions(options), queryClient);
+    }
+
+export type listAccountImportsResponse200 = {
+  data: ImportPreviewResponse[]
+  status: 200
+}
+
+export type listAccountImportsResponse404 = {
+  data: void
+  status: 404
+}
+
+export type listAccountImportsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listAccountImportsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listAccountImportsResponseSuccess = (listAccountImportsResponse200) & {
+  headers: Headers;
+};
+export type listAccountImportsResponseError = (listAccountImportsResponse404 | listAccountImportsResponse422 | listAccountImportsResponse503) & {
+  headers: Headers;
+};
+
+export type listAccountImportsResponse = (listAccountImportsResponseSuccess | listAccountImportsResponseError)
+
+export const getListAccountImportsUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/v1/accounts/${accountId}/imports`
+}
+
+/**
+ * @summary List Account Imports Route
+ */
+export const listAccountImports = async (accountId: string, options?: RequestInit): Promise<listAccountImportsResponse> => {
+
+  const res = await fetch(getListAccountImportsUrl(accountId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listAccountImportsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listAccountImportsResponse
+}
+
+
+
+
+
+export const getListAccountImportsQueryKey = (accountId: string,) => {
+    const queryKey = [
+    `/api/v1/accounts/${accountId}/imports`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAccountImports>>, void | HTTPValidationError>;
+    }
+
+
+export const getListAccountImportsQueryOptions = <TData = Awaited<ReturnType<typeof listAccountImports>>, TError = void | HTTPValidationError>(accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountImports>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAccountImportsQueryKey(accountId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAccountImports>>> = ({ signal }) => listAccountImports(accountId, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: accountId !== null && accountId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAccountImports>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountImports>>, TError> }
+}
+
+export type ListAccountImportsQueryResult = NonNullable<Awaited<ReturnType<typeof listAccountImports>>>
+export type ListAccountImportsQueryError = void | HTTPValidationError
+
+
+/** @summary List Account Imports Route */
+export function useListAccountImports<TData = Awaited<ReturnType<typeof listAccountImports>>, TError = void | HTTPValidationError>(
+ accountId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountImports>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccountImports>>,
+          TError,
+          Awaited<ReturnType<typeof listAccountImports>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountImports>>, TError> }
+/** @summary List Account Imports Route */
+export function useListAccountImports<TData = Awaited<ReturnType<typeof listAccountImports>>, TError = void | HTTPValidationError>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountImports>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccountImports>>,
+          TError,
+          Awaited<ReturnType<typeof listAccountImports>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountImports>>, TError> }
+/** @summary List Account Imports Route */
+export function useListAccountImports<TData = Awaited<ReturnType<typeof listAccountImports>>, TError = void | HTTPValidationError>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountImports>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountImports>>, TError> }
+/** @summary List Account Imports Route */
+export function useListAccountImports<TData = Awaited<ReturnType<typeof listAccountImports>>, TError = void | HTTPValidationError>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountImports>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountImports>>, TError> } {
+
+  const queryOptions = getListAccountImportsQueryOptions(accountId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountImports>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type previewAccountImportResponse200 = {
+  data: ImportPreviewResponse
+  status: 200
+}
+
+export type previewAccountImportResponse404 = {
+  data: void
+  status: 404
+}
+
+export type previewAccountImportResponse422 = {
+  data: void
+  status: 422
+}
+
+export type previewAccountImportResponse503 = {
+  data: void
+  status: 503
+}
+
+export type previewAccountImportResponseSuccess = (previewAccountImportResponse200) & {
+  headers: Headers;
+};
+export type previewAccountImportResponseError = (previewAccountImportResponse404 | previewAccountImportResponse422 | previewAccountImportResponse503) & {
+  headers: Headers;
+};
+
+export type previewAccountImportResponse = (previewAccountImportResponseSuccess | previewAccountImportResponseError)
+
+export const getPreviewAccountImportUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/v1/accounts/${accountId}/imports/preview`
+}
+
+/**
+ * @summary Preview Account Import Route
+ */
+export const previewAccountImport = async (accountId: string,
+    importPreviewRequest: ImportPreviewRequest, options?: RequestInit): Promise<previewAccountImportResponse> => {
+
+  const res = await fetch(getPreviewAccountImportUrl(accountId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(importPreviewRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: previewAccountImportResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as previewAccountImportResponse
+}
+
+
+
+
+
+export const getPreviewAccountImportMutationKey = () => ['previewAccountImport'] as const;
+
+export const getPreviewAccountImportMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewAccountImport>>, TError,PreviewAccountImportMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof previewAccountImport>>, TError,PreviewAccountImportMutationVariables, TContext> => {
+
+const mutationKey = getPreviewAccountImportMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewAccountImport>>, PreviewAccountImportMutationVariables> = (props) => {
+          const {accountId,data} = props ?? {};
+
+          return  previewAccountImport(accountId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewAccountImportMutationResult = NonNullable<Awaited<ReturnType<typeof previewAccountImport>>>
+    export type PreviewAccountImportMutationBody = ImportPreviewRequest
+    export type PreviewAccountImportMutationError = void
+    export type PreviewAccountImportMutationVariables = {accountId: string;data: ImportPreviewRequest}
+
+    /** @summary Preview Account Import Route */
+export const usePreviewAccountImport = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewAccountImport>>, TError,PreviewAccountImportMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof previewAccountImport>>,
+        TError,
+        PreviewAccountImportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreviewAccountImportMutationOptions(options), queryClient);
+    }
+
+export type commitAccountImportResponse200 = {
+  data: ImportCommitResponse
+  status: 200
+}
+
+export type commitAccountImportResponse404 = {
+  data: void
+  status: 404
+}
+
+export type commitAccountImportResponse422 = {
+  data: void
+  status: 422
+}
+
+export type commitAccountImportResponse503 = {
+  data: void
+  status: 503
+}
+
+export type commitAccountImportResponseSuccess = (commitAccountImportResponse200) & {
+  headers: Headers;
+};
+export type commitAccountImportResponseError = (commitAccountImportResponse404 | commitAccountImportResponse422 | commitAccountImportResponse503) & {
+  headers: Headers;
+};
+
+export type commitAccountImportResponse = (commitAccountImportResponseSuccess | commitAccountImportResponseError)
+
+export const getCommitAccountImportUrl = (accountId: string,
+    importId: string,) => {
+
+
+
+
+  return `/api/v1/accounts/${accountId}/imports/${importId}/commit`
+}
+
+/**
+ * @summary Commit Account Import Route
+ */
+export const commitAccountImport = async (accountId: string,
+    importId: string, options?: RequestInit): Promise<commitAccountImportResponse> => {
+
+  const res = await fetch(getCommitAccountImportUrl(accountId,importId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: commitAccountImportResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as commitAccountImportResponse
+}
+
+
+
+
+
+export const getCommitAccountImportMutationKey = () => ['commitAccountImport'] as const;
+
+export const getCommitAccountImportMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commitAccountImport>>, TError,CommitAccountImportMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof commitAccountImport>>, TError,CommitAccountImportMutationVariables, TContext> => {
+
+const mutationKey = getCommitAccountImportMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof commitAccountImport>>, CommitAccountImportMutationVariables> = (props) => {
+          const {accountId,importId} = props ?? {};
+
+          return  commitAccountImport(accountId,importId,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CommitAccountImportMutationResult = NonNullable<Awaited<ReturnType<typeof commitAccountImport>>>
+
+    export type CommitAccountImportMutationError = void
+    export type CommitAccountImportMutationVariables = {accountId: string;importId: string}
+
+    /** @summary Commit Account Import Route */
+export const useCommitAccountImport = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commitAccountImport>>, TError,CommitAccountImportMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof commitAccountImport>>,
+        TError,
+        CommitAccountImportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCommitAccountImportMutationOptions(options), queryClient);
+    }
+
+export type listAccountPositionsResponse200 = {
+  data: PositionDTO[]
+  status: 200
+}
+
+export type listAccountPositionsResponse404 = {
+  data: void
+  status: 404
+}
+
+export type listAccountPositionsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listAccountPositionsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listAccountPositionsResponseSuccess = (listAccountPositionsResponse200) & {
+  headers: Headers;
+};
+export type listAccountPositionsResponseError = (listAccountPositionsResponse404 | listAccountPositionsResponse422 | listAccountPositionsResponse503) & {
+  headers: Headers;
+};
+
+export type listAccountPositionsResponse = (listAccountPositionsResponseSuccess | listAccountPositionsResponseError)
+
+export const getListAccountPositionsUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/v1/accounts/${accountId}/positions`
+}
+
+/**
+ * @summary List Account Positions Route
+ */
+export const listAccountPositions = async (accountId: string, options?: RequestInit): Promise<listAccountPositionsResponse> => {
+
+  const res = await fetch(getListAccountPositionsUrl(accountId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listAccountPositionsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listAccountPositionsResponse
+}
+
+
+
+
+
+export const getListAccountPositionsQueryKey = (accountId: string,) => {
+    const queryKey = [
+    `/api/v1/accounts/${accountId}/positions`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAccountPositions>>, void | HTTPValidationError>;
+    }
+
+
+export const getListAccountPositionsQueryOptions = <TData = Awaited<ReturnType<typeof listAccountPositions>>, TError = void | HTTPValidationError>(accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountPositions>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAccountPositionsQueryKey(accountId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAccountPositions>>> = ({ signal }) => listAccountPositions(accountId, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: accountId !== null && accountId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAccountPositions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountPositions>>, TError> }
+}
+
+export type ListAccountPositionsQueryResult = NonNullable<Awaited<ReturnType<typeof listAccountPositions>>>
+export type ListAccountPositionsQueryError = void | HTTPValidationError
+
+
+/** @summary List Account Positions Route */
+export function useListAccountPositions<TData = Awaited<ReturnType<typeof listAccountPositions>>, TError = void | HTTPValidationError>(
+ accountId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountPositions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccountPositions>>,
+          TError,
+          Awaited<ReturnType<typeof listAccountPositions>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountPositions>>, TError> }
+/** @summary List Account Positions Route */
+export function useListAccountPositions<TData = Awaited<ReturnType<typeof listAccountPositions>>, TError = void | HTTPValidationError>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountPositions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccountPositions>>,
+          TError,
+          Awaited<ReturnType<typeof listAccountPositions>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountPositions>>, TError> }
+/** @summary List Account Positions Route */
+export function useListAccountPositions<TData = Awaited<ReturnType<typeof listAccountPositions>>, TError = void | HTTPValidationError>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountPositions>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountPositions>>, TError> }
+/** @summary List Account Positions Route */
+export function useListAccountPositions<TData = Awaited<ReturnType<typeof listAccountPositions>>, TError = void | HTTPValidationError>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountPositions>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountPositions>>, TError> } {
+
+  const queryOptions = getListAccountPositionsQueryOptions(accountId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountPositions>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type upsertAccountPositionResponse200 = {
+  data: PositionDTO
+  status: 200
+}
+
+export type upsertAccountPositionResponse404 = {
+  data: void
+  status: 404
+}
+
+export type upsertAccountPositionResponse422 = {
+  data: void
+  status: 422
+}
+
+export type upsertAccountPositionResponse503 = {
+  data: void
+  status: 503
+}
+
+export type upsertAccountPositionResponseSuccess = (upsertAccountPositionResponse200) & {
+  headers: Headers;
+};
+export type upsertAccountPositionResponseError = (upsertAccountPositionResponse404 | upsertAccountPositionResponse422 | upsertAccountPositionResponse503) & {
+  headers: Headers;
+};
+
+export type upsertAccountPositionResponse = (upsertAccountPositionResponseSuccess | upsertAccountPositionResponseError)
+
+export const getUpsertAccountPositionUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/v1/accounts/${accountId}/positions`
+}
+
+/**
+ * @summary Upsert Account Position Route
+ */
+export const upsertAccountPosition = async (accountId: string,
+    positionUpsertRequest: PositionUpsertRequest, options?: RequestInit): Promise<upsertAccountPositionResponse> => {
+
+  const res = await fetch(getUpsertAccountPositionUrl(accountId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(positionUpsertRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: upsertAccountPositionResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as upsertAccountPositionResponse
+}
+
+
+
+
+
+export const getUpsertAccountPositionMutationKey = () => ['upsertAccountPosition'] as const;
+
+export const getUpsertAccountPositionMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertAccountPosition>>, TError,UpsertAccountPositionMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof upsertAccountPosition>>, TError,UpsertAccountPositionMutationVariables, TContext> => {
+
+const mutationKey = getUpsertAccountPositionMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsertAccountPosition>>, UpsertAccountPositionMutationVariables> = (props) => {
+          const {accountId,data} = props ?? {};
+
+          return  upsertAccountPosition(accountId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpsertAccountPositionMutationResult = NonNullable<Awaited<ReturnType<typeof upsertAccountPosition>>>
+    export type UpsertAccountPositionMutationBody = PositionUpsertRequest
+    export type UpsertAccountPositionMutationError = void
+    export type UpsertAccountPositionMutationVariables = {accountId: string;data: PositionUpsertRequest}
+
+    /** @summary Upsert Account Position Route */
+export const useUpsertAccountPosition = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertAccountPosition>>, TError,UpsertAccountPositionMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof upsertAccountPosition>>,
+        TError,
+        UpsertAccountPositionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpsertAccountPositionMutationOptions(options), queryClient);
+    }
+
+export type listAccountTransactionsResponse200 = {
+  data: TransactionDTO[]
+  status: 200
+}
+
+export type listAccountTransactionsResponse404 = {
+  data: void
+  status: 404
+}
+
+export type listAccountTransactionsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listAccountTransactionsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listAccountTransactionsResponseSuccess = (listAccountTransactionsResponse200) & {
+  headers: Headers;
+};
+export type listAccountTransactionsResponseError = (listAccountTransactionsResponse404 | listAccountTransactionsResponse422 | listAccountTransactionsResponse503) & {
+  headers: Headers;
+};
+
+export type listAccountTransactionsResponse = (listAccountTransactionsResponseSuccess | listAccountTransactionsResponseError)
+
+export const getListAccountTransactionsUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/v1/accounts/${accountId}/transactions`
+}
+
+/**
+ * @summary List Account Transactions Route
+ */
+export const listAccountTransactions = async (accountId: string, options?: RequestInit): Promise<listAccountTransactionsResponse> => {
+
+  const res = await fetch(getListAccountTransactionsUrl(accountId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listAccountTransactionsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listAccountTransactionsResponse
+}
+
+
+
+
+
+export const getListAccountTransactionsQueryKey = (accountId: string,) => {
+    const queryKey = [
+    `/api/v1/accounts/${accountId}/transactions`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAccountTransactions>>, void | HTTPValidationError>;
+    }
+
+
+export const getListAccountTransactionsQueryOptions = <TData = Awaited<ReturnType<typeof listAccountTransactions>>, TError = void | HTTPValidationError>(accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountTransactions>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAccountTransactionsQueryKey(accountId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAccountTransactions>>> = ({ signal }) => listAccountTransactions(accountId, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: accountId !== null && accountId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAccountTransactions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountTransactions>>, TError> }
+}
+
+export type ListAccountTransactionsQueryResult = NonNullable<Awaited<ReturnType<typeof listAccountTransactions>>>
+export type ListAccountTransactionsQueryError = void | HTTPValidationError
+
+
+/** @summary List Account Transactions Route */
+export function useListAccountTransactions<TData = Awaited<ReturnType<typeof listAccountTransactions>>, TError = void | HTTPValidationError>(
+ accountId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountTransactions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccountTransactions>>,
+          TError,
+          Awaited<ReturnType<typeof listAccountTransactions>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountTransactions>>, TError> }
+/** @summary List Account Transactions Route */
+export function useListAccountTransactions<TData = Awaited<ReturnType<typeof listAccountTransactions>>, TError = void | HTTPValidationError>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountTransactions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccountTransactions>>,
+          TError,
+          Awaited<ReturnType<typeof listAccountTransactions>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountTransactions>>, TError> }
+/** @summary List Account Transactions Route */
+export function useListAccountTransactions<TData = Awaited<ReturnType<typeof listAccountTransactions>>, TError = void | HTTPValidationError>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountTransactions>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountTransactions>>, TError> }
+/** @summary List Account Transactions Route */
+export function useListAccountTransactions<TData = Awaited<ReturnType<typeof listAccountTransactions>>, TError = void | HTTPValidationError>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountTransactions>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountTransactions>>, TError> } {
+
+  const queryOptions = getListAccountTransactionsQueryOptions(accountId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountTransactions>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type listCalendarEventsResponse200 = {
   data: CalendarEventDTO[]

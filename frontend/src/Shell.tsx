@@ -7,6 +7,7 @@ import { SkipLink } from './components/SkipLink'
 import { Button, NativeSelect, Switch, TooltipProvider } from './components/ui'
 import type { Theme } from './domain/preferences'
 import type { CommandItem } from './domain/search'
+import { AccountsPanel } from './AccountsPanel'
 import { MarketsPanel } from './MarketsPanel'
 import { OperationsPanel } from './OperationsPanel'
 import { OverviewPanel } from './OverviewPanel'
@@ -28,7 +29,7 @@ const modules = [
   'Settings',
 ] as const
 
-type ActiveView = 'home' | 'markets' | 'operations' | 'settings'
+type ActiveView = 'home' | 'accounts' | 'markets' | 'operations' | 'settings'
 
 function ShellInner({ status }: { status: string }) {
   const { prefs, setTheme, setDensity, togglePrivacyMask, resetPreferences } = usePreferences()
@@ -49,6 +50,7 @@ function ShellInner({ status }: { status: string }) {
   const commands = React.useMemo<CommandItem[]>(
     () => [
       { id: 'nav-overview', label: 'Go to Overview', group: 'Navigation', keywords: ['home', 'summary', 'fixtures'], disabled: false },
+      { id: 'nav-accounts', label: 'Go to Accounts', group: 'Navigation', keywords: ['onboarding', 'import', 'readonly', 'owners'], disabled: false },
       { id: 'nav-markets', label: 'Go to Markets', group: 'Navigation', keywords: ['prices', 'holdings', 'macro'], disabled: false },
       { id: 'nav-operations', label: 'Go to Operations', group: 'Navigation', keywords: ['incidents', 'diagnostics', 'stop'], disabled: false },
       { id: 'nav-settings', label: 'Go to Settings', group: 'Navigation', keywords: ['security', 'auth', 'lockdown', 'sessions', 'vault'], disabled: false },
@@ -87,6 +89,9 @@ function ShellInner({ status }: { status: string }) {
       switch (id) {
         case 'nav-overview':
           setActiveView('home')
+          break
+        case 'nav-accounts':
+          setActiveView('accounts')
           break
         case 'nav-markets':
           setActiveView('markets')
@@ -128,11 +133,13 @@ function ShellInner({ status }: { status: string }) {
   const viewLabel =
     activeView === 'operations'
       ? 'Operations'
-      : activeView === 'markets'
-        ? 'Markets'
-        : activeView === 'settings'
-          ? 'Settings'
-          : 'Overview'
+      : activeView === 'accounts'
+        ? 'Accounts'
+        : activeView === 'markets'
+          ? 'Markets'
+          : activeView === 'settings'
+            ? 'Settings'
+            : 'Overview'
   const breadcrumbs: BreadcrumbItem[] =
     activeView === 'home'
       ? [{ label: 'Maxfolio' }, { label: 'Overview' }]
@@ -158,17 +165,20 @@ function ShellInner({ status }: { status: string }) {
         <nav aria-label="Workspaces" className="mf-nav">
           {modules.map((name, i) => {
             const isOverview = name === 'Overview'
+            const isAccounts = name === 'Accounts'
             const isOps = name === 'Operations'
             const isMarkets = name === 'Markets'
             const isSettings = name === 'Settings'
-            const enabled = isOverview || isOps || isMarkets || isSettings
+            const enabled = isOverview || isAccounts || isOps || isMarkets || isSettings
             const targetView: ActiveView = isOps
               ? 'operations'
-              : isMarkets
-                ? 'markets'
-                : isSettings
-                  ? 'settings'
-                  : 'home'
+              : isAccounts
+                ? 'accounts'
+                : isMarkets
+                  ? 'markets'
+                  : isSettings
+                    ? 'settings'
+                    : 'home'
             return (
               <button
                 key={name}
@@ -241,6 +251,8 @@ function ShellInner({ status }: { status: string }) {
         </header>
         {activeView === 'operations' ? (
           <OperationsPanel />
+        ) : activeView === 'accounts' ? (
+          <AccountsPanel />
         ) : activeView === 'markets' ? (
           <MarketsPanel />
         ) : activeView === 'settings' ? (
