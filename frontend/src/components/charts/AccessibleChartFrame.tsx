@@ -60,7 +60,7 @@ export function AccessibleChartFrame<T extends { date: string }>({
         <div
           role="img"
           aria-label={ariaLabel}
-          className="h-[210px] w-full min-w-0 flex-1"
+          className="h-[210px] w-full min-w-0 flex-1 overflow-hidden"
         >
           {rows.length === 0 ? (
             <div className="flex h-full items-center justify-center rounded-md border border-dashed border-line bg-panel-muted text-xs text-muted">

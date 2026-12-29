@@ -512,7 +512,7 @@ impl LocalBrokerSimulator {
         Ok((updated, fill, newly_applied, fault_event))
     }
 
-    /// Reconcile any `submitted_unknown` orders back to confirmed broker truth (`Q159`).
+    /// Mark `submitted_unknown` orders resolved from current local fill state (no external broker sync).
     pub fn reconcile_unknown_orders(&mut self, as_of: Timestamp) -> Vec<OrderId> {
         let mut reconciled = Vec::new();
         for snap in self.orders.values_mut() {

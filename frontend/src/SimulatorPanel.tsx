@@ -52,8 +52,8 @@ export function SimulatorPanel() {
       if (evRes.status === 200) {
         setEvents(evRes.data)
       }
-    } catch {
-      // Keep panel quiet on initial load when backend persistence is offline.
+    } catch (err) {
+      console.error('simulator refresh failed', err)
     }
   }, [])
 

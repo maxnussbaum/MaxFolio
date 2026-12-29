@@ -91,6 +91,29 @@ def _native_error(exc: ValueError) -> SimulatorError:
     return SimulatorError(msg)
 
 
+def _parse_native_dict(
+    raw: str, *, required_keys: tuple[str, ...] = ()
+) -> dict[str, object]:
+    try:
+        parsed = cast(object, json.loads(raw))
+    except ValueError as exc:
+        raise SimulatorError(f"malformed simulator JSON response: {exc}") from exc
+    if not isinstance(parsed, dict):
+        raise SimulatorError("malformed simulator response: expected JSON object")
+    data = cast(dict[str, object], parsed)
+    for key in required_keys:
+        if key not in data:
+            raise SimulatorError(f"malformed simulator response: missing {key!r}")
+    return data
+
+
+def _safe_seq(checkpoint: dict[str, object], fallback: int) -> int:
+    raw = checkpoint.get("sequence", fallback)
+    if isinstance(raw, int) and not isinstance(raw, bool):
+        return raw
+    return fallback
+
+
 def _lock_account(session: Session, account_id: str) -> SimBrokerAccountRecord:
     row = session.scalars(
         select(SimBrokerAccountRecord)
@@ -443,7 +466,7 @@ def submit_sim_order(session: Session, dto: SimOrderSubmitDTO) -> SimOrderDTO:
     account = _lock_account(session, dto.account_id)
 
     submitted_at = dto.submitted_at or _utc_now_str()
-    quote_price = dto.quote_price or dto.expected_price
+    quote_price = dto.quote_price if dto.quote_price is not None else dto.expected_price
     order_payload: dict[str, object] = {
         "client_order_id": dto.client_order_id,
         "environment": "simulated",
@@ -487,7 +510,7 @@ def submit_sim_order(session: Session, dto: SimOrderSubmitDTO) -> SimOrderDTO:
     except ValueError as exc:
         raise _native_error(exc) from exc
 
-    res = cast(dict[str, object], json.loads(res_raw))
+    res = _parse_native_dict(res_raw, required_keys=("checkpoint", "order"))
     checkpoint = cast(dict[str, object], res["checkpoint"])
     order_snap = cast(dict[str, object], res["order"])
     predicted_cost = cast(dict[str, object], res.get("predicted_cost") or {})
@@ -496,9 +519,7 @@ def submit_sim_order(session: Session, dto: SimOrderSubmitDTO) -> SimOrderDTO:
     now = _parse_utc(submitted_at)
     account.checkpoint_json = checkpoint
     account.cash_balance = str(checkpoint.get("cash_balance", account.cash_balance))
-    account.sequence_no = int(
-        cast(int, checkpoint.get("sequence", account.sequence_no))
-    )
+    account.sequence_no = _safe_seq(checkpoint, account.sequence_no)
     account.updated_at = now
 
     row = SimOrderRecord(
@@ -575,7 +596,9 @@ def apply_sim_fill(session: Session, order_id: str, dto: SimFillInputDTO) -> Sim
     except ValueError as exc:
         raise _native_error(exc) from exc
 
-    res = cast(dict[str, object], json.loads(res_raw))
+    res = _parse_native_dict(
+        res_raw, required_keys=("checkpoint", "order", "fill", "applied")
+    )
     checkpoint = cast(dict[str, object], res["checkpoint"])
     order_snap = cast(dict[str, object], res["order"])
     fill = cast(dict[str, object], res["fill"])
@@ -585,9 +608,7 @@ def apply_sim_fill(session: Session, order_id: str, dto: SimFillInputDTO) -> Sim
 
     account.checkpoint_json = checkpoint
     account.cash_balance = str(checkpoint.get("cash_balance", account.cash_balance))
-    account.sequence_no = int(
-        cast(int, checkpoint.get("sequence", account.sequence_no))
-    )
+    account.sequence_no = _safe_seq(checkpoint, account.sequence_no)
     account.updated_at = now
 
     order.filled_qty = str(order_snap["filled_qty"])
@@ -688,16 +709,14 @@ def cancel_sim_order_remainder(
     except ValueError as exc:
         raise _native_error(exc) from exc
 
-    res = cast(dict[str, object], json.loads(res_raw))
+    res = _parse_native_dict(res_raw, required_keys=("checkpoint", "outcome", "order"))
     checkpoint = cast(dict[str, object], res["checkpoint"])
     outcome = cast(dict[str, object], res["outcome"])
     order_snap = cast(dict[str, object], res["order"])
     now = _parse_utc(canceled_at)
 
     account.checkpoint_json = checkpoint
-    account.sequence_no = int(
-        cast(int, checkpoint.get("sequence", account.sequence_no))
-    )
+    account.sequence_no = _safe_seq(checkpoint, account.sequence_no)
     account.updated_at = now
 
     order.status = str(order_snap["status"])
@@ -763,7 +782,7 @@ def reconcile_sim_after_interruption(
     except ValueError as exc:
         raise _native_error(exc) from exc
 
-    res = cast(dict[str, object], json.loads(res_raw))
+    res = _parse_native_dict(res_raw, required_keys=("checkpoint", "snapshot"))
     checkpoint = cast(dict[str, object], res["checkpoint"])
     reconciled_ids = [
         str(x) for x in cast(list[object], res.get("reconciled_order_ids", []))
@@ -773,9 +792,7 @@ def reconcile_sim_after_interruption(
 
     account.checkpoint_json = checkpoint
     account.cash_balance = str(checkpoint.get("cash_balance", account.cash_balance))
-    account.sequence_no = int(
-        cast(int, checkpoint.get("sequence", account.sequence_no))
-    )
+    account.sequence_no = _safe_seq(checkpoint, account.sequence_no)
     account.updated_at = now
 
     for oid in reconciled_ids:
