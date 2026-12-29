@@ -7,7 +7,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Literal, cast
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -291,6 +291,60 @@ class SimEventDTO(BaseModel):
     sequence_no: int
     detail: dict[str, object]
     recorded_at: str
+
+
+class SimDstRunRequestDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    seed: int = Field(default=42, ge=0, le=2**53 - 1)
+    order_count: int = Field(default=6, ge=1, le=50)
+    max_fills_per_order: int = Field(default=3, ge=1, le=10)
+    initial_cash: str = Field(default="100000.00", min_length=1, max_length=64)
+    drop_submit_bps: int = Field(default=3500, ge=0, le=10000)
+    drop_cancel_bps: int = Field(default=3000, ge=0, le=10000)
+    duplicate_fill_bps: int = Field(default=4000, ge=0, le=10000)
+    delay_fill_bps: int = Field(default=4000, ge=0, le=10000)
+    crash_restart_bps: int = Field(default=3500, ge=0, le=10000)
+    reorder_fills: bool = True
+    include_approval_checks: bool = True
+
+
+class SimDstStepDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    step: int
+    at: str
+    kind: str
+    order_id: str | None
+    detail: str
+
+
+class SimDstReportDTO(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    seed: int
+    passed: bool
+    orders_submitted: int
+    fills_attempted: int
+    fills_applied: int
+    fills_deduplicated: int
+    delayed_flushed: int
+    submit_responses_dropped: int
+    cancel_responses_dropped: int
+    restarts_performed: int
+    blind_retries_blocked: int
+    approval_rejections: int
+    baseline_cash: str
+    faulty_cash: str
+    baseline_positions: dict[str, str]
+    faulty_positions: dict[str, str]
+    baseline_filled_qty: dict[str, str]
+    faulty_filled_qty: dict[str, str]
+    baseline_trade_count: int
+    faulty_trade_count: int
+    fault_event_count: int
+    steps: list[SimDstStepDTO]
+    failure_reason: str | None
 
 
 def _account_to_dto(row: SimBrokerAccountRecord) -> SimAccountDTO:
@@ -905,3 +959,158 @@ def list_sim_events(
         )
         for row in session.scalars(stmt).all()
     ]
+
+
+def flush_sim_pending_fills(
+    session: Session,
+    account_id: str,
+    *,
+    reorder: bool = False,
+    flushed_at: str | None = None,
+) -> dict[str, object]:
+    try:
+        import maxfolio_native
+    except ImportError as exc:
+        raise SimulatorError(f"simulator native extension unavailable: {exc}") from exc
+
+    account = _lock_account(session, account_id)
+    try:
+        res_raw = maxfolio_native.sim_flush_pending_fills_json(
+            json.dumps(account.checkpoint_json),
+            reorder,
+        )
+    except ValueError as exc:
+        raise _native_error(exc) from exc
+
+    res = _parse_native_dict(res_raw, required_keys=("checkpoint", "applied_count"))
+    raw_checkpoint = res["checkpoint"]
+    if not isinstance(raw_checkpoint, dict):
+        raise SimulatorError(
+            "malformed simulator response: checkpoint must be an object"
+        )
+    checkpoint = cast(dict[str, object], raw_checkpoint)
+    applied_count = res["applied_count"]
+    if not isinstance(applied_count, int) or isinstance(applied_count, bool):
+        raise SimulatorError(
+            "malformed simulator response: applied_count must be an integer"
+        )
+    now = _parse_utc(flushed_at or _utc_now_str())
+    account.checkpoint_json = checkpoint
+    raw_cash = checkpoint.get("cash_balance", account.cash_balance)
+    if not isinstance(raw_cash, str):
+        raise SimulatorError(
+            "malformed simulator response: cash_balance must be a string"
+        )
+    account.cash_balance = raw_cash
+    account.sequence_no = _safe_seq(checkpoint, account.sequence_no)
+    account.updated_at = now
+
+    orders_map = checkpoint.get("orders", {})
+    if isinstance(orders_map, dict):
+        for oid, raw_ord in cast(dict[str, object], orders_map).items():
+            if not isinstance(raw_ord, dict):
+                continue
+            ord_data = cast(dict[str, object], raw_ord)
+            order_row = session.get(SimOrderRecord, oid)
+            if order_row is not None and order_row.account_id == account_id:
+                order_row.filled_qty = str(
+                    ord_data.get("filled_qty", order_row.filled_qty)
+                )
+                order_row.remaining_qty = str(
+                    ord_data.get("remaining_qty", order_row.remaining_qty)
+                )
+                order_row.status = str(ord_data.get("status", order_row.status))
+                order_row.submission_unknown = bool(
+                    ord_data.get("submission_unknown", order_row.submission_unknown)
+                )
+                order_row.updated_at = now
+
+    seen_fills = checkpoint.get("seen_fill_ids", {})
+    if isinstance(seen_fills, dict):
+        for fid, raw_fill in cast(dict[str, object], seen_fills).items():
+            if not isinstance(raw_fill, dict):
+                continue
+            if session.get(SimFillRecord, fid) is not None:
+                continue
+            fill_data = cast(dict[str, object], raw_fill)
+            raw_fill_order_id = fill_data.get("order_id")
+            if not isinstance(raw_fill_order_id, str) or not raw_fill_order_id:
+                raise SimulatorError(
+                    "malformed simulator checkpoint: fill.order_id must be a non-empty string"
+                )
+            fill_order_id = raw_fill_order_id
+            order_row = session.get(SimOrderRecord, fill_order_id)
+            if order_row is None or order_row.account_id != account_id:
+                continue
+            raw_seq = fill_data.get("sequence")
+            if not isinstance(raw_seq, int) or isinstance(raw_seq, bool):
+                raise SimulatorError(
+                    "malformed simulator checkpoint: fill.sequence must be an integer"
+                )
+            required_fill_fields: dict[str, str] = {}
+            for key in ("quantity", "price", "fee", "currency", "idempotency_key"):
+                val = fill_data.get(key)
+                if not isinstance(val, str) or not val:
+                    raise SimulatorError(
+                        f"malformed simulator checkpoint: fill.{key} must be a non-empty string"
+                    )
+                required_fill_fields[key] = val
+            executed_at = _parse_utc(
+                str(fill_data.get("executed_at", _format_utc(now)))
+            )
+            try:
+                with session.begin_nested():
+                    session.add(
+                        SimFillRecord(
+                            fill_id=fid,
+                            order_id=fill_order_id,
+                            environment="simulated",
+                            sequence_no=raw_seq,
+                            quantity=required_fill_fields["quantity"],
+                            price=required_fill_fields["price"],
+                            fee=required_fill_fields["fee"],
+                            currency=required_fill_fields["currency"],
+                            executed_at=executed_at,
+                            idempotency_key=required_fill_fields["idempotency_key"],
+                            recorded_at=now,
+                        )
+                    )
+                    session.flush()
+            except IntegrityError as exc:
+                raise SimulatorConflictError(
+                    f"conflicting fill_id or idempotency_key: {fid}"
+                ) from exc
+
+    _append_sim_event(
+        session,
+        account_id=account_id,
+        order_id=None,
+        event_type="pending_fills_flushed",
+        sequence_no=account.sequence_no,
+        detail={"applied_count": applied_count, "reorder": reorder},
+        recorded_at=now,
+    )
+    session.flush()
+    return {
+        "account_id": account_id,
+        "applied_count": applied_count,
+        "cash_balance": account.cash_balance,
+    }
+
+
+def run_sim_dst_scenario(dto: SimDstRunRequestDTO) -> SimDstReportDTO:
+    try:
+        import maxfolio_native
+    except ImportError as exc:
+        raise SimulatorError(f"simulator native extension unavailable: {exc}") from exc
+
+    try:
+        raw = maxfolio_native.sim_run_dst_json(json.dumps(dto.model_dump()))
+    except ValueError as exc:
+        raise _native_error(exc) from exc
+
+    payload = _parse_native_dict(raw, required_keys=("seed", "passed", "steps"))
+    try:
+        return SimDstReportDTO.model_validate(payload)
+    except ValidationError as exc:
+        raise SimulatorError(f"malformed simulator DST report: {exc}") from exc

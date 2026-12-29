@@ -1,20 +1,23 @@
-// Formal protocol specification for M06a local brokerage order lifecycle,
-// partial fills, cancel-remainder, crash after acceptance, and no pretend rollback.
+// Formal protocol specification for M06a/M06b local brokerage order lifecycle,
+// partial fills, cancel-remainder, delayed/reordered/duplicate fill replay,
+// crash after acceptance, checkpoint restart, and no pretend rollback.
 //
 // Models:
 //   - Single order in "simulated" environment (never mutating "live").
 //   - Ordered quantity fixed at ORDERED_QTY = 100.
-//   - Partial fills (10, 30, 60) with exact conservation.
+//   - Partial fills (30, 30, 40) with exact conservation.
+//   - Delayed/out-of-order fills queued in pendingFills and drained in any order.
 //   - Duplicate fill delivery (idempotent no-op).
 //   - Cancel request after acceptance or partial fill (cancels remainder only).
 //   - Crash immediately after acceptance -> "submitted_unknown" blocks blind retry
 //     until explicit reconcile transitions back to broker truth.
+//   - Checkpoint restart preserving state, seenFillIds, and blind-retry guard (Q524).
 //   - Late fill arriving after cancel_pending or canceled is still recorded
 //     (broker truth wins; no pretend rollback of confirmed fills, Q157).
 //
 // Verify with:
 //   quint typecheck formal/order_lifecycle.qnt
-//   quint run formal/order_lifecycle.qnt --invariant=Safety --max-steps=20 --max-samples=200
+//   quint run formal/order_lifecycle.qnt --invariant=Safety --max-steps=25 --max-samples=300
 
 module order_lifecycle {
   pure val ORDERED_QTY: int = 100
@@ -24,7 +27,9 @@ module order_lifecycle {
   var remainingQty: int
   var prevConfirmedFilled: int
   var seenFillIds: Set[str]
+  var pendingFills: Set[str]
   var submitCount: int
+  var restartCount: int
   var blindRetryViolations: int
   var liveMutated: bool
 
@@ -34,7 +39,9 @@ module order_lifecycle {
     remainingQty' = ORDERED_QTY,
     prevConfirmedFilled' = 0,
     seenFillIds' = Set(),
+    pendingFills' = Set(),
     submitCount' = 0,
+    restartCount' = 0,
     blindRetryViolations' = 0,
     liveMutated' = false,
   }
@@ -48,6 +55,8 @@ module order_lifecycle {
     remainingQty' = remainingQty,
     prevConfirmedFilled' = confirmedFilled,
     seenFillIds' = seenFillIds,
+    pendingFills' = pendingFills,
+    restartCount' = restartCount,
     blindRetryViolations' = blindRetryViolations,
     liveMutated' = liveMutated,
   }
@@ -61,11 +70,29 @@ module order_lifecycle {
     remainingQty' = remainingQty,
     prevConfirmedFilled' = confirmedFilled,
     seenFillIds' = seenFillIds,
+    pendingFills' = pendingFills,
+    restartCount' = restartCount,
     blindRetryViolations' = blindRetryViolations,
     liveMutated' = liveMutated,
   }
 
-  // Reconcile submitted_unknown back to accepted (or partially_filled if fills exist).
+  // Process restart from durable checkpoint: all committed state & unknown guard survive (Q524).
+  action restartFromCheckpoint = all {
+    orderState != "pending_submit",
+    restartCount < 5,
+    orderState' = orderState,
+    confirmedFilled' = confirmedFilled,
+    remainingQty' = remainingQty,
+    prevConfirmedFilled' = confirmedFilled,
+    seenFillIds' = seenFillIds,
+    pendingFills' = pendingFills,
+    submitCount' = submitCount,
+    restartCount' = restartCount + 1,
+    blindRetryViolations' = blindRetryViolations,
+    liveMutated' = liveMutated,
+  }
+
+  // Reconcile submitted_unknown back to accepted (or partially_filled/filled if fills exist).
   action reconcileUnknown = all {
     orderState == "submitted_unknown",
     orderState' = if (confirmedFilled == 0) "accepted"
@@ -75,7 +102,24 @@ module order_lifecycle {
     remainingQty' = remainingQty,
     prevConfirmedFilled' = confirmedFilled,
     seenFillIds' = seenFillIds,
+    pendingFills' = pendingFills,
     submitCount' = submitCount,
+    restartCount' = restartCount,
+    blindRetryViolations' = blindRetryViolations,
+    liveMutated' = liveMutated,
+  }
+
+  // Delay a fill into the out-of-order pending queue (Q173, Q523).
+  action delayFill(fillId: str): bool = all {
+    orderState != "pending_submit",
+    pendingFills' = pendingFills.union(Set(fillId)),
+    orderState' = orderState,
+    confirmedFilled' = confirmedFilled,
+    remainingQty' = remainingQty,
+    prevConfirmedFilled' = confirmedFilled,
+    seenFillIds' = seenFillIds,
+    submitCount' = submitCount,
+    restartCount' = restartCount,
     blindRetryViolations' = blindRetryViolations,
     liveMutated' = liveMutated,
   }
@@ -99,10 +143,28 @@ module order_lifecycle {
       remainingQty' = newRem,
       prevConfirmedFilled' = confirmedFilled,
       seenFillIds' = seenFillIds.union(Set(fillId)),
+      pendingFills' = pendingFills.exclude(Set(fillId)),
       submitCount' = submitCount,
+      restartCount' = restartCount,
       blindRetryViolations' = blindRetryViolations,
       liveMutated' = liveMutated,
     }
+  }
+
+  // Drain a delayed fill out of pendingFills when it is a duplicate (idempotent no-op).
+  action flushDuplicatePendingFill(fillId: str): bool = all {
+    pendingFills.contains(fillId),
+    seenFillIds.contains(fillId),
+    pendingFills' = pendingFills.exclude(Set(fillId)),
+    orderState' = orderState,
+    confirmedFilled' = confirmedFilled,
+    remainingQty' = remainingQty,
+    prevConfirmedFilled' = confirmedFilled,
+    seenFillIds' = seenFillIds,
+    submitCount' = submitCount,
+    restartCount' = restartCount,
+    blindRetryViolations' = blindRetryViolations,
+    liveMutated' = liveMutated,
   }
 
   // Duplicate fill redelivery is an idempotent no-op.
@@ -113,7 +175,9 @@ module order_lifecycle {
     remainingQty' = remainingQty,
     prevConfirmedFilled' = confirmedFilled,
     seenFillIds' = seenFillIds,
+    pendingFills' = pendingFills,
     submitCount' = submitCount,
+    restartCount' = restartCount,
     blindRetryViolations' = blindRetryViolations,
     liveMutated' = liveMutated,
   }
@@ -126,7 +190,9 @@ module order_lifecycle {
     remainingQty' = remainingQty,
     prevConfirmedFilled' = confirmedFilled,
     seenFillIds' = seenFillIds,
+    pendingFills' = pendingFills,
     submitCount' = submitCount,
+    restartCount' = restartCount,
     blindRetryViolations' = blindRetryViolations,
     liveMutated' = liveMutated,
   }
@@ -139,7 +205,9 @@ module order_lifecycle {
     remainingQty' = remainingQty,
     prevConfirmedFilled' = confirmedFilled,
     seenFillIds' = seenFillIds,
+    pendingFills' = pendingFills,
     submitCount' = submitCount,
+    restartCount' = restartCount,
     blindRetryViolations' = blindRetryViolations,
     liveMutated' = liveMutated,
   }
@@ -152,7 +220,9 @@ module order_lifecycle {
     remainingQty' = remainingQty,
     prevConfirmedFilled' = confirmedFilled,
     seenFillIds' = seenFillIds,
+    pendingFills' = pendingFills,
     submitCount' = submitCount,
+    restartCount' = restartCount,
     blindRetryViolations' = blindRetryViolations,
     liveMutated' = liveMutated,
   }
@@ -160,11 +230,18 @@ module order_lifecycle {
   action step = any {
     submitAccepted,
     crashAfterAccept,
+    restartFromCheckpoint,
     blockedRetryWhileUnknown,
     reconcileUnknown,
+    delayFill("f1"),
+    delayFill("f2"),
+    delayFill("f3"),
     applyFill("f1", 30),
     applyFill("f2", 30),
     applyFill("f3", 40),
+    flushDuplicatePendingFill("f1"),
+    flushDuplicatePendingFill("f2"),
+    flushDuplicatePendingFill("f3"),
     replayDuplicateFill("f1"),
     replayDuplicateFill("f2"),
     replayDuplicateFill("f3"),
@@ -179,6 +256,7 @@ module order_lifecycle {
     confirmedFilled + remainingQty == ORDERED_QTY,
     confirmedFilled >= prevConfirmedFilled,
     submitCount <= 1,
+    restartCount >= 0,
     blindRetryViolations == 0,
     not(liveMutated),
   }

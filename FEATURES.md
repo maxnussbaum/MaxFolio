@@ -31,7 +31,7 @@ See ROADMAP.md for acceptance tests. Dependencies govern eligibility.
 | M05b | Build configuration and explanation controls | P1 | verified-local | #33 | E13 | M05a |
 | M05c | Add shared charts and saved workspaces | P1 | verified-local | #34 | E13 | M05a |
 | M06a | Simulate a brokerage locally | P1 | verified-local | #35 | E03 | M03b, M04a |
-| M06b | Exercise failures at every boundary | P1 | planned | #36 | E03 | M06a |
+| M06b | Exercise failures at every boundary | P1 | verified-local | #36 | E03 | M06a |
 | M07a | Build instrument master and calendars | P1 | verified-local | #37 | E07 | M02b |
 | M07b | Ingest versioned price histories | P1 | verified-local | #38 | E07 | M07a |
 | M07c | Load holdings and macro vintages | P1 | verified-local | #39 | E07 | M07b |

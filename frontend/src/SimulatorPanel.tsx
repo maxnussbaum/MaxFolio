@@ -8,8 +8,10 @@ import {
   listSimulatorEvents,
   listSimulatorOrders,
   reconcileSimulatorAccount,
+  runSimulatorDst,
   submitSimulatorOrder,
   type SimAccountDTO,
+  type SimDstReportDTO,
   type SimEventDTO,
   type SimOrderDTO,
 } from './generated/api'
@@ -39,6 +41,11 @@ export function SimulatorPanel() {
   const [message, setMessage] = React.useState<string | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState(false)
+  const [dstSeed, setDstSeed] = React.useState('42')
+  const [dstOrderCount, setDstOrderCount] = React.useState('6')
+  const [dstReorderFills, setDstReorderFills] = React.useState(true)
+  const [dstApprovalChecks, setDstApprovalChecks] = React.useState(true)
+  const [dstReport, setDstReport] = React.useState<SimDstReportDTO | null>(null)
 
   const refresh = React.useCallback(async () => {
     let failed = false
@@ -196,6 +203,61 @@ export function SimulatorPanel() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Reconciliation failed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleRunDst() {
+    setBusy(true)
+    setError(null)
+    setMessage(null)
+    try {
+      const seedRaw = dstSeed.trim()
+      const orderCountRaw = dstOrderCount.trim()
+      if (!/^\d+$/.test(seedRaw)) {
+        setError('DST seed must be a non-negative integer.')
+        return
+      }
+      const seedNum = Number(seedRaw)
+      if (!Number.isSafeInteger(seedNum) || seedNum < 0) {
+        setError('DST seed must be a non-negative safe integer.')
+        return
+      }
+      if (!/^\d+$/.test(orderCountRaw)) {
+        setError('DST order count must be between 1 and 50.')
+        return
+      }
+      const orderCountNum = Number(orderCountRaw)
+      if (!Number.isSafeInteger(orderCountNum) || orderCountNum < 1 || orderCountNum > 50) {
+        setError('DST order count must be between 1 and 50.')
+        return
+      }
+      const res = await runSimulatorDst({
+        seed: seedNum,
+        order_count: orderCountNum,
+        max_fills_per_order: 3,
+        initial_cash: '200000.00',
+        drop_submit_bps: 3500,
+        drop_cancel_bps: 3000,
+        duplicate_fill_bps: 4000,
+        delay_fill_bps: 4000,
+        crash_restart_bps: 3500,
+        reorder_fills: dstReorderFills,
+        include_approval_checks: dstApprovalChecks,
+      })
+      if (res.status === 200) {
+        setDstReport(res.data)
+        setMessage(
+          res.data.passed
+            ? `DST check passed for seed ${res.data.seed}: baseline and fault-injected balances match.`
+            : `DST check failed for seed ${res.data.seed}.`,
+        )
+      } else {
+        setError('DST check rejected.')
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'DST check failed.')
     } finally {
       setBusy(false)
     }
@@ -378,6 +440,87 @@ export function SimulatorPanel() {
             Latest event: <strong>{events[0]?.event_type}</strong> (seq {events[0]?.sequence_no})
           </div>
         )}
+
+        <div className="flex flex-col gap-3 border-t border-line pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="m-0 text-sm font-medium">Deterministic Simulation Test (DST)</h3>
+              <p className="m-0 text-xs text-muted">
+                Compare clean baseline vs fault-injected, reordered, restarted runs from a single
+                seed.
+              </p>
+            </div>
+            {dstReport && (
+              <Badge variant={dstReport.passed ? 'accent' : 'danger'}>
+                {dstReport.passed ? `PASS · seed ${dstReport.seed}` : `FAIL · seed ${dstReport.seed}`}
+              </Badge>
+            )}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-4">
+            <label className="flex flex-col gap-1 text-xs text-muted">
+              Seed
+              <Input
+                aria-label="DST seed"
+                value={dstSeed}
+                onChange={(e) => setDstSeed(e.target.value)}
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-muted">
+              Orders
+              <Input
+                aria-label="DST order count"
+                value={dstOrderCount}
+                onChange={(e) => setDstOrderCount(e.target.value)}
+              />
+            </label>
+            <label className="flex items-center gap-2 self-end pb-2 text-xs text-muted">
+              <input
+                type="checkbox"
+                aria-label="DST reorder fills"
+                checked={dstReorderFills}
+                onChange={(e) => setDstReorderFills(e.target.checked)}
+              />
+              Reorder fills
+            </label>
+            <label className="flex items-center gap-2 self-end pb-2 text-xs text-muted">
+              <input
+                type="checkbox"
+                aria-label="DST include approval checks"
+                checked={dstApprovalChecks}
+                onChange={(e) => setDstApprovalChecks(e.target.checked)}
+              />
+              Approval checks
+            </label>
+          </div>
+          <div>
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => void handleRunDst()}>
+              Run DST Check
+            </Button>
+          </div>
+          {dstReport && (
+            <div className="flex flex-col gap-2 text-xs text-muted">
+              <p className="m-0">
+                Cash parity: baseline <strong>{dstReport.baseline_cash}</strong> vs faulty{' '}
+                <strong>{dstReport.faulty_cash}</strong> · Trades:{' '}
+                <strong>
+                  {dstReport.baseline_trade_count}/{dstReport.faulty_trade_count}
+                </strong>
+              </p>
+              <p className="m-0">
+                Faults exercised: {dstReport.submit_responses_dropped} submit drop(s),{' '}
+                {dstReport.cancel_responses_dropped} cancel drop(s),{' '}
+                {dstReport.fills_deduplicated} duplicate/delayed skipped,{' '}
+                {dstReport.restarts_performed} restart(s), {dstReport.blind_retries_blocked} blind
+                retry block(s), {dstReport.approval_rejections} approval rejection(s).
+              </p>
+              {dstReport.failure_reason && (
+                <Alert variant="danger" title="DST parity mismatch">
+                  {dstReport.failure_reason}
+                </Alert>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </WidgetCard>
   )

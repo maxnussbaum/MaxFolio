@@ -411,11 +411,25 @@ epic = "Simulator"
 title = "Exercise failures at every boundary"
 priority = "P1"
 size = "M"
-status = "planned"
+status = "verified-local"
 dependencies = ["M06a"]
 requirements = "158-162 173 523-524 673"
 acceptance = "Reorder and repeat fills, drop responses and restart immediately after acceptance. Rebuilt balances remain identical."
-evidence = []
+evidence = [
+  "crates/engine/src/approval.rs",
+  "crates/engine/tests/engine_test.rs",
+  "crates/simulation/src/dst.rs",
+  "crates/simulation/src/broker.rs",
+  "crates/simulation/src/kani_proofs.rs",
+  "crates/simulation/tests/dst_test.rs",
+  "formal/order_lifecycle.qnt",
+  "native/src/lib.rs",
+  "backend/maxfolio/simulator.py",
+  "backend/maxfolio/api.py",
+  "tests/test_simulator.py",
+  "frontend/src/SimulatorPanel.tsx",
+  "frontend/src/SimulatorPanel.test.tsx",
+]
 github_issue = 36
 
 [[feature]]

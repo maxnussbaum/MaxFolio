@@ -230,11 +230,13 @@ Evidence crates/engine/tests/engine_test.rs · crates/simulation/tests/simulator
 
 ### M06b · Exercise failures at every boundary
 
-Simulator · P1 · M · **planned** · Issue #36 · Epics E03
+Simulator · P1 · M · **verified-local** · Issue #36 · Epics E03
 
 Reorder and repeat fills, drop responses and restart immediately after acceptance. Rebuilt balances remain identical.
 
 Requires M06a. Decisions 158-162 173 523-524 673.
+
+Evidence crates/engine/src/approval.rs · crates/engine/tests/engine_test.rs · crates/simulation/src/dst.rs · crates/simulation/src/broker.rs · crates/simulation/src/kani_proofs.rs · crates/simulation/tests/dst_test.rs · formal/order_lifecycle.qnt · native/src/lib.rs · backend/maxfolio/simulator.py · backend/maxfolio/api.py · tests/test_simulator.py · frontend/src/SimulatorPanel.tsx · frontend/src/SimulatorPanel.test.tsx
 
 ### M07a · Build instrument master and calendars
 
