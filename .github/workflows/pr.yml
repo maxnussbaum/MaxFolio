@@ -194,7 +194,7 @@ jobs:
           cargo kani --workspace --output-format terse -j "${args[@]}"
 
   mutation:
-    name: Mutation Testing (Advisory, shard ${{ matrix.shard }}/8)
+    name: Mutation Testing (Advisory, shard ${{ matrix.shard }}/12)
     needs: [rust-changes]
     if: needs.rust-changes.outputs.should_run == 'true'
     runs-on: ubuntu-latest
@@ -202,7 +202,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -233,7 +233,7 @@ jobs:
         env:
           CI_REQUIRE_TOOLS: "1"
           MUTANTS_ADVISORY: "1"
-          MUTANTS_SHARD: ${{ matrix.shard }}/8
+          MUTANTS_SHARD: ${{ matrix.shard }}/12
         run: make mutate-check
       - name: Publish mutation summary
         if: always()
@@ -249,7 +249,7 @@ jobs:
               caught="0"
             fi
             {
-              echo "### Mutation Testing Summary (advisory, shard ${{ matrix.shard }}/8)"
+              echo "### Mutation Testing Summary (advisory, shard ${{ matrix.shard }}/12)"
               echo "- Caught: \`${caught}\`"
               echo "- Missed: \`${missed}\`"
               if [ "${missed}" -gt 0 ]; then

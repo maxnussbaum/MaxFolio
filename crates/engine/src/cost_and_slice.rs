@@ -309,6 +309,11 @@ pub fn plan_slices(
         .ok_or(EngineError::ArithmeticOverflow {
             context: "max_slice_qty",
         })?;
+    if max_slice_qty <= Decimal::ZERO {
+        return Err(EngineError::InvalidOrder {
+            reason: "derived max_slice_qty must be positive".to_string(),
+        });
+    }
 
     let ref_price = order.limit_price.unwrap_or(order.expected_price);
     let max_slice_notional =
@@ -330,24 +335,42 @@ pub fn plan_slices(
         });
     }
 
+    const MAX_SLICES: usize = 10_000;
     let mut remaining = order.quantity;
     let mut slices = Vec::new();
     let mut idx = 0usize;
     while remaining > Decimal::ZERO {
+        if idx >= MAX_SLICES {
+            return Err(EngineError::InvalidOrder {
+                reason: format!("slice plan exceeds maximum slice count ({MAX_SLICES})"),
+            });
+        }
         let take = if remaining > max_slice_qty {
             max_slice_qty
         } else {
             remaining
         };
+        if take <= Decimal::ZERO {
+            return Err(EngineError::InvalidOrder {
+                reason: "slice quantity must be strictly positive".to_string(),
+            });
+        }
         slices.push(SliceChild {
             slice_index: idx,
             quantity: take,
         });
-        remaining = remaining
-            .checked_sub(take)
-            .ok_or(EngineError::ArithmeticOverflow {
-                context: "slice_remaining",
-            })?;
+        let next_remaining =
+            remaining
+                .checked_sub(take)
+                .ok_or(EngineError::ArithmeticOverflow {
+                    context: "slice_remaining",
+                })?;
+        if next_remaining >= remaining {
+            return Err(EngineError::InvalidOrder {
+                reason: "slicing failed to reduce remaining quantity".to_string(),
+            });
+        }
+        remaining = next_remaining;
         idx = idx.checked_add(1).ok_or(EngineError::ArithmeticOverflow {
             context: "slice_index",
         })?;
