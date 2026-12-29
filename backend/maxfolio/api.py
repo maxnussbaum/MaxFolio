@@ -33,6 +33,14 @@ from .calendars import (
     resolve_day,
     validate_and_hash_layer,
 )
+from .config_catalog import (
+    ConfigSchemaDescriptor,
+    ConfigSchemaListResponse,
+    ConfigTemplateListResponse,
+    get_config_schema,
+    list_config_schemas,
+    list_config_templates,
+)
 from .db import (
     OwnerAccountRecord,
     PriceConflict,
@@ -659,6 +667,38 @@ def fetch_rule_pack(pack_id: str, content_hash: str) -> ValidatedRulePackRespons
     if found is None:
         raise HTTPException(404, "Unknown rule pack")
     return found
+
+
+@app.get(
+    "/api/v1/config-schemas",
+    operation_id="listConfigSchemas",
+)
+def fetch_config_schemas() -> ConfigSchemaListResponse:
+    return list_config_schemas()
+
+
+@app.get(
+    "/api/v1/config-schemas/{schema_id}",
+    operation_id="getConfigSchema",
+    responses={404: {"description": "Config schema not found"}},
+)
+def fetch_config_schema(
+    schema_id: Annotated[str, Path(min_length=1)],
+) -> ConfigSchemaDescriptor:
+    found = get_config_schema(schema_id)
+    if found is None:
+        raise HTTPException(404, "Unknown config schema")
+    return found
+
+
+@app.get(
+    "/api/v1/config-templates",
+    operation_id="listConfigTemplates",
+)
+def fetch_config_templates(
+    schema_id: Annotated[str | None, Query(min_length=1)] = None,
+) -> ConfigTemplateListResponse:
+    return list_config_templates(schema_id=schema_id)
 
 
 @app.post(
