@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from typing import Any
+from typing import cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,8 +17,10 @@ from maxfolio.config_catalog import (
 from pydantic import ValidationError
 
 
-def _canonical_hash_without_field(model_dict: dict[str, Any]) -> str:
-    payload = {k: v for k, v in model_dict.items() if k != "content_hash"}
+def _canonical_hash_without_field(model_dict: dict[str, object]) -> str:
+    payload: dict[str, object] = {
+        k: v for k, v in model_dict.items() if k != "content_hash"
+    }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
 
@@ -72,7 +74,9 @@ def test_all_templates_validate_against_target_schema_fields() -> None:
 
         field_map = {f.key: f for f in schema.fields}
         for key, value in template.values.items():
-            assert key in field_map, f"unknown key {key} in template {template.template_id}"
+            assert key in field_map, (
+                f"unknown key {key} in template {template.template_id}"
+            )
             field = field_map[key]
             if field.field_type in ("number", "integer", "percent_bps"):
                 assert isinstance(value, (int, float)) and not isinstance(value, bool)
@@ -118,7 +122,9 @@ def test_get_config_schema_unknown_returns_none() -> None:
 def test_list_config_templates_filters_by_schema_id() -> None:
     all_templates = list_config_templates().templates
     assert len(all_templates) >= 3
-    strategy_templates = list_config_templates(schema_id="strategy_allocation").templates
+    strategy_templates = list_config_templates(
+        schema_id="strategy_allocation"
+    ).templates
     assert len(strategy_templates) >= 2
     assert all(t.schema_id == "strategy_allocation" for t in strategy_templates)
     empty = list_config_templates(schema_id="nonexistent_schema").templates
@@ -130,12 +136,13 @@ def test_config_catalog_api_endpoints() -> None:
 
     schemas_resp = client.get("/api/v1/config-schemas")
     assert schemas_resp.status_code == 200
-    schemas_body = schemas_resp.json()
-    assert len(schemas_body["schemas"]) == 2
+    schemas_body = cast(dict[str, object], schemas_resp.json())
+    schemas_list = cast(list[object], schemas_body["schemas"])
+    assert len(schemas_list) == 2
 
     one_resp = client.get("/api/v1/config-schemas/strategy_allocation")
     assert one_resp.status_code == 200
-    one_body = one_resp.json()
+    one_body = cast(dict[str, object], one_resp.json())
     assert one_body["schema_id"] == "strategy_allocation"
     assert one_body["version"] == "1.0.0"
 
@@ -144,12 +151,15 @@ def test_config_catalog_api_endpoints() -> None:
 
     tpl_all = client.get("/api/v1/config-templates")
     assert tpl_all.status_code == 200
-    assert len(tpl_all.json()["templates"]) >= 3
+    tpl_all_body = cast(dict[str, object], tpl_all.json())
+    tpl_all_list = cast(list[object], tpl_all_body["templates"])
+    assert len(tpl_all_list) >= 3
 
     tpl_filtered = client.get(
         "/api/v1/config-templates", params={"schema_id": "strategy_allocation"}
     )
     assert tpl_filtered.status_code == 200
-    filtered = tpl_filtered.json()["templates"]
+    tpl_filtered_body = cast(dict[str, object], tpl_filtered.json())
+    filtered = cast(list[dict[str, object]], tpl_filtered_body["templates"])
     assert len(filtered) >= 2
     assert all(t["schema_id"] == "strategy_allocation" for t in filtered)

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -130,20 +130,24 @@ class ConfigTemplateListResponse(_StrictModel):
     templates: list[ConfigTemplateDescriptor]
 
 
-def _compute_content_hash(payload: dict[str, Any]) -> str:
-    canonical = {k: v for k, v in payload.items() if k != "content_hash"}
-    encoded = json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
+def _compute_content_hash(payload: dict[str, object]) -> str:
+    canonical: dict[str, object] = {
+        k: v for k, v in payload.items() if k != "content_hash"
+    }
+    encoded = json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode(
+        "utf-8"
+    )
     return hashlib.sha256(encoded).hexdigest()
 
 
-def _build_schema(payload: dict[str, Any]) -> ConfigSchemaDescriptor:
+def _build_schema(payload: dict[str, object]) -> ConfigSchemaDescriptor:
     draft = {**payload, "content_hash": "0" * 64}
     validated = ConfigSchemaDescriptor.model_validate(draft)
     content_hash = _compute_content_hash(validated.model_dump(mode="json"))
     return validated.model_copy(update={"content_hash": content_hash})
 
 
-def _build_template(payload: dict[str, Any]) -> ConfigTemplateDescriptor:
+def _build_template(payload: dict[str, object]) -> ConfigTemplateDescriptor:
     draft = {**payload, "content_hash": "0" * 64}
     validated = ConfigTemplateDescriptor.model_validate(draft)
     content_hash = _compute_content_hash(validated.model_dump(mode="json"))
@@ -212,9 +216,18 @@ _STRATEGY_ALLOCATION_SCHEMA = _build_schema(
                 "label": "Absolute Allocation Drift",
                 "expression": "drift_bps = max_i |w_current_i - w_target_i| * 10000",
                 "variables": [
-                    {"symbol": "w_current_i", "meaning": "Current portfolio weight of sleeve i"},
-                    {"symbol": "w_target_i", "meaning": "Configured target weight of sleeve i"},
-                    {"symbol": "drift_bps", "meaning": "Largest single-sleeve deviation in bps"},
+                    {
+                        "symbol": "w_current_i",
+                        "meaning": "Current portfolio weight of sleeve i",
+                    },
+                    {
+                        "symbol": "w_target_i",
+                        "meaning": "Configured target weight of sleeve i",
+                    },
+                    {
+                        "symbol": "drift_bps",
+                        "meaning": "Largest single-sleeve deviation in bps",
+                    },
                 ],
                 "plain_summary": (
                     "Compares every sleeve's current share of the portfolio against its target "
@@ -231,9 +244,18 @@ _STRATEGY_ALLOCATION_SCHEMA = _build_schema(
                 "expression": "impact_usd = V * (w_eq_us + w_eq_intl) / 100 * shock_pct / 100",
                 "variables": [
                     {"symbol": "V", "meaning": "Synthetic reference portfolio value"},
-                    {"symbol": "w_eq_us", "meaning": "Target weight for domestic equity sleeve (%)"},
-                    {"symbol": "w_eq_intl", "meaning": "Target weight for international equity sleeve (%)"},
-                    {"symbol": "shock_pct", "meaning": "Hypothetical percentage drawdown on equities"},
+                    {
+                        "symbol": "w_eq_us",
+                        "meaning": "Target weight for domestic equity sleeve (%)",
+                    },
+                    {
+                        "symbol": "w_eq_intl",
+                        "meaning": "Target weight for international equity sleeve (%)",
+                    },
+                    {
+                        "symbol": "shock_pct",
+                        "meaning": "Hypothetical percentage drawdown on equities",
+                    },
                 ],
                 "plain_summary": (
                     "Estimates the first-order dollar move if equity sleeves fall by the selected "
