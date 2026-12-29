@@ -459,7 +459,21 @@ def sanitize_source_record(
     )
 
 
-def _call_native_policy(payload: dict[str, object]) -> dict[str, object]:
+class _NativePolicyVerdict(BaseModel):
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    allowed: bool
+    provider_id: str
+    template_version: str
+    pinned_version: str | None = None
+    stale_analytics: bool
+    refusal_codes: list[str]
+    reasons: list[PolicyRefusalReasonDTO]
+    spendable_cash: str | None = None
+    manual_fallback_guidance: str | None = None
+
+
+def _call_native_policy(payload: dict[str, object]) -> _NativePolicyVerdict:
     try:
         import maxfolio_native
 
@@ -475,7 +489,12 @@ def _call_native_policy(payload: dict[str, object]) -> dict[str, object]:
         raise ProviderPolicyValidationError(
             "native provider policy evaluator returned non-object JSON"
         )
-    return cast(dict[str, object], decoded)
+    try:
+        return _NativePolicyVerdict.model_validate(decoded)
+    except ValidationError as exc:
+        raise ProviderPolicyValidationError(
+            f"native provider policy verdict schema invalid: {exc}"
+        ) from exc
 
 
 def replay_contract_fixtures(
@@ -574,9 +593,9 @@ def replay_contract_fixtures(
             "balance_buckets": scenario.get("balance_buckets"),
         }
         verdict = _call_native_policy(payload)
-        actual_allowed = bool(verdict["allowed"])
-        actual_stale = bool(verdict["stale_analytics"])
-        actual_codes = sorted(cast(list[str], verdict["refusal_codes"]))
+        actual_allowed = verdict.allowed
+        actual_stale = verdict.stale_analytics
+        actual_codes = sorted(verdict.refusal_codes)
         expected_allowed = bool(scenario["expect_allowed"])
         expected_stale = bool(scenario["expect_stale_analytics"])
         expected_codes = sorted(cast(list[str], scenario["expect_refusal_codes"]))
@@ -597,9 +616,7 @@ def replay_contract_fixtures(
                 actual_stale_analytics=actual_stale,
                 expected_refusal_codes=expected_codes,
                 actual_refusal_codes=actual_codes,
-                manual_fallback_guidance=cast(
-                    str | None, verdict.get("manual_fallback_guidance")
-                ),
+                manual_fallback_guidance=verdict.manual_fallback_guidance,
             )
         )
 
@@ -929,26 +946,22 @@ def evaluate_account_provider_policy(
         evaluation_id=f"pol-{uuid4().hex[:16]}",
         account_id=account_id,
         provider_id=acct.provider_id,
-        template_version=str(verdict["template_version"]),
-        pinned_version=cast(str | None, verdict.get("pinned_version")),
+        template_version=verdict.template_version,
+        pinned_version=verdict.pinned_version,
         operation=req.operation,
         decision_type=req.decision_type,
-        allowed=bool(verdict["allowed"]),
-        stale_analytics=bool(verdict["stale_analytics"]),
-        refusal_codes_json=cast(list[str], verdict["refusal_codes"]),
-        reasons_json=cast(list[dict[str, str]], verdict["reasons"]),
-        manual_fallback_guidance=cast(
-            str | None, verdict.get("manual_fallback_guidance")
-        ),
+        allowed=verdict.allowed,
+        stale_analytics=verdict.stale_analytics,
+        refusal_codes_json=verdict.refusal_codes,
+        reasons_json=[r.model_dump() for r in verdict.reasons],
+        manual_fallback_guidance=verdict.manual_fallback_guidance,
         sanitized_payload_hash=sanitized_hash,
         evaluated_at=ts,
     )
     db.add(rec)
     db.commit()
     db.refresh(rec)
-    return _to_eval_dto(
-        rec, spendable_cash=cast(str | None, verdict.get("spendable_cash"))
-    )
+    return _to_eval_dto(rec, spendable_cash=verdict.spendable_cash)
 
 
 def list_policy_evaluations(
