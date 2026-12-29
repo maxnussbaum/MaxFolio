@@ -29,7 +29,7 @@ See ROADMAP.md for acceptance tests. Dependencies govern eligibility.
 | M04d | Isolate strategy execution modes and compute | P0 | verified-local | #79 | E05, E14 | M04c, M01d |
 | M05a | Build shared component primitives | P1 | verified-local | #32 | E13 | M00a |
 | M05b | Build configuration and explanation controls | P1 | verified-local | #33 | E13 | M05a |
-| M05c | Add shared charts and saved workspaces | P1 | planned | #34 | E13 | M05a |
+| M05c | Add shared charts and saved workspaces | P1 | verified-local | #34 | E13 | M05a |
 | M06a | Simulate a brokerage locally | P1 | planned | #35 | E03 | M03b, M04a |
 | M06b | Exercise failures at every boundary | P1 | planned | #36 | E03 | M06a |
 | M07a | Build instrument master and calendars | P1 | verified-local | #37 | E07 | M02b |

@@ -78,4 +78,22 @@ describe('accessibility (axe-core WCAG 2.2 AA)', () => {
     })
     expect(wizardResults.violations, 'M05b wizard axe violations').toEqual([])
   })
+
+  test('M05c workspace showcase has no axe violations across themes and privacy mask', async () => {
+    const { container, getByRole } = renderShell()
+    const select = getByRole('combobox', { name: 'Appearance' })
+    for (const theme of ['light', 'dark', 'contrast'] as const) {
+      fireEvent.change(select, { target: { value: theme } })
+      const results = await axe(container, {
+        rules: { 'color-contrast': { enabled: false } },
+      })
+      expect(results.violations, `M05c axe violations in ${theme}`).toEqual([])
+    }
+
+    fireEvent.click(getByRole('switch', { name: 'Privacy mask' }))
+    const maskedResults = await axe(container, {
+      rules: { 'color-contrast': { enabled: false } },
+    })
+    expect(maskedResults.violations, 'M05c masked axe violations').toEqual([])
+  })
 })

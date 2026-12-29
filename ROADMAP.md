@@ -210,11 +210,13 @@ Evidence backend/maxfolio/config_catalog.py · tests/test_config_catalog.py · f
 
 ### M05c · Add shared charts and saved workspaces
 
-Interface · P1 · M · **planned** · Issue #34 · Epics E13
+Interface · P1 · M · **verified-local** · Issue #34 · Epics E13
 
 Drill into dated evidence with synchronized ranges. Historical mode cannot invoke execution.
 
 Requires M05a. Decisions 323-331 338-345 358-359.
+
+Evidence docs/DECISIONS.md · frontend/src/domain/timeSeriesFixtures.ts · frontend/src/domain/chartSync.ts · frontend/src/domain/chartSync.test.ts · frontend/src/domain/workspace.ts · frontend/src/domain/workspace.test.ts · frontend/src/domain/chartCatalog.ts · frontend/src/components/charts/ChartSyncProvider.tsx · frontend/src/components/charts/WorkspaceProvider.tsx · frontend/src/components/charts/HistoricalModeGuard.tsx · frontend/src/components/charts/AccessibleChartFrame.tsx · frontend/src/components/charts/PortfolioValueChart.tsx · frontend/src/components/charts/DailyReturnChart.tsx · frontend/src/components/charts/AllocationDriftChart.tsx · frontend/src/components/charts/EvidenceDrilldownDialog.tsx · frontend/src/components/charts/WorkspaceGrid.tsx · frontend/src/components/charts/WorkspaceToolbar.tsx · frontend/src/components/charts/WorkspaceShowcaseCard.tsx · frontend/src/components/charts/charts-workspace.test.tsx · frontend/src/a11y.test.tsx · frontend/src/OverviewPanel.tsx
 
 ### M06a · Simulate a brokerage locally
 
