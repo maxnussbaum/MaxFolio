@@ -153,7 +153,7 @@ module order_lifecycle {
     prevConfirmedFilled' = confirmedFilled,
     seenFillIds' = seenFillIds,
     submitCount' = submitCount,
-    blindRetryViolations' = if (orderState == "submitted_unknown") blindRetryViolations else blindRetryViolations + 1,
+    blindRetryViolations' = blindRetryViolations,
     liveMutated' = liveMutated,
   }
 

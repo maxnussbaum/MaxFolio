@@ -378,7 +378,10 @@ def list_provider_templates() -> list[dict[str, object]]:
 
 
 def ensure_sim_account(session: Session, dto: SimAccountCreateDTO) -> SimAccountDTO:
-    import maxfolio_native
+    try:
+        import maxfolio_native
+    except ImportError as exc:
+        raise SimulatorError(f"simulator native extension unavailable: {exc}") from exc
 
     existing = session.get(SimBrokerAccountRecord, ("simulated", dto.account_id))
     if existing is not None and not dto.reset:
@@ -411,7 +414,7 @@ def ensure_sim_account(session: Session, dto: SimAccountCreateDTO) -> SimAccount
         checkpoint_raw = maxfolio_native.sim_create_broker_json(json.dumps(cfg))
     except ValueError as exc:
         raise SimulatorError(str(exc)) from exc
-    checkpoint = cast(dict[str, object], json.loads(checkpoint_raw))
+    checkpoint = _parse_native_dict(checkpoint_raw)
     now = datetime.now(UTC)
 
     if existing is None:
@@ -466,7 +469,10 @@ def get_sim_account(session: Session, account_id: str) -> SimAccountDTO:
 
 
 def submit_sim_order(session: Session, dto: SimOrderSubmitDTO) -> SimOrderDTO:
-    import maxfolio_native
+    try:
+        import maxfolio_native
+    except ImportError as exc:
+        raise SimulatorError(f"simulator native extension unavailable: {exc}") from exc
 
     _ensure_simulated_env(dto.environment)
     account = _lock_account(session, dto.account_id)
@@ -581,7 +587,10 @@ def submit_sim_order(session: Session, dto: SimOrderSubmitDTO) -> SimOrderDTO:
 
 
 def apply_sim_fill(session: Session, order_id: str, dto: SimFillInputDTO) -> SimFillDTO:
-    import maxfolio_native
+    try:
+        import maxfolio_native
+    except ImportError as exc:
+        raise SimulatorError(f"simulator native extension unavailable: {exc}") from exc
 
     order = session.get(SimOrderRecord, order_id)
     if order is None:
@@ -677,7 +686,7 @@ def apply_sim_fill(session: Session, order_id: str, dto: SimFillInputDTO) -> Sim
         price=str(fill["price"]),
         fee=str(fill["fee"]),
         currency=str(fill["currency"]),
-        executed_at=executed_at,
+        executed_at=_format_utc(now),
         idempotency_key=str(fill["idempotency_key"]),
         applied=applied,
     )
@@ -686,7 +695,10 @@ def apply_sim_fill(session: Session, order_id: str, dto: SimFillInputDTO) -> Sim
 def cancel_sim_order_remainder(
     session: Session, order_id: str, dto: SimCancelInputDTO
 ) -> SimCancelDTO:
-    import maxfolio_native
+    try:
+        import maxfolio_native
+    except ImportError as exc:
+        raise SimulatorError(f"simulator native extension unavailable: {exc}") from exc
 
     order = session.get(SimOrderRecord, order_id)
     if order is None:
@@ -774,14 +786,17 @@ def cancel_sim_order_remainder(
         status=str(outcome["status"]),
         confirmed_filled_qty=str(outcome["confirmed_filled_qty"]),
         canceled_remainder_qty=str(outcome["canceled_remainder_qty"]),
-        resolved_at=canceled_at,
+        resolved_at=_format_utc(now),
     )
 
 
 def reconcile_sim_after_interruption(
     session: Session, dto: SimReconcileInputDTO
 ) -> SimReconcileResultDTO:
-    import maxfolio_native
+    try:
+        import maxfolio_native
+    except ImportError as exc:
+        raise SimulatorError(f"simulator native extension unavailable: {exc}") from exc
 
     account = _lock_account(session, dto.account_id)
 

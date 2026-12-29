@@ -358,10 +358,10 @@ export function OperationsPanel() {
             ))}
           </ul>
         </WidgetCard>
-      </div>
-      <div className="mt-4">
-        <SimulatorPanel />
-      </div>
+        </div>
+        <div className="mt-4">
+          <SimulatorPanel />
+        </div>
         </>
       )}
     </section>
