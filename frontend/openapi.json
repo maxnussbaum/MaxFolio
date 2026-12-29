@@ -392,6 +392,80 @@
         "title": "AccountGroupDTO",
         "type": "object"
       },
+      "AdapterPinDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "fixture_replay_hash": {
+            "title": "Fixture Replay Hash",
+            "type": "string"
+          },
+          "pin_id": {
+            "title": "Pin Id",
+            "type": "string"
+          },
+          "pinned_at": {
+            "title": "Pinned At",
+            "type": "string"
+          },
+          "pinned_by": {
+            "title": "Pinned By",
+            "type": "string"
+          },
+          "pinned_version": {
+            "title": "Pinned Version",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "template_pack_hash": {
+            "title": "Template Pack Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pin_id",
+          "account_id",
+          "provider_id",
+          "pinned_version",
+          "template_pack_hash",
+          "pinned_by",
+          "fixture_replay_hash",
+          "pinned_at"
+        ],
+        "title": "AdapterPinDTO",
+        "type": "object"
+      },
+      "AdapterPinRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "pinned_by": {
+            "default": "operator",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Pinned By",
+            "type": "string"
+          },
+          "provider_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Id"
+          }
+        },
+        "title": "AdapterPinRequest",
+        "type": "object"
+      },
       "AggregateAccountsRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1423,6 +1497,78 @@
           "verified_at"
         ],
         "title": "BackupRecordDTO",
+        "type": "object"
+      },
+      "BalanceBucketsInput": {
+        "additionalProperties": false,
+        "properties": {
+          "base_currency": {
+            "default": "USD",
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "cash_reserve": {
+            "default": "0.00",
+            "title": "Cash Reserve",
+            "type": "string"
+          },
+          "fx_as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx As Of"
+          },
+          "fx_rate_to_base": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Rate To Base"
+          },
+          "margin_debt": {
+            "default": "0.00",
+            "title": "Margin Debt",
+            "type": "string"
+          },
+          "native_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Native Amount"
+          },
+          "native_currency": {
+            "default": "USD",
+            "title": "Native Currency",
+            "type": "string"
+          },
+          "open_order_reserved": {
+            "default": "0.00",
+            "title": "Open Order Reserved",
+            "type": "string"
+          },
+          "settled_cash": {
+            "title": "Settled Cash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "settled_cash"
+        ],
+        "title": "BalanceBucketsInput",
         "type": "object"
       },
       "BootstrapOwnerRequestDTO": {
@@ -2890,6 +3036,130 @@
           "templates"
         ],
         "title": "ConfigTemplateListResponse",
+        "type": "object"
+      },
+      "ContractFixtureOutcome": {
+        "additionalProperties": false,
+        "properties": {
+          "actual_allowed": {
+            "title": "Actual Allowed",
+            "type": "boolean"
+          },
+          "actual_refusal_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Actual Refusal Codes",
+            "type": "array"
+          },
+          "actual_stale_analytics": {
+            "title": "Actual Stale Analytics",
+            "type": "boolean"
+          },
+          "expected_allowed": {
+            "title": "Expected Allowed",
+            "type": "boolean"
+          },
+          "expected_refusal_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Expected Refusal Codes",
+            "type": "array"
+          },
+          "expected_stale_analytics": {
+            "title": "Expected Stale Analytics",
+            "type": "boolean"
+          },
+          "manual_fallback_guidance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manual Fallback Guidance"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "title": "Scenario Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "provider_id",
+          "passed",
+          "expected_allowed",
+          "actual_allowed",
+          "expected_stale_analytics",
+          "actual_stale_analytics",
+          "expected_refusal_codes",
+          "actual_refusal_codes",
+          "manual_fallback_guidance"
+        ],
+        "title": "ContractFixtureOutcome",
+        "type": "object"
+      },
+      "ContractReplayReport": {
+        "additionalProperties": false,
+        "properties": {
+          "all_passed": {
+            "title": "All Passed",
+            "type": "boolean"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "fixture_hash": {
+            "title": "Fixture Hash",
+            "type": "string"
+          },
+          "fixture_pack_id": {
+            "title": "Fixture Pack Id",
+            "type": "string"
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/ContractFixtureOutcome"
+            },
+            "title": "Outcomes",
+            "type": "array"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "integer"
+          },
+          "schema_version": {
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fixture_pack_id",
+          "schema_version",
+          "fixture_hash",
+          "total",
+          "passed",
+          "failed",
+          "all_passed",
+          "outcomes"
+        ],
+        "title": "ContractReplayReport",
         "type": "object"
       },
       "CorporateActionInputDTO": {
@@ -8021,6 +8291,30 @@
         "title": "PlanInvalidationResponse",
         "type": "object"
       },
+      "PolicyRefusalReasonDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "requirement_id": {
+            "title": "Requirement Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "requirement_id"
+        ],
+        "title": "PolicyRefusalReasonDTO",
+        "type": "object"
+      },
       "PortfolioValidateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -8957,6 +9251,538 @@
           "summary"
         ],
         "title": "ProviderDescriptor",
+        "type": "object"
+      },
+      "ProviderHealthDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "last_lots_as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Lots As Of"
+          },
+          "outage_active": {
+            "title": "Outage Active",
+            "type": "boolean"
+          },
+          "outage_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outage Reason"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "rate_limit_critical_reserve": {
+            "title": "Rate Limit Critical Reserve",
+            "type": "integer"
+          },
+          "rate_limit_max": {
+            "title": "Rate Limit Max",
+            "type": "integer"
+          },
+          "rate_limit_used": {
+            "title": "Rate Limit Used",
+            "type": "integer"
+          },
+          "revoked_operations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Revoked Operations",
+            "type": "array"
+          },
+          "stale_analytics": {
+            "title": "Stale Analytics",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "provider_id",
+          "outage_active",
+          "outage_reason",
+          "last_lots_as_of",
+          "stale_analytics",
+          "revoked_operations",
+          "rate_limit_used",
+          "rate_limit_max",
+          "rate_limit_critical_reserve",
+          "updated_at"
+        ],
+        "title": "ProviderHealthDTO",
+        "type": "object"
+      },
+      "ProviderHealthUpdateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "last_lots_as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Lots As Of"
+          },
+          "outage_active": {
+            "default": false,
+            "title": "Outage Active",
+            "type": "boolean"
+          },
+          "outage_reason": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outage Reason"
+          },
+          "rate_limit_used": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Rate Limit Used",
+            "type": "integer"
+          },
+          "revoked_operations": {
+            "items": {
+              "enum": [
+                "read_positions",
+                "read_lots",
+                "read_balances",
+                "submit_order",
+                "cancel_order",
+                "liquidate",
+                "bank_transfer",
+                "deposit",
+                "withdraw",
+                "margin_borrow"
+              ],
+              "type": "string"
+            },
+            "title": "Revoked Operations",
+            "type": "array"
+          }
+        },
+        "title": "ProviderHealthUpdateRequest",
+        "type": "object"
+      },
+      "ProviderPolicyEvaluateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "balance_buckets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BalanceBucketsInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision_type": {
+            "default": "rebalance",
+            "enum": [
+              "rebalance",
+              "tax_lot_selection",
+              "reporting",
+              "risk_check"
+            ],
+            "title": "Decision Type",
+            "type": "string"
+          },
+          "lots_age_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lots Age S"
+          },
+          "operation": {
+            "enum": [
+              "read_positions",
+              "read_lots",
+              "read_balances",
+              "submit_order",
+              "cancel_order",
+              "liquidate",
+              "bank_transfer",
+              "deposit",
+              "withdraw",
+              "margin_borrow"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "priority": {
+            "default": "normal",
+            "enum": [
+              "critical",
+              "high",
+              "normal",
+              "low"
+            ],
+            "title": "Priority",
+            "type": "string"
+          },
+          "raw_source_record": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Source Record"
+          },
+          "requested_environment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested Environment"
+          }
+        },
+        "required": [
+          "operation"
+        ],
+        "title": "ProviderPolicyEvaluateRequest",
+        "type": "object"
+      },
+      "ProviderPolicyEvaluationDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "allowed": {
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "decision_type": {
+            "title": "Decision Type",
+            "type": "string"
+          },
+          "evaluated_at": {
+            "title": "Evaluated At",
+            "type": "string"
+          },
+          "evaluation_id": {
+            "title": "Evaluation Id",
+            "type": "string"
+          },
+          "manual_fallback_guidance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manual Fallback Guidance"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          },
+          "pinned_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned Version"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyRefusalReasonDTO"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "refusal_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Refusal Codes",
+            "type": "array"
+          },
+          "sanitized_payload_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sanitized Payload Hash"
+          },
+          "spendable_cash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spendable Cash"
+          },
+          "stale_analytics": {
+            "title": "Stale Analytics",
+            "type": "boolean"
+          },
+          "template_version": {
+            "title": "Template Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evaluation_id",
+          "account_id",
+          "provider_id",
+          "template_version",
+          "pinned_version",
+          "operation",
+          "decision_type",
+          "allowed",
+          "stale_analytics",
+          "refusal_codes",
+          "reasons",
+          "manual_fallback_guidance",
+          "sanitized_payload_hash",
+          "evaluated_at"
+        ],
+        "title": "ProviderPolicyEvaluationDTO",
+        "type": "object"
+      },
+      "ProviderTemplateEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "adapter_version": {
+            "title": "Adapter Version",
+            "type": "string"
+          },
+          "allowed_environments": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Environments",
+            "type": "array"
+          },
+          "burst_limit": {
+            "minimum": 0.0,
+            "title": "Burst Limit",
+            "type": "integer"
+          },
+          "critical_reserve": {
+            "minimum": 0.0,
+            "title": "Critical Reserve",
+            "type": "integer"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "granted_operations": {
+            "items": {
+              "enum": [
+                "read_positions",
+                "read_lots",
+                "read_balances",
+                "submit_order",
+                "cancel_order",
+                "liquidate",
+                "bank_transfer",
+                "deposit",
+                "withdraw",
+                "margin_borrow"
+              ],
+              "type": "string"
+            },
+            "title": "Granted Operations",
+            "type": "array"
+          },
+          "max_age_rebalance_s": {
+            "minimum": 0.0,
+            "title": "Max Age Rebalance S",
+            "type": "integer"
+          },
+          "max_age_reporting_s": {
+            "minimum": 0.0,
+            "title": "Max Age Reporting S",
+            "type": "integer"
+          },
+          "max_age_risk_check_s": {
+            "minimum": 0.0,
+            "title": "Max Age Risk Check S",
+            "type": "integer"
+          },
+          "max_age_tax_lot_selection_s": {
+            "minimum": 0.0,
+            "title": "Max Age Tax Lot Selection S",
+            "type": "integer"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "read_only": {
+            "title": "Read Only",
+            "type": "boolean"
+          },
+          "requests_per_minute": {
+            "minimum": 0.0,
+            "title": "Requests Per Minute",
+            "type": "integer"
+          },
+          "required_balance_buckets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Required Balance Buckets",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "supports_historical_fx": {
+            "title": "Supports Historical Fx",
+            "type": "boolean"
+          },
+          "sync_modes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sync Modes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "provider_id",
+          "adapter_version",
+          "display_name",
+          "read_only",
+          "allowed_environments",
+          "sync_modes",
+          "granted_operations",
+          "required_balance_buckets",
+          "supports_historical_fx",
+          "requests_per_minute",
+          "burst_limit",
+          "critical_reserve",
+          "max_age_rebalance_s",
+          "max_age_tax_lot_selection_s",
+          "max_age_reporting_s",
+          "max_age_risk_check_s",
+          "summary"
+        ],
+        "title": "ProviderTemplateEntry",
+        "type": "object"
+      },
+      "ProviderTemplatePackResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "effective_date": {
+            "title": "Effective Date",
+            "type": "string"
+          },
+          "is_synthetic": {
+            "title": "Is Synthetic",
+            "type": "boolean"
+          },
+          "pack_id": {
+            "title": "Pack Id",
+            "type": "string"
+          },
+          "provenance_source": {
+            "title": "Provenance Source",
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderTemplateEntry"
+            },
+            "title": "Providers",
+            "type": "array"
+          },
+          "schema_version": {
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema_version",
+          "pack_id",
+          "version",
+          "effective_date",
+          "provenance_source",
+          "description",
+          "is_synthetic",
+          "content_hash",
+          "providers"
+        ],
+        "title": "ProviderTemplatePackResponse",
         "type": "object"
       },
       "ProxyLinkInputDTO": {
@@ -14094,6 +14920,27 @@
         "summary": "Create Household Owner Route"
       }
     },
+    "/api/v1/accounts/provider-templates": {
+      "get": {
+        "operationId": "listProviderTemplatePack",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderTemplatePackResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "description": "Failed to load provider template pack"
+          }
+        },
+        "summary": "List Provider Template Pack Route"
+      }
+    },
     "/api/v1/accounts/providers": {
       "get": {
         "operationId": "listAccountProviders",
@@ -14114,6 +14961,27 @@
           }
         },
         "summary": "List Account Providers Route"
+      }
+    },
+    "/api/v1/accounts/providers/contract-replay": {
+      "post": {
+        "operationId": "runProviderContractReplay",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractReplayReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Contract fixture replay failed validation"
+          }
+        },
+        "summary": "Run Provider Contract Replay Route"
       }
     },
     "/api/v1/accounts/tax-types": {
@@ -14480,6 +15348,305 @@
           }
         },
         "summary": "Upsert Account Position Route"
+      }
+    },
+    "/api/v1/accounts/{account_id}/provider-policy/evaluate": {
+      "post": {
+        "operationId": "evaluateProviderPolicy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderPolicyEvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderPolicyEvaluationDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Account not found"
+          },
+          "422": {
+            "description": "Invalid policy evaluation request"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Evaluate Provider Policy Route"
+      }
+    },
+    "/api/v1/accounts/{account_id}/provider-policy/evaluations": {
+      "get": {
+        "operationId": "listProviderPolicyEvaluations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderPolicyEvaluationDTO"
+                  },
+                  "title": "Response Listproviderpolicyevaluations",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Account not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "List Provider Policy Evaluations Route"
+      }
+    },
+    "/api/v1/accounts/{account_id}/provider-policy/health": {
+      "get": {
+        "operationId": "getProviderAccountHealth",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderHealthDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Account not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Provider Account Health Route"
+      },
+      "put": {
+        "operationId": "updateProviderAccountHealth",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderHealthUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderHealthDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Account not found"
+          },
+          "422": {
+            "description": "Invalid health update payload"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Update Provider Account Health Route"
+      }
+    },
+    "/api/v1/accounts/{account_id}/provider-policy/pin": {
+      "get": {
+        "operationId": "getProviderAdapterPin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AdapterPinDTO"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Getprovideradapterpin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Account not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Provider Adapter Pin Route"
+      },
+      "put": {
+        "operationId": "setProviderAdapterPin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdapterPinRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdapterPinDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Account or provider template not found"
+          },
+          "422": {
+            "description": "Contract fixture replay gate failed"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Set Provider Adapter Pin Route"
       }
     },
     "/api/v1/accounts/{account_id}/transactions": {

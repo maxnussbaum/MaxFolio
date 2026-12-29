@@ -492,3 +492,6 @@ def account_evaluate_order_eligibility_json(
 def account_aggregate_json(
     payload_json: str,
 ) -> str: ...
+def evaluate_provider_policy_json(
+    payload_json: str,
+) -> str: ...

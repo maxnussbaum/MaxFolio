@@ -277,6 +277,26 @@ from .projections import (
     rebuild_position_projections,
 )
 from .providers.alpaca import ProviderDescriptor
+from .providers.policy import (
+    AdapterPinDTO,
+    AdapterPinRequest,
+    ContractReplayReport,
+    ProviderHealthDTO,
+    ProviderHealthUpdateRequest,
+    ProviderPolicyEvaluateRequest,
+    ProviderPolicyEvaluationDTO,
+    ProviderPolicyNotFoundError,
+    ProviderPolicyValidationError,
+    ProviderTemplatePackResponse,
+    evaluate_account_provider_policy,
+    get_account_provider_health,
+    get_adapter_pin,
+    list_policy_evaluations,
+    load_provider_template_pack,
+    replay_contract_fixtures,
+    set_adapter_pin,
+    update_account_provider_health,
+)
 from .reconciliation import (
     DiscrepancyNotFoundError,
     DiscrepancyResponse,
@@ -4459,5 +4479,176 @@ def check_account_order_eligibility_route(
         raise HTTPException(404, str(exc)) from exc
     except AccountValidationError as exc:
         raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+# ---------------------------------------------------------------------------
+# M08b: Provider policies, adapter pinning, health/outage & contract replay
+# ---------------------------------------------------------------------------
+
+
+@app.get(
+    "/api/v1/accounts/provider-templates",
+    operation_id="listProviderTemplatePack",
+    response_model=ProviderTemplatePackResponse,
+    responses={500: {"description": "Failed to load provider template pack"}},
+)
+def list_provider_template_pack_route() -> ProviderTemplatePackResponse:
+    try:
+        return load_provider_template_pack()
+    except (OSError, ProviderPolicyValidationError) as exc:
+        raise HTTPException(500, "Failed to load provider template pack") from exc
+
+
+@app.post(
+    "/api/v1/accounts/providers/contract-replay",
+    operation_id="runProviderContractReplay",
+    response_model=ContractReplayReport,
+    responses={
+        422: {"description": "Contract fixture replay failed validation"},
+    },
+)
+def run_provider_contract_replay_route() -> ContractReplayReport:
+    try:
+        return replay_contract_fixtures()
+    except (ProviderPolicyNotFoundError, ProviderPolicyValidationError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get(
+    "/api/v1/accounts/{account_id}/provider-policy/pin",
+    operation_id="getProviderAdapterPin",
+    response_model=AdapterPinDTO | None,
+    responses={
+        404: {"description": "Account not found"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_provider_adapter_pin_route(
+    account_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> AdapterPinDTO | None:
+    try:
+        with Session(engine()) as session:
+            return get_adapter_pin(session, account_id)
+    except ProviderPolicyNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.put(
+    "/api/v1/accounts/{account_id}/provider-policy/pin",
+    operation_id="setProviderAdapterPin",
+    response_model=AdapterPinDTO,
+    responses={
+        404: {"description": "Account or provider template not found"},
+        422: {"description": "Contract fixture replay gate failed"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def set_provider_adapter_pin_route(
+    account_id: Annotated[str, Path(min_length=1, max_length=128)],
+    payload: AdapterPinRequest,
+) -> AdapterPinDTO:
+    try:
+        with Session(engine()) as session:
+            return set_adapter_pin(session, account_id, payload)
+    except ProviderPolicyNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ProviderPolicyValidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/accounts/{account_id}/provider-policy/health",
+    operation_id="getProviderAccountHealth",
+    response_model=ProviderHealthDTO,
+    responses={
+        404: {"description": "Account not found"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_provider_account_health_route(
+    account_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> ProviderHealthDTO:
+    try:
+        with Session(engine()) as session:
+            return get_account_provider_health(session, account_id)
+    except ProviderPolicyNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.put(
+    "/api/v1/accounts/{account_id}/provider-policy/health",
+    operation_id="updateProviderAccountHealth",
+    response_model=ProviderHealthDTO,
+    responses={
+        404: {"description": "Account not found"},
+        422: {"description": "Invalid health update payload"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def update_provider_account_health_route(
+    account_id: Annotated[str, Path(min_length=1, max_length=128)],
+    payload: ProviderHealthUpdateRequest,
+) -> ProviderHealthDTO:
+    try:
+        with Session(engine()) as session:
+            return update_account_provider_health(session, account_id, payload)
+    except ProviderPolicyNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ProviderPolicyValidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/accounts/{account_id}/provider-policy/evaluate",
+    operation_id="evaluateProviderPolicy",
+    response_model=ProviderPolicyEvaluationDTO,
+    responses={
+        404: {"description": "Account not found"},
+        422: {"description": "Invalid policy evaluation request"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def evaluate_provider_policy_route(
+    account_id: Annotated[str, Path(min_length=1, max_length=128)],
+    payload: ProviderPolicyEvaluateRequest,
+) -> ProviderPolicyEvaluationDTO:
+    try:
+        with Session(engine()) as session:
+            return evaluate_account_provider_policy(session, account_id, payload)
+    except ProviderPolicyNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ProviderPolicyValidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/accounts/{account_id}/provider-policy/evaluations",
+    operation_id="listProviderPolicyEvaluations",
+    response_model=list[ProviderPolicyEvaluationDTO],
+    responses={
+        404: {"description": "Account not found"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def list_provider_policy_evaluations_route(
+    account_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> list[ProviderPolicyEvaluationDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_policy_evaluations(session, account_id)
+    except ProviderPolicyNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc

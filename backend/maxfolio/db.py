@@ -4145,6 +4145,129 @@ class AccountTransactionRecord(Base):
     )
 
 
+class ProviderAdapterPinRecord(Base):
+    __tablename__ = "provider_adapter_pins"
+    __table_args__: tuple[UniqueConstraint | CheckConstraint | Index, ...] = (
+        UniqueConstraint(
+            "account_id", "provider_id", name="uq_provider_adapter_pins_acct_prov"
+        ),
+        Index("ix_provider_adapter_pins_account_id", "account_id"),
+    )
+
+    pin_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    account_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("accounts.account_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    provider_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    pinned_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    template_pack_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    pinned_by: Mapped[str] = mapped_column(
+        String(128),
+        nullable=False,
+        default="operator",
+        server_default=text("'operator'"),
+    )
+    fixture_replay_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    pinned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class ProviderAccountHealthRecord(Base):
+    __tablename__ = "provider_account_health"
+    __table_args__: tuple[UniqueConstraint | CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "rate_limit_used >= 0", name="ck_provider_account_health_rate_used_nonneg"
+        ),
+    )
+
+    account_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("accounts.account_id", ondelete="RESTRICT"),
+        primary_key=True,
+    )
+    provider_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    outage_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    outage_reason: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    last_lots_as_of: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    stale_analytics: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    revoked_operations_json: Mapped[list[str]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"),
+        nullable=False,
+        default=list,
+        server_default=text("'[]'"),
+    )
+    rate_limit_used: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    rate_limit_window_start: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class ProviderPolicyEvaluationRecord(Base):
+    __tablename__ = "provider_policy_evaluations"
+    __table_args__: tuple[UniqueConstraint | CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "operation IN ('read_positions', 'read_lots', 'read_balances', 'submit_order', "
+            "'cancel_order', 'liquidate', 'bank_transfer', 'deposit', 'withdraw', 'margin_borrow')",
+            name="ck_provider_policy_eval_operation",
+        ),
+        CheckConstraint(
+            "decision_type IN ('rebalance', 'tax_lot_selection', 'reporting', 'risk_check')",
+            name="ck_provider_policy_eval_decision_type",
+        ),
+        Index("ix_provider_policy_evaluations_account_id", "account_id"),
+        Index("ix_provider_policy_evaluations_evaluated_at", "evaluated_at"),
+    )
+
+    evaluation_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    account_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("accounts.account_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    provider_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    template_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    pinned_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    operation: Mapped[str] = mapped_column(String(32), nullable=False)
+    decision_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    allowed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    stale_analytics: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    refusal_codes_json: Mapped[list[str]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"),
+        nullable=False,
+        default=list,
+        server_default=text("'[]'"),
+    )
+    reasons_json: Mapped[list[dict[str, str]]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"),
+        nullable=False,
+        default=list,
+        server_default=text("'[]'"),
+    )
+    manual_fallback_guidance: Mapped[str | None] = mapped_column(
+        String(512), nullable=True
+    )
+    sanitized_payload_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True
+    )
+    evaluated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)
