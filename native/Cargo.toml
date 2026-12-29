@@ -12,3 +12,6 @@ serde={version="1",features=["derive"]}
 serde_json="1"
 maxfolio-domain={path="../crates/domain"}
 maxfolio-accounting={path="../crates/accounting"}
+maxfolio-engine={path="../crates/engine"}
+maxfolio-simulation={path="../crates/simulation"}
+rust_decimal={version="1",default-features=false,features=["std","serde-with-str"]}

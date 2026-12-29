@@ -3749,6 +3749,139 @@ class RecoveryAuditEventRecord(Base):
     )
 
 
+class SimBrokerAccountRecord(Base):
+    __tablename__ = "sim_broker_accounts"
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    account_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    cash_balance: Mapped[str] = mapped_column(String(64), nullable=False)
+    seed: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    checkpoint_json: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    sequence_no: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, server_default="0"
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class SimOrderRecord(Base):
+    __tablename__ = "sim_orders"
+    __table_args__ = (
+        UniqueConstraint(
+            "environment",
+            "client_order_id",
+            name="uq_sim_orders_env_client_order_id",
+        ),
+    )
+
+    order_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    account_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    sleeve_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    decision_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    client_order_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    instrument_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(32), nullable=False)
+    side: Mapped[str] = mapped_column(String(8), nullable=False)
+    order_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    time_in_force: Mapped[str] = mapped_column(String(8), nullable=False)
+    ordered_qty: Mapped[str] = mapped_column(String(64), nullable=False)
+    filled_qty: Mapped[str] = mapped_column(String(64), nullable=False)
+    remaining_qty: Mapped[str] = mapped_column(String(64), nullable=False)
+    limit_price: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    provider_template_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    predicted_cost_json: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    realized_cost_json: Mapped[dict[str, object] | None] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=True
+    )
+    depends_on_json: Mapped[list[str]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    lease_scope_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    fencing_token: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    submission_unknown: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default="false"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class SimFillRecord(Base):
+    __tablename__ = "sim_fills"
+
+    fill_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    order_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("sim_orders.order_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    sequence_no: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    quantity: Mapped[str] = mapped_column(String(64), nullable=False)
+    price: Mapped[str] = mapped_column(String(64), nullable=False)
+    fee: Mapped[str] = mapped_column(String(64), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    executed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    idempotency_key: Mapped[str] = mapped_column(String(256), nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class SimCancelRequestRecord(Base):
+    __tablename__ = "sim_cancel_requests"
+
+    cancel_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    order_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("sim_orders.order_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    confirmed_filled_qty: Mapped[str] = mapped_column(String(64), nullable=False)
+    canceled_remainder_qty: Mapped[str] = mapped_column(String(64), nullable=False)
+    detail_json: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    requested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class SimEventRecord(Base):
+    __tablename__ = "sim_events"
+
+    event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    account_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    order_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    sequence_no: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    detail_json: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)

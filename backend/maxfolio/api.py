@@ -340,6 +340,31 @@ from .security import (
 from .security import (
     EnvMasterKeyProvider as _EnvMasterKeyProvider,
 )
+from .simulator import (
+    SimAccountCreateDTO,
+    SimAccountDTO,
+    SimCancelDTO,
+    SimCancelInputDTO,
+    SimEventDTO,
+    SimFillDTO,
+    SimFillInputDTO,
+    SimOrderDTO,
+    SimOrderSubmitDTO,
+    SimReconcileInputDTO,
+    SimReconcileResultDTO,
+    SimulatorConflictError,
+    SimulatorError,
+    SimulatorNotFoundError,
+    apply_sim_fill,
+    cancel_sim_order_remainder,
+    ensure_sim_account,
+    get_sim_account,
+    list_provider_templates,
+    list_sim_events,
+    list_sim_orders,
+    reconcile_sim_after_interruption,
+    submit_sim_order,
+)
 from .sleeve_store import (
     ConflictError,
     get_decision_envelope,
@@ -3751,5 +3776,183 @@ def get_recovery_audit_events_route(
             return list_recovery_audit_events(
                 session, environment=environment, limit=limit
             )
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/simulator/templates",
+    operation_id="listSimulatorTemplates",
+)
+def get_simulator_templates_route() -> list[dict[str, object]]:
+    return list_provider_templates()
+
+
+@app.post(
+    "/api/v1/simulator/accounts",
+    operation_id="initSimulatorAccount",
+    responses={
+        422: {"description": "Invalid simulator account request"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_simulator_account_route(payload: SimAccountCreateDTO) -> SimAccountDTO:
+    try:
+        with Session(engine()) as session, session.begin():
+            return ensure_sim_account(session, payload)
+    except SimulatorError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/simulator/accounts/{account_id}",
+    operation_id="getSimulatorAccount",
+    responses={
+        404: {"description": "Simulated account not found"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_simulator_account_route(
+    account_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> SimAccountDTO:
+    try:
+        with Session(engine()) as session:
+            return get_sim_account(session, account_id)
+    except SimulatorNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/simulator/orders",
+    operation_id="listSimulatorOrders",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_simulator_orders_route(
+    account_id: Annotated[str | None, Query()] = None,
+) -> list[SimOrderDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_sim_orders(session, account_id=account_id)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/simulator/orders",
+    operation_id="submitSimulatorOrder",
+    responses={
+        404: {"description": "Simulated account not found"},
+        409: {"description": "Conflict or blind retry blocked"},
+        422: {"description": "Ineligible or invalid order"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_simulator_order_route(payload: SimOrderSubmitDTO) -> SimOrderDTO:
+    try:
+        with Session(engine()) as session, session.begin():
+            return submit_sim_order(session, payload)
+    except SimulatorNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except SimulatorConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except SimulatorError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/simulator/orders/{order_id}/fill",
+    operation_id="fillSimulatorOrder",
+    responses={
+        404: {"description": "Simulated order not found"},
+        409: {"description": "Conflicting fill or overfill rejected"},
+        422: {"description": "Invalid fill payload"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_simulator_fill_route(
+    order_id: Annotated[str, Path(min_length=1, max_length=128)],
+    payload: SimFillInputDTO,
+) -> SimFillDTO:
+    try:
+        with Session(engine()) as session, session.begin():
+            return apply_sim_fill(session, order_id, payload)
+    except SimulatorNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except SimulatorConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except SimulatorError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/simulator/orders/{order_id}/cancel",
+    operation_id="cancelSimulatorOrder",
+    responses={
+        404: {"description": "Simulated order not found"},
+        409: {"description": "Order cannot be canceled"},
+        422: {"description": "Invalid cancel payload"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_simulator_cancel_route(
+    order_id: Annotated[str, Path(min_length=1, max_length=128)],
+    payload: SimCancelInputDTO,
+) -> SimCancelDTO:
+    try:
+        with Session(engine()) as session, session.begin():
+            return cancel_sim_order_remainder(session, order_id, payload)
+    except SimulatorNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except SimulatorConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except SimulatorError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/simulator/reconcile",
+    operation_id="reconcileSimulatorAccount",
+    responses={
+        404: {"description": "Simulated account not found"},
+        422: {"description": "Invalid reconcile payload"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def post_simulator_reconcile_route(
+    payload: SimReconcileInputDTO,
+) -> SimReconcileResultDTO:
+    try:
+        with Session(engine()) as session, session.begin():
+            return reconcile_sim_after_interruption(session, payload)
+    except SimulatorNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except SimulatorError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/simulator/events",
+    operation_id="listSimulatorEvents",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def get_simulator_events_route(
+    account_id: Annotated[str | None, Query()] = None,
+    limit: int = Query(default=50, ge=1, le=500),
+) -> list[SimEventDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_sim_events(session, account_id=account_id, limit=limit)
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
