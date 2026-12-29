@@ -3819,6 +3819,14 @@ class SimOrderRecord(Base):
 
 class SimFillRecord(Base):
     __tablename__ = "sim_fills"
+    __table_args__: tuple[UniqueConstraint | Index, ...] = (
+        UniqueConstraint(
+            "environment",
+            "idempotency_key",
+            name="uq_sim_fills_env_idempotency_key",
+        ),
+        Index("ix_sim_fills_order_id", "order_id"),
+    )
 
     fill_id: Mapped[str] = mapped_column(String(128), primary_key=True)
     order_id: Mapped[str] = mapped_column(
@@ -3843,6 +3851,9 @@ class SimFillRecord(Base):
 
 class SimCancelRequestRecord(Base):
     __tablename__ = "sim_cancel_requests"
+    __table_args__: tuple[Index, ...] = (
+        Index("ix_sim_cancel_requests_order_id", "order_id"),
+    )
 
     cancel_id: Mapped[str] = mapped_column(String(128), primary_key=True)
     order_id: Mapped[str] = mapped_column(
