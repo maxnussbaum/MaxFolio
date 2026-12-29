@@ -280,11 +280,13 @@ Evidence config/accounts/account_types_v1.toml · crates/engine/src/account.rs �
 
 ### M08b · Validate provider policies
 
-Accounts · P1 · M · **planned** · Issue #41 · Epics E12
+Accounts · P1 · M · **verified-local** · Issue #41 · Epics E12
 
 Repeat contract fixtures with revoked permissions, stale lots and rate limits. Refuse unsupported capabilities explicitly.
 
 Requires M08a. Decisions 108-110 115 120-125 129-136.
+
+Evidence config/providers/provider_templates_v1.toml · crates/engine/src/provider_policy.rs · crates/engine/src/kani_proofs.rs · crates/engine/tests/provider_policy_test.rs · native/src/lib.rs · migrations/versions/0021_provider_policies.py · backend/maxfolio/providers/policy.py · backend/maxfolio/api.py · tests/fixtures/providers/contract_fixtures_v1.json · tests/test_provider_policies.py · frontend/src/ProviderPoliciesSection.tsx · frontend/src/AccountsPanel.test.tsx · docs/DECISIONS.md
 
 ### M08c · Migrate historical accounts
 

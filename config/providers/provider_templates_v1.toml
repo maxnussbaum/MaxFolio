@@ -1,0 +1,71 @@
+schema_version = "1.0"
+pack_id = "provider_templates_v1"
+version = "1.0.0"
+effective_date = "2026-01-01"
+provenance_source = "synthetic_provider_templates_fixture_v1"
+description = "Declarative, data-only catalog of capability-specific provider templates, freshness windows, low-frequency rate limits, and permitted operations (M08b, Q108-Q110, Q115, Q120-Q123, Q129-Q135, ADR 016, ADR 023). No embedded scripts, live credentials, or personal data."
+is_synthetic = true
+
+[[providers]]
+provider_id = "manual_direct_v1"
+adapter_version = "1.0.0"
+display_name = "Manual / Direct File Import (Read-Only)"
+read_only = true
+allowed_environments = ["shadow", "simulated", "research"]
+sync_modes = ["manual_import"]
+granted_operations = ["read_positions", "read_lots", "read_balances"]
+required_balance_buckets = ["settled_cash", "open_order_reserved", "margin_debt", "cash_reserve"]
+supports_historical_fx = true
+requests_per_minute = 0
+burst_limit = 0
+critical_reserve = 0
+max_age_rebalance_s = 86400
+max_age_tax_lot_selection_s = 86400
+max_age_reporting_s = 604800
+max_age_risk_check_s = 86400
+summary = "Direct-only manual account tracking with local file imports. Zero network requests and zero order or money-movement authority."
+
+[[providers]]
+provider_id = "alpaca_paper_v1"
+adapter_version = "1.0.0"
+display_name = "Alpaca Paper (Offline Synthetic)"
+read_only = false
+allowed_environments = ["simulated"]
+sync_modes = ["polling", "streaming"]
+granted_operations = [
+    "read_positions",
+    "read_lots",
+    "read_balances",
+    "submit_order",
+    "cancel_order",
+    "liquidate",
+]
+required_balance_buckets = ["settled_cash", "open_order_reserved", "margin_debt", "cash_reserve"]
+supports_historical_fx = true
+requests_per_minute = 60
+burst_limit = 10
+critical_reserve = 15
+max_age_rebalance_s = 300
+max_age_tax_lot_selection_s = 300
+max_age_reporting_s = 3600
+max_age_risk_check_s = 300
+summary = "Offline contract template for Alpaca Paper. Supports simulated orders and explicit liquidation; unconditionally refuses bank transfers and implicit borrowing."
+
+[[providers]]
+provider_id = "public_shadow_v1"
+adapter_version = "1.0.0"
+display_name = "Public Shadow (Read-Only Synthetic)"
+read_only = true
+allowed_environments = ["shadow"]
+sync_modes = ["polling"]
+granted_operations = ["read_positions", "read_lots", "read_balances"]
+required_balance_buckets = ["settled_cash", "open_order_reserved", "margin_debt", "cash_reserve"]
+supports_historical_fx = true
+requests_per_minute = 20
+burst_limit = 5
+critical_reserve = 5
+max_age_rebalance_s = 600
+max_age_tax_lot_selection_s = 600
+max_age_reporting_s = 86400
+max_age_risk_check_s = 600
+summary = "Read-only shadow observation template. Aggregates holdings and balances without order execution or money-movement authority."

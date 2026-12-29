@@ -2727,6 +2727,17 @@ fn account_aggregate_json(payload_json: &str) -> PyResult<String> {
     serde_json::to_string(&result).map_err(|err| PyValueError::new_err(err.to_string()))
 }
 
+/// Evaluates provider policy fail-closed rules (M08b: permissions, pins, outage, freshness, rate limits, buckets/FX).
+#[pyfunction]
+fn evaluate_provider_policy_json(payload_json: &str) -> PyResult<String> {
+    let req: maxfolio_engine::provider_policy::ProviderPolicyRequest =
+        serde_json::from_str(payload_json).map_err(|err| {
+            PyValueError::new_err(format!("invalid provider policy payload: {err}"))
+        })?;
+    let verdict = maxfolio_engine::provider_policy::evaluate_provider_policy(&req);
+    serde_json::to_string(&verdict).map_err(|err| PyValueError::new_err(err.to_string()))
+}
+
 #[pymodule]
 fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("VERSION", maxfolio_domain::VERSION)?;
@@ -2824,5 +2835,6 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m
     )?)?;
     m.add_function(wrap_pyfunction!(account_aggregate_json, m)?)?;
+    m.add_function(wrap_pyfunction!(evaluate_provider_policy_json, m)?)?;
     Ok(())
 }

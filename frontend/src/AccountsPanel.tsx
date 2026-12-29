@@ -4,6 +4,7 @@ import { PrivacyValue } from './components/PrivacyValue'
 import { Alert, Badge, Button, Input, NativeSelect } from './components/ui'
 import { WidgetCard } from './components/WidgetCard'
 import { BUNDLED_ONBOARDING_SCHEMA } from './domain/configFixtures'
+import { ProviderPoliciesSection } from './ProviderPoliciesSection'
 import {
   type AccountEligibilityCheckResponse,
   type AggregateAccountsResponse,
@@ -437,6 +438,13 @@ export function AccountsPanel() {
           )}
         </div>
       </WidgetCard>
+
+      <ProviderPoliciesSection
+        accountId={activeAccountId}
+        providerId={
+          accounts.find((a) => a.account_id === activeAccountId)?.provider_id ?? ''
+        }
+      />
     </section>
   )
 }

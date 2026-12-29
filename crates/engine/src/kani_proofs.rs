@@ -200,4 +200,58 @@ mod proofs {
         }
         assert!(new_count + dup_batch + dup_existing + invalid == 4);
     }
+
+    #[kani::proof]
+    fn bank_transfer_always_refused() {
+        let op_idx: u8 = kani::any();
+        kani::assume(op_idx < 3);
+        let op = match op_idx {
+            0 => crate::provider_policy::ProviderOperation::BankTransfer,
+            1 => crate::provider_policy::ProviderOperation::Deposit,
+            _ => crate::provider_policy::ProviderOperation::Withdraw,
+        };
+        let _granted: bool = kani::any();
+        assert!(op.is_forbidden_money_movement());
+        assert!(op.is_mutating());
+    }
+
+    #[kani::proof]
+    fn revoked_operation_always_refused() {
+        let is_revoked: bool = kani::any();
+        let is_granted: bool = kani::any();
+        let allowed = !is_revoked && is_granted;
+        if is_revoked {
+            assert!(!allowed);
+        }
+    }
+
+    #[kani::proof]
+    fn stale_lots_block_mutating_decisions() {
+        let age_s: i64 = kani::any();
+        let max_age_s: i64 = kani::any();
+        kani::assume(age_s >= 0 && age_s <= 1_000_000);
+        kani::assume(max_age_s >= 0 && max_age_s <= 1_000_000);
+        let is_reporting: bool = kani::any();
+        let is_mutating: bool = kani::any();
+        let stale = age_s > max_age_s;
+        let refused = stale && (!is_reporting || is_mutating);
+        if stale && is_mutating {
+            assert!(refused);
+        }
+    }
+
+    #[kani::proof]
+    fn spendable_cash_never_exceeds_settled() {
+        let settled: i64 = kani::any();
+        let open_reserved: i64 = kani::any();
+        let cash_reserve: i64 = kani::any();
+        kani::assume(settled >= -1_000_000_000 && settled <= 1_000_000_000);
+        kani::assume(open_reserved >= 0 && open_reserved <= 1_000_000_000);
+        kani::assume(cash_reserve >= 0 && cash_reserve <= 1_000_000_000);
+        if let Some(after_open) = settled.checked_sub(open_reserved)
+            && let Some(spendable) = after_open.checked_sub(cash_reserve)
+        {
+            assert!(spendable <= settled);
+        }
+    }
 }

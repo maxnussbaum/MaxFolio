@@ -14,6 +14,11 @@ const mockPreviewMutate = vi.fn()
 const mockCommitMutate = vi.fn()
 const mockAggregateMutate = vi.fn()
 const mockEligibilityMutate = vi.fn()
+const mockSetPinMutate = vi.fn()
+const mockReplayMutate = vi.fn()
+const mockEvaluatePolicyMutate = vi.fn()
+const mockRefetchPin = vi.fn()
+const mockRefetchEvaluations = vi.fn()
 
 let mockAccountsData: unknown[] = [
   {
@@ -88,6 +93,99 @@ vi.mock('./generated/api', () => ({
   }),
   useCheckAccountOrderEligibility: () => ({
     mutateAsync: mockEligibilityMutate,
+    isPending: false,
+  }),
+  useListProviderTemplatePack: () => ({
+    data: {
+      status: 200,
+      data: {
+        pack_id: 'provider_templates_v1',
+        version: '1.0.0',
+        content_hash: 'a'.repeat(64),
+        is_synthetic: true,
+        providers: [
+          {
+            provider_id: 'manual_direct_v1',
+            adapter_version: '1.0.0',
+            display_name: 'Manual / Direct File Import',
+            read_only: true,
+            allowed_environments: ['shadow', 'simulated', 'research'],
+            sync_modes: ['manual_import'],
+            granted_operations: ['read_positions', 'read_lots', 'read_balances'],
+            requests_per_minute: 0,
+            burst_limit: 0,
+            critical_reserve: 0,
+            max_age_rebalance_s: 3600,
+            max_age_tax_lot_selection_s: 3600,
+            max_age_reporting_s: 86400,
+            max_age_risk_check_s: 3600,
+          },
+          {
+            provider_id: 'alpaca_paper_v1',
+            adapter_version: '1.0.0',
+            display_name: 'Alpaca Paper',
+            read_only: false,
+            allowed_environments: ['simulated'],
+            sync_modes: ['polling'],
+            granted_operations: [
+              'read_positions',
+              'read_lots',
+              'read_balances',
+              'submit_order',
+              'cancel_order',
+              'liquidate',
+            ],
+            requests_per_minute: 60,
+            burst_limit: 10,
+            critical_reserve: 15,
+            max_age_rebalance_s: 300,
+            max_age_tax_lot_selection_s: 300,
+            max_age_reporting_s: 86400,
+            max_age_risk_check_s: 300,
+          },
+        ],
+      },
+    },
+  }),
+  useGetProviderAdapterPin: () => ({
+    data: undefined,
+    refetch: mockRefetchPin,
+  }),
+  useGetProviderAccountHealth: () => ({
+    data: {
+      status: 200,
+      data: {
+        account_id: 'acct-ro-1',
+        provider_id: 'manual_direct_v1',
+        outage_active: false,
+        outage_reason: null,
+        last_lots_as_of: null,
+        stale_analytics: false,
+        revoked_operations: [],
+        rate_limit_used: 0,
+        rate_limit_max: 0,
+        rate_limit_critical_reserve: 0,
+        updated_at: '2026-01-15T16:00:00Z',
+      },
+    },
+  }),
+  useListProviderPolicyEvaluations: () => ({
+    data: {
+      status: 200,
+      data: [],
+    },
+    refetch: mockRefetchEvaluations,
+  }),
+  useSetProviderAdapterPin: () => ({
+    mutateAsync: mockSetPinMutate,
+    isPending: false,
+  }),
+  useRunProviderContractReplay: () => ({
+    mutateAsync: mockReplayMutate,
+    isPending: false,
+  }),
+  useEvaluateProviderPolicy: () => ({
+    mutateAsync: mockEvaluatePolicyMutate,
     isPending: false,
   }),
 }))
@@ -351,5 +449,84 @@ test('renders paper_simulation badge and eligible status without fallback guidan
   fireEvent.click(screen.getByRole('button', { name: 'Check order eligibility' }))
   await waitFor(() => {
     expect(screen.getByText(/Eligible — acct-sim-1/i)).toBeTruthy()
+  })
+})
+
+test('renders provider policy section and handles pin, replay, and refused policy evaluation', async () => {
+  mockEvaluatePolicyMutate.mockResolvedValueOnce({
+    status: 200,
+    data: {
+      evaluation_id: 'eval-1',
+      account_id: 'acct-ro-1',
+      provider_id: 'manual_direct_v1',
+      template_version: '1.0.0',
+      pinned_version: null,
+      operation: 'bank_transfer',
+      decision_type: 'rebalance',
+      allowed: false,
+      stale_analytics: false,
+      refusal_codes: ['bank_transfer_forbidden', 'pin_missing'],
+      reasons: [
+        {
+          code: 'bank_transfer_forbidden',
+          message: 'bank_transfer is unconditionally forbidden',
+          requirement_id: 'Q131',
+        },
+      ],
+      manual_fallback_guidance: 'Execute money movement manually outside Maxfolio.',
+      sanitized_payload_hash: null,
+      spendable_cash: null,
+      evaluated_at: '2026-01-15T16:00:00Z',
+    },
+  })
+  mockSetPinMutate.mockResolvedValueOnce({
+    status: 200,
+    data: {
+      pin_id: 'pin-1',
+      account_id: 'acct-ro-1',
+      provider_id: 'manual_direct_v1',
+      pinned_version: '1.0.0',
+      template_pack_hash: 'a'.repeat(64),
+      pinned_by: 'operator_ui',
+      fixture_replay_hash: 'b'.repeat(64),
+      pinned_at: '2026-01-15T16:00:00Z',
+    },
+  })
+  mockReplayMutate.mockResolvedValueOnce({
+    status: 200,
+    data: {
+      fixture_pack_id: 'provider_contract_fixtures_v1',
+      schema_version: '1.0',
+      fixture_hash: 'c'.repeat(64),
+      total: 16,
+      passed: 16,
+      failed: 0,
+      all_passed: true,
+      outcomes: [],
+    },
+  })
+
+  renderPanel()
+  expect(screen.getByText('Provider Policies & Contract Gates')).toBeTruthy()
+  expect(screen.getByText('Unpinned')).toBeTruthy()
+  expect(screen.getByText('bank_transfer: always refused')).toBeTruthy()
+
+  fireEvent.change(screen.getByLabelText('Policy operation'), {
+    target: { value: 'bank_transfer' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Evaluate policy' }))
+  await waitFor(() => {
+    expect(screen.getByText(/Refused fail-closed — bank_transfer/i)).toBeTruthy()
+    expect(screen.getByText(/Execute money movement manually outside Maxfolio/i)).toBeTruthy()
+  })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Pin current version' }))
+  await waitFor(() => {
+    expect(screen.getByText(/Pinned manual_direct_v1 v1.0.0/i)).toBeTruthy()
+  })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Run contract replay' }))
+  await waitFor(() => {
+    expect(screen.getByText('16/16 passed')).toBeTruthy()
   })
 })

@@ -8,6 +8,7 @@ pub mod dag;
 pub mod kani_proofs;
 pub mod port;
 pub mod provider;
+pub mod provider_policy;
 pub mod state_machine;
 pub mod types;
 
@@ -28,6 +29,11 @@ pub use port::BrokerPort;
 pub use provider::{
     EligibilityCheckResult, ProviderTemplate, builtin_provider_template,
     builtin_provider_templates, check_order_eligibility,
+};
+pub use provider_policy::{
+    BalanceBuckets, PolicyRefusalReason, ProviderDecisionType, ProviderOperation,
+    ProviderPolicyRequest, ProviderPolicyVerdict, RequestPriority, compute_spendable_cash,
+    evaluate_provider_policy,
 };
 pub use state_machine::{apply_fill, confirm_cancel, replan_remainder, request_cancel};
 pub use types::{
