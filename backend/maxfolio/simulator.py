@@ -7,7 +7,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Literal, cast
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -1032,6 +1032,14 @@ def flush_sim_pending_fills(
                 raise SimulatorError(
                     "malformed simulator checkpoint: fill.sequence must be an integer"
                 )
+            required_fill_fields: dict[str, str] = {}
+            for key in ("quantity", "price", "fee", "currency", "idempotency_key"):
+                val = fill_data.get(key)
+                if not isinstance(val, str) or not val:
+                    raise SimulatorError(
+                        f"malformed simulator checkpoint: fill.{key} must be a non-empty string"
+                    )
+                required_fill_fields[key] = val
             executed_at = _parse_utc(
                 str(fill_data.get("executed_at", _format_utc(now)))
             )
@@ -1043,12 +1051,12 @@ def flush_sim_pending_fills(
                             order_id=fill_order_id,
                             environment="simulated",
                             sequence_no=raw_seq,
-                            quantity=str(fill_data["quantity"]),
-                            price=str(fill_data["price"]),
-                            fee=str(fill_data["fee"]),
-                            currency=str(fill_data["currency"]),
+                            quantity=required_fill_fields["quantity"],
+                            price=required_fill_fields["price"],
+                            fee=required_fill_fields["fee"],
+                            currency=required_fill_fields["currency"],
                             executed_at=executed_at,
-                            idempotency_key=str(fill_data["idempotency_key"]),
+                            idempotency_key=required_fill_fields["idempotency_key"],
                             recorded_at=now,
                         )
                     )
@@ -1087,4 +1095,7 @@ def run_sim_dst_scenario(dto: SimDstRunRequestDTO) -> SimDstReportDTO:
         raise _native_error(exc) from exc
 
     payload = _parse_native_dict(raw, required_keys=("seed", "passed", "steps"))
-    return SimDstReportDTO.model_validate(payload)
+    try:
+        return SimDstReportDTO.model_validate(payload)
+    except ValidationError as exc:
+        raise SimulatorError(f"malformed simulator DST report: {exc}") from exc

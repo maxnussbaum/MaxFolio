@@ -25,7 +25,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - For paired outflow/inflow events (e.g., transfers, allocations, settlements), verify item-level provenance IDs (not just aggregate quantity/amount conservation) and chain the source event ID into the destination provenance log.
 - Verify health/resource probes fail closed when a dependency/session is omitted (`None` -> unhealthy/False) or when host OS calls (`shutil.disk_usage`, `/proc`) raise `OSError`.
 - Scope retention, export, or permission checks to the exact owning provider(s)/entit(ies) of the rows being accessed rather than scanning all global policies when a narrowing parameter exists.
-- Bound recursive directory scans (`rglob`) and enforce per-file byte caps before calling `read_bytes()` when hashing or archiving external mounts, and wrap `json.loads` / UTF-8 decode on decrypted or external payloads in explicit domain errors (verifying top-level type) so malformed payloads fail closed instead of raising `500`.
+- Bound recursive directory scans (`rglob`) and enforce per-file byte caps before calling `read_bytes()` when hashing or archiving external mounts, and wrap `json.loads` / UTF-8 decode / `model_validate` on decrypted, native, or external payloads in explicit domain errors (verifying top-level type and required keys instead of direct dict indexing) so malformed payloads fail closed instead of raising `500`.
 
 ### 2. Concurrency, Atomicity & Idempotency
 - Check every check-then-insert / check-then-update path for races. Require row locks (`SELECT ... FOR UPDATE`), advisory locks, or nested savepoints (`session.begin_nested()`) plus `IntegrityError` handling where appropriate.
