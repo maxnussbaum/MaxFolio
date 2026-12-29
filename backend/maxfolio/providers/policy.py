@@ -338,7 +338,12 @@ def load_provider_template_pack(
 ) -> ProviderTemplatePackResponse:
     """Load, validate, and SHA-256 hash the declarative provider templates pack (ADR 016)."""
     target = path or PROVIDER_TEMPLATES_PATH
-    raw_bytes = target.read_bytes()
+    try:
+        raw_bytes = target.read_bytes()
+    except OSError as exc:
+        raise ProviderPolicyValidationError(
+            f"cannot read provider template pack: {exc}"
+        ) from exc
     content_hash = hashlib.sha256(raw_bytes).hexdigest()
     try:
         decoded = cast(object, tomllib.loads(raw_bytes.decode("utf-8")))
@@ -429,6 +434,8 @@ def sanitize_source_record(
             stripped.append(key)
             continue
         if key == "schema_version":
+            if str(raw[key]) != schema_version:
+                stripped.append(key)
             continue
         value = raw[key]
         if key in _DECIMAL_SOURCE_KEYS and value is not None:
@@ -478,7 +485,12 @@ def replay_contract_fixtures(
 ) -> ContractReplayReport:
     """Deterministically replay versioned provider contract fixtures through Rust core (Q130, Q134)."""
     target = fixtures_path or CONTRACT_FIXTURES_PATH
-    raw_bytes = target.read_bytes()
+    try:
+        raw_bytes = target.read_bytes()
+    except OSError as exc:
+        raise ProviderPolicyValidationError(
+            f"cannot read contract fixtures: {exc}"
+        ) from exc
     fixture_hash = hashlib.sha256(raw_bytes).hexdigest()
     try:
         decoded_raw = cast(object, json.loads(raw_bytes.decode("utf-8")))

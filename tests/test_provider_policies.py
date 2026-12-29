@@ -279,3 +279,15 @@ def test_malformed_template_pack_and_fixture_fail_closed(tmp_path: Path) -> None
     bad_fixture.write_text(json.dumps({"scenarios": [{}]}), encoding="utf-8")
     with pytest.raises(policy.ProviderPolicyValidationError, match="missing required"):
         policy.replay_contract_fixtures(fixtures_path=bad_fixture)
+
+    with pytest.raises(policy.ProviderPolicyValidationError, match="cannot read"):
+        policy.load_provider_template_pack(tmp_path / "missing_pack.toml")
+    with pytest.raises(policy.ProviderPolicyValidationError, match="cannot read"):
+        policy.replay_contract_fixtures(fixtures_path=tmp_path / "missing_fix.json")
+
+    sanitized = policy.sanitize_source_record(
+        {"schema_version": "0.9", "symbol": "EQ_CORE"},
+        schema_version="1.0",
+    )
+    assert sanitized.record["schema_version"] == "1.0"
+    assert "schema_version" in sanitized.stripped_keys
