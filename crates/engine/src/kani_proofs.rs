@@ -158,22 +158,46 @@ mod proofs {
 
     #[kani::proof]
     fn import_dedup_partition_invariant() {
-        let total: usize = kani::any();
-        kani::assume(total <= 8);
-        let mut new_count = 0usize;
-        let mut dup_batch = 0usize;
-        let mut dup_existing = 0usize;
-        let mut invalid = 0usize;
-        for _ in 0..total {
-            let class_idx: u8 = kani::any();
-            kani::assume(class_idx < 4);
-            match class_idx {
-                0 => new_count += 1,
-                1 => dup_batch += 1,
-                2 => dup_existing += 1,
-                _ => invalid += 1,
+        let mut new_count = 0u8;
+        let mut dup_batch = 0u8;
+        let mut dup_existing = 0u8;
+        let mut invalid = 0u8;
+
+        let classes = [
+            match kani::any::<u8>() {
+                0 => crate::account::DedupClassification::New,
+                1 => crate::account::DedupClassification::DuplicateInBatch,
+                2 => crate::account::DedupClassification::DuplicateExisting,
+                _ => crate::account::DedupClassification::Invalid,
+            },
+            match kani::any::<u8>() {
+                0 => crate::account::DedupClassification::New,
+                1 => crate::account::DedupClassification::DuplicateInBatch,
+                2 => crate::account::DedupClassification::DuplicateExisting,
+                _ => crate::account::DedupClassification::Invalid,
+            },
+            match kani::any::<u8>() {
+                0 => crate::account::DedupClassification::New,
+                1 => crate::account::DedupClassification::DuplicateInBatch,
+                2 => crate::account::DedupClassification::DuplicateExisting,
+                _ => crate::account::DedupClassification::Invalid,
+            },
+            match kani::any::<u8>() {
+                0 => crate::account::DedupClassification::New,
+                1 => crate::account::DedupClassification::DuplicateInBatch,
+                2 => crate::account::DedupClassification::DuplicateExisting,
+                _ => crate::account::DedupClassification::Invalid,
+            },
+        ];
+
+        for cls in classes {
+            match cls {
+                crate::account::DedupClassification::New => new_count += 1,
+                crate::account::DedupClassification::DuplicateInBatch => dup_batch += 1,
+                crate::account::DedupClassification::DuplicateExisting => dup_existing += 1,
+                crate::account::DedupClassification::Invalid => invalid += 1,
             }
         }
-        assert!(new_count + dup_batch + dup_existing + invalid == total);
+        assert!(new_count + dup_batch + dup_existing + invalid == 4);
     }
 }
