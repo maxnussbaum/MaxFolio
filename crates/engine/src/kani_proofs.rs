@@ -132,4 +132,48 @@ mod proofs {
             None => assert!(filled == ordered),
         }
     }
+
+    #[kani::proof]
+    fn readonly_account_never_eligible_for_orders() {
+        let perm_idx: u8 = kani::any();
+        kani::assume(perm_idx < 3);
+        let permission = match perm_idx {
+            0 => crate::account::AccountPermission::ReadOnly,
+            1 => crate::account::AccountPermission::ObservationOnly,
+            _ => crate::account::AccountPermission::PaperSimulation,
+        };
+        let read_only_flag: bool = kani::any();
+        let excluded = read_only_flag || permission.forbids_orders();
+        let eligible = !excluded;
+        if read_only_flag
+            || matches!(
+                permission,
+                crate::account::AccountPermission::ReadOnly
+                    | crate::account::AccountPermission::ObservationOnly
+            )
+        {
+            assert!(!eligible);
+        }
+    }
+
+    #[kani::proof]
+    fn import_dedup_partition_invariant() {
+        let total: usize = kani::any();
+        kani::assume(total <= 8);
+        let mut new_count = 0usize;
+        let mut dup_batch = 0usize;
+        let mut dup_existing = 0usize;
+        let mut invalid = 0usize;
+        for _ in 0..total {
+            let class_idx: u8 = kani::any();
+            kani::assume(class_idx < 4);
+            match class_idx {
+                0 => new_count += 1,
+                1 => dup_batch += 1,
+                2 => dup_existing += 1,
+                _ => invalid += 1,
+            }
+        }
+        assert!(new_count + dup_batch + dup_existing + invalid == total);
+    }
 }

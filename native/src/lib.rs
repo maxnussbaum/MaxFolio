@@ -2659,6 +2659,74 @@ fn sim_run_dst_json(config_json: &str) -> PyResult<String> {
     serde_json::to_string(&report).map_err(|err| PyValueError::new_err(err.to_string()))
 }
 
+#[derive(serde::Deserialize)]
+struct AccountClassifyImportInput {
+    candidates: Vec<maxfolio_engine::account::ImportCandidateRow>,
+    #[serde(default)]
+    existing_fingerprints: std::collections::BTreeSet<String>,
+}
+
+#[pyfunction]
+fn account_classify_import_json(payload_json: &str) -> PyResult<String> {
+    let input: AccountClassifyImportInput = serde_json::from_str(payload_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid import payload: {err}")))?;
+    let summary = maxfolio_engine::account::classify_import_batch(
+        &input.candidates,
+        &input.existing_fingerprints,
+    );
+    serde_json::to_string(&summary).map_err(|err| PyValueError::new_err(err.to_string()))
+}
+
+#[derive(serde::Deserialize)]
+struct AccountEligibilityPayload {
+    account: maxfolio_engine::account::AccountRecordLite,
+    order: maxfolio_engine::types::OrderRequest,
+    provider_id: String,
+    mode: maxfolio_domain::ExecutionMode,
+    #[serde(default)]
+    day_context: Option<maxfolio_domain::InstrumentDayContext>,
+}
+
+#[pyfunction]
+fn account_evaluate_order_eligibility_json(payload_json: &str) -> PyResult<String> {
+    let input: AccountEligibilityPayload = serde_json::from_str(payload_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid eligibility payload: {err}")))?;
+    let template = maxfolio_engine::provider::builtin_provider_template(&input.provider_id)
+        .map_err(engine_err)?;
+    let result = maxfolio_engine::account::evaluate_account_order_eligibility(
+        maxfolio_engine::account::AccountOrderEligibilityInput {
+            account: &input.account,
+            order: &input.order,
+            template: &template,
+            mode: input.mode,
+            day_context: input.day_context.as_ref(),
+        },
+    );
+    serde_json::to_string(&result).map_err(|err| PyValueError::new_err(err.to_string()))
+}
+
+#[derive(serde::Deserialize)]
+struct AccountAggregatePayload {
+    accounts: Vec<maxfolio_engine::account::AccountRecordLite>,
+    positions: Vec<maxfolio_engine::account::AggregationPositionInput>,
+    cash_balances: Vec<maxfolio_engine::account::AggregationCashInput>,
+    base_currency: String,
+}
+
+#[pyfunction]
+fn account_aggregate_json(payload_json: &str) -> PyResult<String> {
+    let input: AccountAggregatePayload = serde_json::from_str(payload_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid aggregate payload: {err}")))?;
+    let result = maxfolio_engine::account::aggregate_accounts_for_reporting(
+        &input.accounts,
+        &input.positions,
+        &input.cash_balances,
+        &input.base_currency,
+    )
+    .map_err(PyValueError::new_err)?;
+    serde_json::to_string(&result).map_err(|err| PyValueError::new_err(err.to_string()))
+}
+
 #[pymodule]
 fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("VERSION", maxfolio_domain::VERSION)?;
@@ -2750,5 +2818,11 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(sim_reconcile_snapshot_json, m)?)?;
     m.add_function(wrap_pyfunction!(sim_flush_pending_fills_json, m)?)?;
     m.add_function(wrap_pyfunction!(sim_run_dst_json, m)?)?;
+    m.add_function(wrap_pyfunction!(account_classify_import_json, m)?)?;
+    m.add_function(wrap_pyfunction!(
+        account_evaluate_order_eligibility_json,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(account_aggregate_json, m)?)?;
     Ok(())
 }

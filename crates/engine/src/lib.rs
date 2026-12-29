@@ -1,5 +1,6 @@
 //! Shared provider-agnostic execution & brokerage contract (`Q488`, `M06a`).
 
+pub mod account;
 pub mod approval;
 pub mod cost_and_slice;
 pub mod dag;
@@ -10,6 +11,13 @@ pub mod provider;
 pub mod state_machine;
 pub mod types;
 
+pub use account::{
+    AccountAggregationResult, AccountOrderEligibilityInput, AccountPermission, AccountRecordLite,
+    AggregatedSymbolHolding, AggregationCashInput, AggregationPositionInput, ClassifiedImportRow,
+    DedupClassification, HistoryCompletenessFlag, ImportCandidateRow, ImportPreviewSummary,
+    aggregate_accounts_for_reporting, classify_import_batch, compute_import_row_fingerprint,
+    evaluate_account_order_eligibility,
+};
 pub use approval::{PlanApproval, verify_plan_approval};
 pub use cost_and_slice::{
     CostModelConfig, PredictedCost, RealizedCost, SliceChild, SlicePlan, compare_costs,

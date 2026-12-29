@@ -1,6 +1,540 @@
 {
   "components": {
     "schemas": {
+      "AccountCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Account Id",
+            "type": "string"
+          },
+          "base_currency": {
+            "default": "USD",
+            "maxLength": 8,
+            "minLength": 3,
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "environment": {
+            "default": "shadow",
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "history_completeness": {
+            "default": "unverified",
+            "enum": [
+              "complete",
+              "partial",
+              "missing_gap",
+              "unverified"
+            ],
+            "title": "History Completeness",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "owner_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Owner Id",
+            "type": "string"
+          },
+          "permission_level": {
+            "default": "read_only",
+            "enum": [
+              "read_only",
+              "observation_only",
+              "paper_simulation"
+            ],
+            "title": "Permission Level",
+            "type": "string"
+          },
+          "provider_id": {
+            "default": "manual_direct_v1",
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "tax_type_id": {
+            "default": "manual_tracking",
+            "title": "Tax Type Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "owner_id",
+          "label"
+        ],
+        "title": "AccountCreateRequest",
+        "type": "object"
+      },
+      "AccountDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "base_currency": {
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "history_completeness": {
+            "enum": [
+              "complete",
+              "partial",
+              "missing_gap",
+              "unverified"
+            ],
+            "title": "History Completeness",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "owner_id": {
+            "title": "Owner Id",
+            "type": "string"
+          },
+          "permission_level": {
+            "enum": [
+              "read_only",
+              "observation_only",
+              "paper_simulation"
+            ],
+            "title": "Permission Level",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "read_only": {
+            "title": "Read Only",
+            "type": "boolean"
+          },
+          "tax_type_id": {
+            "title": "Tax Type Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "owner_id",
+          "group_id",
+          "provider_id",
+          "label",
+          "tax_type_id",
+          "permission_level",
+          "read_only",
+          "environment",
+          "base_currency",
+          "history_completeness",
+          "last_synced_at",
+          "created_at"
+        ],
+        "title": "AccountDTO",
+        "type": "object"
+      },
+      "AccountEligibilityCheckRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "execution_mode": {
+            "default": "local_simulation",
+            "title": "Execution Mode",
+            "type": "string"
+          },
+          "expected_price": {
+            "default": "100",
+            "title": "Expected Price",
+            "type": "string"
+          },
+          "limit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Price"
+          },
+          "order_type": {
+            "default": "market",
+            "enum": [
+              "market",
+              "limit"
+            ],
+            "title": "Order Type",
+            "type": "string"
+          },
+          "provider_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Id"
+          },
+          "quantity": {
+            "default": "1",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "symbol": {
+            "default": "EQ_CORE",
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "title": "AccountEligibilityCheckRequest",
+        "type": "object"
+      },
+      "AccountEligibilityCheckResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "eligible": {
+            "title": "Eligible",
+            "type": "boolean"
+          },
+          "manual_fallback_guidance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manual Fallback Guidance"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "template_version": {
+            "title": "Template Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "eligible",
+          "provider_id",
+          "template_version",
+          "reasons"
+        ],
+        "title": "AccountEligibilityCheckResponse",
+        "type": "object"
+      },
+      "AccountGroupCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "default_environment": {
+            "default": "shadow",
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Default Environment",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "group_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Group Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "read_only_constraint": {
+            "default": true,
+            "title": "Read Only Constraint",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "group_id",
+          "name"
+        ],
+        "title": "AccountGroupCreateRequest",
+        "type": "object"
+      },
+      "AccountGroupDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "default_environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Default Environment",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "read_only_constraint": {
+            "title": "Read Only Constraint",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "group_id",
+          "name",
+          "read_only_constraint",
+          "default_environment",
+          "description",
+          "created_at"
+        ],
+        "title": "AccountGroupDTO",
+        "type": "object"
+      },
+      "AggregateAccountsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "account_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Account Ids",
+            "type": "array"
+          },
+          "base_currency": {
+            "default": "USD",
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "cash_balances": {
+            "items": {
+              "$ref": "#/components/schemas/CashBalanceItem"
+            },
+            "title": "Cash Balances",
+            "type": "array"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          }
+        },
+        "title": "AggregateAccountsRequest",
+        "type": "object"
+      },
+      "AggregateAccountsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "base_currency": {
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "by_symbol": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AggregatedSymbolDTO"
+            },
+            "title": "By Symbol",
+            "type": "object"
+          },
+          "completeness_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Completeness Warnings",
+            "type": "array"
+          },
+          "eligible_for_orders": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Eligible For Orders",
+            "type": "array"
+          },
+          "excluded_from_orders": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Excluded From Orders",
+            "type": "array"
+          },
+          "included_account_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Included Account Ids",
+            "type": "array"
+          },
+          "proposed_orders_count": {
+            "title": "Proposed Orders Count",
+            "type": "integer"
+          },
+          "total_cash_value": {
+            "title": "Total Cash Value",
+            "type": "string"
+          },
+          "total_positions_value": {
+            "title": "Total Positions Value",
+            "type": "string"
+          },
+          "total_value": {
+            "title": "Total Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "base_currency",
+          "included_account_ids",
+          "eligible_for_orders",
+          "excluded_from_orders",
+          "total_positions_value",
+          "total_cash_value",
+          "total_value",
+          "by_symbol",
+          "completeness_warnings",
+          "proposed_orders_count"
+        ],
+        "title": "AggregateAccountsResponse",
+        "type": "object"
+      },
+      "AggregatedSymbolDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Account Ids",
+            "type": "array"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "total_market_value": {
+            "title": "Total Market Value",
+            "type": "string"
+          },
+          "total_quantity": {
+            "title": "Total Quantity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "total_quantity",
+          "total_market_value",
+          "account_ids"
+        ],
+        "title": "AggregatedSymbolDTO",
+        "type": "object"
+      },
       "AlertPolicyDTO": {
         "additionalProperties": false,
         "properties": {
@@ -1626,6 +2160,30 @@
         "title": "CapabilityHealthDTO",
         "type": "object"
       },
+      "CashBalanceItem": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "default": "USD",
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "amount"
+        ],
+        "title": "CashBalanceItem",
+        "type": "object"
+      },
       "CashBalanceResponse": {
         "additionalProperties": false,
         "properties": {
@@ -1768,6 +2326,51 @@
           "updated_at"
         ],
         "title": "CheckpointDTO",
+        "type": "object"
+      },
+      "ClassifiedImportRowDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate": {
+            "$ref": "#/components/schemas/ImportCandidateDTO"
+          },
+          "classification": {
+            "enum": [
+              "new",
+              "duplicate_in_batch",
+              "duplicate_existing",
+              "invalid"
+            ],
+            "title": "Classification",
+            "type": "string"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "row_index": {
+            "title": "Row Index",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row_index",
+          "fingerprint",
+          "classification",
+          "candidate"
+        ],
+        "title": "ClassifiedImportRowDTO",
         "type": "object"
       },
       "ClearLockdownRequestDTO": {
@@ -4492,6 +5095,95 @@
         "title": "HostOwnershipLeaseDTO",
         "type": "object"
       },
+      "HouseholdOwnerCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "display_label": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Display Label",
+            "type": "string"
+          },
+          "is_primary": {
+            "default": false,
+            "title": "Is Primary",
+            "type": "boolean"
+          },
+          "owner_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Owner Id",
+            "type": "string"
+          },
+          "relationship": {
+            "default": "self",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Relationship",
+            "type": "string"
+          },
+          "visibility": {
+            "default": "visible",
+            "enum": [
+              "visible",
+              "masked",
+              "hidden"
+            ],
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "owner_id",
+          "display_label"
+        ],
+        "title": "HouseholdOwnerCreateRequest",
+        "type": "object"
+      },
+      "HouseholdOwnerDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "display_label": {
+            "title": "Display Label",
+            "type": "string"
+          },
+          "is_primary": {
+            "title": "Is Primary",
+            "type": "boolean"
+          },
+          "owner_id": {
+            "title": "Owner Id",
+            "type": "string"
+          },
+          "relationship": {
+            "title": "Relationship",
+            "type": "string"
+          },
+          "visibility": {
+            "enum": [
+              "visible",
+              "masked",
+              "hidden"
+            ],
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "owner_id",
+          "display_label",
+          "relationship",
+          "visibility",
+          "is_primary",
+          "created_at"
+        ],
+        "title": "HouseholdOwnerDTO",
+        "type": "object"
+      },
       "HouseholdVisibilityPolicyDTO": {
         "additionalProperties": false,
         "description": "Minimal Q408 visibility contract while keeping single-owner model (Q407).",
@@ -4522,6 +5214,295 @@
           "owner_id"
         ],
         "title": "HouseholdVisibilityPolicyDTO",
+        "type": "object"
+      },
+      "ImportCandidateDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "external_tx_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Tx Id"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "raw_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Error"
+          },
+          "row_index": {
+            "title": "Row Index",
+            "type": "integer"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "trade_date": {
+            "title": "Trade Date",
+            "type": "string"
+          },
+          "tx_kind": {
+            "title": "Tx Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row_index",
+          "account_id",
+          "tx_kind",
+          "quantity",
+          "amount",
+          "currency",
+          "trade_date"
+        ],
+        "title": "ImportCandidateDTO",
+        "type": "object"
+      },
+      "ImportCommitResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "committed_at": {
+            "title": "Committed At",
+            "type": "string"
+          },
+          "committed_rows": {
+            "title": "Committed Rows",
+            "type": "integer"
+          },
+          "import_id": {
+            "title": "Import Id",
+            "type": "string"
+          },
+          "invalid_rows": {
+            "title": "Invalid Rows",
+            "type": "integer"
+          },
+          "skipped_duplicate_rows": {
+            "title": "Skipped Duplicate Rows",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "previewed",
+              "committed",
+              "discarded"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "import_id",
+          "account_id",
+          "status",
+          "committed_rows",
+          "skipped_duplicate_rows",
+          "invalid_rows",
+          "committed_at"
+        ],
+        "title": "ImportCommitResponse",
+        "type": "object"
+      },
+      "ImportPreviewRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "completeness_flag": {
+            "default": "unverified",
+            "enum": [
+              "complete",
+              "partial",
+              "missing_gap",
+              "unverified"
+            ],
+            "title": "Completeness Flag",
+            "type": "string"
+          },
+          "content": {
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "content_encoding": {
+            "default": "utf8",
+            "enum": [
+              "utf8",
+              "base64"
+            ],
+            "title": "Content Encoding",
+            "type": "string"
+          },
+          "filename": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Filename",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "csv",
+              "xlsx",
+              "json",
+              "ofx"
+            ],
+            "title": "Format",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format",
+          "filename",
+          "content"
+        ],
+        "title": "ImportPreviewRequest",
+        "type": "object"
+      },
+      "ImportPreviewResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "committed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed At"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "duplicate_existing_rows": {
+            "title": "Duplicate Existing Rows",
+            "type": "integer"
+          },
+          "duplicate_in_batch_rows": {
+            "title": "Duplicate In Batch Rows",
+            "type": "integer"
+          },
+          "file_sha256": {
+            "title": "File Sha256",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "csv",
+              "xlsx",
+              "json",
+              "ofx"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "import_id": {
+            "title": "Import Id",
+            "type": "string"
+          },
+          "invalid_rows": {
+            "title": "Invalid Rows",
+            "type": "integer"
+          },
+          "new_rows": {
+            "title": "New Rows",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ClassifiedImportRowDTO"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "previewed",
+              "committed",
+              "discarded"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "total_rows": {
+            "title": "Total Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "import_id",
+          "account_id",
+          "format",
+          "filename",
+          "file_sha256",
+          "status",
+          "total_rows",
+          "new_rows",
+          "duplicate_in_batch_rows",
+          "duplicate_existing_rows",
+          "invalid_rows",
+          "rows",
+          "created_at"
+        ],
+        "title": "ImportPreviewResponse",
         "type": "object"
       },
       "IncidentDTO": {
@@ -6484,6 +7465,138 @@
         "title": "ModePolicyDTO",
         "type": "object"
       },
+      "OnboardingDraftCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "completed_step_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Completed Step Ids",
+            "type": "array"
+          },
+          "current_step_id": {
+            "default": "identity",
+            "title": "Current Step Id",
+            "type": "string"
+          },
+          "draft_values": {
+            "additionalProperties": true,
+            "title": "Draft Values",
+            "type": "object"
+          },
+          "schema_id": {
+            "default": "account_onboarding",
+            "title": "Schema Id",
+            "type": "string"
+          }
+        },
+        "title": "OnboardingDraftCreateRequest",
+        "type": "object"
+      },
+      "OnboardingDraftDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "completed_step_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Completed Step Ids",
+            "type": "array"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "current_step_id": {
+            "title": "Current Step Id",
+            "type": "string"
+          },
+          "draft_id": {
+            "title": "Draft Id",
+            "type": "string"
+          },
+          "draft_values": {
+            "additionalProperties": true,
+            "title": "Draft Values",
+            "type": "object"
+          },
+          "schema_content_hash": {
+            "title": "Schema Content Hash",
+            "type": "string"
+          },
+          "schema_id": {
+            "title": "Schema Id",
+            "type": "string"
+          },
+          "schema_version": {
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "in_progress",
+              "completed",
+              "discarded"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "draft_id",
+          "schema_id",
+          "schema_version",
+          "schema_content_hash",
+          "current_step_id",
+          "completed_step_ids",
+          "draft_values",
+          "status",
+          "updated_at",
+          "created_at"
+        ],
+        "title": "OnboardingDraftDTO",
+        "type": "object"
+      },
+      "OnboardingDraftUpdateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "completed_step_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Completed Step Ids",
+            "type": "array"
+          },
+          "current_step_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Current Step Id",
+            "type": "string"
+          },
+          "draft_values": {
+            "additionalProperties": true,
+            "title": "Draft Values",
+            "type": "object"
+          },
+          "schema_content_hash": {
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Schema Content Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema_content_hash",
+          "current_step_id"
+        ],
+        "title": "OnboardingDraftUpdateRequest",
+        "type": "object"
+      },
       "OperationBlockResponse": {
         "additionalProperties": false,
         "properties": {
@@ -6923,6 +8036,91 @@
         "title": "PortfolioValidateRequest",
         "type": "object"
       },
+      "PositionDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "as_of_date": {
+            "title": "As Of Date",
+            "type": "string"
+          },
+          "cost_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Basis"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "freshness_status": {
+            "title": "Freshness Status",
+            "type": "string"
+          },
+          "market_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Value"
+          },
+          "position_id": {
+            "title": "Position Id",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "source_import_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Import Id"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position_id",
+          "account_id",
+          "symbol",
+          "quantity",
+          "cost_basis",
+          "market_value",
+          "currency",
+          "as_of_date",
+          "source_import_id",
+          "freshness_status",
+          "updated_at"
+        ],
+        "title": "PositionDTO",
+        "type": "object"
+      },
       "PositionDesignationResponse": {
         "additionalProperties": false,
         "properties": {
@@ -7194,6 +8392,68 @@
           "policy_version"
         ],
         "title": "PositionProjectionResponse",
+        "type": "object"
+      },
+      "PositionUpsertRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of_date": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "As Of Date",
+            "type": "string"
+          },
+          "cost_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Basis"
+          },
+          "currency": {
+            "default": "USD",
+            "maxLength": 8,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "freshness_status": {
+            "default": "fresh",
+            "title": "Freshness Status",
+            "type": "string"
+          },
+          "market_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Value"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "symbol": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "quantity",
+          "as_of_date"
+        ],
+        "title": "PositionUpsertRequest",
         "type": "object"
       },
       "PostJournalRequest": {
@@ -7632,6 +8892,71 @@
           "allowlisted_key_count"
         ],
         "title": "PrivacySelfCheckDTO",
+        "type": "object"
+      },
+      "ProviderDescriptor": {
+        "additionalProperties": false,
+        "properties": {
+          "adapter_kind": {
+            "enum": [
+              "manual_direct",
+              "synthetic_paper",
+              "synthetic_shadow"
+            ],
+            "title": "Adapter Kind",
+            "type": "string"
+          },
+          "allowed_environments": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Environments",
+            "type": "array"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "read_only": {
+            "title": "Read Only",
+            "type": "boolean"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "supported_import_formats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Supported Import Formats",
+            "type": "array"
+          },
+          "supports_live_credentials": {
+            "title": "Supports Live Credentials",
+            "type": "boolean"
+          },
+          "template_version": {
+            "title": "Template Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider_id",
+          "template_version",
+          "display_name",
+          "adapter_kind",
+          "read_only",
+          "supports_live_credentials",
+          "allowed_environments",
+          "supported_import_formats",
+          "summary"
+        ],
+        "title": "ProviderDescriptor",
         "type": "object"
       },
       "ProxyLinkInputDTO": {
@@ -11253,6 +12578,210 @@
         "title": "TaxLotResponse",
         "type": "object"
       },
+      "TaxTypeDescriptor": {
+        "additionalProperties": false,
+        "properties": {
+          "allows_paper_simulation": {
+            "title": "Allows Paper Simulation",
+            "type": "boolean"
+          },
+          "allows_tax_lots": {
+            "title": "Allows Tax Lots",
+            "type": "boolean"
+          },
+          "default_read_only": {
+            "title": "Default Read Only",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "tax_advantaged": {
+            "title": "Tax Advantaged",
+            "type": "boolean"
+          },
+          "tax_type_id": {
+            "title": "Tax Type Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tax_type_id",
+          "label",
+          "tax_advantaged",
+          "default_read_only",
+          "allows_paper_simulation",
+          "allows_tax_lots",
+          "description"
+        ],
+        "title": "TaxTypeDescriptor",
+        "type": "object"
+      },
+      "TaxTypePackResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "effective_date": {
+            "title": "Effective Date",
+            "type": "string"
+          },
+          "is_synthetic": {
+            "title": "Is Synthetic",
+            "type": "boolean"
+          },
+          "pack_id": {
+            "title": "Pack Id",
+            "type": "string"
+          },
+          "provenance_source": {
+            "title": "Provenance Source",
+            "type": "string"
+          },
+          "tax_types": {
+            "items": {
+              "$ref": "#/components/schemas/TaxTypeDescriptor"
+            },
+            "title": "Tax Types",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pack_id",
+          "version",
+          "effective_date",
+          "provenance_source",
+          "content_hash",
+          "is_synthetic",
+          "tax_types"
+        ],
+        "title": "TaxTypePackResponse",
+        "type": "object"
+      },
+      "TransactionDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "completeness_flag": {
+            "enum": [
+              "complete",
+              "partial",
+              "missing_gap",
+              "unverified"
+            ],
+            "title": "Completeness Flag",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "external_tx_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Tx Id"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "recorded_at": {
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "source_import_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Import Id"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "trade_date": {
+            "title": "Trade Date",
+            "type": "string"
+          },
+          "transaction_id": {
+            "title": "Transaction Id",
+            "type": "string"
+          },
+          "tx_kind": {
+            "title": "Tx Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "transaction_id",
+          "account_id",
+          "fingerprint",
+          "tx_kind",
+          "symbol",
+          "quantity",
+          "price",
+          "amount",
+          "currency",
+          "trade_date",
+          "external_tx_id",
+          "source_import_id",
+          "completeness_flag",
+          "recorded_at"
+        ],
+        "title": "TransactionDTO",
+        "type": "object"
+      },
       "TriggerEmergencyStopRequest": {
         "additionalProperties": false,
         "properties": {
@@ -12210,6 +13739,803 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/accounts": {
+      "get": {
+        "operationId": "listAccounts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AccountDTO"
+                  },
+                  "title": "Response Listaccounts",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "List Accounts Route"
+      },
+      "post": {
+        "operationId": "createAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Referenced owner or group not found"
+          },
+          "422": {
+            "description": "Account configuration violated invariant"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Create Account Route"
+      }
+    },
+    "/api/v1/accounts/aggregate": {
+      "post": {
+        "operationId": "aggregateAccounts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AggregateAccountsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AggregateAccountsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid aggregation request or currency mismatch"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Aggregate Accounts Route"
+      }
+    },
+    "/api/v1/accounts/groups": {
+      "get": {
+        "operationId": "listAccountGroups",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AccountGroupDTO"
+                  },
+                  "title": "Response Listaccountgroups",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "List Account Groups Route"
+      },
+      "post": {
+        "operationId": "createAccountGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountGroupCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountGroupDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid account group request"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Create Account Group Route"
+      }
+    },
+    "/api/v1/accounts/onboarding/drafts": {
+      "get": {
+        "operationId": "listOnboardingDrafts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OnboardingDraftDTO"
+                  },
+                  "title": "Response Listonboardingdrafts",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "List Onboarding Drafts Route"
+      },
+      "post": {
+        "operationId": "createOnboardingDraft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingDraftCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingDraftDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid onboarding draft request"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Create Onboarding Draft Route"
+      }
+    },
+    "/api/v1/accounts/onboarding/drafts/{draft_id}": {
+      "put": {
+        "operationId": "updateOnboardingDraft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingDraftUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingDraftDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Draft not found"
+          },
+          "422": {
+            "description": "Schema content hash mismatch or invalid payload"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Update Onboarding Draft Route"
+      }
+    },
+    "/api/v1/accounts/onboarding/drafts/{draft_id}/complete": {
+      "post": {
+        "operationId": "completeOnboardingDraft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingDraftDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Draft not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Complete Onboarding Draft Route"
+      }
+    },
+    "/api/v1/accounts/owners": {
+      "get": {
+        "operationId": "listHouseholdOwners",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HouseholdOwnerDTO"
+                  },
+                  "title": "Response Listhouseholdowners",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "List Household Owners Route"
+      },
+      "post": {
+        "operationId": "createHouseholdOwner",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HouseholdOwnerCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdOwnerDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid owner request"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Create Household Owner Route"
+      }
+    },
+    "/api/v1/accounts/providers": {
+      "get": {
+        "operationId": "listAccountProviders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderDescriptor"
+                  },
+                  "title": "Response Listaccountproviders",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Account Providers Route"
+      }
+    },
+    "/api/v1/accounts/tax-types": {
+      "get": {
+        "operationId": "getAccountTaxTypes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxTypePackResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Account Tax Types Route"
+      }
+    },
+    "/api/v1/accounts/{account_id}": {
+      "get": {
+        "operationId": "getAccount",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Account not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Account Route"
+      }
+    },
+    "/api/v1/accounts/{account_id}/eligibility-check": {
+      "post": {
+        "operationId": "checkAccountOrderEligibility",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountEligibilityCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountEligibilityCheckResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Account not found"
+          },
+          "422": {
+            "description": "Invalid eligibility check request"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Check Account Order Eligibility Route"
+      }
+    },
+    "/api/v1/accounts/{account_id}/imports": {
+      "get": {
+        "operationId": "listAccountImports",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ImportPreviewResponse"
+                  },
+                  "title": "Response Listaccountimports",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Account not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "List Account Imports Route"
+      }
+    },
+    "/api/v1/accounts/{account_id}/imports/preview": {
+      "post": {
+        "operationId": "previewAccountImport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreviewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Account not found"
+          },
+          "422": {
+            "description": "Malformed or oversized import payload"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Preview Account Import Route"
+      }
+    },
+    "/api/v1/accounts/{account_id}/imports/{import_id}/commit": {
+      "post": {
+        "operationId": "commitAccountImport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Import Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportCommitResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Account or import batch not found"
+          },
+          "422": {
+            "description": "Import batch cannot be committed"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Commit Account Import Route"
+      }
+    },
+    "/api/v1/accounts/{account_id}/positions": {
+      "get": {
+        "operationId": "listAccountPositions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PositionDTO"
+                  },
+                  "title": "Response Listaccountpositions",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Account not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "List Account Positions Route"
+      },
+      "post": {
+        "operationId": "upsertAccountPosition",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PositionUpsertRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Account not found"
+          },
+          "422": {
+            "description": "Invalid position request"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Upsert Account Position Route"
+      }
+    },
+    "/api/v1/accounts/{account_id}/transactions": {
+      "get": {
+        "operationId": "listAccountTransactions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TransactionDTO"
+                  },
+                  "title": "Response Listaccounttransactions",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Account not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "List Account Transactions Route"
+      }
+    },
     "/api/v1/calendars/events": {
       "get": {
         "operationId": "listCalendarEvents",

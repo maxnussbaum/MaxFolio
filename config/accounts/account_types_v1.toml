@@ -1,0 +1,79 @@
+schema_version = "1.0"
+pack_id = "account_types_v1"
+version = "1.0.0"
+effective_date = "2026-01-01"
+provenance_source = "synthetic_account_types_fixture_v1"
+description = "Declarative, data-only catalog of extensible account and tax treatment types (Q113, ADR 016). No embedded scripts or personal data."
+is_synthetic = true
+
+[[tax_types]]
+tax_type_id = "taxable_individual"
+label = "Taxable Individual"
+tax_advantaged = false
+default_read_only = true
+allows_paper_simulation = true
+allows_tax_lots = true
+description = "Standard individual taxable brokerage account."
+
+[[tax_types]]
+tax_type_id = "taxable_joint"
+label = "Taxable Joint"
+tax_advantaged = false
+default_read_only = true
+allows_paper_simulation = true
+allows_tax_lots = true
+description = "Jointly owned taxable brokerage account for household modeling."
+
+[[tax_types]]
+tax_type_id = "traditional_ira"
+label = "Traditional IRA"
+tax_advantaged = true
+default_read_only = true
+allows_paper_simulation = true
+allows_tax_lots = false
+description = "Tax-deferred individual retirement account."
+
+[[tax_types]]
+tax_type_id = "roth_ira"
+label = "Roth IRA"
+tax_advantaged = true
+default_read_only = true
+allows_paper_simulation = true
+allows_tax_lots = false
+description = "After-tax retirement account with tax-free qualified growth."
+
+[[tax_types]]
+tax_type_id = "401k"
+label = "Employer 401(k)"
+tax_advantaged = true
+default_read_only = true
+allows_paper_simulation = false
+allows_tax_lots = false
+description = "Employer-sponsored retirement plan; tracked read-only by default."
+
+[[tax_types]]
+tax_type_id = "hsa"
+label = "Health Savings Account (HSA)"
+tax_advantaged = true
+default_read_only = true
+allows_paper_simulation = false
+allows_tax_lots = false
+description = "Tax-advantaged health savings account; tracked read-only by default."
+
+[[tax_types]]
+tax_type_id = "trust"
+label = "Trust Account"
+tax_advantaged = false
+default_read_only = true
+allows_paper_simulation = false
+allows_tax_lots = true
+description = "Fiduciary trust account with explicit household ownership relations."
+
+[[tax_types]]
+tax_type_id = "manual_tracking"
+label = "Manual Tracking (External)"
+tax_advantaged = false
+default_read_only = true
+allows_paper_simulation = false
+allows_tax_lots = true
+description = "Manually maintained external account for visibility and aggregation only."

@@ -270,11 +270,13 @@ Evidence crates/domain/src/holdings_macro.rs · migrations/versions/0016_holding
 
 ### M08a · Onboard manual and direct accounts
 
-Accounts · P1 · L · **planned** · Issue #40 · Epics E12
+Accounts · P1 · L · **verified-local** · Issue #40 · Epics E12
 
 Resume a plain-language wizard, preview duplicate imports and aggregate a read-only account without generating orders for it.
 
 Requires M03d, M05b, M07a. Decisions 2 5 36 45 107-119 332-337 407-408.
+
+Evidence config/accounts/account_types_v1.toml · crates/engine/src/account.rs · crates/engine/src/kani_proofs.rs · crates/engine/tests/account_test.rs · migrations/versions/0020_accounts_and_onboarding.py · backend/maxfolio/account_imports.py · backend/maxfolio/accounts.py · backend/maxfolio/providers/alpaca.py · backend/maxfolio/providers/public.py · backend/maxfolio/providers/manual.py · tests/test_accounts.py · tests/test_account_imports.py · tests/test_providers.py · frontend/src/AccountsPanel.tsx · frontend/src/AccountsPanel.test.tsx
 
 ### M08b · Validate provider policies
 
