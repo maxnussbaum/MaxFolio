@@ -3906,7 +3906,9 @@ class HouseholdOwnerRecord(Base):
     display_label: Mapped[str] = mapped_column(String(128), nullable=False)
     relationship: Mapped[str] = mapped_column(String(64), nullable=False)
     visibility: Mapped[str] = mapped_column(String(16), nullable=False)
-    is_primary: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_primary: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
@@ -3924,10 +3926,12 @@ class AccountGroupRecord(Base):
     group_id: Mapped[str] = mapped_column(String(128), primary_key=True)
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     read_only_constraint: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=True
+        Boolean, nullable=False, default=True, server_default=text("true")
     )
     default_environment: Mapped[str] = mapped_column(String(16), nullable=False)
-    description: Mapped[str] = mapped_column(String(512), nullable=False, default="")
+    description: Mapped[str] = mapped_column(
+        String(512), nullable=False, default="", server_default=text("''")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
@@ -3973,11 +3977,16 @@ class AccountRecord(Base):
     label: Mapped[str] = mapped_column(String(128), nullable=False)
     tax_type_id: Mapped[str] = mapped_column(String(64), nullable=False)
     permission_level: Mapped[str] = mapped_column(String(32), nullable=False)
-    read_only: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    read_only: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
     environment: Mapped[str] = mapped_column(String(16), nullable=False)
     base_currency: Mapped[str] = mapped_column(String(8), nullable=False)
     history_completeness: Mapped[str] = mapped_column(
-        String(24), nullable=False, default="unverified"
+        String(24),
+        nullable=False,
+        default="unverified",
+        server_default=text("'unverified'"),
     )
     last_synced_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -4126,7 +4135,10 @@ class AccountTransactionRecord(Base):
         nullable=True,
     )
     completeness_flag: Mapped[str] = mapped_column(
-        String(24), nullable=False, default="unverified"
+        String(24),
+        nullable=False,
+        default="unverified",
+        server_default=text("'unverified'"),
     )
     recorded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False

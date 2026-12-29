@@ -370,6 +370,14 @@ def create_household_owner(
     )
 
 
+def _mask_owner_label(label: str, visibility: str) -> str:
+    if visibility == "hidden":
+        return "Hidden"
+    if visibility == "masked":
+        return "••••"
+    return label
+
+
 def list_household_owners(db: Session) -> list[HouseholdOwnerDTO]:
     rows = db.scalars(
         select(HouseholdOwnerRecord).order_by(HouseholdOwnerRecord.created_at.asc())
@@ -377,11 +385,7 @@ def list_household_owners(db: Session) -> list[HouseholdOwnerDTO]:
     return [
         HouseholdOwnerDTO(
             owner_id=r.owner_id,
-            display_label="Hidden"
-            if r.visibility == "hidden"
-            else "••••"
-            if r.visibility == "masked"
-            else r.display_label,
+            display_label=_mask_owner_label(r.display_label, r.visibility),
             relationship=r.relationship,
             visibility=cast(OwnerVisibility, r.visibility),
             is_primary=r.is_primary,

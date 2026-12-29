@@ -6810,7 +6810,7 @@ export type completeOnboardingDraftResponse404 = {
 }
 
 export type completeOnboardingDraftResponse422 = {
-  data: HTTPValidationError
+  data: void
   status: 422
 }
 
@@ -6863,7 +6863,7 @@ export const completeOnboardingDraft = async (draftId: string, options?: Request
 
 export const getCompleteOnboardingDraftMutationKey = () => ['completeOnboardingDraft'] as const;
 
-export const getCompleteOnboardingDraftMutationOptions = <TError = void | HTTPValidationError,
+export const getCompleteOnboardingDraftMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeOnboardingDraft>>, TError,CompleteOnboardingDraftMutationVariables, TContext>, fetch?: RequestInit}
 ): UseMutationOptions<Awaited<ReturnType<typeof completeOnboardingDraft>>, TError,CompleteOnboardingDraftMutationVariables, TContext> => {
 
@@ -6892,11 +6892,11 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
     export type CompleteOnboardingDraftMutationResult = NonNullable<Awaited<ReturnType<typeof completeOnboardingDraft>>>
 
-    export type CompleteOnboardingDraftMutationError = void | HTTPValidationError
+    export type CompleteOnboardingDraftMutationError = void
     export type CompleteOnboardingDraftMutationVariables = {draftId: string}
 
     /** @summary Complete Onboarding Draft Route */
-export const useCompleteOnboardingDraft = <TError = void | HTTPValidationError,
+export const useCompleteOnboardingDraft = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeOnboardingDraft>>, TError,CompleteOnboardingDraftMutationVariables, TContext>, fetch?: RequestInit}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof completeOnboardingDraft>>,

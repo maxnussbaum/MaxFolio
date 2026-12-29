@@ -4203,6 +4203,7 @@ def update_onboarding_draft_route(
     response_model=OnboardingDraftDTO,
     responses={
         404: {"description": "Draft not found"},
+        422: {"description": "Draft could not be completed"},
         503: {"description": "Persistence unavailable"},
     },
 )
@@ -4214,6 +4215,8 @@ def complete_onboarding_draft_route(
             return complete_onboarding_draft(session, draft_id)
     except AccountNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
+    except AccountValidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
 

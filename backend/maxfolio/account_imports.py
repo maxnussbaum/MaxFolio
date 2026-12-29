@@ -159,6 +159,12 @@ def _normalize_row(
         trade_date = str(norm.get("trade_date") or norm.get("date") or "").strip()
         if not trade_date:
             raise ImportFormatError("missing trade_date")
+        try:
+            datetime.strptime(trade_date, "%Y-%m-%d")
+        except ValueError as exc:
+            raise ImportFormatError(
+                f"invalid trade_date format {trade_date!r}; expected YYYY-MM-DD"
+            ) from exc
 
         ext_raw = norm.get("external_tx_id") or norm.get("fitid") or norm.get("tx_id")
         ext_id = (
