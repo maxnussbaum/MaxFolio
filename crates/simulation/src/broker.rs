@@ -542,18 +542,29 @@ impl LocalBrokerSimulator {
         let saved_fault =
             std::mem::replace(&mut self.fault_profile.next_fill_fault, FaultAction::None);
         let mut applied_count = 0usize;
+        let mut iter = batch.into_iter();
         let result = (|| -> Result<usize, EngineError> {
-            for fill in batch {
-                let (_snap, _f, applied, _fe) = self.execute_fill(
+            while let Some(fill) = iter.next() {
+                match self.execute_fill(
                     &fill.order_id,
                     fill.quantity,
                     fill.price,
                     fill.fee,
                     fill.executed_at,
-                    Some(fill.fill_id),
-                )?;
-                if applied {
-                    applied_count = applied_count.saturating_add(1);
+                    Some(fill.fill_id.clone()),
+                ) {
+                    Ok((_snap, _f, applied, _fe)) => {
+                        if applied {
+                            applied_count = applied_count.saturating_add(1);
+                        }
+                    }
+                    Err(err) => {
+                        let mut remaining = Vec::new();
+                        remaining.push(fill);
+                        remaining.extend(iter);
+                        self.pending_fills.extend(remaining);
+                        return Err(err);
+                    }
                 }
             }
             Ok(applied_count)

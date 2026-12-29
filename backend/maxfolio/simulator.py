@@ -507,7 +507,7 @@ def submit_sim_order(session: Session, dto: SimOrderSubmitDTO) -> SimOrderDTO:
             "local_simulation",
             None,
         )
-        elig = cast(dict[str, object], json.loads(elig_raw))
+        elig = _parse_native_dict(elig_raw)
         if not elig.get("eligible", False):
             raise SimulatorError(f"order ineligible: {elig.get('reasons')}")
 
@@ -531,7 +531,10 @@ def submit_sim_order(session: Session, dto: SimOrderSubmitDTO) -> SimOrderDTO:
     now = _parse_utc(submitted_at)
     account.checkpoint_json = checkpoint
     account.cash_balance = str(checkpoint.get("cash_balance", account.cash_balance))
-    account.sequence_no = _safe_seq(checkpoint, account.sequence_no)
+    # Guarantee a strictly monotonic fencing_token per simulated account even when
+    # the native checkpoint sequence does not advance on order submission.
+    next_seq = max(account.sequence_no + 1, _safe_seq(checkpoint, account.sequence_no))
+    account.sequence_no = next_seq
     account.updated_at = now
 
     row = SimOrderRecord(
@@ -556,7 +559,7 @@ def submit_sim_order(session: Session, dto: SimOrderSubmitDTO) -> SimOrderDTO:
         realized_cost_json=None,
         depends_on_json=list(dto.depends_on),
         lease_scope_key=f"sim:{dto.account_id}:{dto.client_order_id}",
-        fencing_token=account.sequence_no + 1,
+        fencing_token=next_seq,
         submission_unknown=bool(order_snap.get("submission_unknown", False)),
         created_at=now,
         updated_at=now,
@@ -824,7 +827,7 @@ def reconcile_sim_after_interruption(
 
     for oid in reconciled_ids:
         order_row = session.get(SimOrderRecord, oid)
-        if order_row is not None:
+        if order_row is not None and order_row.account_id == dto.account_id:
             order_row.submission_unknown = False
             orders_map = checkpoint.get("orders", {})
             if isinstance(orders_map, dict) and oid in orders_map:

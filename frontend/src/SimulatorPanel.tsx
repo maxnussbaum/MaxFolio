@@ -41,13 +41,16 @@ export function SimulatorPanel() {
   const [busy, setBusy] = React.useState(false)
 
   const refresh = React.useCallback(async () => {
+    let failed = false
     const [ordRes, evRes] = await Promise.all([
       listSimulatorOrders({ account_id: DEFAULT_ACCOUNT_ID }).catch((err) => {
         console.error('simulator orders refresh failed', err)
+        failed = true
         return null
       }),
       listSimulatorEvents({ account_id: DEFAULT_ACCOUNT_ID, limit: 20 }).catch((err) => {
         console.error('simulator events refresh failed', err)
+        failed = true
         return null
       }),
     ])
@@ -56,6 +59,9 @@ export function SimulatorPanel() {
     }
     if (evRes?.status === 200) {
       setEvents(evRes.data)
+    }
+    if (failed) {
+      setError('Failed to refresh simulator data.')
     }
   }, [])
 
