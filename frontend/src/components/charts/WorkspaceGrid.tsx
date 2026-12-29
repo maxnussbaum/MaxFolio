@@ -145,13 +145,13 @@ export function WorkspaceGrid() {
   }
 
   return (
-    <div ref={containerRef} className="w-full min-w-0">
+    <div ref={containerRef} className="w-full min-w-0 max-w-full overflow-hidden">
       <div role="status" aria-live="polite" className="sr-only">
         {announcement}
       </div>
       {mounted && (
         <ResponsiveGridLayout
-          width={width}
+          width={Math.max(1, width)}
           layouts={{ lg: lgLayout, md: mdLayout, sm: smLayout }}
           breakpoints={{ lg: 1024, md: 680, sm: 0 }}
           cols={{ lg: 12, md: 6, sm: 1 }}

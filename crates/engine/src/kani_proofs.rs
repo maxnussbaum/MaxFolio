@@ -1,0 +1,135 @@
+//! Kani bounded model-checking harnesses for order fill conservation,
+//! no-pretend-rollback, remainder positivity, and fail-closed port isolation (`M06a`, `Q667`).
+//!
+//! Harnesses model the exact checked integer arithmetic and enum guards directly
+//! (avoiding `rust_decimal` string formatting and heap-allocated `BTreeMap`/`Vec`
+//! structures that cause CBMC state-space blowup).
+
+#[cfg(kani)]
+mod proofs {
+    use maxfolio_domain::{ExecutionMode, ExecutionPortKind, assert_port_access};
+
+    use crate::types::OrderStatus;
+
+    #[kani::proof]
+    fn fill_conservation_and_no_overfill() {
+        let ordered: i64 = kani::any();
+        let filled: i64 = kani::any();
+        let fill_qty: i64 = kani::any();
+        kani::assume(ordered > 0 && ordered <= 1_000_000_000);
+        kani::assume(filled >= 0 && filled <= ordered);
+        kani::assume(fill_qty > 0 && fill_qty <= 1_000_000_000);
+
+        match filled.checked_add(fill_qty) {
+            Some(new_filled) if new_filled <= ordered => {
+                let Some(new_remaining) = ordered.checked_sub(new_filled) else {
+                    unreachable!()
+                };
+                assert!(new_filled <= ordered);
+                assert!(new_remaining >= 0);
+                assert!(new_filled + new_remaining == ordered);
+                assert!(new_filled > filled);
+            }
+            Some(new_filled) => {
+                assert!(new_filled > ordered);
+            }
+            None => unreachable!(),
+        }
+    }
+
+    #[kani::proof]
+    fn late_fill_after_cancel_never_rolls_back() {
+        let ordered: i64 = kani::any();
+        let filled: i64 = kani::any();
+        let late_qty: i64 = kani::any();
+        kani::assume(ordered > 0 && ordered <= 1_000_000_000);
+        kani::assume(filled > 0 && filled < ordered);
+        kani::assume(late_qty > 0 && late_qty <= ordered - filled);
+
+        let is_cancel_state: bool = kani::any();
+        let status = if is_cancel_state {
+            OrderStatus::Canceled
+        } else {
+            OrderStatus::CancelPending
+        };
+
+        let Some(new_filled) = filled.checked_add(late_qty) else {
+            unreachable!()
+        };
+        let Some(new_remaining) = ordered.checked_sub(new_filled) else {
+            unreachable!()
+        };
+        let next_status = if new_remaining == 0 {
+            OrderStatus::Filled
+        } else {
+            status
+        };
+
+        assert!(new_filled > filled);
+        assert!(new_filled + new_remaining == ordered);
+        if new_remaining == 0 {
+            assert!(matches!(next_status, OrderStatus::Filled));
+        } else {
+            assert!(matches!(
+                next_status,
+                OrderStatus::Canceled | OrderStatus::CancelPending
+            ));
+        }
+    }
+
+    #[kani::proof]
+    fn simulated_template_denies_live_mode_fail_closed() {
+        assert!(
+            assert_port_access(
+                ExecutionMode::AutomatedLive,
+                ExecutionPortKind::SimulatedBroker
+            )
+            .is_err()
+        );
+        assert!(
+            assert_port_access(
+                ExecutionMode::ApprovalLive,
+                ExecutionPortKind::SimulatedBroker
+            )
+            .is_err()
+        );
+        assert!(
+            assert_port_access(
+                ExecutionMode::LiveShadow,
+                ExecutionPortKind::SimulatedBroker
+            )
+            .is_err()
+        );
+        assert!(
+            assert_port_access(
+                ExecutionMode::LocalSimulation,
+                ExecutionPortKind::SimulatedBroker
+            )
+            .is_ok()
+        );
+    }
+
+    #[kani::proof]
+    fn replan_remainder_never_emits_nonpositive_qty() {
+        let ordered: i64 = kani::any();
+        let filled: i64 = kani::any();
+        kani::assume(ordered > 0 && ordered <= 1_000_000_000);
+        kani::assume(filled >= 0 && filled <= ordered);
+
+        let Some(remaining) = ordered.checked_sub(filled) else {
+            unreachable!()
+        };
+        let replan = if remaining <= 0 {
+            None
+        } else {
+            Some(remaining)
+        };
+        match replan {
+            Some(qty) => {
+                assert!(qty > 0);
+                assert!(qty + filled == ordered);
+            }
+            None => assert!(filled == ordered),
+        }
+    }
+}

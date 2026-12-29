@@ -132,6 +132,7 @@ coverage-web:
 	pnpm --dir frontend exec vitest run --coverage
 	python3 scripts/check_coverage.py --web-json .cache/reports/web/coverage-summary.json $(if $(COVERAGE_MARKDOWN),--write-markdown "$(COVERAGE_MARKDOWN)")
 coverage: coverage-python coverage-rust coverage-web
+QUINT_BACKEND ?= typescript
 formal-check:
 	@if command -v quint >/dev/null 2>&1; then \
 		set -euo pipefail; \
@@ -145,7 +146,7 @@ formal-check:
 				inv="safety"; \
 			fi; \
 			if [ -n "$$inv" ]; then \
-				quint run "$$spec" --invariant="$$inv" --max-steps=20 --max-samples=200; \
+				quint run "$$spec" --backend=$(QUINT_BACKEND) --invariant="$$inv" --max-steps=20 --max-samples=200; \
 			else \
 				echo "ERROR: no Safety/safety invariant found in $$spec" >&2; exit 1; \
 			fi; \

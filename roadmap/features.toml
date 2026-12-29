@@ -398,11 +398,11 @@ epic = "Simulator"
 title = "Simulate a brokerage locally"
 priority = "P1"
 size = "L"
-status = "planned"
+status = "verified-local"
 dependencies = ["M03b","M04a"]
 requirements = "107-110 134-135 149-157 173"
 acceptance = "Submit a synthetic order, cancel the remainder after a partial fill and reconcile after process interruption."
-evidence = []
+evidence = ["crates/engine/tests/engine_test.rs", "crates/simulation/tests/simulator_test.rs", "formal/order_lifecycle.qnt", "tests/test_simulator.py", "frontend/src/SimulatorPanel.test.tsx", "migrations/versions/0019_local_broker_simulator.py"]
 github_issue = 35
 
 [[feature]]

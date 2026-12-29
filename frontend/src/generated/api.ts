@@ -3765,6 +3765,282 @@ export interface SettlementDateResultDTO {
   winning_tier_ids: string[];
 }
 
+export interface SimAccountCreateDTO {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  account_id: string;
+  /**
+     * @minLength 3
+     * @maxLength 3
+     */
+  currency?: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  initial_cash?: string;
+  reset?: boolean;
+  /** @minimum 0 */
+  seed?: number;
+}
+
+export type SimAccountDTOPositions = {[key: string]: string};
+
+export interface SimAccountDTO {
+  account_id: string;
+  cash_balance: string;
+  currency: string;
+  environment: 'simulated';
+  positions: SimAccountDTOPositions;
+  seed: number;
+  sequence_no: number;
+  updated_at: string;
+}
+
+export interface SimCancelDTO {
+  cancel_id: string;
+  canceled_remainder_qty: string;
+  confirmed_filled_qty: string;
+  order_id: string;
+  resolved_at: string;
+  status: string;
+}
+
+export interface SimCancelInputDTO {
+  cancel_id?: string | null;
+  canceled_at?: string | null;
+}
+
+export type SimEventDTODetail = { [key: string]: unknown };
+
+export interface SimEventDTO {
+  account_id: string;
+  detail: SimEventDTODetail;
+  environment: 'simulated';
+  event_id: string;
+  event_type: string;
+  order_id: string | null;
+  recorded_at: string;
+  sequence_no: number;
+}
+
+export interface SimFillDTO {
+  applied: boolean;
+  currency: string;
+  executed_at: string;
+  fee: string;
+  fill_id: string;
+  idempotency_key: string;
+  order_id: string;
+  price: string;
+  quantity: string;
+  sequence_no: number;
+}
+
+export interface SimFillInputDTO {
+  executed_at?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  fee?: string;
+  fill_id?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  price: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  quantity: string;
+}
+
+export type SimOrderDTOOrderType = typeof SimOrderDTOOrderType[keyof typeof SimOrderDTOOrderType];
+
+
+export const SimOrderDTOOrderType = {
+  market: 'market',
+  limit: 'limit',
+} as const;
+
+export type SimOrderDTOPredictedCost = { [key: string]: unknown };
+
+export type SimOrderDTORealizedCost = { [key: string]: unknown } | null;
+
+export type SimOrderDTOSide = typeof SimOrderDTOSide[keyof typeof SimOrderDTOSide];
+
+
+export const SimOrderDTOSide = {
+  buy: 'buy',
+  sell: 'sell',
+} as const;
+
+export type SimOrderDTOTimeInForce = typeof SimOrderDTOTimeInForce[keyof typeof SimOrderDTOTimeInForce];
+
+
+export const SimOrderDTOTimeInForce = {
+  day: 'day',
+  gtc: 'gtc',
+} as const;
+
+export interface SimOrderDTO {
+  account_id: string;
+  client_order_id: string;
+  decision_id: string;
+  depends_on: string[];
+  environment: 'simulated';
+  filled_qty: string;
+  instrument_id: string;
+  limit_price: string | null;
+  order_id: string;
+  order_type: SimOrderDTOOrderType;
+  ordered_qty: string;
+  predicted_cost: SimOrderDTOPredictedCost;
+  provider_template_id: string;
+  realized_cost: SimOrderDTORealizedCost;
+  remaining_qty: string;
+  side: SimOrderDTOSide;
+  sleeve_id: string;
+  status: string;
+  submission_unknown: boolean;
+  symbol: string;
+  time_in_force: SimOrderDTOTimeInForce;
+  updated_at: string;
+}
+
+export type SimOrderSubmitDTOFaultMode = typeof SimOrderSubmitDTOFaultMode[keyof typeof SimOrderSubmitDTOFaultMode];
+
+
+export const SimOrderSubmitDTOFaultMode = {
+  none: 'none',
+  drop_submit_response: 'drop_submit_response',
+  crash_after_accept: 'crash_after_accept',
+  delay_fill: 'delay_fill',
+  duplicate_fill: 'duplicate_fill',
+  drop_cancel_response: 'drop_cancel_response',
+} as const;
+
+export type SimOrderSubmitDTOOrderType = typeof SimOrderSubmitDTOOrderType[keyof typeof SimOrderSubmitDTOOrderType];
+
+
+export const SimOrderSubmitDTOOrderType = {
+  market: 'market',
+  limit: 'limit',
+} as const;
+
+export type SimOrderSubmitDTOSide = typeof SimOrderSubmitDTOSide[keyof typeof SimOrderSubmitDTOSide];
+
+
+export const SimOrderSubmitDTOSide = {
+  buy: 'buy',
+  sell: 'sell',
+} as const;
+
+export type SimOrderSubmitDTOTimeInForce = typeof SimOrderSubmitDTOTimeInForce[keyof typeof SimOrderSubmitDTOTimeInForce];
+
+
+export const SimOrderSubmitDTOTimeInForce = {
+  day: 'day',
+  gtc: 'gtc',
+} as const;
+
+export interface SimOrderSubmitDTO {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  account_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  adv_quantity?: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  client_order_id: string;
+  /**
+     * @minLength 3
+     * @maxLength 3
+     */
+  currency?: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  decision_id?: string;
+  depends_on?: string[];
+  environment?: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  expected_price: string;
+  fault_mode?: SimOrderSubmitDTOFaultMode;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  instrument_id: string;
+  limit_price?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  max_slippage_bps?: number;
+  order_type: SimOrderSubmitDTOOrderType;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  provider_template_id?: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  quantity: string;
+  quote_price?: string | null;
+  side: SimOrderSubmitDTOSide;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  sleeve_id?: string;
+  submitted_at?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 32
+     */
+  symbol: string;
+  time_in_force?: SimOrderSubmitDTOTimeInForce;
+}
+
+export interface SimReconcileInputDTO {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  account_id: string;
+  as_of?: string | null;
+}
+
+export type SimReconcileResultDTOPositions = {[key: string]: string};
+
+export interface SimReconcileResultDTO {
+  account_id: string;
+  as_of: string;
+  cash_balance: string;
+  environment: 'simulated';
+  positions: SimReconcileResultDTOPositions;
+  reconciled_order_ids: string[];
+  trade_count: number;
+}
+
 export type SimulateTelemetryRequestEnvironment = typeof SimulateTelemetryRequestEnvironment[keyof typeof SimulateTelemetryRequestEnvironment];
 
 
@@ -4929,6 +5205,21 @@ export type ListSecurityAuditEventsParams = {
 };
 
 export type LogoutOwner200 = {[key: string]: string};
+
+export type ListSimulatorEventsParams = {
+  account_id?: string | null;
+  /**
+   * @minimum 1
+   * @maximum 500
+   */
+  limit?: number;
+};
+
+export type ListSimulatorOrdersParams = {
+  account_id?: string | null;
+};
+
+export type ListSimulatorTemplates200Item = { [key: string]: unknown };
 
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
@@ -21187,6 +21478,1104 @@ export function useGetSecurityStatus<TData = Awaited<ReturnType<typeof getSecuri
   const queryOptions = getGetSecurityStatusQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSecurityStatus>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type initSimulatorAccountResponse200 = {
+  data: SimAccountDTO
+  status: 200
+}
+
+export type initSimulatorAccountResponse422 = {
+  data: void
+  status: 422
+}
+
+export type initSimulatorAccountResponse503 = {
+  data: void
+  status: 503
+}
+
+export type initSimulatorAccountResponseSuccess = (initSimulatorAccountResponse200) & {
+  headers: Headers;
+};
+export type initSimulatorAccountResponseError = (initSimulatorAccountResponse422 | initSimulatorAccountResponse503) & {
+  headers: Headers;
+};
+
+export type initSimulatorAccountResponse = (initSimulatorAccountResponseSuccess | initSimulatorAccountResponseError)
+
+export const getInitSimulatorAccountUrl = () => {
+
+
+
+
+  return `/api/v1/simulator/accounts`
+}
+
+/**
+ * @summary Post Simulator Account Route
+ */
+export const initSimulatorAccount = async (simAccountCreateDTO: SimAccountCreateDTO, options?: RequestInit): Promise<initSimulatorAccountResponse> => {
+
+  const res = await fetch(getInitSimulatorAccountUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(simAccountCreateDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: initSimulatorAccountResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as initSimulatorAccountResponse
+}
+
+
+
+
+
+export const getInitSimulatorAccountMutationKey = () => ['initSimulatorAccount'] as const;
+
+export const getInitSimulatorAccountMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof initSimulatorAccount>>, TError,InitSimulatorAccountMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof initSimulatorAccount>>, TError,InitSimulatorAccountMutationVariables, TContext> => {
+
+const mutationKey = getInitSimulatorAccountMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof initSimulatorAccount>>, InitSimulatorAccountMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  initSimulatorAccount(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InitSimulatorAccountMutationResult = NonNullable<Awaited<ReturnType<typeof initSimulatorAccount>>>
+    export type InitSimulatorAccountMutationBody = SimAccountCreateDTO
+    export type InitSimulatorAccountMutationError = void
+    export type InitSimulatorAccountMutationVariables = {data: SimAccountCreateDTO}
+
+    /** @summary Post Simulator Account Route */
+export const useInitSimulatorAccount = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof initSimulatorAccount>>, TError,InitSimulatorAccountMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof initSimulatorAccount>>,
+        TError,
+        InitSimulatorAccountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInitSimulatorAccountMutationOptions(options), queryClient);
+    }
+
+export type getSimulatorAccountResponse200 = {
+  data: SimAccountDTO
+  status: 200
+}
+
+export type getSimulatorAccountResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getSimulatorAccountResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getSimulatorAccountResponse503 = {
+  data: void
+  status: 503
+}
+
+export type getSimulatorAccountResponseSuccess = (getSimulatorAccountResponse200) & {
+  headers: Headers;
+};
+export type getSimulatorAccountResponseError = (getSimulatorAccountResponse404 | getSimulatorAccountResponse422 | getSimulatorAccountResponse503) & {
+  headers: Headers;
+};
+
+export type getSimulatorAccountResponse = (getSimulatorAccountResponseSuccess | getSimulatorAccountResponseError)
+
+export const getGetSimulatorAccountUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/v1/simulator/accounts/${accountId}`
+}
+
+/**
+ * @summary Get Simulator Account Route
+ */
+export const getSimulatorAccount = async (accountId: string, options?: RequestInit): Promise<getSimulatorAccountResponse> => {
+
+  const res = await fetch(getGetSimulatorAccountUrl(accountId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getSimulatorAccountResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getSimulatorAccountResponse
+}
+
+
+
+
+
+export const getGetSimulatorAccountQueryKey = (accountId: string,) => {
+    const queryKey = [
+    `/api/v1/simulator/accounts/${accountId}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getSimulatorAccount>>, void | HTTPValidationError>;
+    }
+
+
+export const getGetSimulatorAccountQueryOptions = <TData = Awaited<ReturnType<typeof getSimulatorAccount>>, TError = void | HTTPValidationError>(accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSimulatorAccount>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSimulatorAccountQueryKey(accountId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSimulatorAccount>>> = ({ signal }) => getSimulatorAccount(accountId, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: accountId !== null && accountId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSimulatorAccount>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSimulatorAccount>>, TError> }
+}
+
+export type GetSimulatorAccountQueryResult = NonNullable<Awaited<ReturnType<typeof getSimulatorAccount>>>
+export type GetSimulatorAccountQueryError = void | HTTPValidationError
+
+
+/** @summary Get Simulator Account Route */
+export function useGetSimulatorAccount<TData = Awaited<ReturnType<typeof getSimulatorAccount>>, TError = void | HTTPValidationError>(
+ accountId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSimulatorAccount>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSimulatorAccount>>,
+          TError,
+          Awaited<ReturnType<typeof getSimulatorAccount>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSimulatorAccount>>, TError> }
+/** @summary Get Simulator Account Route */
+export function useGetSimulatorAccount<TData = Awaited<ReturnType<typeof getSimulatorAccount>>, TError = void | HTTPValidationError>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSimulatorAccount>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSimulatorAccount>>,
+          TError,
+          Awaited<ReturnType<typeof getSimulatorAccount>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSimulatorAccount>>, TError> }
+/** @summary Get Simulator Account Route */
+export function useGetSimulatorAccount<TData = Awaited<ReturnType<typeof getSimulatorAccount>>, TError = void | HTTPValidationError>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSimulatorAccount>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSimulatorAccount>>, TError> }
+/** @summary Get Simulator Account Route */
+export function useGetSimulatorAccount<TData = Awaited<ReturnType<typeof getSimulatorAccount>>, TError = void | HTTPValidationError>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSimulatorAccount>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSimulatorAccount>>, TError> } {
+
+  const queryOptions = getGetSimulatorAccountQueryOptions(accountId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSimulatorAccount>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listSimulatorEventsResponse200 = {
+  data: SimEventDTO[]
+  status: 200
+}
+
+export type listSimulatorEventsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listSimulatorEventsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listSimulatorEventsResponseSuccess = (listSimulatorEventsResponse200) & {
+  headers: Headers;
+};
+export type listSimulatorEventsResponseError = (listSimulatorEventsResponse422 | listSimulatorEventsResponse503) & {
+  headers: Headers;
+};
+
+export type listSimulatorEventsResponse = (listSimulatorEventsResponseSuccess | listSimulatorEventsResponseError)
+
+export const getListSimulatorEventsUrl = (params?: ListSimulatorEventsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/simulator/events?${stringifiedParams}` : `/api/v1/simulator/events`
+}
+
+/**
+ * @summary Get Simulator Events Route
+ */
+export const listSimulatorEvents = async (params?: ListSimulatorEventsParams, options?: RequestInit): Promise<listSimulatorEventsResponse> => {
+
+  const res = await fetch(getListSimulatorEventsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listSimulatorEventsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listSimulatorEventsResponse
+}
+
+
+
+
+
+export const getListSimulatorEventsQueryKey = (params?: ListSimulatorEventsParams,) => {
+    const queryKey = [
+    `/api/v1/simulator/events`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listSimulatorEvents>>, HTTPValidationError | void>;
+    }
+
+
+export const getListSimulatorEventsQueryOptions = <TData = Awaited<ReturnType<typeof listSimulatorEvents>>, TError = HTTPValidationError | void>(params?: ListSimulatorEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorEvents>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSimulatorEventsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSimulatorEvents>>> = ({ signal }) => listSimulatorEvents(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSimulatorEvents>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorEvents>>, TError> }
+}
+
+export type ListSimulatorEventsQueryResult = NonNullable<Awaited<ReturnType<typeof listSimulatorEvents>>>
+export type ListSimulatorEventsQueryError = HTTPValidationError | void
+
+
+/** @summary Get Simulator Events Route */
+export function useListSimulatorEvents<TData = Awaited<ReturnType<typeof listSimulatorEvents>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListSimulatorEventsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorEvents>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSimulatorEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listSimulatorEvents>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorEvents>>, TError> }
+/** @summary Get Simulator Events Route */
+export function useListSimulatorEvents<TData = Awaited<ReturnType<typeof listSimulatorEvents>>, TError = HTTPValidationError | void>(
+ params?: ListSimulatorEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorEvents>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSimulatorEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listSimulatorEvents>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorEvents>>, TError> }
+/** @summary Get Simulator Events Route */
+export function useListSimulatorEvents<TData = Awaited<ReturnType<typeof listSimulatorEvents>>, TError = HTTPValidationError | void>(
+ params?: ListSimulatorEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorEvents>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorEvents>>, TError> }
+/** @summary Get Simulator Events Route */
+export function useListSimulatorEvents<TData = Awaited<ReturnType<typeof listSimulatorEvents>>, TError = HTTPValidationError | void>(
+ params?: ListSimulatorEventsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorEvents>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorEvents>>, TError> } {
+
+  const queryOptions = getListSimulatorEventsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorEvents>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listSimulatorOrdersResponse200 = {
+  data: SimOrderDTO[]
+  status: 200
+}
+
+export type listSimulatorOrdersResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listSimulatorOrdersResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listSimulatorOrdersResponseSuccess = (listSimulatorOrdersResponse200) & {
+  headers: Headers;
+};
+export type listSimulatorOrdersResponseError = (listSimulatorOrdersResponse422 | listSimulatorOrdersResponse503) & {
+  headers: Headers;
+};
+
+export type listSimulatorOrdersResponse = (listSimulatorOrdersResponseSuccess | listSimulatorOrdersResponseError)
+
+export const getListSimulatorOrdersUrl = (params?: ListSimulatorOrdersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/simulator/orders?${stringifiedParams}` : `/api/v1/simulator/orders`
+}
+
+/**
+ * @summary Get Simulator Orders Route
+ */
+export const listSimulatorOrders = async (params?: ListSimulatorOrdersParams, options?: RequestInit): Promise<listSimulatorOrdersResponse> => {
+
+  const res = await fetch(getListSimulatorOrdersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listSimulatorOrdersResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listSimulatorOrdersResponse
+}
+
+
+
+
+
+export const getListSimulatorOrdersQueryKey = (params?: ListSimulatorOrdersParams,) => {
+    const queryKey = [
+    `/api/v1/simulator/orders`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listSimulatorOrders>>, HTTPValidationError | void>;
+    }
+
+
+export const getListSimulatorOrdersQueryOptions = <TData = Awaited<ReturnType<typeof listSimulatorOrders>>, TError = HTTPValidationError | void>(params?: ListSimulatorOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorOrders>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSimulatorOrdersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSimulatorOrders>>> = ({ signal }) => listSimulatorOrders(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSimulatorOrders>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorOrders>>, TError> }
+}
+
+export type ListSimulatorOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof listSimulatorOrders>>>
+export type ListSimulatorOrdersQueryError = HTTPValidationError | void
+
+
+/** @summary Get Simulator Orders Route */
+export function useListSimulatorOrders<TData = Awaited<ReturnType<typeof listSimulatorOrders>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListSimulatorOrdersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorOrders>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSimulatorOrders>>,
+          TError,
+          Awaited<ReturnType<typeof listSimulatorOrders>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorOrders>>, TError> }
+/** @summary Get Simulator Orders Route */
+export function useListSimulatorOrders<TData = Awaited<ReturnType<typeof listSimulatorOrders>>, TError = HTTPValidationError | void>(
+ params?: ListSimulatorOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorOrders>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSimulatorOrders>>,
+          TError,
+          Awaited<ReturnType<typeof listSimulatorOrders>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorOrders>>, TError> }
+/** @summary Get Simulator Orders Route */
+export function useListSimulatorOrders<TData = Awaited<ReturnType<typeof listSimulatorOrders>>, TError = HTTPValidationError | void>(
+ params?: ListSimulatorOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorOrders>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorOrders>>, TError> }
+/** @summary Get Simulator Orders Route */
+export function useListSimulatorOrders<TData = Awaited<ReturnType<typeof listSimulatorOrders>>, TError = HTTPValidationError | void>(
+ params?: ListSimulatorOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorOrders>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorOrders>>, TError> } {
+
+  const queryOptions = getListSimulatorOrdersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorOrders>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type submitSimulatorOrderResponse200 = {
+  data: SimOrderDTO
+  status: 200
+}
+
+export type submitSimulatorOrderResponse404 = {
+  data: void
+  status: 404
+}
+
+export type submitSimulatorOrderResponse409 = {
+  data: void
+  status: 409
+}
+
+export type submitSimulatorOrderResponse422 = {
+  data: void
+  status: 422
+}
+
+export type submitSimulatorOrderResponse503 = {
+  data: void
+  status: 503
+}
+
+export type submitSimulatorOrderResponseSuccess = (submitSimulatorOrderResponse200) & {
+  headers: Headers;
+};
+export type submitSimulatorOrderResponseError = (submitSimulatorOrderResponse404 | submitSimulatorOrderResponse409 | submitSimulatorOrderResponse422 | submitSimulatorOrderResponse503) & {
+  headers: Headers;
+};
+
+export type submitSimulatorOrderResponse = (submitSimulatorOrderResponseSuccess | submitSimulatorOrderResponseError)
+
+export const getSubmitSimulatorOrderUrl = () => {
+
+
+
+
+  return `/api/v1/simulator/orders`
+}
+
+/**
+ * @summary Post Simulator Order Route
+ */
+export const submitSimulatorOrder = async (simOrderSubmitDTO: SimOrderSubmitDTO, options?: RequestInit): Promise<submitSimulatorOrderResponse> => {
+
+  const res = await fetch(getSubmitSimulatorOrderUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(simOrderSubmitDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: submitSimulatorOrderResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as submitSimulatorOrderResponse
+}
+
+
+
+
+
+export const getSubmitSimulatorOrderMutationKey = () => ['submitSimulatorOrder'] as const;
+
+export const getSubmitSimulatorOrderMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitSimulatorOrder>>, TError,SubmitSimulatorOrderMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof submitSimulatorOrder>>, TError,SubmitSimulatorOrderMutationVariables, TContext> => {
+
+const mutationKey = getSubmitSimulatorOrderMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitSimulatorOrder>>, SubmitSimulatorOrderMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  submitSimulatorOrder(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitSimulatorOrderMutationResult = NonNullable<Awaited<ReturnType<typeof submitSimulatorOrder>>>
+    export type SubmitSimulatorOrderMutationBody = SimOrderSubmitDTO
+    export type SubmitSimulatorOrderMutationError = void
+    export type SubmitSimulatorOrderMutationVariables = {data: SimOrderSubmitDTO}
+
+    /** @summary Post Simulator Order Route */
+export const useSubmitSimulatorOrder = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitSimulatorOrder>>, TError,SubmitSimulatorOrderMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitSimulatorOrder>>,
+        TError,
+        SubmitSimulatorOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitSimulatorOrderMutationOptions(options), queryClient);
+    }
+
+export type cancelSimulatorOrderResponse200 = {
+  data: SimCancelDTO
+  status: 200
+}
+
+export type cancelSimulatorOrderResponse404 = {
+  data: void
+  status: 404
+}
+
+export type cancelSimulatorOrderResponse409 = {
+  data: void
+  status: 409
+}
+
+export type cancelSimulatorOrderResponse422 = {
+  data: void
+  status: 422
+}
+
+export type cancelSimulatorOrderResponse503 = {
+  data: void
+  status: 503
+}
+
+export type cancelSimulatorOrderResponseSuccess = (cancelSimulatorOrderResponse200) & {
+  headers: Headers;
+};
+export type cancelSimulatorOrderResponseError = (cancelSimulatorOrderResponse404 | cancelSimulatorOrderResponse409 | cancelSimulatorOrderResponse422 | cancelSimulatorOrderResponse503) & {
+  headers: Headers;
+};
+
+export type cancelSimulatorOrderResponse = (cancelSimulatorOrderResponseSuccess | cancelSimulatorOrderResponseError)
+
+export const getCancelSimulatorOrderUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/simulator/orders/${orderId}/cancel`
+}
+
+/**
+ * @summary Post Simulator Cancel Route
+ */
+export const cancelSimulatorOrder = async (orderId: string,
+    simCancelInputDTO: SimCancelInputDTO, options?: RequestInit): Promise<cancelSimulatorOrderResponse> => {
+
+  const res = await fetch(getCancelSimulatorOrderUrl(orderId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(simCancelInputDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: cancelSimulatorOrderResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as cancelSimulatorOrderResponse
+}
+
+
+
+
+
+export const getCancelSimulatorOrderMutationKey = () => ['cancelSimulatorOrder'] as const;
+
+export const getCancelSimulatorOrderMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelSimulatorOrder>>, TError,CancelSimulatorOrderMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelSimulatorOrder>>, TError,CancelSimulatorOrderMutationVariables, TContext> => {
+
+const mutationKey = getCancelSimulatorOrderMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelSimulatorOrder>>, CancelSimulatorOrderMutationVariables> = (props) => {
+          const {orderId,data} = props ?? {};
+
+          return  cancelSimulatorOrder(orderId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelSimulatorOrderMutationResult = NonNullable<Awaited<ReturnType<typeof cancelSimulatorOrder>>>
+    export type CancelSimulatorOrderMutationBody = SimCancelInputDTO
+    export type CancelSimulatorOrderMutationError = void
+    export type CancelSimulatorOrderMutationVariables = {orderId: string;data: SimCancelInputDTO}
+
+    /** @summary Post Simulator Cancel Route */
+export const useCancelSimulatorOrder = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelSimulatorOrder>>, TError,CancelSimulatorOrderMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelSimulatorOrder>>,
+        TError,
+        CancelSimulatorOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelSimulatorOrderMutationOptions(options), queryClient);
+    }
+
+export type fillSimulatorOrderResponse200 = {
+  data: SimFillDTO
+  status: 200
+}
+
+export type fillSimulatorOrderResponse404 = {
+  data: void
+  status: 404
+}
+
+export type fillSimulatorOrderResponse409 = {
+  data: void
+  status: 409
+}
+
+export type fillSimulatorOrderResponse422 = {
+  data: void
+  status: 422
+}
+
+export type fillSimulatorOrderResponse503 = {
+  data: void
+  status: 503
+}
+
+export type fillSimulatorOrderResponseSuccess = (fillSimulatorOrderResponse200) & {
+  headers: Headers;
+};
+export type fillSimulatorOrderResponseError = (fillSimulatorOrderResponse404 | fillSimulatorOrderResponse409 | fillSimulatorOrderResponse422 | fillSimulatorOrderResponse503) & {
+  headers: Headers;
+};
+
+export type fillSimulatorOrderResponse = (fillSimulatorOrderResponseSuccess | fillSimulatorOrderResponseError)
+
+export const getFillSimulatorOrderUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/simulator/orders/${orderId}/fill`
+}
+
+/**
+ * @summary Post Simulator Fill Route
+ */
+export const fillSimulatorOrder = async (orderId: string,
+    simFillInputDTO: SimFillInputDTO, options?: RequestInit): Promise<fillSimulatorOrderResponse> => {
+
+  const res = await fetch(getFillSimulatorOrderUrl(orderId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(simFillInputDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: fillSimulatorOrderResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as fillSimulatorOrderResponse
+}
+
+
+
+
+
+export const getFillSimulatorOrderMutationKey = () => ['fillSimulatorOrder'] as const;
+
+export const getFillSimulatorOrderMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fillSimulatorOrder>>, TError,FillSimulatorOrderMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof fillSimulatorOrder>>, TError,FillSimulatorOrderMutationVariables, TContext> => {
+
+const mutationKey = getFillSimulatorOrderMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof fillSimulatorOrder>>, FillSimulatorOrderMutationVariables> = (props) => {
+          const {orderId,data} = props ?? {};
+
+          return  fillSimulatorOrder(orderId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FillSimulatorOrderMutationResult = NonNullable<Awaited<ReturnType<typeof fillSimulatorOrder>>>
+    export type FillSimulatorOrderMutationBody = SimFillInputDTO
+    export type FillSimulatorOrderMutationError = void
+    export type FillSimulatorOrderMutationVariables = {orderId: string;data: SimFillInputDTO}
+
+    /** @summary Post Simulator Fill Route */
+export const useFillSimulatorOrder = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fillSimulatorOrder>>, TError,FillSimulatorOrderMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof fillSimulatorOrder>>,
+        TError,
+        FillSimulatorOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getFillSimulatorOrderMutationOptions(options), queryClient);
+    }
+
+export type reconcileSimulatorAccountResponse200 = {
+  data: SimReconcileResultDTO
+  status: 200
+}
+
+export type reconcileSimulatorAccountResponse404 = {
+  data: void
+  status: 404
+}
+
+export type reconcileSimulatorAccountResponse422 = {
+  data: void
+  status: 422
+}
+
+export type reconcileSimulatorAccountResponse503 = {
+  data: void
+  status: 503
+}
+
+export type reconcileSimulatorAccountResponseSuccess = (reconcileSimulatorAccountResponse200) & {
+  headers: Headers;
+};
+export type reconcileSimulatorAccountResponseError = (reconcileSimulatorAccountResponse404 | reconcileSimulatorAccountResponse422 | reconcileSimulatorAccountResponse503) & {
+  headers: Headers;
+};
+
+export type reconcileSimulatorAccountResponse = (reconcileSimulatorAccountResponseSuccess | reconcileSimulatorAccountResponseError)
+
+export const getReconcileSimulatorAccountUrl = () => {
+
+
+
+
+  return `/api/v1/simulator/reconcile`
+}
+
+/**
+ * @summary Post Simulator Reconcile Route
+ */
+export const reconcileSimulatorAccount = async (simReconcileInputDTO: SimReconcileInputDTO, options?: RequestInit): Promise<reconcileSimulatorAccountResponse> => {
+
+  const res = await fetch(getReconcileSimulatorAccountUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(simReconcileInputDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: reconcileSimulatorAccountResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as reconcileSimulatorAccountResponse
+}
+
+
+
+
+
+export const getReconcileSimulatorAccountMutationKey = () => ['reconcileSimulatorAccount'] as const;
+
+export const getReconcileSimulatorAccountMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reconcileSimulatorAccount>>, TError,ReconcileSimulatorAccountMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof reconcileSimulatorAccount>>, TError,ReconcileSimulatorAccountMutationVariables, TContext> => {
+
+const mutationKey = getReconcileSimulatorAccountMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reconcileSimulatorAccount>>, ReconcileSimulatorAccountMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  reconcileSimulatorAccount(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReconcileSimulatorAccountMutationResult = NonNullable<Awaited<ReturnType<typeof reconcileSimulatorAccount>>>
+    export type ReconcileSimulatorAccountMutationBody = SimReconcileInputDTO
+    export type ReconcileSimulatorAccountMutationError = void
+    export type ReconcileSimulatorAccountMutationVariables = {data: SimReconcileInputDTO}
+
+    /** @summary Post Simulator Reconcile Route */
+export const useReconcileSimulatorAccount = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reconcileSimulatorAccount>>, TError,ReconcileSimulatorAccountMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reconcileSimulatorAccount>>,
+        TError,
+        ReconcileSimulatorAccountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReconcileSimulatorAccountMutationOptions(options), queryClient);
+    }
+
+export type listSimulatorTemplatesResponse200 = {
+  data: ListSimulatorTemplates200Item[]
+  status: 200
+}
+
+export type listSimulatorTemplatesResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listSimulatorTemplatesResponseSuccess = (listSimulatorTemplatesResponse200) & {
+  headers: Headers;
+};
+export type listSimulatorTemplatesResponseError = (listSimulatorTemplatesResponse503) & {
+  headers: Headers;
+};
+
+export type listSimulatorTemplatesResponse = (listSimulatorTemplatesResponseSuccess | listSimulatorTemplatesResponseError)
+
+export const getListSimulatorTemplatesUrl = () => {
+
+
+
+
+  return `/api/v1/simulator/templates`
+}
+
+/**
+ * @summary Get Simulator Templates Route
+ */
+export const listSimulatorTemplates = async ( options?: RequestInit): Promise<listSimulatorTemplatesResponse> => {
+
+  const res = await fetch(getListSimulatorTemplatesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listSimulatorTemplatesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listSimulatorTemplatesResponse
+}
+
+
+
+
+
+export const getListSimulatorTemplatesQueryKey = () => {
+    const queryKey = [
+    `/api/v1/simulator/templates`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listSimulatorTemplates>>, void>;
+    }
+
+
+export const getListSimulatorTemplatesQueryOptions = <TData = Awaited<ReturnType<typeof listSimulatorTemplates>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorTemplates>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSimulatorTemplatesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSimulatorTemplates>>> = ({ signal }) => listSimulatorTemplates({ ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSimulatorTemplates>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorTemplates>>, TError> }
+}
+
+export type ListSimulatorTemplatesQueryResult = NonNullable<Awaited<ReturnType<typeof listSimulatorTemplates>>>
+export type ListSimulatorTemplatesQueryError = void
+
+
+/** @summary Get Simulator Templates Route */
+export function useListSimulatorTemplates<TData = Awaited<ReturnType<typeof listSimulatorTemplates>>, TError = void>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorTemplates>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSimulatorTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof listSimulatorTemplates>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorTemplates>>, TError> }
+/** @summary Get Simulator Templates Route */
+export function useListSimulatorTemplates<TData = Awaited<ReturnType<typeof listSimulatorTemplates>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorTemplates>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSimulatorTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof listSimulatorTemplates>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorTemplates>>, TError> }
+/** @summary Get Simulator Templates Route */
+export function useListSimulatorTemplates<TData = Awaited<ReturnType<typeof listSimulatorTemplates>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorTemplates>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorTemplates>>, TError> }
+/** @summary Get Simulator Templates Route */
+export function useListSimulatorTemplates<TData = Awaited<ReturnType<typeof listSimulatorTemplates>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorTemplates>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorTemplates>>, TError> } {
+
+  const queryOptions = getListSimulatorTemplatesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorTemplates>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

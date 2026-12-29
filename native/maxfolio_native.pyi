@@ -434,3 +434,45 @@ def resolve_yield_curve_json(
     curve_date: str,
     as_of_known_at: str,
 ) -> str: ...
+def sim_list_provider_templates_json() -> str: ...
+def sim_check_order_eligibility_json(
+    order_json: str,
+    template_id: str,
+    mode: str,
+    day_context_json: str | None = None,
+) -> str: ...
+def sim_estimate_order_cost_json(
+    order_json: str,
+    quote_price: str,
+    adv_qty: str,
+    cost_config_json: str,
+) -> str: ...
+def sim_validate_order_dag_json(orders_json: str) -> str: ...
+def sim_create_broker_json(config_json: str) -> str: ...
+def sim_submit_order_json(
+    checkpoint_json: str,
+    order_json: str,
+    quote_price: str,
+    adv_qty: str,
+    cost_config_json: str,
+    fault_profile_json: str | None = None,
+) -> str: ...
+def sim_fill_order_json(
+    checkpoint_json: str,
+    order_id: str,
+    fill_qty: str,
+    fill_price: str,
+    fee: str,
+    executed_at: str,
+    fill_id: str | None = None,
+) -> str: ...
+def sim_cancel_order_json(
+    checkpoint_json: str,
+    order_id: str,
+    cancel_id: str,
+    canceled_at: str,
+) -> str: ...
+def sim_reconcile_snapshot_json(
+    checkpoint_json: str,
+    as_of: str,
+) -> str: ...

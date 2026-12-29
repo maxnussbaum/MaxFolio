@@ -9619,6 +9619,744 @@
         "title": "SettlementDateResultDTO",
         "type": "object"
       },
+      "SimAccountCreateDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Account Id",
+            "type": "string"
+          },
+          "currency": {
+            "default": "USD",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "initial_cash": {
+            "default": "100000.00",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Initial Cash",
+            "type": "string"
+          },
+          "reset": {
+            "default": false,
+            "title": "Reset",
+            "type": "boolean"
+          },
+          "seed": {
+            "default": 42,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "account_id"
+        ],
+        "title": "SimAccountCreateDTO",
+        "type": "object"
+      },
+      "SimAccountDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "cash_balance": {
+            "title": "Cash Balance",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "environment": {
+            "const": "simulated",
+            "title": "Environment",
+            "type": "string"
+          },
+          "positions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Positions",
+            "type": "object"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "sequence_no": {
+            "title": "Sequence No",
+            "type": "integer"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "account_id",
+          "currency",
+          "cash_balance",
+          "positions",
+          "seed",
+          "sequence_no",
+          "updated_at"
+        ],
+        "title": "SimAccountDTO",
+        "type": "object"
+      },
+      "SimCancelDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "cancel_id": {
+            "title": "Cancel Id",
+            "type": "string"
+          },
+          "canceled_remainder_qty": {
+            "title": "Canceled Remainder Qty",
+            "type": "string"
+          },
+          "confirmed_filled_qty": {
+            "title": "Confirmed Filled Qty",
+            "type": "string"
+          },
+          "order_id": {
+            "title": "Order Id",
+            "type": "string"
+          },
+          "resolved_at": {
+            "title": "Resolved At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cancel_id",
+          "order_id",
+          "status",
+          "confirmed_filled_qty",
+          "canceled_remainder_qty",
+          "resolved_at"
+        ],
+        "title": "SimCancelDTO",
+        "type": "object"
+      },
+      "SimCancelInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "cancel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Id"
+          },
+          "canceled_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canceled At"
+          }
+        },
+        "title": "SimCancelInputDTO",
+        "type": "object"
+      },
+      "SimEventDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "title": "Detail",
+            "type": "object"
+          },
+          "environment": {
+            "const": "simulated",
+            "title": "Environment",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "recorded_at": {
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "sequence_no": {
+            "title": "Sequence No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "event_id",
+          "environment",
+          "account_id",
+          "order_id",
+          "event_type",
+          "sequence_no",
+          "detail",
+          "recorded_at"
+        ],
+        "title": "SimEventDTO",
+        "type": "object"
+      },
+      "SimFillDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "executed_at": {
+            "title": "Executed At",
+            "type": "string"
+          },
+          "fee": {
+            "title": "Fee",
+            "type": "string"
+          },
+          "fill_id": {
+            "title": "Fill Id",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "order_id": {
+            "title": "Order Id",
+            "type": "string"
+          },
+          "price": {
+            "title": "Price",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "sequence_no": {
+            "title": "Sequence No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fill_id",
+          "order_id",
+          "sequence_no",
+          "quantity",
+          "price",
+          "fee",
+          "currency",
+          "executed_at",
+          "idempotency_key",
+          "applied"
+        ],
+        "title": "SimFillDTO",
+        "type": "object"
+      },
+      "SimFillInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "executed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed At"
+          },
+          "fee": {
+            "default": "0.00",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Fee",
+            "type": "string"
+          },
+          "fill_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill Id"
+          },
+          "price": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Price",
+            "type": "string"
+          },
+          "quantity": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Quantity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quantity",
+          "price"
+        ],
+        "title": "SimFillInputDTO",
+        "type": "object"
+      },
+      "SimOrderDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "client_order_id": {
+            "title": "Client Order Id",
+            "type": "string"
+          },
+          "decision_id": {
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "depends_on": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Depends On",
+            "type": "array"
+          },
+          "environment": {
+            "const": "simulated",
+            "title": "Environment",
+            "type": "string"
+          },
+          "filled_qty": {
+            "title": "Filled Qty",
+            "type": "string"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "limit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Price"
+          },
+          "order_id": {
+            "title": "Order Id",
+            "type": "string"
+          },
+          "order_type": {
+            "enum": [
+              "market",
+              "limit"
+            ],
+            "title": "Order Type",
+            "type": "string"
+          },
+          "ordered_qty": {
+            "title": "Ordered Qty",
+            "type": "string"
+          },
+          "predicted_cost": {
+            "additionalProperties": true,
+            "title": "Predicted Cost",
+            "type": "object"
+          },
+          "provider_template_id": {
+            "title": "Provider Template Id",
+            "type": "string"
+          },
+          "realized_cost": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Realized Cost"
+          },
+          "remaining_qty": {
+            "title": "Remaining Qty",
+            "type": "string"
+          },
+          "side": {
+            "enum": [
+              "buy",
+              "sell"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "sleeve_id": {
+            "title": "Sleeve Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "submission_unknown": {
+            "title": "Submission Unknown",
+            "type": "boolean"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "time_in_force": {
+            "enum": [
+              "day",
+              "gtc"
+            ],
+            "title": "Time In Force",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "environment",
+          "account_id",
+          "sleeve_id",
+          "decision_id",
+          "client_order_id",
+          "instrument_id",
+          "symbol",
+          "side",
+          "order_type",
+          "time_in_force",
+          "ordered_qty",
+          "filled_qty",
+          "remaining_qty",
+          "limit_price",
+          "status",
+          "provider_template_id",
+          "predicted_cost",
+          "realized_cost",
+          "depends_on",
+          "submission_unknown",
+          "updated_at"
+        ],
+        "title": "SimOrderDTO",
+        "type": "object"
+      },
+      "SimOrderSubmitDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Account Id",
+            "type": "string"
+          },
+          "adv_quantity": {
+            "default": "100000",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Adv Quantity",
+            "type": "string"
+          },
+          "client_order_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Client Order Id",
+            "type": "string"
+          },
+          "currency": {
+            "default": "USD",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "decision_id": {
+            "default": "dec-sim-manual",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "depends_on": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Depends On",
+            "type": "array"
+          },
+          "environment": {
+            "default": "simulated",
+            "title": "Environment",
+            "type": "string"
+          },
+          "expected_price": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Expected Price",
+            "type": "string"
+          },
+          "fault_mode": {
+            "default": "none",
+            "enum": [
+              "none",
+              "drop_submit_response",
+              "crash_after_accept",
+              "delay_fill",
+              "duplicate_fill",
+              "drop_cancel_response"
+            ],
+            "title": "Fault Mode",
+            "type": "string"
+          },
+          "instrument_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "limit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Price"
+          },
+          "max_slippage_bps": {
+            "default": 50,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Max Slippage Bps",
+            "type": "integer"
+          },
+          "order_type": {
+            "enum": [
+              "market",
+              "limit"
+            ],
+            "title": "Order Type",
+            "type": "string"
+          },
+          "provider_template_id": {
+            "default": "local_sim_v1",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Provider Template Id",
+            "type": "string"
+          },
+          "quantity": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Quantity",
+            "type": "string"
+          },
+          "quote_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote Price"
+          },
+          "side": {
+            "enum": [
+              "buy",
+              "sell"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "sleeve_id": {
+            "default": "sleeve-default",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Sleeve Id",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "symbol": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Symbol",
+            "type": "string"
+          },
+          "time_in_force": {
+            "default": "day",
+            "enum": [
+              "day",
+              "gtc"
+            ],
+            "title": "Time In Force",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "client_order_id",
+          "instrument_id",
+          "symbol",
+          "side",
+          "order_type",
+          "quantity",
+          "expected_price"
+        ],
+        "title": "SimOrderSubmitDTO",
+        "type": "object"
+      },
+      "SimReconcileInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Account Id",
+            "type": "string"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          }
+        },
+        "required": [
+          "account_id"
+        ],
+        "title": "SimReconcileInputDTO",
+        "type": "object"
+      },
+      "SimReconcileResultDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "as_of": {
+            "title": "As Of",
+            "type": "string"
+          },
+          "cash_balance": {
+            "title": "Cash Balance",
+            "type": "string"
+          },
+          "environment": {
+            "const": "simulated",
+            "title": "Environment",
+            "type": "string"
+          },
+          "positions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Positions",
+            "type": "object"
+          },
+          "reconciled_order_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reconciled Order Ids",
+            "type": "array"
+          },
+          "trade_count": {
+            "title": "Trade Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "account_id",
+          "environment",
+          "reconciled_order_ids",
+          "cash_balance",
+          "positions",
+          "trade_count",
+          "as_of"
+        ],
+        "title": "SimReconcileResultDTO",
+        "type": "object"
+      },
       "SimulateTelemetryRequest": {
         "additionalProperties": false,
         "properties": {
@@ -18083,6 +18821,412 @@
           }
         },
         "summary": "Get Security Status Route"
+      }
+    },
+    "/api/v1/simulator/accounts": {
+      "post": {
+        "operationId": "initSimulatorAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimAccountCreateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimAccountDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid simulator account request"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Simulator Account Route"
+      }
+    },
+    "/api/v1/simulator/accounts/{account_id}": {
+      "get": {
+        "operationId": "getSimulatorAccount",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimAccountDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Simulated account not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Simulator Account Route"
+      }
+    },
+    "/api/v1/simulator/events": {
+      "get": {
+        "operationId": "listSimulatorEvents",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SimEventDTO"
+                  },
+                  "title": "Response Listsimulatorevents",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Simulator Events Route"
+      }
+    },
+    "/api/v1/simulator/orders": {
+      "get": {
+        "operationId": "listSimulatorOrders",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SimOrderDTO"
+                  },
+                  "title": "Response Listsimulatororders",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Simulator Orders Route"
+      },
+      "post": {
+        "operationId": "submitSimulatorOrder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimOrderSubmitDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimOrderDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Simulated account not found"
+          },
+          "409": {
+            "description": "Conflict or blind retry blocked"
+          },
+          "422": {
+            "description": "Ineligible or invalid order"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Simulator Order Route"
+      }
+    },
+    "/api/v1/simulator/orders/{order_id}/cancel": {
+      "post": {
+        "operationId": "cancelSimulatorOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimCancelInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimCancelDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Simulated order not found"
+          },
+          "409": {
+            "description": "Order cannot be canceled"
+          },
+          "422": {
+            "description": "Invalid cancel payload"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Simulator Cancel Route"
+      }
+    },
+    "/api/v1/simulator/orders/{order_id}/fill": {
+      "post": {
+        "operationId": "fillSimulatorOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimFillInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimFillDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Simulated order not found"
+          },
+          "409": {
+            "description": "Conflicting fill or overfill rejected"
+          },
+          "422": {
+            "description": "Invalid fill payload"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Simulator Fill Route"
+      }
+    },
+    "/api/v1/simulator/reconcile": {
+      "post": {
+        "operationId": "reconcileSimulatorAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimReconcileInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimReconcileResultDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Simulated account not found"
+          },
+          "422": {
+            "description": "Invalid reconcile payload"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Post Simulator Reconcile Route"
+      }
+    },
+    "/api/v1/simulator/templates": {
+      "get": {
+        "operationId": "listSimulatorTemplates",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Listsimulatortemplates",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "Simulator unavailable"
+          }
+        },
+        "summary": "Get Simulator Templates Route"
       }
     },
     "/api/v1/sleeves": {

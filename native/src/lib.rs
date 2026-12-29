@@ -2418,6 +2418,224 @@ fn resolve_yield_curve_json(
     })
 }
 
+fn engine_err(err: maxfolio_engine::EngineError) -> PyErr {
+    let code = match err {
+        maxfolio_engine::EngineError::OrderNotFound { .. }
+        | maxfolio_engine::EngineError::ProviderNotFound { .. } => "NOT_FOUND",
+        maxfolio_engine::EngineError::DuplicateClientOrderId { .. }
+        | maxfolio_engine::EngineError::ConflictingFill { .. }
+        | maxfolio_engine::EngineError::OverfillRejected { .. }
+        | maxfolio_engine::EngineError::InvalidStateTransition { .. }
+        | maxfolio_engine::EngineError::UnknownSubmissionBlocked { .. } => "CONFLICT",
+        maxfolio_engine::EngineError::EnvironmentDenied { .. } => "ENV_DENIED",
+        _ => "INVALID",
+    };
+    PyValueError::new_err(format!("[{code}] {err}"))
+}
+
+fn parse_py_decimal(raw: &str, label: &str) -> PyResult<rust_decimal::Decimal> {
+    raw.parse::<rust_decimal::Decimal>()
+        .map_err(|err| PyValueError::new_err(format!("invalid decimal {label}: {err}")))
+}
+
+#[pyfunction]
+fn sim_list_provider_templates_json() -> PyResult<String> {
+    let templates = maxfolio_engine::builtin_provider_templates();
+    serde_json::to_string(&templates).map_err(|err| {
+        PyValueError::new_err(format!("failed to serialize provider templates: {err}"))
+    })
+}
+
+#[pyfunction]
+#[pyo3(signature = (order_json, template_id, mode, day_context_json = None))]
+fn sim_check_order_eligibility_json(
+    order_json: &str,
+    template_id: &str,
+    mode: &str,
+    day_context_json: Option<&str>,
+) -> PyResult<String> {
+    let order: maxfolio_engine::OrderRequest = serde_json::from_str(order_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid order_json: {err}")))?;
+    let template = maxfolio_engine::builtin_provider_template(template_id).map_err(engine_err)?;
+    let parsed_mode: maxfolio_domain::ExecutionMode = serde_json::from_str(&format!("\"{mode}\""))
+        .map_err(|err| PyValueError::new_err(format!("invalid execution mode: {err}")))?;
+    let day_ctx: Option<maxfolio_domain::InstrumentDayContext> = match day_context_json {
+        Some(raw) => Some(
+            serde_json::from_str(raw)
+                .map_err(|err| PyValueError::new_err(format!("invalid day_context_json: {err}")))?,
+        ),
+        None => None,
+    };
+    let result =
+        maxfolio_engine::check_order_eligibility(&order, &template, parsed_mode, day_ctx.as_ref());
+    serde_json::to_string(&result).map_err(|err| {
+        PyValueError::new_err(format!("failed to serialize eligibility result: {err}"))
+    })
+}
+
+#[pyfunction]
+fn sim_estimate_order_cost_json(
+    order_json: &str,
+    quote_price: &str,
+    adv_qty: &str,
+    cost_config_json: &str,
+) -> PyResult<String> {
+    let order: maxfolio_engine::OrderRequest = serde_json::from_str(order_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid order_json: {err}")))?;
+    let quote = parse_py_decimal(quote_price, "quote_price")?;
+    let adv = parse_py_decimal(adv_qty, "adv_qty")?;
+    let cfg: maxfolio_engine::CostModelConfig = serde_json::from_str(cost_config_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid cost_config_json: {err}")))?;
+    let pred =
+        maxfolio_engine::estimate_order_cost(&order, quote, adv, &cfg).map_err(engine_err)?;
+    serde_json::to_string(&pred)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize predicted cost: {err}")))
+}
+
+#[pyfunction]
+fn sim_validate_order_dag_json(orders_json: &str) -> PyResult<String> {
+    let orders: Vec<maxfolio_engine::OrderRequest> = serde_json::from_str(orders_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid orders_json: {err}")))?;
+    let dag = maxfolio_engine::OrderDag::new(orders).map_err(engine_err)?;
+    serde_json::to_string(&dag.topo_order())
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize topo order: {err}")))
+}
+
+#[pyfunction]
+fn sim_create_broker_json(config_json: &str) -> PyResult<String> {
+    let cfg: maxfolio_simulation::SimulatorConfig = serde_json::from_str(config_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid config_json: {err}")))?;
+    let sim = maxfolio_simulation::LocalBrokerSimulator::new(cfg).map_err(engine_err)?;
+    sim.export_checkpoint().map_err(engine_err)
+}
+
+#[pyfunction]
+#[pyo3(signature = (checkpoint_json, order_json, quote_price, adv_qty, cost_config_json, fault_profile_json = None))]
+fn sim_submit_order_json(
+    checkpoint_json: &str,
+    order_json: &str,
+    quote_price: &str,
+    adv_qty: &str,
+    cost_config_json: &str,
+    fault_profile_json: Option<&str>,
+) -> PyResult<String> {
+    let mut sim = maxfolio_simulation::LocalBrokerSimulator::from_checkpoint(checkpoint_json)
+        .map_err(engine_err)?;
+    if let Some(fp_raw) = fault_profile_json {
+        let fp: maxfolio_simulation::FaultProfile = serde_json::from_str(fp_raw)
+            .map_err(|err| PyValueError::new_err(format!("invalid fault_profile_json: {err}")))?;
+        sim.set_fault_profile(fp);
+    }
+    let order: maxfolio_engine::OrderRequest = serde_json::from_str(order_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid order_json: {err}")))?;
+    let quote = parse_py_decimal(quote_price, "quote_price")?;
+    let adv = parse_py_decimal(adv_qty, "adv_qty")?;
+    let cfg: maxfolio_engine::CostModelConfig = serde_json::from_str(cost_config_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid cost_config_json: {err}")))?;
+    let (ack, fault_event) = sim
+        .submit_order_with_quote(&order, quote, adv, &cfg)
+        .map_err(engine_err)?;
+    let order_snap =
+        maxfolio_engine::BrokerPort::get_order(&sim, &ack.order_id).map_err(engine_err)?;
+    let pred = sim.predicted_costs.get(ack.order_id.as_str()).cloned();
+    let next_checkpoint = sim.export_checkpoint().map_err(engine_err)?;
+    let payload = serde_json::json!({
+        "checkpoint": serde_json::from_str::<serde_json::Value>(&next_checkpoint)
+            .map_err(|err| PyValueError::new_err(err.to_string()))?,
+        "ack": ack,
+        "order": order_snap,
+        "predicted_cost": pred,
+        "fault_event": fault_event,
+    });
+    serde_json::to_string(&payload).map_err(|err| PyValueError::new_err(err.to_string()))
+}
+
+#[pyfunction]
+#[pyo3(signature = (checkpoint_json, order_id, fill_qty, fill_price, fee, executed_at, fill_id = None))]
+fn sim_fill_order_json(
+    checkpoint_json: &str,
+    order_id: &str,
+    fill_qty: &str,
+    fill_price: &str,
+    fee: &str,
+    executed_at: &str,
+    fill_id: Option<&str>,
+) -> PyResult<String> {
+    let mut sim = maxfolio_simulation::LocalBrokerSimulator::from_checkpoint(checkpoint_json)
+        .map_err(engine_err)?;
+    let oid = maxfolio_engine::OrderId::new(order_id).map_err(engine_err)?;
+    let qty = parse_py_decimal(fill_qty, "fill_qty")?;
+    let price = parse_py_decimal(fill_price, "fill_price")?;
+    let parsed_fee = parse_py_decimal(fee, "fee")?;
+    let ts = DomainTimestamp::parse_rfc3339(executed_at).map_err(time_err)?;
+    let fid = match fill_id {
+        Some(raw) => Some(maxfolio_engine::FillId::new(raw).map_err(engine_err)?),
+        None => None,
+    };
+    let (order_snap, fill, applied, fault_event) = sim
+        .execute_fill(&oid, qty, price, parsed_fee, ts, fid)
+        .map_err(engine_err)?;
+    let realized_cost = match sim.predicted_costs.get(order_id) {
+        Some(pred) => {
+            Some(maxfolio_engine::compare_costs(pred, &order_snap.fills).map_err(engine_err)?)
+        }
+        None => None,
+    };
+    let next_checkpoint = sim.export_checkpoint().map_err(engine_err)?;
+    let payload = serde_json::json!({
+        "checkpoint": serde_json::from_str::<serde_json::Value>(&next_checkpoint)
+            .map_err(|err| PyValueError::new_err(err.to_string()))?,
+        "order": order_snap,
+        "fill": fill,
+        "applied": applied,
+        "realized_cost": realized_cost,
+        "fault_event": fault_event,
+    });
+    serde_json::to_string(&payload).map_err(|err| PyValueError::new_err(err.to_string()))
+}
+
+#[pyfunction]
+fn sim_cancel_order_json(
+    checkpoint_json: &str,
+    order_id: &str,
+    cancel_id: &str,
+    canceled_at: &str,
+) -> PyResult<String> {
+    let mut sim = maxfolio_simulation::LocalBrokerSimulator::from_checkpoint(checkpoint_json)
+        .map_err(engine_err)?;
+    let oid = maxfolio_engine::OrderId::new(order_id).map_err(engine_err)?;
+    let cid = maxfolio_engine::CancelRequestId::new(cancel_id).map_err(engine_err)?;
+    let ts = DomainTimestamp::parse_rfc3339(canceled_at).map_err(time_err)?;
+    let outcome =
+        maxfolio_engine::BrokerPort::cancel_order(&mut sim, &oid, &cid, ts).map_err(engine_err)?;
+    let order_snap = maxfolio_engine::BrokerPort::get_order(&sim, &oid).map_err(engine_err)?;
+    let next_checkpoint = sim.export_checkpoint().map_err(engine_err)?;
+    let payload = serde_json::json!({
+        "checkpoint": serde_json::from_str::<serde_json::Value>(&next_checkpoint)
+            .map_err(|err| PyValueError::new_err(err.to_string()))?,
+        "outcome": outcome,
+        "order": order_snap,
+    });
+    serde_json::to_string(&payload).map_err(|err| PyValueError::new_err(err.to_string()))
+}
+
+#[pyfunction]
+fn sim_reconcile_snapshot_json(checkpoint_json: &str, as_of: &str) -> PyResult<String> {
+    let mut sim = maxfolio_simulation::LocalBrokerSimulator::from_checkpoint(checkpoint_json)
+        .map_err(engine_err)?;
+    let ts = DomainTimestamp::parse_rfc3339(as_of).map_err(time_err)?;
+    let reconciled_order_ids = sim.reconcile_unknown_orders(ts);
+    let snapshot = maxfolio_engine::BrokerPort::snapshot(&sim, ts).map_err(engine_err)?;
+    let next_checkpoint = sim.export_checkpoint().map_err(engine_err)?;
+    let payload = serde_json::json!({
+        "checkpoint": serde_json::from_str::<serde_json::Value>(&next_checkpoint)
+            .map_err(|err| PyValueError::new_err(err.to_string()))?,
+        "reconciled_order_ids": reconciled_order_ids,
+        "snapshot": snapshot,
+    });
+    serde_json::to_string(&payload).map_err(|err| PyValueError::new_err(err.to_string()))
+}
+
 #[pymodule]
 fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("VERSION", maxfolio_domain::VERSION)?;
@@ -2498,5 +2716,14 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(validate_macro_series_json, m)?)?;
     m.add_function(wrap_pyfunction!(resolve_macro_vintages_json, m)?)?;
     m.add_function(wrap_pyfunction!(resolve_yield_curve_json, m)?)?;
+    m.add_function(wrap_pyfunction!(sim_list_provider_templates_json, m)?)?;
+    m.add_function(wrap_pyfunction!(sim_check_order_eligibility_json, m)?)?;
+    m.add_function(wrap_pyfunction!(sim_estimate_order_cost_json, m)?)?;
+    m.add_function(wrap_pyfunction!(sim_validate_order_dag_json, m)?)?;
+    m.add_function(wrap_pyfunction!(sim_create_broker_json, m)?)?;
+    m.add_function(wrap_pyfunction!(sim_submit_order_json, m)?)?;
+    m.add_function(wrap_pyfunction!(sim_fill_order_json, m)?)?;
+    m.add_function(wrap_pyfunction!(sim_cancel_order_json, m)?)?;
+    m.add_function(wrap_pyfunction!(sim_reconcile_snapshot_json, m)?)?;
     Ok(())
 }

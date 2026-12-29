@@ -300,6 +300,14 @@ dependencies = [
 [[package]]
 name = "maxfolio-engine"
 version = "0.1.0"
+dependencies = [
+ "maxfolio-accounting",
+ "maxfolio-domain",
+ "proptest",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "maxfolio-native"
@@ -307,7 +315,10 @@ version = "0.1.0"
 dependencies = [
  "maxfolio-accounting",
  "maxfolio-domain",
+ "maxfolio-engine",
+ "maxfolio-simulation",
  "pyo3",
+ "rust_decimal",
  "serde",
  "serde_json",
 ]
@@ -319,6 +330,15 @@ version = "0.1.0"
 [[package]]
 name = "maxfolio-simulation"
 version = "0.1.0"
+dependencies = [
+ "maxfolio-accounting",
+ "maxfolio-domain",
+ "maxfolio-engine",
+ "proptest",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "memchr"
@@ -847,6 +867,7 @@ checksum = "18e5f814917065b8ddd19846d13f505774b4a5467eecb0bbe8d4b09212855868"
 dependencies = [
  "cfg-if",
  "rustversion",
+ "serde",
  "wasm-bindgen-macro",
  "wasm-bindgen-shared",
 ]

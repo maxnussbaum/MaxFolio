@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Alert, Badge, Button, Input, NativeSelect } from './components/ui'
 import { WidgetCard } from './components/WidgetCard'
 import { MaintenancePanel } from './MaintenancePanel'
+import { SimulatorPanel } from './SimulatorPanel'
 import {
   getGetHealthDigestQueryKey,
   getGetLocalDiagnosticsQueryKey,
@@ -357,7 +358,10 @@ export function OperationsPanel() {
             ))}
           </ul>
         </WidgetCard>
-      </div>
+        </div>
+        <div className="mt-4">
+          <SimulatorPanel />
+        </div>
         </>
       )}
     </section>

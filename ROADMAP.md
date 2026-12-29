@@ -220,11 +220,13 @@ Evidence docs/DECISIONS.md · frontend/src/domain/timeSeriesFixtures.ts · front
 
 ### M06a · Simulate a brokerage locally
 
-Simulator · P1 · L · **planned** · Issue #35 · Epics E03
+Simulator · P1 · L · **verified-local** · Issue #35 · Epics E03
 
 Submit a synthetic order, cancel the remainder after a partial fill and reconcile after process interruption.
 
 Requires M03b, M04a. Decisions 107-110 134-135 149-157 173.
+
+Evidence crates/engine/tests/engine_test.rs · crates/simulation/tests/simulator_test.rs · formal/order_lifecycle.qnt · tests/test_simulator.py · frontend/src/SimulatorPanel.test.tsx · migrations/versions/0019_local_broker_simulator.py
 
 ### M06b · Exercise failures at every boundary
 
