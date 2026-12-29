@@ -200,11 +200,13 @@ Evidence frontend/src/styles/tokens.css · frontend/src/styles/tokens.test.ts ·
 
 ### M05b · Build configuration and explanation controls
 
-Interface · P1 · M · **planned** · Issue #33 · Epics E13
+Interface · P1 · M · **verified-local** · Issue #33 · Epics E13
 
 Generate forms from typed schemas. Show validation, defaults, technical formulas and revision diffs.
 
 Requires M05a. Decisions 257 313-314 332-337.
+
+Evidence backend/maxfolio/config_catalog.py · tests/test_config_catalog.py · frontend/src/domain/configSchema.ts · frontend/src/domain/configSchema.test.ts · frontend/src/domain/configDiff.ts · frontend/src/domain/configDiff.test.ts · frontend/src/domain/configWizard.ts · frontend/src/domain/configWizard.test.ts · frontend/src/components/config/ConfigSchemaForm.tsx · frontend/src/components/config/ExplanationDisclosure.tsx · frontend/src/components/config/GlossaryTerm.tsx · frontend/src/components/config/RevisionDiffViewer.tsx · frontend/src/components/config/RiskExampleExplorer.tsx · frontend/src/components/config/TemplatePicker.tsx · frontend/src/components/config/ConfigWizard.tsx · frontend/src/components/config/ConfigShowcaseCard.tsx · frontend/src/components/config/config-controls.test.tsx · frontend/src/OverviewPanel.tsx · frontend/src/a11y.test.tsx
 
 ### M05c · Add shared charts and saved workspaces
 

@@ -4,6 +4,7 @@ import { SYNTHETIC_HOLDINGS_FIXTURES, SYNTHETIC_SUMMARY, type SyntheticHoldingRo
 import { formatCurrency, formatDate, formatPercent } from './domain/format'
 import { usePreferences } from './components/PreferencesProvider'
 import { PrivacyValue } from './components/PrivacyValue'
+import { ConfigShowcaseCard } from './components/config/ConfigShowcaseCard'
 import { WidgetCard } from './components/WidgetCard'
 import { Alert, Badge, Button, DataTable } from './components/ui'
 
@@ -182,6 +183,8 @@ export function OverviewPanel() {
           responsive="cards"
         />
       </WidgetCard>
+
+      <ConfigShowcaseCard />
     </section>
   )
 }

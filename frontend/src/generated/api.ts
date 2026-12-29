@@ -884,6 +884,170 @@ export interface CompiledStrategyIrResponse {
   version: string;
 }
 
+export interface ConfigFieldOption {
+  description?: string | null;
+  /** @minLength 1 */
+  label: string;
+  /** @minLength 1 */
+  value: string;
+}
+
+export type ConfigFieldSchemaFieldType = typeof ConfigFieldSchemaFieldType[keyof typeof ConfigFieldSchemaFieldType];
+
+
+export const ConfigFieldSchemaFieldType = {
+  number: 'number',
+  integer: 'integer',
+  percent_bps: 'percent_bps',
+  boolean: 'boolean',
+  select: 'select',
+  text: 'text',
+  symbol_list: 'symbol_list',
+} as const;
+
+export interface ConfigFieldSchema {
+  /** @minLength 1 */
+  default_rationale: string;
+  default_value: string | number | boolean | string[];
+  field_type: ConfigFieldSchemaFieldType;
+  formula_id?: string | null;
+  glossary_ids?: string[];
+  /** @minLength 1 */
+  key: string;
+  /** @minLength 1 */
+  label: string;
+  max_length?: number | null;
+  max_value?: number | null;
+  min_length?: number | null;
+  min_value?: number | null;
+  options?: ConfigFieldOption[];
+  pattern?: string | null;
+  /** @minLength 1 */
+  plain_help: string;
+  required?: boolean;
+  /** @minLength 1 */
+  section_id: string;
+  step?: number | null;
+  technical_note?: string | null;
+  uncertainty_note?: string | null;
+}
+
+export interface FormulaVariable {
+  /** @minLength 1 */
+  meaning: string;
+  /** @minLength 1 */
+  symbol: string;
+}
+
+export interface FormulaSpec {
+  /** @minLength 1 */
+  expression: string;
+  /** @minLength 1 */
+  id: string;
+  /** @minLength 1 */
+  label: string;
+  /** @minLength 1 */
+  plain_summary: string;
+  /** @minLength 1 */
+  uncertainty_note: string;
+  variables?: FormulaVariable[];
+}
+
+export interface GlossaryEntry {
+  /** @minLength 1 */
+  id: string;
+  /** @minLength 1 */
+  plain_definition: string;
+  technical_note?: string | null;
+  /** @minLength 1 */
+  term: string;
+}
+
+export interface RiskExampleSpec {
+  /** @minLength 1 */
+  baseline_output_label: string;
+  /**
+     * @minimum -60
+     * @maximum 0
+     */
+  default_shock_pct: number;
+  /** @minLength 1 */
+  description: string;
+  /** @minLength 1 */
+  disclaimer: string;
+  /** @minLength 1 */
+  formula_id: string;
+  /** @minLength 1 */
+  id: string;
+  /** @minLength 1 */
+  label: string;
+  /** @exclusiveMinimum 0 */
+  reference_portfolio_value: number;
+}
+
+export interface ConfigSectionSchema {
+  /** @minLength 1 */
+  id: string;
+  /** @minimum 0 */
+  order: number;
+  /** @minLength 1 */
+  plain_summary: string;
+  /** @minLength 1 */
+  title: string;
+}
+
+export interface ConfigSchemaDescriptor {
+  /** @pattern ^[0-9a-f]{64}$ */
+  content_hash: string;
+  /** @minLength 1 */
+  description: string;
+  /** @minLength 1 */
+  effective_date: string;
+  fields: ConfigFieldSchema[];
+  formulas?: FormulaSpec[];
+  glossary?: GlossaryEntry[];
+  risk_examples?: RiskExampleSpec[];
+  /** @minLength 1 */
+  schema_id: string;
+  sections: ConfigSectionSchema[];
+  /** @minLength 1 */
+  title: string;
+  /** @minLength 1 */
+  version: string;
+}
+
+export interface ConfigSchemaListResponse {
+  schemas: ConfigSchemaDescriptor[];
+}
+
+export type ConfigTemplateDescriptorValues = {[key: string]: string | number | boolean | string[]};
+
+export interface ConfigTemplateDescriptor {
+  /** @minLength 1 */
+  changelog_note: string;
+  /** @pattern ^[0-9a-f]{64}$ */
+  content_hash: string;
+  /** @minLength 1 */
+  effective_date: string;
+  /** @minLength 1 */
+  schema_id: string;
+  /** @minLength 1 */
+  schema_version: string;
+  /** @minLength 1 */
+  summary: string;
+  /** @minLength 1 */
+  template_id: string;
+  /** @minLength 1 */
+  title: string;
+  values: ConfigTemplateDescriptorValues;
+  /** @minLength 1 */
+  version: string;
+}
+
+export interface ConfigTemplateListResponse {
+  templates: ConfigTemplateDescriptor[];
+}
+
 export type CorporateActionInputDTOActionKind = typeof CorporateActionInputDTOActionKind[keyof typeof CorporateActionInputDTOActionKind];
 
 
@@ -4189,6 +4353,10 @@ export type ComputeSettlementDateParams = {
   settlement_calendar_id: string;
 };
 
+export type ListConfigTemplatesParams = {
+  schema_id?: string | null;
+};
+
 export type ListExecutionModeAuditEventsParams = {
   environment?: ListExecutionModeAuditEventsEnvironment;
   strategy_id?: string | null;
@@ -5650,6 +5818,395 @@ export function useGetVerification<TData = Awaited<ReturnType<typeof getVerifica
   const queryOptions = getGetVerificationQueryOptions(key,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getVerification>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listConfigSchemasResponse200 = {
+  data: ConfigSchemaListResponse
+  status: 200
+}
+
+export type listConfigSchemasResponseSuccess = (listConfigSchemasResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listConfigSchemasResponse = (listConfigSchemasResponseSuccess)
+
+export const getListConfigSchemasUrl = () => {
+
+
+
+
+  return `/api/v1/config-schemas`
+}
+
+/**
+ * @summary Fetch Config Schemas
+ */
+export const listConfigSchemas = async ( options?: RequestInit): Promise<listConfigSchemasResponse> => {
+
+  const res = await fetch(getListConfigSchemasUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listConfigSchemasResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listConfigSchemasResponse
+}
+
+
+
+
+
+export const getListConfigSchemasQueryKey = () => {
+    const queryKey = [
+    `/api/v1/config-schemas`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listConfigSchemas>>, unknown>;
+    }
+
+
+export const getListConfigSchemasQueryOptions = <TData = Awaited<ReturnType<typeof listConfigSchemas>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConfigSchemas>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListConfigSchemasQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listConfigSchemas>>> = ({ signal }) => listConfigSchemas({ ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listConfigSchemas>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConfigSchemas>>, TError> }
+}
+
+export type ListConfigSchemasQueryResult = NonNullable<Awaited<ReturnType<typeof listConfigSchemas>>>
+export type ListConfigSchemasQueryError = unknown
+
+
+/** @summary Fetch Config Schemas */
+export function useListConfigSchemas<TData = Awaited<ReturnType<typeof listConfigSchemas>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConfigSchemas>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listConfigSchemas>>,
+          TError,
+          Awaited<ReturnType<typeof listConfigSchemas>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConfigSchemas>>, TError> }
+/** @summary Fetch Config Schemas */
+export function useListConfigSchemas<TData = Awaited<ReturnType<typeof listConfigSchemas>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConfigSchemas>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listConfigSchemas>>,
+          TError,
+          Awaited<ReturnType<typeof listConfigSchemas>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConfigSchemas>>, TError> }
+/** @summary Fetch Config Schemas */
+export function useListConfigSchemas<TData = Awaited<ReturnType<typeof listConfigSchemas>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConfigSchemas>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConfigSchemas>>, TError> }
+/** @summary Fetch Config Schemas */
+export function useListConfigSchemas<TData = Awaited<ReturnType<typeof listConfigSchemas>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConfigSchemas>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConfigSchemas>>, TError> } {
+
+  const queryOptions = getListConfigSchemasQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConfigSchemas>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getConfigSchemaResponse200 = {
+  data: ConfigSchemaDescriptor
+  status: 200
+}
+
+export type getConfigSchemaResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getConfigSchemaResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getConfigSchemaResponseSuccess = (getConfigSchemaResponse200) & {
+  headers: Headers;
+};
+export type getConfigSchemaResponseError = (getConfigSchemaResponse404 | getConfigSchemaResponse422) & {
+  headers: Headers;
+};
+
+export type getConfigSchemaResponse = (getConfigSchemaResponseSuccess | getConfigSchemaResponseError)
+
+export const getGetConfigSchemaUrl = (schemaId: string,) => {
+
+
+
+
+  return `/api/v1/config-schemas/${schemaId}`
+}
+
+/**
+ * @summary Fetch Config Schema
+ */
+export const getConfigSchema = async (schemaId: string, options?: RequestInit): Promise<getConfigSchemaResponse> => {
+
+  const res = await fetch(getGetConfigSchemaUrl(schemaId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getConfigSchemaResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getConfigSchemaResponse
+}
+
+
+
+
+
+export const getGetConfigSchemaQueryKey = (schemaId: string,) => {
+    const queryKey = [
+    `/api/v1/config-schemas/${schemaId}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getConfigSchema>>, void | HTTPValidationError>;
+    }
+
+
+export const getGetConfigSchemaQueryOptions = <TData = Awaited<ReturnType<typeof getConfigSchema>>, TError = void | HTTPValidationError>(schemaId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConfigSchema>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetConfigSchemaQueryKey(schemaId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getConfigSchema>>> = ({ signal }) => getConfigSchema(schemaId, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: schemaId !== null && schemaId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getConfigSchema>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConfigSchema>>, TError> }
+}
+
+export type GetConfigSchemaQueryResult = NonNullable<Awaited<ReturnType<typeof getConfigSchema>>>
+export type GetConfigSchemaQueryError = void | HTTPValidationError
+
+
+/** @summary Fetch Config Schema */
+export function useGetConfigSchema<TData = Awaited<ReturnType<typeof getConfigSchema>>, TError = void | HTTPValidationError>(
+ schemaId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConfigSchema>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getConfigSchema>>,
+          TError,
+          Awaited<ReturnType<typeof getConfigSchema>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConfigSchema>>, TError> }
+/** @summary Fetch Config Schema */
+export function useGetConfigSchema<TData = Awaited<ReturnType<typeof getConfigSchema>>, TError = void | HTTPValidationError>(
+ schemaId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConfigSchema>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getConfigSchema>>,
+          TError,
+          Awaited<ReturnType<typeof getConfigSchema>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConfigSchema>>, TError> }
+/** @summary Fetch Config Schema */
+export function useGetConfigSchema<TData = Awaited<ReturnType<typeof getConfigSchema>>, TError = void | HTTPValidationError>(
+ schemaId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConfigSchema>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConfigSchema>>, TError> }
+/** @summary Fetch Config Schema */
+export function useGetConfigSchema<TData = Awaited<ReturnType<typeof getConfigSchema>>, TError = void | HTTPValidationError>(
+ schemaId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConfigSchema>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConfigSchema>>, TError> } {
+
+  const queryOptions = getGetConfigSchemaQueryOptions(schemaId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConfigSchema>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listConfigTemplatesResponse200 = {
+  data: ConfigTemplateListResponse
+  status: 200
+}
+
+export type listConfigTemplatesResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listConfigTemplatesResponseSuccess = (listConfigTemplatesResponse200) & {
+  headers: Headers;
+};
+export type listConfigTemplatesResponseError = (listConfigTemplatesResponse422) & {
+  headers: Headers;
+};
+
+export type listConfigTemplatesResponse = (listConfigTemplatesResponseSuccess | listConfigTemplatesResponseError)
+
+export const getListConfigTemplatesUrl = (params?: ListConfigTemplatesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/config-templates?${stringifiedParams}` : `/api/v1/config-templates`
+}
+
+/**
+ * @summary Fetch Config Templates
+ */
+export const listConfigTemplates = async (params?: ListConfigTemplatesParams, options?: RequestInit): Promise<listConfigTemplatesResponse> => {
+
+  const res = await fetch(getListConfigTemplatesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listConfigTemplatesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listConfigTemplatesResponse
+}
+
+
+
+
+
+export const getListConfigTemplatesQueryKey = (params?: ListConfigTemplatesParams,) => {
+    const queryKey = [
+    `/api/v1/config-templates`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listConfigTemplates>>, HTTPValidationError>;
+    }
+
+
+export const getListConfigTemplatesQueryOptions = <TData = Awaited<ReturnType<typeof listConfigTemplates>>, TError = HTTPValidationError>(params?: ListConfigTemplatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConfigTemplates>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListConfigTemplatesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listConfigTemplates>>> = ({ signal }) => listConfigTemplates(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listConfigTemplates>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConfigTemplates>>, TError> }
+}
+
+export type ListConfigTemplatesQueryResult = NonNullable<Awaited<ReturnType<typeof listConfigTemplates>>>
+export type ListConfigTemplatesQueryError = HTTPValidationError
+
+
+/** @summary Fetch Config Templates */
+export function useListConfigTemplates<TData = Awaited<ReturnType<typeof listConfigTemplates>>, TError = HTTPValidationError>(
+ params: undefined |  ListConfigTemplatesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConfigTemplates>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listConfigTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof listConfigTemplates>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConfigTemplates>>, TError> }
+/** @summary Fetch Config Templates */
+export function useListConfigTemplates<TData = Awaited<ReturnType<typeof listConfigTemplates>>, TError = HTTPValidationError>(
+ params?: ListConfigTemplatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConfigTemplates>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listConfigTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof listConfigTemplates>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConfigTemplates>>, TError> }
+/** @summary Fetch Config Templates */
+export function useListConfigTemplates<TData = Awaited<ReturnType<typeof listConfigTemplates>>, TError = HTTPValidationError>(
+ params?: ListConfigTemplatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConfigTemplates>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConfigTemplates>>, TError> }
+/** @summary Fetch Config Templates */
+export function useListConfigTemplates<TData = Awaited<ReturnType<typeof listConfigTemplates>>, TError = HTTPValidationError>(
+ params?: ListConfigTemplatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConfigTemplates>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConfigTemplates>>, TError> } {
+
+  const queryOptions = getListConfigTemplatesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConfigTemplates>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

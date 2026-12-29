@@ -57,4 +57,25 @@ describe('accessibility (axe-core WCAG 2.2 AA)', () => {
     })
     expect(opsResults.violations).toEqual([])
   })
+
+  test('M05b configuration showcase and wizard have no axe violations across themes', async () => {
+    const { container, findByRole, getByRole } = renderShell()
+    const useFixtureBtn = await findByRole('button', { name: /Use bundled synthetic fixture/i })
+    fireEvent.click(useFixtureBtn)
+
+    const select = getByRole('combobox', { name: 'Appearance' })
+    for (const theme of ['light', 'dark', 'contrast'] as const) {
+      fireEvent.change(select, { target: { value: theme } })
+      const editorResults = await axe(container, {
+        rules: { 'color-contrast': { enabled: false } },
+      })
+      expect(editorResults.violations, `M05b editor axe violations in ${theme}`).toEqual([])
+    }
+
+    fireEvent.click(getByRole('tab', { name: 'Resumable Wizard' }))
+    const wizardResults = await axe(container, {
+      rules: { 'color-contrast': { enabled: false } },
+    })
+    expect(wizardResults.violations, 'M05b wizard axe violations').toEqual([])
+  })
 })
