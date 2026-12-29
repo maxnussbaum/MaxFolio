@@ -3770,7 +3770,7 @@ class SimBrokerAccountRecord(Base):
 
 class SimOrderRecord(Base):
     __tablename__ = "sim_orders"
-    __table_args__ = (
+    __table_args__: tuple[UniqueConstraint, ...] = (
         UniqueConstraint(
             "environment",
             "client_order_id",

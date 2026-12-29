@@ -3783,6 +3783,7 @@ def get_recovery_audit_events_route(
 @app.get(
     "/api/v1/simulator/templates",
     operation_id="listSimulatorTemplates",
+    response_model=list[dict[str, object]],
 )
 def get_simulator_templates_route() -> list[dict[str, object]]:
     return list_provider_templates()
@@ -3791,6 +3792,7 @@ def get_simulator_templates_route() -> list[dict[str, object]]:
 @app.post(
     "/api/v1/simulator/accounts",
     operation_id="initSimulatorAccount",
+    response_model=SimAccountDTO,
     responses={
         422: {"description": "Invalid simulator account request"},
         503: {"description": "Persistence unavailable"},
@@ -3809,6 +3811,7 @@ def post_simulator_account_route(payload: SimAccountCreateDTO) -> SimAccountDTO:
 @app.get(
     "/api/v1/simulator/accounts/{account_id}",
     operation_id="getSimulatorAccount",
+    response_model=SimAccountDTO,
     responses={
         404: {"description": "Simulated account not found"},
         503: {"description": "Persistence unavailable"},
@@ -3829,6 +3832,7 @@ def get_simulator_account_route(
 @app.get(
     "/api/v1/simulator/orders",
     operation_id="listSimulatorOrders",
+    response_model=list[SimOrderDTO],
     responses={503: {"description": "Persistence unavailable"}},
 )
 def get_simulator_orders_route(
@@ -3844,6 +3848,7 @@ def get_simulator_orders_route(
 @app.post(
     "/api/v1/simulator/orders",
     operation_id="submitSimulatorOrder",
+    response_model=SimOrderDTO,
     responses={
         404: {"description": "Simulated account not found"},
         409: {"description": "Conflict or blind retry blocked"},
@@ -3868,6 +3873,7 @@ def post_simulator_order_route(payload: SimOrderSubmitDTO) -> SimOrderDTO:
 @app.post(
     "/api/v1/simulator/orders/{order_id}/fill",
     operation_id="fillSimulatorOrder",
+    response_model=SimFillDTO,
     responses={
         404: {"description": "Simulated order not found"},
         409: {"description": "Conflicting fill or overfill rejected"},
@@ -3895,6 +3901,7 @@ def post_simulator_fill_route(
 @app.post(
     "/api/v1/simulator/orders/{order_id}/cancel",
     operation_id="cancelSimulatorOrder",
+    response_model=SimCancelDTO,
     responses={
         404: {"description": "Simulated order not found"},
         409: {"description": "Order cannot be canceled"},
@@ -3922,6 +3929,7 @@ def post_simulator_cancel_route(
 @app.post(
     "/api/v1/simulator/reconcile",
     operation_id="reconcileSimulatorAccount",
+    response_model=SimReconcileResultDTO,
     responses={
         404: {"description": "Simulated account not found"},
         422: {"description": "Invalid reconcile payload"},
@@ -3945,6 +3953,7 @@ def post_simulator_reconcile_route(
 @app.get(
     "/api/v1/simulator/events",
     operation_id="listSimulatorEvents",
+    response_model=list[SimEventDTO],
     responses={503: {"description": "Persistence unavailable"}},
 )
 def get_simulator_events_route(

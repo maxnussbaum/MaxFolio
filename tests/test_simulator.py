@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Protocol, cast
 
 import maxfolio.api as api_mod
 import maxfolio_native
@@ -32,6 +33,15 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 
+class _SqliteCursor(Protocol):
+    def execute(self, sql: str) -> object: ...
+    def close(self) -> None: ...
+
+
+class _SqliteConn(Protocol):
+    def cursor(self) -> _SqliteCursor: ...
+
+
 def _make_sqlite_engine() -> Engine:
     eng = create_engine(
         "sqlite:///:memory:",
@@ -42,9 +52,9 @@ def _make_sqlite_engine() -> Engine:
 
     @event.listens_for(eng, "connect")
     def _set_fk(dbapi_conn: object, _record: object) -> None:
-        conn = dbapi_conn
-        cursor = conn.cursor()  # type: ignore[attr-defined]
-        cursor.execute("PRAGMA foreign_keys=ON")
+        conn = cast(_SqliteConn, dbapi_conn)
+        cursor = conn.cursor()
+        _ = cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
 
     Base.metadata.create_all(eng)
@@ -102,7 +112,7 @@ def _oracle_estimate_cost(
 
 
 def test_differential_decimal_oracle_cost_estimation() -> None:
-    cfg = {
+    cfg: dict[str, object] = {
         "model_version": "cost_v1",
         "half_spread_bps": 2,
         "impact_bps_per_pct_adv": 10,
@@ -114,7 +124,7 @@ def test_differential_decimal_oracle_cost_estimation() -> None:
         ("buy", "1000", "50.00", "25000"),
     ]
     for side, qty_s, price_s, adv_s in cases:
-        order = {
+        order: dict[str, object] = {
             "client_order_id": f"ora-{side}-{qty_s}",
             "environment": "simulated",
             "account_id": "acct-ora",
@@ -137,7 +147,7 @@ def test_differential_decimal_oracle_cost_estimation() -> None:
         rust_raw = maxfolio_native.sim_estimate_order_cost_json(
             json.dumps(order), price_s, adv_s, json.dumps(cfg)
         )
-        rust_pred = json.loads(rust_raw)
+        rust_pred = cast(dict[str, str], json.loads(rust_raw))
         py_pred = _oracle_estimate_cost(
             qty=Decimal(qty_s),
             quote_price=Decimal(price_s),
@@ -323,7 +333,8 @@ def test_simulator_http_api_lifecycle(
 
     tpl_res = client.get("/api/v1/simulator/templates")
     assert tpl_res.status_code == 200
-    assert any(t["provider_id"] == "local_sim_v1" for t in tpl_res.json())
+    templates = cast(list[dict[str, object]], tpl_res.json())
+    assert any(t["provider_id"] == "local_sim_v1" for t in templates)
 
     acct_res = client.post(
         "/api/v1/simulator/accounts",
@@ -345,32 +356,37 @@ def test_simulator_http_api_lifecycle(
         },
     )
     assert ord_res.status_code == 200
-    order_id = ord_res.json()["order_id"]
+    ord_body = cast(dict[str, object], ord_res.json())
+    order_id = str(ord_body["order_id"])
 
     fill_res = client.post(
         f"/api/v1/simulator/orders/{order_id}/fill",
         json={"quantity": "3", "price": "100.00", "fee": "0.50"},
     )
     assert fill_res.status_code == 200
-    assert fill_res.json()["applied"] is True
+    fill_body = cast(dict[str, object], fill_res.json())
+    assert fill_body["applied"] is True
 
     cxl_res = client.post(
         f"/api/v1/simulator/orders/{order_id}/cancel",
         json={},
     )
     assert cxl_res.status_code == 200
-    assert cxl_res.json()["canceled_remainder_qty"] == "7"
+    cxl_body = cast(dict[str, object], cxl_res.json())
+    assert cxl_body["canceled_remainder_qty"] == "7"
 
     rec_res = client.post(
         "/api/v1/simulator/reconcile",
         json={"account_id": "acct-http"},
     )
     assert rec_res.status_code == 200
-    assert Decimal(rec_res.json()["cash_balance"]) == Decimal("4699.50")
+    rec_body = cast(dict[str, object], rec_res.json())
+    assert Decimal(str(rec_body["cash_balance"])) == Decimal("4699.50")
 
     ev_res = client.get("/api/v1/simulator/events", params={"account_id": "acct-http"})
     assert ev_res.status_code == 200
-    assert len(ev_res.json()) >= 4
+    ev_body = cast(list[dict[str, object]], ev_res.json())
+    assert len(ev_body) >= 4
 
 
 def test_multi_account_isolation_reset_guard_and_idempotent_cancel(

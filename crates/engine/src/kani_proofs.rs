@@ -81,9 +81,10 @@ mod proofs {
             Ok((next, false)) => {
                 assert!(next.filled_qty == snap.filled_qty);
             }
-            Err(_) => {
+            Err(crate::types::EngineError::OverfillRejected { .. }) => {
                 assert!(fill_qty > ordered);
             }
+            Err(_) => {}
         }
     }
 

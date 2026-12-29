@@ -7,7 +7,6 @@ import uuid
 from datetime import UTC, datetime
 from typing import Literal, cast
 
-import maxfolio_native
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -343,11 +342,15 @@ def _append_sim_event(
 
 
 def list_provider_templates() -> list[dict[str, object]]:
+    import maxfolio_native
+
     raw = maxfolio_native.sim_list_provider_templates_json()
     return cast(list[dict[str, object]], json.loads(raw))
 
 
 def ensure_sim_account(session: Session, dto: SimAccountCreateDTO) -> SimAccountDTO:
+    import maxfolio_native
+
     existing = session.get(SimBrokerAccountRecord, ("simulated", dto.account_id))
     if existing is not None and not dto.reset:
         return _account_to_dto(existing)
@@ -434,6 +437,8 @@ def get_sim_account(session: Session, account_id: str) -> SimAccountDTO:
 
 
 def submit_sim_order(session: Session, dto: SimOrderSubmitDTO) -> SimOrderDTO:
+    import maxfolio_native
+
     _ensure_simulated_env(dto.environment)
     account = _lock_account(session, dto.account_id)
 
@@ -518,7 +523,7 @@ def submit_sim_order(session: Session, dto: SimOrderSubmitDTO) -> SimOrderDTO:
         realized_cost_json=None,
         depends_on_json=list(dto.depends_on),
         lease_scope_key=f"sim:{dto.account_id}:{dto.client_order_id}",
-        fencing_token=1,
+        fencing_token=account.sequence_no + 1,
         submission_unknown=bool(order_snap.get("submission_unknown", False)),
         created_at=now,
         updated_at=now,
@@ -549,6 +554,8 @@ def submit_sim_order(session: Session, dto: SimOrderSubmitDTO) -> SimOrderDTO:
 
 
 def apply_sim_fill(session: Session, order_id: str, dto: SimFillInputDTO) -> SimFillDTO:
+    import maxfolio_native
+
     order = session.get(SimOrderRecord, order_id)
     if order is None:
         raise SimulatorNotFoundError(f"simulated order not found: {order_id}")
@@ -646,6 +653,8 @@ def apply_sim_fill(session: Session, order_id: str, dto: SimFillInputDTO) -> Sim
 def cancel_sim_order_remainder(
     session: Session, order_id: str, dto: SimCancelInputDTO
 ) -> SimCancelDTO:
+    import maxfolio_native
+
     order = session.get(SimOrderRecord, order_id)
     if order is None:
         raise SimulatorNotFoundError(f"simulated order not found: {order_id}")
@@ -741,6 +750,8 @@ def cancel_sim_order_remainder(
 def reconcile_sim_after_interruption(
     session: Session, dto: SimReconcileInputDTO
 ) -> SimReconcileResultDTO:
+    import maxfolio_native
+
     account = _lock_account(session, dto.account_id)
 
     as_of = dto.as_of or _utc_now_str()

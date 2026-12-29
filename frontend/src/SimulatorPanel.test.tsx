@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SimulatorPanel } from './SimulatorPanel'
 
@@ -24,6 +24,7 @@ import {
 
 describe('SimulatorPanel', () => {
   beforeEach(() => {
+    cleanup()
     vi.clearAllMocks()
     vi.mocked(listSimulatorOrders).mockResolvedValue({
       status: 200,
@@ -157,5 +158,95 @@ describe('SimulatorPanel', () => {
     await waitFor(() => {
       expect(screen.getByText(/Reconciled simulated account/)).toBeTruthy()
     })
+  })
+
+  it('covers form controls, status badges, events, and error paths', async () => {
+    const baseOrder = {
+      order_id: 'sim-ord-1',
+      environment: 'simulated' as const,
+      account_id: 'sim-local-1',
+      sleeve_id: 'sleeve-default',
+      decision_id: 'dec-sim-manual',
+      client_order_id: 'sim-ui-1',
+      instrument_id: 'inst-vti',
+      symbol: 'VTI',
+      side: 'buy' as const,
+      order_type: 'limit' as const,
+      time_in_force: 'day' as const,
+      ordered_qty: '10',
+      filled_qty: '5',
+      remaining_qty: '5',
+      limit_price: '101.00',
+      status: 'partially_filled',
+      provider_template_id: 'local_sim_v1',
+      predicted_cost: {},
+      realized_cost: null,
+      depends_on: [],
+      submission_unknown: false,
+      updated_at: '2026-01-15T15:00:00Z',
+    }
+    vi.mocked(listSimulatorOrders).mockResolvedValue({
+      status: 200,
+      data: [
+        baseOrder,
+        { ...baseOrder, order_id: 'sim-ord-2', status: 'filled', remaining_qty: '0' },
+        { ...baseOrder, order_id: 'sim-ord-3', status: 'submitted_unknown', submission_unknown: true },
+        { ...baseOrder, order_id: 'sim-ord-4', status: 'canceled' },
+      ],
+      headers: new Headers(),
+    })
+    vi.mocked(listSimulatorEvents).mockResolvedValue({
+      status: 200,
+      data: [
+        {
+          event_id: 'ev-1',
+          environment: 'simulated',
+          account_id: 'sim-local-1',
+          order_id: 'sim-ord-1',
+          event_type: 'fill_applied',
+          sequence_no: 2,
+          detail: {},
+          recorded_at: '2026-01-15T15:01:00Z',
+        },
+      ],
+      headers: new Headers(),
+    })
+    vi.mocked(initSimulatorAccount).mockRejectedValueOnce(new Error('init boom'))
+    vi.mocked(submitSimulatorOrder).mockRejectedValueOnce(new Error('submit boom'))
+    vi.mocked(fillSimulatorOrder).mockRejectedValueOnce(new Error('fill boom'))
+    vi.mocked(cancelSimulatorOrder).mockRejectedValueOnce(new Error('cancel boom'))
+    vi.mocked(reconcileSimulatorAccount).mockRejectedValueOnce(new Error('reconcile boom'))
+
+    render(<SimulatorPanel />)
+    await waitFor(() => {
+      expect(screen.getByText(/fill_applied/)).toBeTruthy()
+    })
+
+    fireEvent.change(screen.getByLabelText('Simulator symbol'), { target: { value: 'BND' } })
+    fireEvent.change(screen.getByLabelText('Simulator side'), { target: { value: 'sell' } })
+    fireEvent.change(screen.getByLabelText('Simulator order type'), { target: { value: 'limit' } })
+    fireEvent.change(screen.getByLabelText('Simulator quantity'), { target: { value: '2' } })
+    fireEvent.change(screen.getByLabelText('Simulator price'), { target: { value: '75.00' } })
+    fireEvent.change(screen.getByLabelText('Simulator fault mode'), {
+      target: { value: 'crash_after_accept' },
+    })
+    fireEvent.change(screen.getByLabelText('Simulator fault mode'), {
+      target: { value: 'none' },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Init Account' }))
+    await waitFor(() => expect(screen.getByText('init boom')).toBeTruthy())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Synthetic Order' }))
+    await waitFor(() => expect(screen.getByText('submit boom')).toBeTruthy())
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Partial Fill' })[0]!)
+    await waitFor(() => expect(screen.getByText('fill boom')).toBeTruthy())
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cancel Remainder' })[0]!)
+    await waitFor(() => expect(screen.getByText('cancel boom')).toBeTruthy())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reconcile' }))
+    await waitFor(() => expect(screen.getByText('reconcile boom')).toBeTruthy())
   })
 })

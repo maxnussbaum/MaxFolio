@@ -93,7 +93,7 @@ export function SimulatorPanel() {
     setError(null)
     setMessage(null)
     try {
-      const clientOrderId = `sim-ui-${Date.now()}`
+      const clientOrderId = `sim-ui-${crypto.randomUUID()}`
       const res = await submitSimulatorOrder({
         account_id: DEFAULT_ACCOUNT_ID,
         client_order_id: clientOrderId,
@@ -124,10 +124,8 @@ export function SimulatorPanel() {
     setError(null)
     setMessage(null)
     try {
-      const rem = Number(order.remaining_qty)
-      const fillQty = rem > 1 ? String(Math.max(1, Math.floor(rem / 2))) : order.remaining_qty
       const res = await fillSimulatorOrder(order.order_id, {
-        quantity: fillQty,
+        quantity: order.remaining_qty,
         price: order.limit_price ?? price.trim(),
         fee: '0.50',
       })
