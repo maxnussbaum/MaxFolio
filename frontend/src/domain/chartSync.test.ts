@@ -60,6 +60,7 @@ describe('chartSync', () => {
 
     const invalidAsOf = { startDate: '2026-04-01', endDate: '2026-05-15', preset: 'custom' as const }
     expect(filterSeriesByRange(SYNTHETIC_TIME_SERIES, invalidAsOf, 'bad-date')).toEqual([])
+    expect(filterSeriesByRange(SYNTHETIC_TIME_SERIES, invalidAsOf, '2026-03-15')).toEqual([])
   })
 
   test('isHistoricalMode identifies dates strictly earlier than latestDate', () => {

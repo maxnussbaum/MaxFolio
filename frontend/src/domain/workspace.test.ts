@@ -181,4 +181,72 @@ describe('workspace domain', () => {
       }).ok,
     ).toBe(true)
   })
+
+  test('loadWorkspaces handles throwing getItem and saveWorkspaces handles null storage', () => {
+    const throwingGet: StorageLike = {
+      getItem: () => {
+        throw new Error('SecurityError')
+      },
+      setItem: () => {},
+    }
+    expect(loadWorkspaces(throwingGet)).toEqual(DEFAULT_WORKSPACE_STORE)
+    expect(() => saveWorkspaces(null, DEFAULT_WORKSPACE_STORE)).not.toThrow()
+  })
+
+  test('moveWidget handles unknown ID and bottom boundary without corrupting layout', () => {
+    const layout = [
+      { i: 'portfolio_value' as const, x: 0, y: 0, w: 12, h: 4 },
+      { i: 'daily_return' as const, x: 0, y: 4, w: 6, h: 4 },
+    ]
+    expect(moveWidget(layout, 'allocation_drift', 'up')).toEqual(layout)
+    expect(moveWidget(layout, 'daily_return', 'down')).toEqual(layout)
+    const cycled = cycleWidgetWidth(layout, 'daily_return', 12)
+    expect(cycled.find((item) => item.i === 'portfolio_value')?.w).toBe(12)
+    expect(cycled.find((item) => item.i === 'daily_return')?.w).toBe(12)
+  })
+
+  test('sanitizeWorkspaceStore rejects duplicate workspace IDs and duplicate widget IDs', () => {
+    const dupWs = {
+      version: 1,
+      activeWorkspaceId: 'ws_dup',
+      workspaces: [
+        {
+          id: 'ws_dup',
+          name: 'One',
+          layout: [{ i: 'portfolio_value', x: 0, y: 0, w: 12, h: 4 }],
+          hiddenWidgets: [],
+          rangePreset: '3M',
+          asOfDate: null,
+        },
+        {
+          id: 'ws_dup',
+          name: 'Two',
+          layout: [{ i: 'portfolio_value', x: 0, y: 0, w: 12, h: 4 }],
+          hiddenWidgets: [],
+          rangePreset: '3M',
+          asOfDate: null,
+        },
+      ],
+    }
+    expect(sanitizeWorkspaceStore(dupWs).ok).toBe(false)
+
+    const dupWidget = {
+      version: 1,
+      activeWorkspaceId: 'ws_ok',
+      workspaces: [
+        {
+          id: 'ws_ok',
+          name: 'One',
+          layout: [
+            { i: 'portfolio_value', x: 0, y: 0, w: 6, h: 4 },
+            { i: 'portfolio_value', x: 6, y: 0, w: 6, h: 4 },
+          ],
+          hiddenWidgets: [],
+          rangePreset: '3M',
+          asOfDate: null,
+        },
+      ],
+    }
+    expect(sanitizeWorkspaceStore(dupWidget).ok).toBe(false)
+  })
 })

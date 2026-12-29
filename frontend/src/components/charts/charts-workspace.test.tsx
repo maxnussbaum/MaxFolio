@@ -2,9 +2,11 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { PreferencesProvider } from '../PreferencesProvider'
 import { TooltipProvider } from '../ui'
-import { ChartSyncProvider } from './ChartSyncProvider'
+import { ChartSyncProvider, useChartSync } from './ChartSyncProvider'
 import { HistoricalModeGuard } from './HistoricalModeGuard'
+import { useWorkspace } from './WorkspaceProvider'
 import { WorkspaceShowcaseCard } from './WorkspaceShowcaseCard'
+import { SYNTHETIC_TIME_SERIES } from '../../domain/timeSeriesFixtures'
 import { WORKSPACE_STORAGE_KEY } from '../../domain/workspace'
 
 function renderShowcase() {
@@ -163,5 +165,155 @@ describe('M05c charts and saved workspaces', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
     expect(screen.getAllByText('90 dated points shown')).toHaveLength(3)
+  })
+
+  test('daily return and allocation drift table fallbacks support drill-down and chart switch', () => {
+    renderShowcase()
+    const dailyWidget = screen.getByTestId('workspace-widget-daily_return')
+    fireEvent.click(within(dailyWidget).getByRole('button', { name: 'Table' }))
+    expect(within(dailyWidget).getByRole('button', { name: 'Inspect evidence for 2026-05-15' })).toBeTruthy()
+    fireEvent.click(within(dailyWidget).getByRole('button', { name: 'Chart' }))
+
+    const driftWidget = screen.getByTestId('workspace-widget-allocation_drift')
+    fireEvent.click(within(driftWidget).getByRole('button', { name: 'Table' }))
+    fireEvent.click(within(driftWidget).getByRole('button', { name: 'Inspect evidence for 2026-05-15' }))
+
+    const dialog = screen.getByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Inspect as historical as-of' }))
+    expect(screen.getByText('Latest')).toBeTruthy()
+  })
+
+  test('custom date range, empty range state, empty save validation, and move buttons work', () => {
+    renderShowcase()
+
+    // Empty name save error
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByText('Workspace name is required.')).toBeTruthy()
+
+    // Custom date range & inverted empty range state
+    const fromInput = screen.getByLabelText('Range start date')
+    const toInput = screen.getByLabelText('Range end date')
+    fireEvent.change(fromInput, { target: { value: '2026-05-10' } })
+    fireEvent.change(toInput, { target: { value: '2026-05-15' } })
+    expect(screen.getAllByText('6 dated points shown')).toHaveLength(3)
+
+    fireEvent.change(fromInput, { target: { value: '2026-05-15' } })
+    fireEvent.change(toInput, { target: { value: '2026-05-01' } })
+    expect(screen.getAllByText('No synthetic observations in selected range.')).toHaveLength(3)
+
+    // Move Down / Move Up keyboard controls
+    const valueWidget = screen.getByTestId('workspace-widget-portfolio_value')
+    fireEvent.click(within(valueWidget).getByRole('button', { name: 'Layout controls' }))
+    fireEvent.click(within(valueWidget).getByRole('button', { name: 'Move Portfolio vs Benchmark down' }))
+    fireEvent.click(within(valueWidget).getByRole('button', { name: 'Move Portfolio vs Benchmark up' }))
+    expect(screen.getByText('Moved Portfolio vs Benchmark up.')).toBeTruthy()
+  })
+
+  test('valid JSON import of single non-default workspace updates range and hides Delete button', () => {
+    renderShowcase()
+    fireEvent.click(screen.getByRole('button', { name: 'Export / Import JSON' }))
+    const textarea = screen.getByLabelText('Workspace JSON payload')
+    const singleWs = JSON.stringify({
+      version: 1,
+      activeWorkspaceId: 'ws_solo',
+      workspaces: [
+        {
+          id: 'ws_solo',
+          name: 'Solo Custom',
+          layout: [
+            { i: 'portfolio_value', x: 0, y: 0, w: 12, h: 4, minW: 4, minH: 3 },
+          ],
+          hiddenWidgets: [],
+          rangePreset: '1M',
+          asOfDate: '2026-05-10',
+        },
+      ],
+    })
+    fireEvent.change(textarea, { target: { value: singleWs } })
+    fireEvent.click(screen.getByRole('button', { name: 'Import JSON' }))
+
+    expect(screen.getByText('Imported 1 saved workspace(s).')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Delete workspace Solo Custom' })).toBeNull()
+    expect(screen.getByText('25 dated points shown')).toBeTruthy()
+    expect(screen.getByText('Historical mode')).toBeTruthy()
+  })
+
+  test('workspace selector switches between saved workspaces cleanly', () => {
+    renderShowcase()
+    const select = screen.getByRole('combobox', { name: 'Saved workspace' })
+    fireEvent.change(select, { target: { value: 'ws_risk_focus' } })
+    expect(screen.getAllByText('30 dated points shown')).toHaveLength(3)
+  })
+
+  test('saving beyond MAX_SAVED_WORKSPACES fails closed with validation error', () => {
+    const workspaces = Array.from({ length: 25 }, (_, i) => ({
+      id: i === 0 ? 'ws_default' : `ws_${i}`,
+      name: i === 0 ? 'Default Overview' : `Desk ${i}`,
+      layout: [{ i: 'portfolio_value', x: 0, y: 0, w: 12, h: 4 }],
+      hiddenWidgets: [],
+      rangePreset: '3M',
+      asOfDate: null,
+    }))
+    localStorage.setItem(
+      WORKSPACE_STORAGE_KEY,
+      JSON.stringify({ version: 1, activeWorkspaceId: 'ws_default', workspaces }),
+    )
+    renderShowcase()
+    fireEvent.change(screen.getByPlaceholderText('New workspace name'), {
+      target: { value: 'Overflow Desk' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByText('Maximum of 25 saved workspaces reached.')).toBeTruthy()
+  })
+
+  test('hiding all widgets displays restore empty state', () => {
+    renderShowcase()
+    for (const [id, title] of [
+      ['portfolio_value', 'Portfolio vs Benchmark'],
+      ['daily_return', 'Daily Return vs Benchmark'],
+      ['allocation_drift', 'Allocation Drift'],
+    ] as const) {
+      const widget = screen.getByTestId(`workspace-widget-${id}`)
+      fireEvent.click(within(widget).getByRole('button', { name: 'Layout controls' }))
+      fireEvent.click(within(widget).getByRole('button', { name: `Hide ${title}` }))
+    }
+    expect(
+      screen.getByText(/All widgets are hidden in this workspace/),
+    ).toBeTruthy()
+  })
+
+  test('evidence dialog renders delayed and unknown provenance badges', () => {
+    renderShowcase()
+    fireEvent.click(screen.getByRole('button', { name: 'ALL' }))
+    const widget = screen.getByTestId('workspace-widget-portfolio_value')
+    fireEvent.click(within(widget).getByRole('button', { name: 'Table' }))
+
+    const delayedDate = SYNTHETIC_TIME_SERIES[29]!.date
+    fireEvent.click(
+      within(widget).getByRole('button', { name: `Inspect evidence for ${delayedDate}` }),
+    )
+    expect(within(screen.getByRole('dialog')).getByText('delayed')).toBeTruthy()
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+    const unknownDate = SYNTHETIC_TIME_SERIES[45]!.date
+    fireEvent.click(
+      within(widget).getByRole('button', { name: `Inspect evidence for ${unknownDate}` }),
+    )
+    expect(within(screen.getByRole('dialog')).getByText('unknown')).toBeTruthy()
+  })
+
+  test('useChartSync and useWorkspace throw clear errors outside providers', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    function BadSync() {
+      useChartSync()
+      return null
+    }
+    function BadWorkspace() {
+      useWorkspace()
+      return null
+    }
+    expect(() => render(<BadSync />)).toThrow(/ChartSyncProvider/)
+    expect(() => render(<BadWorkspace />)).toThrow(/WorkspaceProvider/)
+    spy.mockRestore()
   })
 })
