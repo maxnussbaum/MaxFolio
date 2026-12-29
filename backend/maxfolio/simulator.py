@@ -365,10 +365,16 @@ def _append_sim_event(
 
 
 def list_provider_templates() -> list[dict[str, object]]:
-    import maxfolio_native
+    try:
+        import maxfolio_native
 
-    raw = maxfolio_native.sim_list_provider_templates_json()
-    return cast(list[dict[str, object]], json.loads(raw))
+        raw = maxfolio_native.sim_list_provider_templates_json()
+        parsed = cast(object, json.loads(raw))
+    except (ImportError, ValueError, RuntimeError) as exc:
+        raise SimulatorError(f"failed to list provider templates: {exc}") from exc
+    if not isinstance(parsed, list):
+        raise SimulatorError("malformed provider templates response")
+    return cast(list[dict[str, object]], parsed)
 
 
 def ensure_sim_account(session: Session, dto: SimAccountCreateDTO) -> SimAccountDTO:
@@ -619,6 +625,12 @@ def apply_sim_fill(session: Session, order_id: str, dto: SimFillInputDTO) -> Sim
         order.realized_cost_json = realized_cost
     order.updated_at = now
 
+    raw_fill_seq = fill.get("sequence")
+    if not isinstance(raw_fill_seq, int) or isinstance(raw_fill_seq, bool):
+        raise SimulatorError(
+            "malformed simulator response: fill.sequence must be an integer"
+        )
+    fill_seq = raw_fill_seq
     fill_id = str(fill["fill_id"])
     if applied and session.get(SimFillRecord, fill_id) is None:
         try:
@@ -628,7 +640,7 @@ def apply_sim_fill(session: Session, order_id: str, dto: SimFillInputDTO) -> Sim
                         fill_id=fill_id,
                         order_id=order_id,
                         environment="simulated",
-                        sequence_no=int(cast(int, fill["sequence"])),
+                        sequence_no=fill_seq,
                         quantity=str(fill["quantity"]),
                         price=str(fill["price"]),
                         fee=str(fill["fee"]),
@@ -648,7 +660,7 @@ def apply_sim_fill(session: Session, order_id: str, dto: SimFillInputDTO) -> Sim
         account_id=order.account_id,
         order_id=order_id,
         event_type="fill_applied" if applied else "fill_deduplicated",
-        sequence_no=int(cast(int, fill["sequence"])),
+        sequence_no=fill_seq,
         detail={
             "fill_id": fill_id,
             "quantity": str(fill["quantity"]),
@@ -660,7 +672,7 @@ def apply_sim_fill(session: Session, order_id: str, dto: SimFillInputDTO) -> Sim
     return SimFillDTO(
         fill_id=fill_id,
         order_id=order_id,
-        sequence_no=int(cast(int, fill["sequence"])),
+        sequence_no=fill_seq,
         quantity=str(fill["quantity"]),
         price=str(fill["price"]),
         fee=str(fill["fee"]),

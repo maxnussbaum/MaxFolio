@@ -3784,9 +3784,13 @@ def get_recovery_audit_events_route(
     "/api/v1/simulator/templates",
     operation_id="listSimulatorTemplates",
     response_model=list[dict[str, object]],
+    responses={503: {"description": "Simulator unavailable"}},
 )
 def get_simulator_templates_route() -> list[dict[str, object]]:
-    return list_provider_templates()
+    try:
+        return list_provider_templates()
+    except SimulatorError as exc:
+        raise HTTPException(503, str(exc)) from exc
 
 
 @app.post(

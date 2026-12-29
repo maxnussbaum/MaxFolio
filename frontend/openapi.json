@@ -19221,6 +19221,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "503": {
+            "description": "Simulator unavailable"
           }
         },
         "summary": "Get Simulator Templates Route"

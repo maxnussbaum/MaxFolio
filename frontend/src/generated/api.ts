@@ -22463,12 +22463,19 @@ export type listSimulatorTemplatesResponse200 = {
   status: 200
 }
 
+export type listSimulatorTemplatesResponse503 = {
+  data: void
+  status: 503
+}
+
 export type listSimulatorTemplatesResponseSuccess = (listSimulatorTemplatesResponse200) & {
   headers: Headers;
 };
-;
+export type listSimulatorTemplatesResponseError = (listSimulatorTemplatesResponse503) & {
+  headers: Headers;
+};
 
-export type listSimulatorTemplatesResponse = (listSimulatorTemplatesResponseSuccess)
+export type listSimulatorTemplatesResponse = (listSimulatorTemplatesResponseSuccess | listSimulatorTemplatesResponseError)
 
 export const getListSimulatorTemplatesUrl = () => {
 
@@ -22507,11 +22514,11 @@ export const getListSimulatorTemplatesQueryKey = () => {
     const queryKey = [
     `/api/v1/simulator/templates`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listSimulatorTemplates>>, unknown>;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listSimulatorTemplates>>, void>;
     }
 
 
-export const getListSimulatorTemplatesQueryOptions = <TData = Awaited<ReturnType<typeof listSimulatorTemplates>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorTemplates>>, TError, TData>>, fetch?: RequestInit}
+export const getListSimulatorTemplatesQueryOptions = <TData = Awaited<ReturnType<typeof listSimulatorTemplates>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorTemplates>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
@@ -22530,11 +22537,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type ListSimulatorTemplatesQueryResult = NonNullable<Awaited<ReturnType<typeof listSimulatorTemplates>>>
-export type ListSimulatorTemplatesQueryError = unknown
+export type ListSimulatorTemplatesQueryError = void
 
 
 /** @summary Get Simulator Templates Route */
-export function useListSimulatorTemplates<TData = Awaited<ReturnType<typeof listSimulatorTemplates>>, TError = unknown>(
+export function useListSimulatorTemplates<TData = Awaited<ReturnType<typeof listSimulatorTemplates>>, TError = void>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorTemplates>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof listSimulatorTemplates>>,
@@ -22545,7 +22552,7 @@ export function useListSimulatorTemplates<TData = Awaited<ReturnType<typeof list
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorTemplates>>, TError> }
 /** @summary Get Simulator Templates Route */
-export function useListSimulatorTemplates<TData = Awaited<ReturnType<typeof listSimulatorTemplates>>, TError = unknown>(
+export function useListSimulatorTemplates<TData = Awaited<ReturnType<typeof listSimulatorTemplates>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorTemplates>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof listSimulatorTemplates>>,
@@ -22556,12 +22563,12 @@ export function useListSimulatorTemplates<TData = Awaited<ReturnType<typeof list
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorTemplates>>, TError> }
 /** @summary Get Simulator Templates Route */
-export function useListSimulatorTemplates<TData = Awaited<ReturnType<typeof listSimulatorTemplates>>, TError = unknown>(
+export function useListSimulatorTemplates<TData = Awaited<ReturnType<typeof listSimulatorTemplates>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorTemplates>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorTemplates>>, TError> }
 /** @summary Get Simulator Templates Route */
-export function useListSimulatorTemplates<TData = Awaited<ReturnType<typeof listSimulatorTemplates>>, TError = unknown>(
+export function useListSimulatorTemplates<TData = Awaited<ReturnType<typeof listSimulatorTemplates>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimulatorTemplates>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSimulatorTemplates>>, TError> } {
