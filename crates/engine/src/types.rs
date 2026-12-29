@@ -381,6 +381,9 @@ pub enum EngineError {
         order_id: String,
         depends_on: String,
     },
+    ApprovalInvalid {
+        reason: String,
+    },
     SerializationError {
         reason: String,
     },
@@ -439,6 +442,7 @@ impl fmt::Display for EngineError {
                 order_id,
                 depends_on,
             } => write!(f, "order {order_id} depends on unknown order {depends_on}"),
+            Self::ApprovalInvalid { reason } => write!(f, "approval invalid: {reason}"),
             Self::SerializationError { reason } => write!(f, "serialization error: {reason}"),
         }
     }

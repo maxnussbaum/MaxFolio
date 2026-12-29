@@ -10,6 +10,7 @@ vi.mock('./generated/api', () => ({
   fillSimulatorOrder: vi.fn(),
   cancelSimulatorOrder: vi.fn(),
   reconcileSimulatorAccount: vi.fn(),
+  runSimulatorDst: vi.fn(),
 }))
 
 import {
@@ -19,6 +20,7 @@ import {
   listSimulatorEvents,
   listSimulatorOrders,
   reconcileSimulatorAccount,
+  runSimulatorDst,
   submitSimulatorOrder,
 } from './generated/api'
 
@@ -248,5 +250,84 @@ describe('SimulatorPanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Reconcile' }))
     await waitFor(() => expect(screen.getByText('reconcile boom')).toBeTruthy())
+  })
+
+  it('runs a seeded DST check and renders pass and reproducing-seed failure states', async () => {
+    vi.mocked(runSimulatorDst)
+      .mockResolvedValueOnce({
+        status: 200,
+        data: {
+          seed: 777,
+          passed: true,
+          orders_submitted: 6,
+          fills_attempted: 12,
+          fills_applied: 12,
+          fills_deduplicated: 4,
+          delayed_flushed: 3,
+          submit_responses_dropped: 2,
+          cancel_responses_dropped: 1,
+          restarts_performed: 3,
+          blind_retries_blocked: 4,
+          approval_rejections: 4,
+          baseline_cash: '195000.25',
+          faulty_cash: '195000.25',
+          baseline_positions: { 'inst-vti': '20' },
+          faulty_positions: { 'inst-vti': '20' },
+          baseline_filled_qty: { 'dst-ord-1': '5' },
+          faulty_filled_qty: { 'dst-ord-1': '5' },
+          baseline_trade_count: 12,
+          faulty_trade_count: 12,
+          fault_event_count: 9,
+          steps: [],
+          failure_reason: null,
+        },
+        headers: new Headers(),
+      })
+      .mockResolvedValueOnce({
+        status: 200,
+        data: {
+          seed: 999,
+          passed: false,
+          orders_submitted: 6,
+          fills_attempted: 12,
+          fills_applied: 11,
+          fills_deduplicated: 4,
+          delayed_flushed: 2,
+          submit_responses_dropped: 2,
+          cancel_responses_dropped: 1,
+          restarts_performed: 3,
+          blind_retries_blocked: 4,
+          approval_rejections: 4,
+          baseline_cash: '195000.25',
+          faulty_cash: '195100.25',
+          baseline_positions: { 'inst-vti': '20' },
+          faulty_positions: { 'inst-vti': '19' },
+          baseline_filled_qty: { 'dst-ord-1': '5' },
+          faulty_filled_qty: { 'dst-ord-1': '4' },
+          baseline_trade_count: 12,
+          faulty_trade_count: 11,
+          fault_event_count: 9,
+          steps: [],
+          failure_reason: 'seed=999: cash mismatch: baseline=195000.25, faulty=195100.25',
+        },
+        headers: new Headers(),
+      })
+
+    render(<SimulatorPanel />)
+    fireEvent.change(screen.getByLabelText('DST seed'), { target: { value: '777' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Run DST Check' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('PASS · seed 777')).toBeTruthy()
+      expect(screen.getAllByText(/195000\.25/)).toHaveLength(2)
+    })
+
+    fireEvent.change(screen.getByLabelText('DST seed'), { target: { value: '999' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Run DST Check' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('FAIL · seed 999')).toBeTruthy()
+      expect(screen.getByText(/seed=999: cash mismatch/)).toBeTruthy()
+    })
   })
 })

@@ -7,9 +7,9 @@ use maxfolio_domain::{
 };
 use maxfolio_engine::{
     CancelRequestId, ClientOrderId, CostModelConfig, EngineError, FillEvent, FillId, OrderDag,
-    OrderId, OrderRequest, OrderSide, OrderSnapshot, OrderStatus, OrderType, TimeInForce,
-    apply_fill, builtin_provider_template, check_order_eligibility, compare_costs,
-    estimate_order_cost, plan_slices, replan_remainder, request_cancel,
+    OrderId, OrderRequest, OrderSide, OrderSnapshot, OrderStatus, OrderType, PlanApproval,
+    TimeInForce, apply_fill, builtin_provider_template, check_order_eligibility, compare_costs,
+    estimate_order_cost, plan_slices, replan_remainder, request_cancel, verify_plan_approval,
 };
 use rust_decimal::Decimal;
 
@@ -217,6 +217,122 @@ fn dag_orders_parallel_branches_and_rejects_cycles() -> TestResult {
     assert!(matches!(
         OrderDag::new(vec![x, y]),
         Err(EngineError::DagCycleDetected)
+    ));
+    Ok(())
+}
+
+#[test]
+fn plan_approval_binding_and_expiry_fail_closed() -> TestResult {
+    let acct = LedgerAccountId::parse("acct-sim-1")?;
+    let other_acct = LedgerAccountId::parse("acct-sim-2")?;
+    let approved_at = ts("2026-01-15T15:00:00Z")?;
+    let expires_at = ts("2026-01-15T15:10:00Z")?;
+    let valid_now = ts("2026-01-15T15:05:00Z")?;
+
+    let approval = PlanApproval {
+        approval_id: "apr-1".to_string(),
+        plan_hash: "sha256:abc123".to_string(),
+        environment: maxfolio_accounting::LedgerEnvironment::Simulated,
+        account_id: acct.clone(),
+        approved_at,
+        expires_at,
+    };
+
+    verify_plan_approval(
+        &approval,
+        "sha256:abc123",
+        maxfolio_accounting::LedgerEnvironment::Simulated,
+        &acct,
+        valid_now,
+    )?;
+
+    // Post-dated approval: now < approved_at fails closed.
+    let before_approved = ts("2026-01-15T14:59:59Z")?;
+    assert!(matches!(
+        verify_plan_approval(
+            &approval,
+            "sha256:abc123",
+            maxfolio_accounting::LedgerEnvironment::Simulated,
+            &acct,
+            before_approved,
+        ),
+        Err(EngineError::ApprovalInvalid { .. })
+    ));
+
+    // Boundary expiry: now == expires_at fails closed.
+    assert!(matches!(
+        verify_plan_approval(
+            &approval,
+            "sha256:abc123",
+            maxfolio_accounting::LedgerEnvironment::Simulated,
+            &acct,
+            expires_at,
+        ),
+        Err(EngineError::ApprovalInvalid { .. })
+    ));
+
+    // Tampered plan_hash fails closed.
+    assert!(matches!(
+        verify_plan_approval(
+            &approval,
+            "sha256:tampered",
+            maxfolio_accounting::LedgerEnvironment::Simulated,
+            &acct,
+            valid_now,
+        ),
+        Err(EngineError::ApprovalInvalid { .. })
+    ));
+
+    // Cross-environment replay fails closed.
+    assert!(matches!(
+        verify_plan_approval(
+            &approval,
+            "sha256:abc123",
+            maxfolio_accounting::LedgerEnvironment::Live,
+            &acct,
+            valid_now,
+        ),
+        Err(EngineError::ApprovalInvalid { .. })
+    ));
+
+    // Cross-account replay fails closed.
+    assert!(matches!(
+        verify_plan_approval(
+            &approval,
+            "sha256:abc123",
+            maxfolio_accounting::LedgerEnvironment::Simulated,
+            &other_acct,
+            valid_now,
+        ),
+        Err(EngineError::ApprovalInvalid { .. })
+    ));
+
+    // Invalid window (expires_at <= approved_at) fails closed.
+    let mut bad_window = approval.clone();
+    bad_window.expires_at = approved_at;
+    assert!(matches!(
+        verify_plan_approval(
+            &bad_window,
+            "sha256:abc123",
+            maxfolio_accounting::LedgerEnvironment::Simulated,
+            &acct,
+            approved_at,
+        ),
+        Err(EngineError::ApprovalInvalid { .. })
+    ));
+
+    // Empty approval_id or plan_hash fails closed.
+    let mut empty_id = approval;
+    empty_id.approval_id = "   ".to_string();
+    assert!(matches!(
+        verify_plan_approval(
+            &empty_id,
+            "sha256:abc123",
+            maxfolio_accounting::LedgerEnvironment::Simulated,
+            &acct,
+            valid_now,
+        ),
+        Err(EngineError::ApprovalInvalid { .. })
     ));
     Ok(())
 }

@@ -345,6 +345,8 @@ from .simulator import (
     SimAccountDTO,
     SimCancelDTO,
     SimCancelInputDTO,
+    SimDstReportDTO,
+    SimDstRunRequestDTO,
     SimEventDTO,
     SimFillDTO,
     SimFillInputDTO,
@@ -363,6 +365,7 @@ from .simulator import (
     list_sim_events,
     list_sim_orders,
     reconcile_sim_after_interruption,
+    run_sim_dst_scenario,
     submit_sim_order,
 )
 from .sleeve_store import (
@@ -3969,3 +3972,20 @@ def get_simulator_events_route(
             return list_sim_events(session, account_id=account_id, limit=limit)
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/simulator/dst/run",
+    operation_id="runSimulatorDst",
+    response_model=SimDstReportDTO,
+    responses={
+        422: {"description": "Invalid DST configuration"},
+    },
+)
+def post_simulator_dst_run_route(
+    payload: SimDstRunRequestDTO,
+) -> SimDstReportDTO:
+    try:
+        return run_sim_dst_scenario(payload)
+    except SimulatorError as exc:
+        raise HTTPException(422, str(exc)) from exc

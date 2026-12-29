@@ -9781,6 +9781,273 @@
         "title": "SimCancelInputDTO",
         "type": "object"
       },
+      "SimDstReportDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_rejections": {
+            "title": "Approval Rejections",
+            "type": "integer"
+          },
+          "baseline_cash": {
+            "title": "Baseline Cash",
+            "type": "string"
+          },
+          "baseline_filled_qty": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Baseline Filled Qty",
+            "type": "object"
+          },
+          "baseline_positions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Baseline Positions",
+            "type": "object"
+          },
+          "baseline_trade_count": {
+            "title": "Baseline Trade Count",
+            "type": "integer"
+          },
+          "blind_retries_blocked": {
+            "title": "Blind Retries Blocked",
+            "type": "integer"
+          },
+          "cancel_responses_dropped": {
+            "title": "Cancel Responses Dropped",
+            "type": "integer"
+          },
+          "delayed_flushed": {
+            "title": "Delayed Flushed",
+            "type": "integer"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason"
+          },
+          "fault_event_count": {
+            "title": "Fault Event Count",
+            "type": "integer"
+          },
+          "faulty_cash": {
+            "title": "Faulty Cash",
+            "type": "string"
+          },
+          "faulty_filled_qty": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Faulty Filled Qty",
+            "type": "object"
+          },
+          "faulty_positions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Faulty Positions",
+            "type": "object"
+          },
+          "faulty_trade_count": {
+            "title": "Faulty Trade Count",
+            "type": "integer"
+          },
+          "fills_applied": {
+            "title": "Fills Applied",
+            "type": "integer"
+          },
+          "fills_attempted": {
+            "title": "Fills Attempted",
+            "type": "integer"
+          },
+          "fills_deduplicated": {
+            "title": "Fills Deduplicated",
+            "type": "integer"
+          },
+          "orders_submitted": {
+            "title": "Orders Submitted",
+            "type": "integer"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "restarts_performed": {
+            "title": "Restarts Performed",
+            "type": "integer"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/SimDstStepDTO"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "submit_responses_dropped": {
+            "title": "Submit Responses Dropped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seed",
+          "passed",
+          "orders_submitted",
+          "fills_attempted",
+          "fills_applied",
+          "fills_deduplicated",
+          "delayed_flushed",
+          "submit_responses_dropped",
+          "cancel_responses_dropped",
+          "restarts_performed",
+          "blind_retries_blocked",
+          "approval_rejections",
+          "baseline_cash",
+          "faulty_cash",
+          "baseline_positions",
+          "faulty_positions",
+          "baseline_filled_qty",
+          "faulty_filled_qty",
+          "baseline_trade_count",
+          "faulty_trade_count",
+          "fault_event_count",
+          "steps",
+          "failure_reason"
+        ],
+        "title": "SimDstReportDTO",
+        "type": "object"
+      },
+      "SimDstRunRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "crash_restart_bps": {
+            "default": 3500,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Crash Restart Bps",
+            "type": "integer"
+          },
+          "delay_fill_bps": {
+            "default": 4000,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Delay Fill Bps",
+            "type": "integer"
+          },
+          "drop_cancel_bps": {
+            "default": 3000,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Drop Cancel Bps",
+            "type": "integer"
+          },
+          "drop_submit_bps": {
+            "default": 3500,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Drop Submit Bps",
+            "type": "integer"
+          },
+          "duplicate_fill_bps": {
+            "default": 4000,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Duplicate Fill Bps",
+            "type": "integer"
+          },
+          "include_approval_checks": {
+            "default": true,
+            "title": "Include Approval Checks",
+            "type": "boolean"
+          },
+          "initial_cash": {
+            "default": "100000.00",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Initial Cash",
+            "type": "string"
+          },
+          "max_fills_per_order": {
+            "default": 3,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Max Fills Per Order",
+            "type": "integer"
+          },
+          "order_count": {
+            "default": 6,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Order Count",
+            "type": "integer"
+          },
+          "reorder_fills": {
+            "default": true,
+            "title": "Reorder Fills",
+            "type": "boolean"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "title": "SimDstRunRequestDTO",
+        "type": "object"
+      },
+      "SimDstStepDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "step",
+          "at",
+          "kind",
+          "order_id",
+          "detail"
+        ],
+        "title": "SimDstStepDTO",
+        "type": "object"
+      },
       "SimEventDTO": {
         "additionalProperties": false,
         "properties": {
@@ -18902,6 +19169,37 @@
           }
         },
         "summary": "Get Simulator Account Route"
+      }
+    },
+    "/api/v1/simulator/dst/run": {
+      "post": {
+        "operationId": "runSimulatorDst",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimDstRunRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimDstReportDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid DST configuration"
+          }
+        },
+        "summary": "Post Simulator Dst Run Route"
       }
     },
     "/api/v1/simulator/events": {

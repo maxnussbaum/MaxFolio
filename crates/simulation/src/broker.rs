@@ -11,8 +11,9 @@ use maxfolio_domain::{
 };
 use maxfolio_engine::{
     BrokerPort, CancelOutcome, CancelRequestId, CostModelConfig, EngineError, FillEvent, FillId,
-    OrderId, OrderRequest, OrderSide, OrderSnapshot, OrderStatus, OrderType, PredictedCost,
-    SubmitAck, apply_fill, confirm_cancel, estimate_order_cost, request_cancel,
+    OrderId, OrderRequest, OrderSide, OrderSnapshot, OrderStatus, OrderType, PlanApproval,
+    PredictedCost, SubmitAck, apply_fill, confirm_cancel, estimate_order_cost, request_cancel,
+    verify_plan_approval,
 };
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
@@ -324,6 +325,24 @@ impl LocalBrokerSimulator {
         Ok((ack, fault_event))
     }
 
+    /// Verify a `PlanApproval` fail-closed before submitting an order (`Q162`).
+    pub fn submit_order_with_approval(
+        &mut self,
+        request: &OrderRequest,
+        approval: &PlanApproval,
+        expected_plan_hash: &str,
+        now: Timestamp,
+    ) -> Result<SubmitAck, EngineError> {
+        verify_plan_approval(
+            approval,
+            expected_plan_hash,
+            request.environment,
+            &request.account_id,
+            now,
+        )?;
+        self.submit_order(request)
+    }
+
     /// Execute a deterministic partial or full fill against an open (or late-canceled) order.
     pub fn execute_fill(
         &mut self,
@@ -380,13 +399,54 @@ impl LocalBrokerSimulator {
             });
         }
 
+        let scripted = if self.fault_profile.next_fill_fault != FaultAction::None {
+            std::mem::replace(&mut self.fault_profile.next_fill_fault, FaultAction::None)
+        } else {
+            FaultAction::None
+        };
+
+        let mut capped_fault: Option<(u32, String)> = None;
+        let effective_qty = match scripted {
+            FaultAction::PartialFillOnly { max_bps } => {
+                if max_bps == 0 || max_bps > 10_000 {
+                    return Err(EngineError::InvalidFill {
+                        reason: format!(
+                            "PartialFillOnly max_bps must be in 1..=10000; got {max_bps}"
+                        ),
+                    });
+                }
+                let scaled = fill_qty
+                    .checked_mul(Decimal::from(max_bps))
+                    .ok_or(EngineError::ArithmeticOverflow {
+                        context: "partial_fill_only_mul",
+                    })?
+                    .checked_div(Decimal::from(10_000))
+                    .ok_or(EngineError::ArithmeticOverflow {
+                        context: "partial_fill_only_div",
+                    })?;
+                if scaled <= Decimal::ZERO {
+                    return Err(EngineError::InvalidFill {
+                        reason: format!(
+                            "PartialFillOnly max_bps {max_bps} reduced fill quantity {fill_qty} to zero"
+                        ),
+                    });
+                }
+                capped_fault = Some((
+                    max_bps,
+                    format!("fill quantity capped from {fill_qty} to {scaled}"),
+                ));
+                scaled
+            }
+            _ => fill_qty,
+        };
+
         let seq = self.next_seq();
         let fill = FillEvent {
             fill_id: fill_id.clone(),
             order_id: existing.order_id.clone(),
             client_order_id: existing.client_order_id.clone(),
             sequence: seq,
-            quantity: fill_qty,
+            quantity: effective_qty,
             price: fill_price,
             fee,
             currency: existing.request.currency,
@@ -397,12 +457,10 @@ impl LocalBrokerSimulator {
         // Validate fill against state machine BEFORE queueing delays so invalid/overfills fail closed.
         let (updated, newly_applied) = apply_fill(&existing, &fill)?;
 
-        let scripted = if self.fault_profile.next_fill_fault != FaultAction::None {
-            std::mem::replace(&mut self.fault_profile.next_fill_fault, FaultAction::None)
-        } else {
-            FaultAction::None
-        };
-        if matches!(scripted, FaultAction::DelayFill) {
+        let should_delay = matches!(scripted, FaultAction::DelayFill)
+            || (scripted == FaultAction::None
+                && self.rng.chance_bps(self.fault_profile.delay_fill_bps));
+        if should_delay {
             self.pending_fills.push(fill.clone());
             let fe = self.record_fault(
                 "fill_order",
@@ -496,13 +554,25 @@ impl LocalBrokerSimulator {
             self.orders.insert(order_id.to_string(), updated.clone());
         }
 
-        let fault_event = if matches!(scripted, FaultAction::DuplicateFill) {
+        let should_duplicate = matches!(scripted, FaultAction::DuplicateFill)
+            || (scripted == FaultAction::None
+                && newly_applied
+                && self.rng.chance_bps(self.fault_profile.duplicate_fill_bps));
+        let fault_event = if should_duplicate {
             self.pending_fills.push(fill.clone());
             Some(self.record_fault(
                 "fill_order",
                 FaultAction::DuplicateFill,
                 Some(order_id.to_string()),
                 "duplicate fill queued for idempotency verification",
+                executed_at,
+            ))
+        } else if let Some((max_bps, detail)) = capped_fault {
+            Some(self.record_fault(
+                "fill_order",
+                FaultAction::PartialFillOnly { max_bps },
+                Some(order_id.to_string()),
+                detail,
                 executed_at,
             ))
         } else {
@@ -532,15 +602,27 @@ impl LocalBrokerSimulator {
         reconciled
     }
 
-    /// Flush delayed/duplicate fills, optionally in reverse order (`Q173`, readies `M06b`).
-    /// Preserves any armed `next_fill_fault` so queued events drain deterministically.
+    /// Flush delayed/duplicate fills, optionally reordering deterministically via `self.rng` (`Q173`, `M06b`).
+    /// Preserves any armed fault settings so queued events always drain deterministically.
     pub fn flush_pending_fills(&mut self, reorder: bool) -> Result<usize, EngineError> {
         let mut batch = std::mem::take(&mut self.pending_fills);
-        if reorder {
-            batch.reverse();
+        let armed_reorder = self.fault_profile.next_fill_fault == FaultAction::ReorderFills;
+        if armed_reorder {
+            self.fault_profile.next_fill_fault = FaultAction::None;
+        }
+        if (reorder || armed_reorder) && batch.len() > 1 {
+            // Deterministic Fisher-Yates shuffle driven by seeded SplitMix64 PRNG.
+            let mut i = batch.len();
+            while i > 1 {
+                let j = self.rng.next_bounded(i as u64) as usize;
+                i -= 1;
+                batch.swap(i, j);
+            }
         }
         let saved_fault =
             std::mem::replace(&mut self.fault_profile.next_fill_fault, FaultAction::None);
+        let saved_delay_bps = std::mem::replace(&mut self.fault_profile.delay_fill_bps, 0);
+        let saved_dup_bps = std::mem::replace(&mut self.fault_profile.duplicate_fill_bps, 0);
         let mut applied_count = 0usize;
         let mut iter = batch.into_iter();
         let result = (|| -> Result<usize, EngineError> {
@@ -570,6 +652,8 @@ impl LocalBrokerSimulator {
             Ok(applied_count)
         })();
         self.fault_profile.next_fill_fault = saved_fault;
+        self.fault_profile.delay_fill_bps = saved_delay_bps;
+        self.fault_profile.duplicate_fill_bps = saved_dup_bps;
         result
     }
 }

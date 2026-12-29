@@ -2636,6 +2636,29 @@ fn sim_reconcile_snapshot_json(checkpoint_json: &str, as_of: &str) -> PyResult<S
     serde_json::to_string(&payload).map_err(|err| PyValueError::new_err(err.to_string()))
 }
 
+#[pyfunction]
+#[pyo3(signature = (checkpoint_json, reorder = false))]
+fn sim_flush_pending_fills_json(checkpoint_json: &str, reorder: bool) -> PyResult<String> {
+    let mut sim = maxfolio_simulation::LocalBrokerSimulator::from_checkpoint(checkpoint_json)
+        .map_err(engine_err)?;
+    let applied_count = sim.flush_pending_fills(reorder).map_err(engine_err)?;
+    let next_checkpoint = sim.export_checkpoint().map_err(engine_err)?;
+    let payload = serde_json::json!({
+        "checkpoint": serde_json::from_str::<serde_json::Value>(&next_checkpoint)
+            .map_err(|err| PyValueError::new_err(err.to_string()))?,
+        "applied_count": applied_count,
+    });
+    serde_json::to_string(&payload).map_err(|err| PyValueError::new_err(err.to_string()))
+}
+
+#[pyfunction]
+fn sim_run_dst_json(config_json: &str) -> PyResult<String> {
+    let cfg: maxfolio_simulation::DstConfig = serde_json::from_str(config_json)
+        .map_err(|err| PyValueError::new_err(format!("invalid dst config_json: {err}")))?;
+    let report = maxfolio_simulation::run_dst_scenario(&cfg).map_err(engine_err)?;
+    serde_json::to_string(&report).map_err(|err| PyValueError::new_err(err.to_string()))
+}
+
 #[pymodule]
 fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("VERSION", maxfolio_domain::VERSION)?;
@@ -2725,5 +2748,7 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(sim_fill_order_json, m)?)?;
     m.add_function(wrap_pyfunction!(sim_cancel_order_json, m)?)?;
     m.add_function(wrap_pyfunction!(sim_reconcile_snapshot_json, m)?)?;
+    m.add_function(wrap_pyfunction!(sim_flush_pending_fills_json, m)?)?;
+    m.add_function(wrap_pyfunction!(sim_run_dst_json, m)?)?;
     Ok(())
 }

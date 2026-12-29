@@ -23,6 +23,8 @@ from maxfolio.simulator import (
     apply_sim_fill,
     cancel_sim_order_remainder,
     ensure_sim_account,
+    flush_sim_pending_fills,
+    get_sim_account,
     list_sim_events,
     list_sim_orders,
     reconcile_sim_after_interruption,
@@ -474,3 +476,276 @@ def test_multi_account_isolation_reset_guard_and_idempotent_cancel(
                 account_id="acct-1", initial_cash="5000.00", reset=True
             ),
         )
+
+
+def test_m06b_db_reorder_repeat_drop_restart_balances_identical() -> None:
+    eng = _make_sqlite_engine()
+    Base.metadata.create_all(eng)
+    session_factory = sessionmaker(bind=eng, expire_on_commit=False)
+
+    # 1. Clean baseline account: normal submit, in-order fills, cancel remainder.
+    with session_factory() as s, s.begin():
+        ensure_sim_account(
+            s,
+            SimAccountCreateDTO(
+                account_id="acct-clean", initial_cash="10000.00", seed=42
+            ),
+        )
+        clean_ord = submit_sim_order(
+            s,
+            SimOrderSubmitDTO(
+                account_id="acct-clean",
+                client_order_id="m06b-ord-1",
+                instrument_id="inst-vti",
+                symbol="VTI",
+                side="buy",
+                order_type="market",
+                quantity="10",
+                expected_price="100.00",
+            ),
+        )
+        apply_sim_fill(
+            s,
+            clean_ord.order_id,
+            SimFillInputDTO(
+                fill_id="m06b-f1",
+                quantity="3",
+                price="100.00",
+                fee="0.50",
+                executed_at="2026-01-15T15:01:00Z",
+            ),
+        )
+        apply_sim_fill(
+            s,
+            clean_ord.order_id,
+            SimFillInputDTO(
+                fill_id="m06b-f2",
+                quantity="4",
+                price="100.50",
+                fee="0.50",
+                executed_at="2026-01-15T15:02:00Z",
+            ),
+        )
+        cancel_sim_order_remainder(
+            s,
+            clean_ord.order_id,
+            SimCancelInputDTO(
+                cancel_id="m06b-cxl-1", canceled_at="2026-01-15T15:03:00Z"
+            ),
+        )
+        clean_acct = get_sim_account(s, "acct-clean")
+        clean_orders = list_sim_orders(s, "acct-clean")
+
+    # 2. Faulty account: crash_after_accept -> fresh session restart -> blocked retry ->
+    #    reconcile -> reordered + duplicate fills -> cancel remainder.
+    with session_factory() as s, s.begin():
+        ensure_sim_account(
+            s,
+            SimAccountCreateDTO(
+                account_id="acct-faulty", initial_cash="10000.00", seed=42
+            ),
+        )
+        faulty_ord = submit_sim_order(
+            s,
+            SimOrderSubmitDTO(
+                account_id="acct-faulty",
+                client_order_id="m06b-faulty-ord-1",
+                instrument_id="inst-vti",
+                symbol="VTI",
+                side="buy",
+                order_type="market",
+                quantity="10",
+                expected_price="100.00",
+                fault_mode="crash_after_accept",
+            ),
+        )
+        assert faulty_ord.submission_unknown is True
+        faulty_oid = faulty_ord.order_id
+
+    # Fresh session simulates immediate process restart after acceptance (Q524).
+    with session_factory() as s, s.begin():
+        with pytest.raises(SimulatorConflictError, match="submitted_unknown"):
+            submit_sim_order(
+                s,
+                SimOrderSubmitDTO(
+                    account_id="acct-faulty",
+                    client_order_id="m06b-faulty-ord-1",
+                    instrument_id="inst-vti",
+                    symbol="VTI",
+                    side="buy",
+                    order_type="market",
+                    quantity="10",
+                    expected_price="100.00",
+                ),
+            )
+        reconcile_sim_after_interruption(
+            s,
+            SimReconcileInputDTO(
+                account_id="acct-faulty", as_of="2026-01-15T15:00:30Z"
+            ),
+        )
+
+        # Deliver f2 BEFORE f1 (reordered) and repeat both (duplicates).
+        f2 = apply_sim_fill(
+            s,
+            faulty_oid,
+            SimFillInputDTO(
+                fill_id="m06b-faulty-f2",
+                quantity="4",
+                price="100.50",
+                fee="0.50",
+                executed_at="2026-01-15T15:02:00Z",
+            ),
+        )
+        assert f2.applied is True
+        f2_dup = apply_sim_fill(
+            s,
+            faulty_oid,
+            SimFillInputDTO(
+                fill_id="m06b-faulty-f2",
+                quantity="4",
+                price="100.50",
+                fee="0.50",
+                executed_at="2026-01-15T15:02:00Z",
+            ),
+        )
+        assert f2_dup.applied is False
+        f1 = apply_sim_fill(
+            s,
+            faulty_oid,
+            SimFillInputDTO(
+                fill_id="m06b-faulty-f1",
+                quantity="3",
+                price="100.00",
+                fee="0.50",
+                executed_at="2026-01-15T15:01:00Z",
+            ),
+        )
+        assert f1.applied is True
+        f1_dup = apply_sim_fill(
+            s,
+            faulty_oid,
+            SimFillInputDTO(
+                fill_id="m06b-faulty-f1",
+                quantity="3",
+                price="100.00",
+                fee="0.50",
+                executed_at="2026-01-15T15:01:00Z",
+            ),
+        )
+        assert f1_dup.applied is False
+
+        cancel_sim_order_remainder(
+            s,
+            faulty_oid,
+            SimCancelInputDTO(
+                cancel_id="m06b-faulty-cxl-1", canceled_at="2026-01-15T15:03:00Z"
+            ),
+        )
+        flushed = flush_sim_pending_fills(s, "acct-faulty", reorder=True)
+        assert flushed["applied_count"] == 0
+        faulty_acct = get_sim_account(s, "acct-faulty")
+        faulty_orders = list_sim_orders(s, "acct-faulty")
+
+    assert Decimal(faulty_acct.cash_balance) == Decimal(clean_acct.cash_balance)
+    assert faulty_acct.positions == clean_acct.positions
+    assert Decimal(faulty_orders[0].filled_qty) == Decimal(clean_orders[0].filled_qty)
+    assert Decimal(faulty_orders[0].remaining_qty) == Decimal(
+        clean_orders[0].remaining_qty
+    )
+
+
+def test_m06b_dst_http_api_deterministic_and_fail_closed() -> None:
+    client = TestClient(api_mod.app)
+    payload = {
+        "seed": 1337,
+        "order_count": 6,
+        "max_fills_per_order": 3,
+        "initial_cash": "200000.00",
+        "drop_submit_bps": 4000,
+        "drop_cancel_bps": 3000,
+        "duplicate_fill_bps": 4000,
+        "delay_fill_bps": 4000,
+        "crash_restart_bps": 3500,
+        "reorder_fills": True,
+        "include_approval_checks": True,
+    }
+    res1 = client.post("/api/v1/simulator/dst/run", json=payload)
+    assert res1.status_code == 200
+    body1 = cast(dict[str, object], res1.json())
+    assert body1["passed"] is True
+    assert body1["seed"] == 1337
+    assert body1["baseline_cash"] == body1["faulty_cash"]
+    assert body1["baseline_positions"] == body1["faulty_positions"]
+    assert body1["baseline_trade_count"] == body1["faulty_trade_count"]
+
+    res2 = client.post("/api/v1/simulator/dst/run", json=payload)
+    assert res2.status_code == 200
+    assert res2.json() == body1
+
+    # Out-of-range bps fails closed with 422.
+    bad = dict(payload)
+    bad["drop_submit_bps"] = 20000
+    bad_res = client.post("/api/v1/simulator/dst/run", json=bad)
+    assert bad_res.status_code == 422
+
+
+def test_m06b_flush_sim_pending_fills_syncs_order_and_fill_rows(
+    sim_session: Session,
+) -> None:
+    from maxfolio.db import SimBrokerAccountRecord, SimFillRecord
+
+    ensure_sim_account(
+        sim_session,
+        SimAccountCreateDTO(account_id="acct-flush", initial_cash="10000.00", seed=7),
+    )
+    order = submit_sim_order(
+        sim_session,
+        SimOrderSubmitDTO(
+            account_id="acct-flush",
+            client_order_id="flush-ord-1",
+            instrument_id="inst-vti",
+            symbol="VTI",
+            side="buy",
+            order_type="market",
+            quantity="5",
+            expected_price="100.00",
+        ),
+    )
+    acct_row = sim_session.get(SimBrokerAccountRecord, ("simulated", "acct-flush"))
+    assert acct_row is not None
+    cp = dict(acct_row.checkpoint_json)
+    cp["pending_fills"] = [
+        {
+            "fill_id": "flush-f-1",
+            "order_id": order.order_id,
+            "client_order_id": "flush-ord-1",
+            "sequence": 1,
+            "quantity": "2",
+            "price": "100.00",
+            "fee": "0.50",
+            "currency": "USD",
+            "executed_at": "2026-01-15T15:01:00Z",
+            "idempotency_key": f"{order.order_id}:flush-f-1",
+        }
+    ]
+    acct_row.checkpoint_json = cp
+    sim_session.flush()
+
+    res = flush_sim_pending_fills(
+        sim_session,
+        "acct-flush",
+        reorder=True,
+        flushed_at="2026-01-15T15:02:00Z",
+    )
+    assert res["applied_count"] == 1
+    assert Decimal(str(res["cash_balance"])) == Decimal("9799.50")
+
+    orders = list_sim_orders(sim_session, "acct-flush")
+    assert Decimal(orders[0].filled_qty) == Decimal("2")
+    assert Decimal(orders[0].remaining_qty) == Decimal("3")
+    assert orders[0].status == "partially_filled"
+
+    fill_row = sim_session.get(SimFillRecord, "flush-f-1")
+    assert fill_row is not None
+    assert Decimal(fill_row.quantity) == Decimal("2")

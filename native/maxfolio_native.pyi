@@ -476,3 +476,10 @@ def sim_reconcile_snapshot_json(
     checkpoint_json: str,
     as_of: str,
 ) -> str: ...
+def sim_flush_pending_fills_json(
+    checkpoint_json: str,
+    reorder: bool = False,
+) -> str: ...
+def sim_run_dst_json(
+    config_json: str,
+) -> str: ...

@@ -1,5 +1,6 @@
 //! Shared provider-agnostic execution & brokerage contract (`Q488`, `M06a`).
 
+pub mod approval;
 pub mod cost_and_slice;
 pub mod dag;
 #[cfg(kani)]
@@ -9,6 +10,7 @@ pub mod provider;
 pub mod state_machine;
 pub mod types;
 
+pub use approval::{PlanApproval, verify_plan_approval};
 pub use cost_and_slice::{
     CostModelConfig, PredictedCost, RealizedCost, SliceChild, SlicePlan, compare_costs,
     estimate_order_cost, plan_slices,

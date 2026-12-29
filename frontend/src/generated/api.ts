@@ -3813,6 +3813,98 @@ export interface SimCancelInputDTO {
   canceled_at?: string | null;
 }
 
+export type SimDstReportDTOBaselineFilledQty = {[key: string]: string};
+
+export type SimDstReportDTOBaselinePositions = {[key: string]: string};
+
+export type SimDstReportDTOFaultyFilledQty = {[key: string]: string};
+
+export type SimDstReportDTOFaultyPositions = {[key: string]: string};
+
+export interface SimDstStepDTO {
+  at: string;
+  detail: string;
+  kind: string;
+  order_id: string | null;
+  step: number;
+}
+
+export interface SimDstReportDTO {
+  approval_rejections: number;
+  baseline_cash: string;
+  baseline_filled_qty: SimDstReportDTOBaselineFilledQty;
+  baseline_positions: SimDstReportDTOBaselinePositions;
+  baseline_trade_count: number;
+  blind_retries_blocked: number;
+  cancel_responses_dropped: number;
+  delayed_flushed: number;
+  failure_reason: string | null;
+  fault_event_count: number;
+  faulty_cash: string;
+  faulty_filled_qty: SimDstReportDTOFaultyFilledQty;
+  faulty_positions: SimDstReportDTOFaultyPositions;
+  faulty_trade_count: number;
+  fills_applied: number;
+  fills_attempted: number;
+  fills_deduplicated: number;
+  orders_submitted: number;
+  passed: boolean;
+  restarts_performed: number;
+  seed: number;
+  steps: SimDstStepDTO[];
+  submit_responses_dropped: number;
+}
+
+export interface SimDstRunRequestDTO {
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  crash_restart_bps?: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  delay_fill_bps?: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  drop_cancel_bps?: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  drop_submit_bps?: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  duplicate_fill_bps?: number;
+  include_approval_checks?: boolean;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  initial_cash?: string;
+  /**
+     * @minimum 1
+     * @maximum 10
+     */
+  max_fills_per_order?: number;
+  /**
+     * @minimum 1
+     * @maximum 50
+     */
+  order_count?: number;
+  reorder_fills?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  seed?: number;
+}
+
 export type SimEventDTODetail = { [key: string]: unknown };
 
 export interface SimEventDTO {
@@ -21728,6 +21820,104 @@ export function useGetSimulatorAccount<TData = Awaited<ReturnType<typeof getSimu
 
 
 
+
+export type runSimulatorDstResponse200 = {
+  data: SimDstReportDTO
+  status: 200
+}
+
+export type runSimulatorDstResponse422 = {
+  data: void
+  status: 422
+}
+
+export type runSimulatorDstResponseSuccess = (runSimulatorDstResponse200) & {
+  headers: Headers;
+};
+export type runSimulatorDstResponseError = (runSimulatorDstResponse422) & {
+  headers: Headers;
+};
+
+export type runSimulatorDstResponse = (runSimulatorDstResponseSuccess | runSimulatorDstResponseError)
+
+export const getRunSimulatorDstUrl = () => {
+
+
+
+
+  return `/api/v1/simulator/dst/run`
+}
+
+/**
+ * @summary Post Simulator Dst Run Route
+ */
+export const runSimulatorDst = async (simDstRunRequestDTO: SimDstRunRequestDTO, options?: RequestInit): Promise<runSimulatorDstResponse> => {
+
+  const res = await fetch(getRunSimulatorDstUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(simDstRunRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: runSimulatorDstResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as runSimulatorDstResponse
+}
+
+
+
+
+
+export const getRunSimulatorDstMutationKey = () => ['runSimulatorDst'] as const;
+
+export const getRunSimulatorDstMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runSimulatorDst>>, TError,RunSimulatorDstMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof runSimulatorDst>>, TError,RunSimulatorDstMutationVariables, TContext> => {
+
+const mutationKey = getRunSimulatorDstMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runSimulatorDst>>, RunSimulatorDstMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  runSimulatorDst(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RunSimulatorDstMutationResult = NonNullable<Awaited<ReturnType<typeof runSimulatorDst>>>
+    export type RunSimulatorDstMutationBody = SimDstRunRequestDTO
+    export type RunSimulatorDstMutationError = void
+    export type RunSimulatorDstMutationVariables = {data: SimDstRunRequestDTO}
+
+    /** @summary Post Simulator Dst Run Route */
+export const useRunSimulatorDst = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runSimulatorDst>>, TError,RunSimulatorDstMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof runSimulatorDst>>,
+        TError,
+        RunSimulatorDstMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRunSimulatorDstMutationOptions(options), queryClient);
+    }
 
 export type listSimulatorEventsResponse200 = {
   data: SimEventDTO[]
