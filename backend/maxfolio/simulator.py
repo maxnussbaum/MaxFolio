@@ -983,7 +983,12 @@ def flush_sim_pending_fills(
         raise _native_error(exc) from exc
 
     res = _parse_native_dict(res_raw, required_keys=("checkpoint", "applied_count"))
-    checkpoint = cast(dict[str, object], res["checkpoint"])
+    raw_checkpoint = res["checkpoint"]
+    if not isinstance(raw_checkpoint, dict):
+        raise SimulatorError(
+            "malformed simulator response: checkpoint must be an object"
+        )
+    checkpoint = cast(dict[str, object], raw_checkpoint)
     applied_count = res["applied_count"]
     if not isinstance(applied_count, int) or isinstance(applied_count, bool):
         raise SimulatorError(
@@ -991,7 +996,12 @@ def flush_sim_pending_fills(
         )
     now = _parse_utc(flushed_at or _utc_now_str())
     account.checkpoint_json = checkpoint
-    account.cash_balance = str(checkpoint.get("cash_balance", account.cash_balance))
+    raw_cash = checkpoint.get("cash_balance", account.cash_balance)
+    if not isinstance(raw_cash, str):
+        raise SimulatorError(
+            "malformed simulator response: cash_balance must be a string"
+        )
+    account.cash_balance = raw_cash
     account.sequence_no = _safe_seq(checkpoint, account.sequence_no)
     account.updated_at = now
 
@@ -1023,7 +1033,12 @@ def flush_sim_pending_fills(
             if session.get(SimFillRecord, fid) is not None:
                 continue
             fill_data = cast(dict[str, object], raw_fill)
-            fill_order_id = str(fill_data.get("order_id", ""))
+            raw_fill_order_id = fill_data.get("order_id")
+            if not isinstance(raw_fill_order_id, str) or not raw_fill_order_id:
+                raise SimulatorError(
+                    "malformed simulator checkpoint: fill.order_id must be a non-empty string"
+                )
+            fill_order_id = raw_fill_order_id
             order_row = session.get(SimOrderRecord, fill_order_id)
             if order_row is None or order_row.account_id != account_id:
                 continue

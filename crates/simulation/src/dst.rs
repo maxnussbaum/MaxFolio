@@ -506,11 +506,15 @@ pub fn run_dst_scenario(config: &DstConfig) -> Result<DstReport, EngineError> {
             });
 
             // Blind retry before restart must be blocked (Q159).
-            if matches!(
-                faulty.submit_order(&p.request),
-                Err(EngineError::UnknownSubmissionBlocked { .. })
-            ) {
-                blind_retries_blocked += 1;
+            match faulty.submit_order(&p.request) {
+                Err(EngineError::UnknownSubmissionBlocked { .. }) => blind_retries_blocked += 1,
+                Err(other) => return Err(other),
+                Ok(_) => {
+                    return Err(EngineError::InvalidStateTransition {
+                        from: maxfolio_engine::OrderStatus::SubmittedUnknown,
+                        action: "blind_retry_before_restart",
+                    });
+                }
             }
 
             // Restart immediately after acceptance (Q524).
@@ -525,11 +529,15 @@ pub fn run_dst_scenario(config: &DstConfig) -> Result<DstReport, EngineError> {
             });
 
             // Blind retry after restart must STILL be blocked until reconciled.
-            if matches!(
-                faulty.submit_order(&p.request),
-                Err(EngineError::UnknownSubmissionBlocked { .. })
-            ) {
-                blind_retries_blocked += 1;
+            match faulty.submit_order(&p.request) {
+                Err(EngineError::UnknownSubmissionBlocked { .. }) => blind_retries_blocked += 1,
+                Err(other) => return Err(other),
+                Ok(_) => {
+                    return Err(EngineError::InvalidStateTransition {
+                        from: maxfolio_engine::OrderStatus::SubmittedUnknown,
+                        action: "blind_retry_after_restart",
+                    });
+                }
             }
 
             let _ = faulty.reconcile_unknown_orders(p.request.submitted_at);
