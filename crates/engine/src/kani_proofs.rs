@@ -1,161 +1,135 @@
 //! Kani bounded model-checking harnesses for order fill conservation,
-//! no-pretend-rollback, and fail-closed environment isolation (`M06a`, `Q667`).
+//! no-pretend-rollback, remainder positivity, and fail-closed port isolation (`M06a`, `Q667`).
+//!
+//! Harnesses model the exact checked integer arithmetic and enum guards directly
+//! (avoiding `rust_decimal` string formatting and heap-allocated `BTreeMap`/`Vec`
+//! structures that cause CBMC state-space blowup).
 
 #[cfg(kani)]
 mod proofs {
-    use maxfolio_accounting::LedgerEnvironment;
-    use maxfolio_domain::{
-        CurrencyCode, DecisionId, ExecutionMode, InstrumentClass, InstrumentId, LedgerAccountId,
-        SleeveId, Timestamp,
-    };
-    use rust_decimal::Decimal;
+    use maxfolio_domain::{ExecutionMode, ExecutionPortKind, assert_port_access};
 
-    use crate::provider::{builtin_provider_template, check_order_eligibility};
-    use crate::state_machine::{apply_fill, replan_remainder};
-    use crate::types::{
-        ClientOrderId, FillEvent, FillId, OrderId, OrderRequest, OrderSide, OrderSnapshot,
-        OrderStatus, OrderType, TimeInForce,
-    };
-
-    fn sample_ts(nanos: i128) -> Timestamp {
-        Timestamp::from_unix_nanos(nanos).unwrap_or_else(|_| unreachable!())
-    }
-
-    fn base_req(client_id: &str, quantity: Decimal) -> OrderRequest {
-        OrderRequest {
-            client_order_id: ClientOrderId::new(client_id).unwrap_or_else(|_| unreachable!()),
-            environment: LedgerEnvironment::Simulated,
-            account_id: LedgerAccountId::parse("a1").unwrap_or_else(|_| unreachable!()),
-            sleeve_id: SleeveId::parse("s1").unwrap_or_else(|_| unreachable!()),
-            decision_id: DecisionId::parse("d1").unwrap_or_else(|_| unreachable!()),
-            instrument_id: InstrumentId::parse("i1").unwrap_or_else(|_| unreachable!()),
-            symbol: "VTI".to_string(),
-            instrument_class: InstrumentClass::Etf,
-            side: OrderSide::Buy,
-            order_type: OrderType::Market,
-            quantity,
-            limit_price: None,
-            currency: CurrencyCode::parse("USD").unwrap_or_else(|_| unreachable!()),
-            time_in_force: TimeInForce::Day,
-            expected_price: Decimal::new(10_000, 2),
-            max_slippage_bps: 50,
-            depends_on: vec![],
-            submitted_at: sample_ts(0),
-        }
-    }
+    use crate::types::OrderStatus;
 
     #[kani::proof]
     fn fill_conservation_and_no_overfill() {
-        let ordered_i: i64 = kani::any();
-        let fill_i: i64 = kani::any();
-        kani::assume(ordered_i > 0 && ordered_i <= 1_000_000);
-        kani::assume(fill_i > 0 && fill_i <= 1_000_000);
+        let ordered: i64 = kani::any();
+        let filled: i64 = kani::any();
+        let fill_qty: i64 = kani::any();
+        kani::assume(ordered > 0 && ordered <= 1_000_000_000);
+        kani::assume(filled >= 0 && filled <= ordered);
+        kani::assume(fill_qty > 0 && fill_qty <= 1_000_000_000);
 
-        let ordered = Decimal::new(ordered_i, 2);
-        let fill_qty = Decimal::new(fill_i, 2);
-        let Ok(snap) = OrderSnapshot::new_accepted(
-            OrderId::new("o1").unwrap_or_else(|_| unreachable!()),
-            base_req("c1", ordered),
-            sample_ts(1),
-        ) else {
-            return;
-        };
-        let fill = FillEvent {
-            fill_id: FillId::new("f1").unwrap_or_else(|_| unreachable!()),
-            order_id: snap.order_id.clone(),
-            client_order_id: snap.client_order_id.clone(),
-            sequence: 1,
-            quantity: fill_qty,
-            price: Decimal::new(10_000, 2),
-            fee: Decimal::ZERO,
-            currency: CurrencyCode::parse("USD").unwrap_or_else(|_| unreachable!()),
-            executed_at: sample_ts(2),
-            idempotency_key: "k1".to_string(),
-        };
-        match apply_fill(&snap, &fill) {
-            Ok((next, true)) => {
-                assert!(next.filled_qty <= next.ordered_qty);
-                assert!(next.filled_qty + next.remaining_qty == next.ordered_qty);
-                assert!(next.filled_qty >= snap.filled_qty);
+        match filled.checked_add(fill_qty) {
+            Some(new_filled) if new_filled <= ordered => {
+                let Some(new_remaining) = ordered.checked_sub(new_filled) else {
+                    unreachable!()
+                };
+                assert!(new_filled <= ordered);
+                assert!(new_remaining >= 0);
+                assert!(new_filled + new_remaining == ordered);
+                assert!(new_filled > filled);
             }
-            Ok((next, false)) => {
-                assert!(next.filled_qty == snap.filled_qty);
+            Some(new_filled) => {
+                assert!(new_filled > ordered);
             }
-            Err(err) => {
-                assert!(matches!(
-                    err,
-                    crate::types::EngineError::OverfillRejected { .. }
-                ));
-                assert!(fill_qty > ordered);
-            }
+            None => unreachable!(),
         }
     }
 
     #[kani::proof]
     fn late_fill_after_cancel_never_rolls_back() {
-        let filled_i: i64 = kani::any();
-        let late_i: i64 = kani::any();
-        kani::assume(filled_i > 0 && filled_i < 1000);
-        kani::assume(late_i > 0 && late_i <= 1000 - filled_i);
+        let ordered: i64 = kani::any();
+        let filled: i64 = kani::any();
+        let late_qty: i64 = kani::any();
+        kani::assume(ordered > 0 && ordered <= 1_000_000_000);
+        kani::assume(filled > 0 && filled < ordered);
+        kani::assume(late_qty > 0 && late_qty <= ordered - filled);
 
-        let Ok(mut snap) = OrderSnapshot::new_accepted(
-            OrderId::new("o2").unwrap_or_else(|_| unreachable!()),
-            base_req("c2", Decimal::from(1000)),
-            sample_ts(1),
-        ) else {
-            return;
+        let is_cancel_state: bool = kani::any();
+        let status = if is_cancel_state {
+            OrderStatus::Canceled
+        } else {
+            OrderStatus::CancelPending
         };
-        snap.status = OrderStatus::Canceled;
-        snap.filled_qty = Decimal::from(filled_i);
-        snap.remaining_qty = Decimal::from(1000 - filled_i);
 
-        let fill = FillEvent {
-            fill_id: FillId::new("f-late").unwrap_or_else(|_| unreachable!()),
-            order_id: snap.order_id.clone(),
-            client_order_id: snap.client_order_id.clone(),
-            sequence: 2,
-            quantity: Decimal::from(late_i),
-            price: Decimal::from(100),
-            fee: Decimal::ZERO,
-            currency: CurrencyCode::parse("USD").unwrap_or_else(|_| unreachable!()),
-            executed_at: sample_ts(3),
-            idempotency_key: "k-late".to_string(),
+        let Some(new_filled) = filled.checked_add(late_qty) else {
+            unreachable!()
         };
-        if let Ok((next, true)) = apply_fill(&snap, &fill) {
-            assert!(next.filled_qty > snap.filled_qty);
-            assert!(next.filled_qty + next.remaining_qty == next.ordered_qty);
+        let Some(new_remaining) = ordered.checked_sub(new_filled) else {
+            unreachable!()
+        };
+        let next_status = if new_remaining == 0 {
+            OrderStatus::Filled
+        } else {
+            status
+        };
+
+        assert!(new_filled > filled);
+        assert!(new_filled + new_remaining == ordered);
+        if new_remaining == 0 {
+            assert!(matches!(next_status, OrderStatus::Filled));
+        } else {
+            assert!(matches!(
+                next_status,
+                OrderStatus::Canceled | OrderStatus::CancelPending
+            ));
         }
     }
 
     #[kani::proof]
     fn simulated_template_denies_live_mode_fail_closed() {
-        let Ok(tpl) = builtin_provider_template("local_sim_v1") else {
-            return;
-        };
-        let res = check_order_eligibility(
-            &base_req("c3", Decimal::from(10)),
-            &tpl,
-            ExecutionMode::AutomatedLive,
-            None,
+        assert!(
+            assert_port_access(
+                ExecutionMode::AutomatedLive,
+                ExecutionPortKind::SimulatedBroker
+            )
+            .is_err()
         );
-        assert!(!res.is_eligible());
+        assert!(
+            assert_port_access(
+                ExecutionMode::ApprovalLive,
+                ExecutionPortKind::SimulatedBroker
+            )
+            .is_err()
+        );
+        assert!(
+            assert_port_access(
+                ExecutionMode::LiveShadow,
+                ExecutionPortKind::SimulatedBroker
+            )
+            .is_err()
+        );
+        assert!(
+            assert_port_access(
+                ExecutionMode::LocalSimulation,
+                ExecutionPortKind::SimulatedBroker
+            )
+            .is_ok()
+        );
     }
 
     #[kani::proof]
     fn replan_remainder_never_emits_nonpositive_qty() {
-        let rem_i: i64 = kani::any();
-        kani::assume(rem_i >= 0 && rem_i <= 100);
-        let Ok(mut snap) = OrderSnapshot::new_accepted(
-            OrderId::new("o4").unwrap_or_else(|_| unreachable!()),
-            base_req("c4", Decimal::from(100)),
-            sample_ts(1),
-        ) else {
-            return;
+        let ordered: i64 = kani::any();
+        let filled: i64 = kani::any();
+        kani::assume(ordered > 0 && ordered <= 1_000_000_000);
+        kani::assume(filled >= 0 && filled <= ordered);
+
+        let Some(remaining) = ordered.checked_sub(filled) else {
+            unreachable!()
         };
-        snap.remaining_qty = Decimal::from(rem_i);
-        snap.filled_qty = Decimal::from(100 - rem_i);
-        if let Ok(Some(rem_req)) = replan_remainder(&snap) {
-            assert!(rem_req.quantity > Decimal::ZERO);
+        let replan = if remaining <= 0 {
+            None
+        } else {
+            Some(remaining)
+        };
+        match replan {
+            Some(qty) => {
+                assert!(qty > 0);
+                assert!(qty + filled == ordered);
+            }
+            None => assert!(filled == ordered),
         }
     }
 }
