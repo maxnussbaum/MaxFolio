@@ -69,25 +69,36 @@ export function ConfigWizard({ schema, onComplete, clock = defaultClock }: Confi
     [schema.sections],
   )
 
-  const initial = React.useMemo(
-    () => initializeWizard(schema, clock),
-    // Initialize once per schema content revision so refetches never wipe edits.
-    [schema.schema_id, schema.version, schema.content_hash],
-  )
+  const schemaKey = `${schema.schema_id}:${schema.version}:${schema.content_hash}`
+  const lastSchemaKeyRef = React.useRef<string>(schemaKey)
 
-  const [draft, setDraft] = React.useState<WizardDraftState>(initial.draft)
-  const [notice, setNotice] = React.useState<string | null>(initial.notice)
+  const [wizardState, setWizardState] = React.useState<{
+    draft: WizardDraftState
+    notice: string | null
+  }>(() => initializeWizard(schema, clock))
+  const draft = wizardState.draft
+  const notice = wizardState.notice
+  const setDraft = React.useCallback((next: WizardDraftState) => {
+    setWizardState((prev) => ({ ...prev, draft: next }))
+  }, [])
+  const setNotice = React.useCallback((next: string | null) => {
+    setWizardState((prev) => ({ ...prev, notice: next }))
+  }, [])
+
   const [errors, setErrors] = React.useState<Record<string, string>>({})
   const [validationBanner, setValidationBanner] = React.useState<string | null>(null)
   const [completedMessage, setCompletedMessage] = React.useState<string | null>(null)
 
   React.useEffect(() => {
-    setDraft(initial.draft)
-    setNotice(initial.notice)
+    if (lastSchemaKeyRef.current === schemaKey) {
+      return
+    }
+    lastSchemaKeyRef.current = schemaKey
+    setWizardState(initializeWizard(schema, clock))
     setErrors({})
     setValidationBanner(null)
     setCompletedMessage(null)
-  }, [initial])
+  }, [schemaKey, schema, clock])
 
   const persist = React.useCallback(
     (next: WizardDraftState) => {

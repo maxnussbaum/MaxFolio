@@ -219,12 +219,20 @@ export function ConfigShowcaseCard() {
     }
   }
 
+  const badgeVariant: 'warning' | 'accent' | 'danger' | 'outline' = useBundledFixture
+    ? 'warning'
+    : hasApiCatalog
+      ? 'accent'
+      : apiUnavailable
+        ? 'danger'
+        : 'outline'
+
   return (
     <WidgetCard
       title="Configuration & Explanations (M05b)"
       description="Schema-driven forms, defaults with uncertainty notes, technical formulas, glossary terms, template previews, revision diffs, and a resumable onboarding wizard."
       badge={badgeText}
-      badgeVariant={useBundledFixture ? 'warning' : hasApiCatalog ? 'accent' : apiUnavailable ? 'danger' : 'outline'}
+      badgeVariant={badgeVariant}
     >
       <div className="flex flex-col gap-4">
         {apiUnavailable && (

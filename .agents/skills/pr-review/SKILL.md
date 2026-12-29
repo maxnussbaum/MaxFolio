@@ -50,6 +50,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - Pass the workflow's deterministic execution clock (`workflow.now()`) as `now` for activity audit timestamps (`completed_at`, `detected_at`) rather than reusing an external input's `as_of_at` timestamp.
 - Exact fixed-point decimal precision preserved across Rust, Python, SQL, and TypeScript (no floats for money/quantities).
 - Strict typing with no `Any`, `cast`, or `# type: ignore` escapes unless narrowly justified and documented.
+- Keep React render paths and `useMemo` callbacks pure: read browser storage (`localStorage`/`sessionStorage`) only inside lazy `useState` initializers or `useEffect` (keyed on stable scalar identity strings, not object references).
 - API schema edits regenerated via `make api-generate` (never hand-edit generated files), apply explicit `Query()`/`Path()` constraints consistently on endpoint parameters, document all explicit HTTP error responses (e.g., `409`/`404`), and keep `scripts/openapi.py` importable without compiling `maxfolio_native`.
 
 ### 6. Tests & Documentation Accuracy
