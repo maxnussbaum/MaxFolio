@@ -548,3 +548,21 @@ def test_compose_yaml_declares_distinct_roles_and_init_script() -> None:
     init_script = repo_root / "infra" / "postgres-init" / "01-roles.sh"
     assert init_script.is_file()
     assert init_script.stat().st_mode & 0o111, "01-roles.sh must be executable"
+
+
+def test_site_conf_csp_allows_radix_styles_and_locks_scripts() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    site_conf = (repo_root / "infra" / "site.conf").read_text(encoding="utf-8")
+    csp_lines = [
+        line.strip()
+        for line in site_conf.splitlines()
+        if "Content-Security-Policy" in line
+    ]
+    assert len(csp_lines) == 3
+    for line in csp_lines:
+        assert "default-src 'self'" in line
+        assert "script-src 'self'" in line
+        assert "style-src 'self' 'unsafe-inline'" in line
+        assert "frame-ancestors 'none'" in line
+        assert "object-src 'none'" in line
+        assert "unsafe-eval" not in line
