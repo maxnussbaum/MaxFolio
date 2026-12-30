@@ -1251,6 +1251,36 @@
         "title": "ApproveDeploymentGateRequestDTO",
         "type": "object"
       },
+      "AssetRiskProfileDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "instrument_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "tail_loss_bps_at_confidence": {
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Tail Loss Bps At Confidence",
+            "type": "integer"
+          },
+          "volatility_bps": {
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Volatility Bps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "instrument_id",
+          "volatility_bps",
+          "tail_loss_bps_at_confidence"
+        ],
+        "title": "AssetRiskProfileDTO",
+        "type": "object"
+      },
       "AuthSessionDTO": {
         "additionalProperties": false,
         "properties": {
@@ -2441,6 +2471,115 @@
           "content_hash"
         ],
         "title": "CalendarSnapshotRecordDTO",
+        "type": "object"
+      },
+      "CandidateEvaluationDTO": {
+        "properties": {
+          "candidate_kind": {
+            "enum": [
+              "do_nothing",
+              "cash_only_deposit",
+              "drift_band_minimal_turnover",
+              "full_rebalance"
+            ],
+            "title": "Candidate Kind",
+            "type": "string"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/ConflictRecordDTO"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "estimated_tax_cost": {
+            "title": "Estimated Tax Cost",
+            "type": "string"
+          },
+          "estimated_total_after_cost": {
+            "title": "Estimated Total After Cost",
+            "type": "string"
+          },
+          "estimated_trading_cost": {
+            "title": "Estimated Trading Cost",
+            "type": "string"
+          },
+          "gross_order_count": {
+            "title": "Gross Order Count",
+            "type": "integer"
+          },
+          "internal_transfer_count": {
+            "title": "Internal Transfer Count",
+            "type": "integer"
+          },
+          "internal_transfers": {
+            "items": {
+              "$ref": "#/components/schemas/InternalTransferLegDTO"
+            },
+            "title": "Internal Transfers",
+            "type": "array"
+          },
+          "is_feasible": {
+            "title": "Is Feasible",
+            "type": "boolean"
+          },
+          "net_external_order_count": {
+            "title": "Net External Order Count",
+            "type": "integer"
+          },
+          "netted_orders": {
+            "items": {
+              "$ref": "#/components/schemas/NettedExternalOrderDTO"
+            },
+            "title": "Netted Orders",
+            "type": "array"
+          },
+          "rejection_reasons": {
+            "items": {
+              "$ref": "#/components/schemas/RejectionReasonDTO"
+            },
+            "title": "Rejection Reasons",
+            "type": "array"
+          },
+          "residual_drift_bps": {
+            "title": "Residual Drift Bps",
+            "type": "integer"
+          },
+          "risk": {
+            "$ref": "#/components/schemas/RiskEstimateSummaryDTO"
+          },
+          "solver_name": {
+            "title": "Solver Name",
+            "type": "string"
+          },
+          "tax": {
+            "$ref": "#/components/schemas/TaxEstimateSummaryDTO"
+          },
+          "total_turnover_notional": {
+            "title": "Total Turnover Notional",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_kind",
+          "solver_name",
+          "is_feasible",
+          "total_turnover_notional",
+          "gross_order_count",
+          "net_external_order_count",
+          "internal_transfer_count",
+          "estimated_trading_cost",
+          "estimated_tax_cost",
+          "estimated_total_after_cost",
+          "residual_drift_bps",
+          "risk",
+          "tax",
+          "netted_orders",
+          "internal_transfers",
+          "conflicts",
+          "rejection_reasons"
+        ],
+        "title": "CandidateEvaluationDTO",
         "type": "object"
       },
       "CanonicalPortfolioResponse": {
@@ -3683,6 +3822,320 @@
         "title": "ConfigTemplateListResponse",
         "type": "object"
       },
+      "ConflictRecordDTO": {
+        "properties": {
+          "affected_sleeves": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Affected Sleeves",
+            "type": "array"
+          },
+          "conflict_id": {
+            "title": "Conflict Id",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "instrument_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Id"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "precedence": {
+            "enum": [
+              "compliance",
+              "capability",
+              "emergency_stop",
+              "hard_risk",
+              "cash_reservation",
+              "protected_holding",
+              "wash_sale",
+              "mandatory_policy",
+              "discretionary_objective"
+            ],
+            "title": "Precedence",
+            "type": "string"
+          },
+          "resolution": {
+            "enum": [
+              "netted_internally",
+              "merged",
+              "rejected_fail_closed"
+            ],
+            "title": "Resolution",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conflict_id",
+          "kind",
+          "precedence",
+          "resolution",
+          "affected_sleeves",
+          "explanation"
+        ],
+        "title": "ConflictRecordDTO",
+        "type": "object"
+      },
+      "ConsolidationLimitsDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "allow_implicit_borrowing": {
+            "default": false,
+            "title": "Allow Implicit Borrowing",
+            "type": "boolean"
+          },
+          "cash_only": {
+            "default": false,
+            "title": "Cash Only",
+            "type": "boolean"
+          },
+          "drift_band_bps": {
+            "default": 100,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Drift Band Bps",
+            "type": "integer"
+          },
+          "lot_method": {
+            "$ref": "#/components/schemas/LotMethodDTO"
+          },
+          "max_expected_shortfall_bps": {
+            "default": 5000,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Max Expected Shortfall Bps",
+            "type": "integer"
+          },
+          "max_portfolio_volatility_bps": {
+            "default": 2500,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Max Portfolio Volatility Bps",
+            "type": "integer"
+          },
+          "max_single_weight_bps": {
+            "default": 10000,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Max Single Weight Bps",
+            "type": "integer"
+          },
+          "max_turnover_bps": {
+            "default": 20000,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Max Turnover Bps",
+            "type": "integer"
+          },
+          "wash_sale_window_days": {
+            "default": 30,
+            "maximum": 365.0,
+            "minimum": 0.0,
+            "title": "Wash Sale Window Days",
+            "type": "integer"
+          }
+        },
+        "title": "ConsolidationLimitsDTO",
+        "type": "object"
+      },
+      "ConsolidationRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "consolidation_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Consolidation Id",
+            "type": "string"
+          },
+          "correlations": {
+            "items": {
+              "$ref": "#/components/schemas/CorrelationEntryDTO"
+            },
+            "maxItems": 5000,
+            "title": "Correlations",
+            "type": "array"
+          },
+          "evaluation_day": {
+            "maximum": 1000000.0,
+            "minimum": -100000.0,
+            "title": "Evaluation Day",
+            "type": "integer"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/ConsolidationLimitsDTO"
+          },
+          "persist": {
+            "default": true,
+            "title": "Persist",
+            "type": "boolean"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/MarketQuoteInputDTO"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Quotes",
+            "type": "array"
+          },
+          "risk_profiles": {
+            "items": {
+              "$ref": "#/components/schemas/AssetRiskProfileDTO"
+            },
+            "maxItems": 500,
+            "title": "Risk Profiles",
+            "type": "array"
+          },
+          "sleeves": {
+            "items": {
+              "$ref": "#/components/schemas/SleeveIntentInputDTO"
+            },
+            "maxItems": 500,
+            "title": "Sleeves",
+            "type": "array"
+          }
+        },
+        "required": [
+          "consolidation_id",
+          "evaluation_day",
+          "quotes"
+        ],
+        "title": "ConsolidationRequestDTO",
+        "type": "object"
+      },
+      "ConsolidationResultDTO": {
+        "properties": {
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/ConflictRecordDTO"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "consolidation_id": {
+            "title": "Consolidation Id",
+            "type": "string"
+          },
+          "hard_blocked_sleeves": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hard Blocked Sleeves",
+            "type": "array"
+          },
+          "input_hash": {
+            "title": "Input Hash",
+            "type": "string"
+          },
+          "plan_hash": {
+            "title": "Plan Hash",
+            "type": "string"
+          },
+          "rejected_candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateEvaluationDTO"
+            },
+            "title": "Rejected Candidates",
+            "type": "array"
+          },
+          "schema_version": {
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "selected": {
+            "$ref": "#/components/schemas/CandidateEvaluationDTO"
+          },
+          "selected_candidate": {
+            "enum": [
+              "do_nothing",
+              "cash_only_deposit",
+              "drift_band_minimal_turnover",
+              "full_rebalance"
+            ],
+            "title": "Selected Candidate",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "schema_version",
+          "consolidation_id",
+          "input_hash",
+          "plan_hash",
+          "selected_candidate",
+          "selected",
+          "rejected_candidates",
+          "conflicts",
+          "hard_blocked_sleeves",
+          "warnings"
+        ],
+        "title": "ConsolidationResultDTO",
+        "type": "object"
+      },
+      "ConsolidationRunSummaryDTO": {
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "consolidation_id": {
+            "title": "Consolidation Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "input_hash": {
+            "title": "Input Hash",
+            "type": "string"
+          },
+          "plan_hash": {
+            "title": "Plan Hash",
+            "type": "string"
+          },
+          "selected_candidate": {
+            "title": "Selected Candidate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "consolidation_id",
+          "environment",
+          "account_id",
+          "selected_candidate",
+          "input_hash",
+          "plan_hash",
+          "created_at"
+        ],
+        "title": "ConsolidationRunSummaryDTO",
+        "type": "object"
+      },
       "ContractFixtureOutcome": {
         "additionalProperties": false,
         "properties": {
@@ -3914,6 +4367,71 @@
           "known_at"
         ],
         "title": "CorporateActionInputDTO",
+        "type": "object"
+      },
+      "CorrelationEntryDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "correlation_bps": {
+            "maximum": 10000.0,
+            "minimum": -10000.0,
+            "title": "Correlation Bps",
+            "type": "integer"
+          },
+          "instrument_a": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Instrument A",
+            "type": "string"
+          },
+          "instrument_b": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Instrument B",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instrument_a",
+          "instrument_b",
+          "correlation_bps"
+        ],
+        "title": "CorrelationEntryDTO",
+        "type": "object"
+      },
+      "CostModelConfigDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "fixed_fee": {
+            "default": "0.50",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Fixed Fee",
+            "type": "string"
+          },
+          "half_spread_bps": {
+            "default": 2,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Half Spread Bps",
+            "type": "integer"
+          },
+          "impact_bps_per_pct_adv": {
+            "default": 10,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Impact Bps Per Pct Adv",
+            "type": "integer"
+          },
+          "model_version": {
+            "default": "cost_v1",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Model Version",
+            "type": "string"
+          }
+        },
+        "title": "CostModelConfigDTO",
         "type": "object"
       },
       "CoverageReportDTO": {
@@ -7060,6 +7578,65 @@
         "title": "InstrumentInputDTO",
         "type": "object"
       },
+      "InternalTransferLegDTO": {
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "estimated_cost_saved": {
+            "title": "Estimated Cost Saved",
+            "type": "string"
+          },
+          "from_sleeve_id": {
+            "title": "From Sleeve Id",
+            "type": "string"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "reference_price": {
+            "title": "Reference Price",
+            "type": "string"
+          },
+          "to_sleeve_id": {
+            "title": "To Sleeve Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_sleeve_id",
+          "to_sleeve_id",
+          "environment",
+          "account_id",
+          "instrument_id",
+          "currency",
+          "quantity",
+          "reference_price",
+          "estimated_cost_saved"
+        ],
+        "title": "InternalTransferLegDTO",
+        "type": "object"
+      },
       "InvariantCheckResponse": {
         "additionalProperties": false,
         "properties": {
@@ -7621,6 +8198,37 @@
           "used_snapshot_ids"
         ],
         "title": "LookThroughResponse",
+        "type": "object"
+      },
+      "LotMethodDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "lot_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Ids"
+          },
+          "method": {
+            "default": "fifo",
+            "enum": [
+              "fifo",
+              "hifo",
+              "specific_lot"
+            ],
+            "title": "Method",
+            "type": "string"
+          }
+        },
+        "title": "LotMethodDTO",
         "type": "object"
       },
       "MachineIdentityDTO": {
@@ -8247,6 +8855,53 @@
         "title": "MarketDataProviderInputDTO",
         "type": "object"
       },
+      "MarketQuoteInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "adv_quantity": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Adv Quantity",
+            "type": "string"
+          },
+          "cost_model": {
+            "$ref": "#/components/schemas/CostModelConfigDTO"
+          },
+          "currency": {
+            "default": "USD",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "instrument_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "quote_price": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Quote Price",
+            "type": "string"
+          },
+          "symbol": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instrument_id",
+          "symbol",
+          "quote_price",
+          "adv_quantity"
+        ],
+        "title": "MarketQuoteInputDTO",
+        "type": "object"
+      },
       "ModeAuditEventDTO": {
         "additionalProperties": false,
         "properties": {
@@ -8472,6 +9127,76 @@
           "allows_experiment_cache"
         ],
         "title": "ModePolicyDTO",
+        "type": "object"
+      },
+      "NettedExternalOrderDTO": {
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "contributing_sleeves": {
+            "items": {
+              "$ref": "#/components/schemas/SleeveContributionDTO"
+            },
+            "title": "Contributing Sleeves",
+            "type": "array"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "estimated_cost": {
+            "$ref": "#/components/schemas/PredictedCostDTO"
+          },
+          "instrument_id": {
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "reference_price": {
+            "title": "Reference Price",
+            "type": "string"
+          },
+          "side": {
+            "enum": [
+              "buy",
+              "sell"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "account_id",
+          "instrument_id",
+          "symbol",
+          "currency",
+          "side",
+          "quantity",
+          "reference_price",
+          "estimated_cost",
+          "contributing_sleeves"
+        ],
+        "title": "NettedExternalOrderDTO",
         "type": "object"
       },
       "OnboardingDraftCreateRequest": {
@@ -9565,6 +10290,58 @@
           "lines"
         ],
         "title": "PostJournalRequest",
+        "type": "object"
+      },
+      "PredictedCostDTO": {
+        "properties": {
+          "expected_fill_price": {
+            "title": "Expected Fill Price",
+            "type": "string"
+          },
+          "expected_notional": {
+            "title": "Expected Notional",
+            "type": "string"
+          },
+          "fee_cost": {
+            "title": "Fee Cost",
+            "type": "string"
+          },
+          "impact_cost": {
+            "title": "Impact Cost",
+            "type": "string"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "side": {
+            "enum": [
+              "buy",
+              "sell"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "spread_cost": {
+            "title": "Spread Cost",
+            "type": "string"
+          },
+          "total_cost": {
+            "title": "Total Cost",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_version",
+          "side",
+          "expected_notional",
+          "spread_cost",
+          "impact_cost",
+          "fee_cost",
+          "total_cost",
+          "expected_fill_price"
+        ],
+        "title": "PredictedCostDTO",
         "type": "object"
       },
       "PriceBarViewDTO": {
@@ -11272,6 +12049,40 @@
         "title": "RecoveryStatusDTO",
         "type": "object"
       },
+      "RejectionReasonDTO": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "precedence": {
+            "enum": [
+              "compliance",
+              "capability",
+              "emergency_stop",
+              "hard_risk",
+              "cash_reservation",
+              "protected_holding",
+              "wash_sale",
+              "mandatory_policy",
+              "discretionary_objective"
+            ],
+            "title": "Precedence",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "precedence",
+          "explanation"
+        ],
+        "title": "RejectionReasonDTO",
+        "type": "object"
+      },
       "ReplayPolicyDTO": {
         "additionalProperties": false,
         "properties": {
@@ -11987,6 +12798,47 @@
           "known_at"
         ],
         "title": "ReverseOverrideRequestDTO",
+        "type": "object"
+      },
+      "RiskEstimateSummaryDTO": {
+        "properties": {
+          "breached_limits": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Breached Limits",
+            "type": "array"
+          },
+          "expected_shortfall_bps": {
+            "title": "Expected Shortfall Bps",
+            "type": "string"
+          },
+          "max_single_weight_bps": {
+            "title": "Max Single Weight Bps",
+            "type": "integer"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "portfolio_variance_bps_sq": {
+            "title": "Portfolio Variance Bps Sq",
+            "type": "string"
+          },
+          "portfolio_volatility_bps": {
+            "title": "Portfolio Volatility Bps",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_name",
+          "portfolio_variance_bps_sq",
+          "portfolio_volatility_bps",
+          "expected_shortfall_bps",
+          "max_single_weight_bps",
+          "breached_limits"
+        ],
+        "title": "RiskEstimateSummaryDTO",
         "type": "object"
       },
       "RiskExampleSpec": {
@@ -13631,6 +14483,179 @@
         "title": "SimulateTelemetryResponse",
         "type": "object"
       },
+      "SleeveContributionDTO": {
+        "properties": {
+          "decision_id": {
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "sleeve_id": {
+            "title": "Sleeve Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sleeve_id",
+          "decision_id",
+          "quantity"
+        ],
+        "title": "SleeveContributionDTO",
+        "type": "object"
+      },
+      "SleeveIntentInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Account Id",
+            "type": "string"
+          },
+          "capability_allowed": {
+            "default": true,
+            "title": "Capability Allowed",
+            "type": "boolean"
+          },
+          "compliance_blocked": {
+            "default": false,
+            "title": "Compliance Blocked",
+            "type": "boolean"
+          },
+          "currency": {
+            "default": "USD",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "decision_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "emergency_stopped": {
+            "default": false,
+            "title": "Emergency Stopped",
+            "type": "boolean"
+          },
+          "environment": {
+            "default": "simulated",
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "is_withdrawal": {
+            "default": false,
+            "title": "Is Withdrawal",
+            "type": "boolean"
+          },
+          "positions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Positions",
+            "type": "object"
+          },
+          "protected_instruments": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Protected Instruments",
+            "type": "array"
+          },
+          "recent_buy_instruments": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Recent Buy Instruments",
+            "type": "object"
+          },
+          "recent_loss_sale_instruments": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Recent Loss Sale Instruments",
+            "type": "object"
+          },
+          "reserved_cash": {
+            "default": "0",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Reserved Cash",
+            "type": "string"
+          },
+          "sleeve_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Sleeve Id",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/SleeveTargetWeightDTO"
+            },
+            "maxItems": 500,
+            "title": "Targets",
+            "type": "array"
+          },
+          "tax_lots": {
+            "items": {
+              "$ref": "#/components/schemas/TaxLotInputDTO"
+            },
+            "maxItems": 2000,
+            "title": "Tax Lots",
+            "type": "array"
+          },
+          "unreserved_cash": {
+            "default": "0",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Unreserved Cash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sleeve_id",
+          "account_id",
+          "decision_id"
+        ],
+        "title": "SleeveIntentInputDTO",
+        "type": "object"
+      },
+      "SleeveTargetWeightDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "instrument_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "target_weight_bps": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Target Weight Bps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "instrument_id",
+          "target_weight_bps"
+        ],
+        "title": "SleeveTargetWeightDTO",
+        "type": "object"
+      },
       "StartupValidationDTO": {
         "additionalProperties": false,
         "properties": {
@@ -14095,6 +15120,119 @@
           "source_node_ids"
         ],
         "title": "TargetExposureResponse",
+        "type": "object"
+      },
+      "TaxEstimateSummaryDTO": {
+        "properties": {
+          "estimated_lt_gain": {
+            "title": "Estimated Lt Gain",
+            "type": "string"
+          },
+          "estimated_lt_loss": {
+            "title": "Estimated Lt Loss",
+            "type": "string"
+          },
+          "estimated_st_gain": {
+            "title": "Estimated St Gain",
+            "type": "string"
+          },
+          "estimated_st_loss": {
+            "title": "Estimated St Loss",
+            "type": "string"
+          },
+          "estimated_tax_cost": {
+            "title": "Estimated Tax Cost",
+            "type": "string"
+          },
+          "lots_used": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Lots Used",
+            "type": "array"
+          }
+        },
+        "required": [
+          "estimated_st_gain",
+          "estimated_lt_gain",
+          "estimated_st_loss",
+          "estimated_lt_loss",
+          "estimated_tax_cost",
+          "lots_used"
+        ],
+        "title": "TaxEstimateSummaryDTO",
+        "type": "object"
+      },
+      "TaxLotInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "acquired_day": {
+            "maximum": 1000000.0,
+            "minimum": -100000.0,
+            "title": "Acquired Day",
+            "type": "integer"
+          },
+          "cost_basis_per_unit": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Cost Basis Per Unit",
+            "type": "string"
+          },
+          "instrument_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "long_term_tax_rate_bps": {
+            "default": 1500,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Long Term Tax Rate Bps",
+            "type": "integer"
+          },
+          "long_term_threshold_days": {
+            "default": 365,
+            "maximum": 36500.0,
+            "minimum": 0.0,
+            "title": "Long Term Threshold Days",
+            "type": "integer"
+          },
+          "lot_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Lot Id",
+            "type": "string"
+          },
+          "quantity": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Quantity",
+            "type": "string"
+          },
+          "short_term_tax_rate_bps": {
+            "default": 3000,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Short Term Tax Rate Bps",
+            "type": "integer"
+          },
+          "sleeve_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Sleeve Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lot_id",
+          "sleeve_id",
+          "instrument_id",
+          "acquired_day",
+          "quantity",
+          "cost_basis_per_unit"
+        ],
+        "title": "TaxLotInputDTO",
         "type": "object"
       },
       "TaxLotResponse": {
@@ -18325,6 +19463,132 @@
           }
         },
         "summary": "Post Register Symbol Mapping"
+      }
+    },
+    "/api/v1/intentions/consolidate": {
+      "post": {
+        "operationId": "consolidateIntentions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsolidationRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsolidationResultDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Consolidation ID conflict with different input/plan hash"
+          },
+          "422": {
+            "description": "Invalid consolidation request"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Consolidate Intentions Route"
+      }
+    },
+    "/api/v1/intentions/consolidations": {
+      "get": {
+        "operationId": "listConsolidationRuns",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConsolidationRunSummaryDTO"
+                  },
+                  "title": "Response Listconsolidationruns",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "List Consolidation Runs Route"
+      }
+    },
+    "/api/v1/intentions/consolidations/{consolidation_id}": {
+      "get": {
+        "operationId": "getConsolidationRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consolidation_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Consolidation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsolidationResultDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Consolidation run not found"
+          },
+          "422": {
+            "description": "Persisted consolidation result is invalid"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Consolidation Run Route"
       }
     },
     "/api/v1/ledger/accounts": {

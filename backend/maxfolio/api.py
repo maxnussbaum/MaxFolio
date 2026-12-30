@@ -184,6 +184,17 @@ from .instruments import (
     resolve_instrument_behavior,
     resolve_symbol,
 )
+from .intent_consolidation import (
+    ConsolidationConflictError,
+    ConsolidationError,
+    ConsolidationNotFoundError,
+    ConsolidationRequestDTO,
+    ConsolidationResultDTO,
+    ConsolidationRunSummaryDTO,
+    get_consolidation_run,
+    list_consolidation_runs,
+    run_intention_consolidation,
+)
 from .ledger import (
     CashBalanceResponse,
     FxQuoteRequest,
@@ -4779,5 +4790,75 @@ def list_provider_policy_evaluations_route(
             return list_policy_evaluations(session, account_id)
     except ProviderPolicyNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/intentions/consolidate",
+    operation_id="consolidateIntentions",
+    response_model=ConsolidationResultDTO,
+    responses={
+        409: {
+            "description": "Consolidation ID conflict with different input/plan hash"
+        },
+        422: {"description": "Invalid consolidation request"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def consolidate_intentions_route(
+    payload: ConsolidationRequestDTO,
+) -> ConsolidationResultDTO:
+    try:
+        if payload.persist:
+            with Session(engine()) as session:
+                return run_intention_consolidation(payload, session=session)
+        return run_intention_consolidation(payload, session=None)
+    except ConsolidationConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ConsolidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/intentions/consolidations",
+    operation_id="listConsolidationRuns",
+    response_model=list[ConsolidationRunSummaryDTO],
+    responses={
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def list_consolidation_runs_route(
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[ConsolidationRunSummaryDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_consolidation_runs(session, limit=limit)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/intentions/consolidations/{consolidation_id}",
+    operation_id="getConsolidationRun",
+    response_model=ConsolidationResultDTO,
+    responses={
+        404: {"description": "Consolidation run not found"},
+        422: {"description": "Persisted consolidation result is invalid"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_consolidation_run_route(
+    consolidation_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> ConsolidationResultDTO:
+    try:
+        with Session(engine()) as session:
+            return get_consolidation_run(session, consolidation_id)
+    except ConsolidationNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ConsolidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc

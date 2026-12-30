@@ -6,6 +6,7 @@ pub mod approval;
 pub mod capability_gate;
 pub mod cost_and_slice;
 pub mod dag;
+pub mod intent_consolidation;
 #[cfg(kani)]
 pub mod kani_proofs;
 pub mod port;
@@ -37,6 +38,15 @@ pub use cost_and_slice::{
     estimate_order_cost, plan_slices,
 };
 pub use dag::OrderDag;
+pub use intent_consolidation::{
+    AssetRiskProfile, CONSOLIDATION_SCHEMA_VERSION, CandidateEvaluation, CandidateKind,
+    ConflictKind, ConflictRecord, ConflictResolution, ConsolidationContext, ConsolidationLimits,
+    ConsolidationRequest, ConsolidationResult, CorrelationEntry, InternalTransferLeg, LotMethod,
+    MarketQuoteInput, NettedExternalOrder, NettingKey, ParametricRiskStub, PrecedenceLevel,
+    RebalanceSolver, RejectionReason, RiskEstimateSummary, RiskMetricModel, SleeveContribution,
+    SleeveIntentInput, SleeveRawOrderIntent, SleeveTargetWeight, TaxEstimateSummary, TaxLotInput,
+    consolidate_intentions, validate_request,
+};
 pub use port::BrokerPort;
 pub use provider::{
     EligibilityCheckResult, ProviderTemplate, builtin_provider_template,

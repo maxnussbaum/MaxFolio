@@ -600,11 +600,23 @@ epic = "Strategies"
 title = "Consolidate intentions"
 priority = "P1"
 size = "L"
-status = "planned"
+status = "verified-local"
 dependencies = ["M09a","M03c"]
 requirements = "32-38 56-59 66-71 137 611-616 621 667"
 acceptance = "Compare feasible after-cost rebalances, explain rejected choices and net compatible virtual orders without breaking limits."
-evidence = []
+evidence = [
+  "formal/conflict_precedence.qnt",
+  "crates/engine/src/intent_consolidation.rs",
+  "crates/engine/src/kani_proofs.rs",
+  "crates/engine/tests/intent_consolidation_test.rs",
+  "native/src/lib.rs",
+  "migrations/versions/0024_intention_consolidation.py",
+  "backend/maxfolio/intent_consolidation.py",
+  "backend/maxfolio/api.py",
+  "frontend/src/IntentConsolidationSection.tsx",
+  "frontend/src/IntentConsolidationSection.test.tsx",
+  "tests/test_intent_consolidation.py",
+]
 github_issue = 44
 
 [[feature]]

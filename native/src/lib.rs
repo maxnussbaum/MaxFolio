@@ -2837,6 +2837,15 @@ fn clone_allocation_template_json(
     serde_json::to_string(&cloned).map_err(|e| PyValueError::new_err(e.to_string()))
 }
 
+#[pyfunction]
+fn consolidate_intentions_json(request_json: &str) -> PyResult<String> {
+    let request: maxfolio_engine::ConsolidationRequest = serde_json::from_str(request_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid consolidation request JSON: {e}")))?;
+    let result = maxfolio_engine::consolidate_intentions(&request)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    serde_json::to_string(&result).map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
 #[pymodule]
 fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("VERSION", maxfolio_domain::VERSION)?;
@@ -2938,5 +2947,6 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(evaluate_provider_policy_json, m)?)?;
     m.add_function(wrap_pyfunction!(compile_allocation_tree_json, m)?)?;
     m.add_function(wrap_pyfunction!(clone_allocation_template_json, m)?)?;
+    m.add_function(wrap_pyfunction!(consolidate_intentions_json, m)?)?;
     Ok(())
 }
