@@ -11,6 +11,7 @@ import { AccountsPanel } from './AccountsPanel'
 import { MarketsPanel } from './MarketsPanel'
 import { OperationsPanel } from './OperationsPanel'
 import { OverviewPanel } from './OverviewPanel'
+import { PortfolioPanel } from './PortfolioPanel'
 import { SettingsPanel } from './SettingsPanel'
 import './style.css'
 
@@ -29,7 +30,7 @@ const modules = [
   'Settings',
 ] as const
 
-type ActiveView = 'home' | 'accounts' | 'markets' | 'operations' | 'settings'
+type ActiveView = 'home' | 'portfolio' | 'accounts' | 'markets' | 'operations' | 'settings'
 
 function ShellInner({ status }: { status: string }) {
   const { prefs, setTheme, setDensity, togglePrivacyMask, resetPreferences } = usePreferences()
@@ -50,11 +51,11 @@ function ShellInner({ status }: { status: string }) {
   const commands = React.useMemo<CommandItem[]>(
     () => [
       { id: 'nav-overview', label: 'Go to Overview', group: 'Navigation', keywords: ['home', 'summary', 'fixtures'], disabled: false },
+      { id: 'nav-portfolio', label: 'Go to Portfolio', group: 'Navigation', keywords: ['allocation', 'templates', 'three-fund', 'roles'], disabled: false },
       { id: 'nav-accounts', label: 'Go to Accounts', group: 'Navigation', keywords: ['onboarding', 'import', 'readonly', 'owners'], disabled: false },
       { id: 'nav-markets', label: 'Go to Markets', group: 'Navigation', keywords: ['prices', 'holdings', 'macro'], disabled: false },
       { id: 'nav-operations', label: 'Go to Operations', group: 'Navigation', keywords: ['incidents', 'diagnostics', 'stop'], disabled: false },
       { id: 'nav-settings', label: 'Go to Settings', group: 'Navigation', keywords: ['security', 'auth', 'lockdown', 'sessions', 'vault'], disabled: false },
-      { id: 'nav-portfolio', label: 'Portfolio (planned)', group: 'Navigation', keywords: ['positions'], disabled: true },
       { id: 'theme-system', label: 'Theme: System', group: 'Appearance', keywords: ['auto', 'appearance'], disabled: false },
       { id: 'theme-light', label: 'Theme: Light', group: 'Appearance', keywords: ['day', 'appearance'], disabled: false },
       { id: 'theme-dark', label: 'Theme: Dark', group: 'Appearance', keywords: ['night', 'appearance'], disabled: false },
@@ -89,6 +90,9 @@ function ShellInner({ status }: { status: string }) {
       switch (id) {
         case 'nav-overview':
           setActiveView('home')
+          break
+        case 'nav-portfolio':
+          setActiveView('portfolio')
           break
         case 'nav-accounts':
           setActiveView('accounts')
@@ -133,13 +137,15 @@ function ShellInner({ status }: { status: string }) {
   const viewLabel =
     activeView === 'operations'
       ? 'Operations'
-      : activeView === 'accounts'
-        ? 'Accounts'
-        : activeView === 'markets'
-          ? 'Markets'
-          : activeView === 'settings'
-            ? 'Settings'
-            : 'Overview'
+      : activeView === 'portfolio'
+        ? 'Portfolio'
+        : activeView === 'accounts'
+          ? 'Accounts'
+          : activeView === 'markets'
+            ? 'Markets'
+            : activeView === 'settings'
+              ? 'Settings'
+              : 'Overview'
   const breadcrumbs: BreadcrumbItem[] =
     activeView === 'home'
       ? [{ label: 'Maxfolio' }, { label: 'Overview' }]
@@ -165,20 +171,24 @@ function ShellInner({ status }: { status: string }) {
         <nav aria-label="Workspaces" className="mf-nav">
           {modules.map((name, i) => {
             const isOverview = name === 'Overview'
+            const isPortfolio = name === 'Portfolio'
             const isAccounts = name === 'Accounts'
             const isOps = name === 'Operations'
             const isMarkets = name === 'Markets'
             const isSettings = name === 'Settings'
-            const enabled = isOverview || isAccounts || isOps || isMarkets || isSettings
+            const enabled =
+              isOverview || isPortfolio || isAccounts || isOps || isMarkets || isSettings
             const targetView: ActiveView = isOps
               ? 'operations'
-              : isAccounts
-                ? 'accounts'
-                : isMarkets
-                  ? 'markets'
-                  : isSettings
-                    ? 'settings'
-                    : 'home'
+              : isPortfolio
+                ? 'portfolio'
+                : isAccounts
+                  ? 'accounts'
+                  : isMarkets
+                    ? 'markets'
+                    : isSettings
+                      ? 'settings'
+                      : 'home'
             return (
               <button
                 key={name}
@@ -251,6 +261,8 @@ function ShellInner({ status }: { status: string }) {
         </header>
         {activeView === 'operations' ? (
           <OperationsPanel />
+        ) : activeView === 'portfolio' ? (
+          <PortfolioPanel />
         ) : activeView === 'accounts' ? (
           <AccountsPanel />
         ) : activeView === 'markets' ? (

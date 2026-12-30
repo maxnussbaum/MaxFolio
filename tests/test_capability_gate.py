@@ -295,3 +295,134 @@ def test_capability_gate_audit_row_and_api_round_trip(
             assert refused_id.startswith("cge-")
     finally:
         engine.cache_clear()
+
+
+def test_check_capabilities_payload_forwards_every_env_and_gate_field_exactly(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Kill surviving mutmut mutants on env policy & gate payload mapping in sleeves.py."""
+    import json
+    from types import SimpleNamespace
+
+    import maxfolio_native
+
+    fake_loaded = SimpleNamespace(
+        policy_version="2.3.4",
+        policy_hash="ab" * 32,
+        blocked_symbols=["SYNTH_BLK"],
+        blocked_instrument_classes=["option"],
+        restricted_wrapper_traits=["leveraged"],
+        preclearance_required=True,
+        attestation_max_age_s=7200,
+        require_verified_etf_wrappers=True,
+    )
+    monkeypatch.setattr(
+        "maxfolio.sleeves.load_external_compliance_policy_from_env",
+        lambda: fake_loaded,
+    )
+
+    captured_payloads: list[dict[str, object]] = []
+
+    from typing import cast
+
+    def _fake_eval(raw_json: str) -> str:
+        payload = cast(dict[str, object], json.loads(raw_json))
+        captured_payloads.append(payload)
+        return json.dumps(
+            {
+                "allowed": False,
+                "manifest_version": "9.9.9",
+                "compliance_policy_version": "2.3.4",
+                "compliance_policy_hash": "ab" * 32,
+                "execution_mode": "broker_paper",
+                "refusal_codes": ["compliance_symbol_blocked"],
+                "reasons": [
+                    {
+                        "dimension": "employer_compliance",
+                        "code": "compliance_symbol_blocked",
+                        "message": "blocked symbol",
+                        "requirement_id": "Q639",
+                    }
+                ],
+            }
+        )
+
+    monkeypatch.setattr(maxfolio_native, "evaluate_capability_gate_json", _fake_eval)
+
+    req = CapabilityCheckRequest(
+        manifest_version="1.2.3",
+        required=_base_required(),
+        target_symbols=["SYNT_A"],
+        etf_wrappers=[_verified_etf("SYNT_A")],
+        broker=_base_caps(),
+        broker_template_version="4.5.6",
+        account_permissions=_base_caps(),
+        account_read_only=True,
+        revoked_instruments=["future"],
+        revoked_execution_features=["margin_borrowing"],
+        user_config=_base_caps(),
+        user_allows_derivatives=True,
+        user_allows_leverage_or_shorting=True,
+        compliance_policy=None,
+        compliance_attestation={"policy_version": "2.3.4", "age_s": 10},
+        market_data=["end_of_day_prices"],
+        risk_models=["basic_exposure"],
+        execution_mode="broker_paper",
+        environment_allowed_modes=["broker_paper"],
+        is_mutating=False,
+        decision_id="dec-exact-1",
+    )
+    res = check_capabilities_payload(req)
+
+    assert len(captured_payloads) == 1
+    sent = captured_payloads[0]
+    assert sent["manifest_version"] == "1.2.3"
+    assert sent["required"] == _base_required()
+    assert sent["target_symbols"] == ["SYNT_A"]
+    assert sent["etf_wrappers"] == [_verified_etf("SYNT_A")]
+    assert sent["broker"] == _base_caps()
+    assert sent["broker_template_version"] == "4.5.6"
+    assert sent["account_permissions"] == _base_caps()
+    assert sent["account_read_only"] is True
+    assert sent["revoked_instruments"] == ["future"]
+    assert sent["revoked_execution_features"] == ["margin_borrowing"]
+    assert sent["user_config"] == _base_caps()
+    assert sent["user_allows_derivatives"] is True
+    assert sent["user_allows_leverage_or_shorting"] is True
+    assert sent["compliance_policy"] == {
+        "policy_version": "2.3.4",
+        "policy_hash": "ab" * 32,
+        "blocked_symbols": ["SYNTH_BLK"],
+        "blocked_instrument_classes": ["option"],
+        "restricted_wrapper_traits": ["leveraged"],
+        "preclearance_required": True,
+        "attestation_max_age_s": 7200,
+        "require_verified_etf_wrappers": True,
+    }
+    assert sent["compliance_attestation"] == {"policy_version": "2.3.4", "age_s": 10}
+    assert sent["market_data"] == ["end_of_day_prices"]
+    assert sent["risk_models"] == ["basic_exposure"]
+    assert sent["execution_mode"] == "broker_paper"
+    assert sent["environment_allowed_modes"] == ["broker_paper"]
+    assert sent["is_mutating"] is False
+
+    assert res.allowed is False
+    assert res.manifest_version == "9.9.9"
+    assert res.compliance_policy_version == "2.3.4"
+    assert res.compliance_policy_hash == "ab" * 32
+    assert res.execution_mode == "broker_paper"
+    assert res.refusal_codes == ["compliance_symbol_blocked"]
+    assert len(res.reasons) == 1
+    assert res.reasons[0].dimension == "employer_compliance"
+    assert res.reasons[0].code == "compliance_symbol_blocked"
+    assert res.reasons[0].message == "blocked symbol"
+    assert res.reasons[0].requirement_id == "Q639"
+    assert res.decision_id == "dec-exact-1"
+
+    # Also verify None env policy path leaves compliance_policy None.
+    monkeypatch.setattr(
+        "maxfolio.sleeves.load_external_compliance_policy_from_env",
+        lambda: None,
+    )
+    check_capabilities_payload(req)
+    assert captured_payloads[1]["compliance_policy"] is None

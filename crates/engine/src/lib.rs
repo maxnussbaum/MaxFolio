@@ -1,6 +1,7 @@
 //! Shared provider-agnostic execution & brokerage contract (`Q488`, `M06a`).
 
 pub mod account;
+pub mod allocation_compiler;
 pub mod approval;
 pub mod capability_gate;
 pub mod cost_and_slice;
@@ -19,6 +20,11 @@ pub use account::{
     DedupClassification, HistoryCompletenessFlag, ImportCandidateRow, ImportPreviewSummary,
     aggregate_accounts_for_reporting, classify_import_batch, compute_import_row_fingerprint,
     evaluate_account_order_eligibility,
+};
+pub use allocation_compiler::{
+    AllocationCompileError, CompiledAllocationTree, ExposureKind, LookThroughMap, RoleBinding,
+    RoleBindingMap, TargetExposure, TreeRoundingPolicy, compile_allocation_tree,
+    round_largest_remainder, validate_tree_against_strategy_dsl,
 };
 pub use approval::{PlanApproval, verify_plan_approval};
 pub use capability_gate::{

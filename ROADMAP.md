@@ -298,11 +298,13 @@ Requires M08a. Decisions 125 128-130 201-203 672.
 
 ### M09a · Compile allocation trees
 
-Strategies · P1 · M · **planned** · Issue #43 · Epics E06
+Strategies · P1 · M · **verified-local** · Issue #43 · Epics E06
 
 Clone and version a three-fund template. Validate child weights and calculate target exposure without hardcoded accounts.
 
 Requires M01c, M05b, M07a, M01d. Decisions 1-4 9-10 22-31 39-45 605 610 630-631 663-666.
+
+Evidence config/allocation_templates/three_fund_passive_v1.toml · crates/domain/src/allocation_tree.rs · crates/domain/src/strategy_dsl.rs · crates/engine/src/allocation_compiler.rs · crates/engine/src/kani_proofs.rs · native/src/lib.rs · migrations/versions/0023_allocation_templates.py · backend/maxfolio/allocation_templates.py · tests/test_allocation_trees.py · frontend/src/PortfolioPanel.tsx · frontend/src/PortfolioPanel.test.tsx
 
 ### M09b · Consolidate intentions
 

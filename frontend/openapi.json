@@ -773,6 +773,282 @@
         "title": "AlertPolicyInputDTO",
         "type": "object"
       },
+      "AllocationTemplateRecordResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "cloned_from_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloned From Hash"
+          },
+          "cloned_from_template_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloned From Template Id"
+          },
+          "cloned_from_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloned From Version"
+          },
+          "compiled": {
+            "$ref": "#/components/schemas/CompiledAllocationTreeResponse"
+          },
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "toml",
+              "json",
+              "yaml"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_synthetic_template": {
+            "title": "Is Synthetic Template",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "provenance_source": {
+            "title": "Provenance Source",
+            "type": "string"
+          },
+          "template_id": {
+            "title": "Template Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "template_id",
+          "version",
+          "name",
+          "format",
+          "content_hash",
+          "is_synthetic_template",
+          "provenance_source",
+          "created_at",
+          "compiled"
+        ],
+        "title": "AllocationTemplateRecordResponse",
+        "type": "object"
+      },
+      "AllocationTreeCloneRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "new_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Name"
+          },
+          "new_template_id": {
+            "title": "New Template Id",
+            "type": "string"
+          },
+          "new_version": {
+            "title": "New Version",
+            "type": "string"
+          },
+          "override_children": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Override Children"
+          },
+          "persist": {
+            "default": true,
+            "title": "Persist",
+            "type": "boolean"
+          },
+          "source_format": {
+            "default": "toml",
+            "enum": [
+              "toml",
+              "json",
+              "yaml"
+            ],
+            "title": "Source Format",
+            "type": "string"
+          },
+          "source_raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Raw"
+          },
+          "source_template_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Template Id"
+          },
+          "source_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Version"
+          }
+        },
+        "required": [
+          "new_template_id",
+          "new_version"
+        ],
+        "title": "AllocationTreeCloneRequest",
+        "type": "object"
+      },
+      "AllocationTreeCompileRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "format": {
+            "default": "toml",
+            "enum": [
+              "toml",
+              "json",
+              "yaml"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "look_through": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "prefixItems": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/components/schemas/WeightInput"
+                      }
+                    ],
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Look Through"
+          },
+          "max_depth": {
+            "default": 8,
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Max Depth",
+            "type": "integer"
+          },
+          "persist": {
+            "default": false,
+            "title": "Persist",
+            "type": "boolean"
+          },
+          "raw": {
+            "title": "Raw",
+            "type": "string"
+          },
+          "role_bindings": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/RoleBindingInput"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Bindings"
+          },
+          "rounding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TreeRoundingPolicyInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "raw"
+        ],
+        "title": "AllocationTreeCompileRequest",
+        "type": "object"
+      },
       "AppendPositionEventRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2786,6 +3062,129 @@
           "reason"
         ],
         "title": "ClearLockdownRequestDTO",
+        "type": "object"
+      },
+      "CompiledAllocationTreeResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "cash_buffer_weight": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeightInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cloned_from_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloned From Hash"
+          },
+          "cloned_from_template_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloned From Template Id"
+          },
+          "cloned_from_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloned From Version"
+          },
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "effective_scale": {
+            "title": "Effective Scale",
+            "type": "integer"
+          },
+          "exposures": {
+            "items": {
+              "$ref": "#/components/schemas/TargetExposureResponse"
+            },
+            "title": "Exposures",
+            "type": "array"
+          },
+          "is_synthetic_template": {
+            "title": "Is Synthetic Template",
+            "type": "boolean"
+          },
+          "look_through_exposures": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TargetExposureResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Look Through Exposures"
+          },
+          "max_depth": {
+            "title": "Max Depth",
+            "type": "integer"
+          },
+          "rounding_policy": {
+            "additionalProperties": true,
+            "title": "Rounding Policy",
+            "type": "object"
+          },
+          "sleeve_default": {
+            "title": "Sleeve Default",
+            "type": "boolean"
+          },
+          "template_id": {
+            "title": "Template Id",
+            "type": "string"
+          },
+          "unbound_roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unbound Roles",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template_id",
+          "version",
+          "content_hash",
+          "sleeve_default",
+          "is_synthetic_template",
+          "effective_scale",
+          "rounding_policy",
+          "max_depth",
+          "exposures",
+          "unbound_roles"
+        ],
+        "title": "CompiledAllocationTreeResponse",
         "type": "object"
       },
       "CompiledStrategyIrResponse": {
@@ -11648,6 +12047,25 @@
         "title": "RiskExampleSpec",
         "type": "object"
       },
+      "RoleBindingInput": {
+        "additionalProperties": false,
+        "properties": {
+          "instrument_class": {
+            "title": "Instrument Class",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "instrument_class"
+        ],
+        "title": "RoleBindingInput",
+        "type": "object"
+      },
       "RotateSecretRequestDTO": {
         "additionalProperties": false,
         "properties": {
@@ -13327,7 +13745,8 @@
             "default": "toml",
             "enum": [
               "toml",
-              "json"
+              "json",
+              "yaml"
             ],
             "title": "Format",
             "type": "string"
@@ -13618,6 +14037,64 @@
           "source_provider_id"
         ],
         "title": "SymbolMappingInputDTO",
+        "type": "object"
+      },
+      "TargetExposureResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "instrument_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Class"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "instrument",
+              "cash_reserve",
+              "role"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "source_node_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Node Ids",
+            "type": "array"
+          },
+          "weight": {
+            "$ref": "#/components/schemas/WeightInput"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "weight",
+          "source_node_ids"
+        ],
+        "title": "TargetExposureResponse",
         "type": "object"
       },
       "TaxLotResponse": {
@@ -13946,6 +14423,35 @@
           "recorded_at"
         ],
         "title": "TransactionDTO",
+        "type": "object"
+      },
+      "TreeRoundingPolicyInput": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "default": "exact",
+            "enum": [
+              "exact",
+              "largest_remainder"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "target_scale": {
+            "anyOf": [
+              {
+                "maximum": 12.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Scale"
+          }
+        },
+        "title": "TreeRoundingPolicyInput",
         "type": "object"
       },
       "TriggerEmergencyStopRequest": {
@@ -14750,6 +15256,25 @@
           "policy_version"
         ],
         "title": "VirtualSleevePositionResponse",
+        "type": "object"
+      },
+      "WeightInput": {
+        "additionalProperties": false,
+        "properties": {
+          "scale": {
+            "title": "Scale",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "scale"
+        ],
+        "title": "WeightInput",
         "type": "object"
       },
       "WorkerPoolBudgetDTO": {
@@ -16038,6 +16563,163 @@
           }
         },
         "summary": "List Account Transactions Route"
+      }
+    },
+    "/api/v1/allocation-templates": {
+      "get": {
+        "operationId": "listAllocationTemplates",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AllocationTemplateRecordResponse"
+                  },
+                  "title": "Response Listallocationtemplates",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "List Allocation Templates Route"
+      }
+    },
+    "/api/v1/allocation-templates/clone": {
+      "post": {
+        "operationId": "cloneAllocationTemplate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllocationTreeCloneRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllocationTemplateRecordResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Template version already exists"
+          },
+          "422": {
+            "description": "Validation or clone lineage failure"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Clone Allocation Template Route"
+      }
+    },
+    "/api/v1/allocation-templates/compile": {
+      "post": {
+        "operationId": "compileAllocationTemplate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllocationTreeCompileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompiledAllocationTreeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Template version already exists"
+          },
+          "422": {
+            "description": "Validation or precision failure"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Compile Allocation Template Route"
+      }
+    },
+    "/api/v1/allocation-templates/{template_id}/{version}": {
+      "get": {
+        "operationId": "getAllocationTemplate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Template Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Version",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllocationTemplateRecordResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Template version not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Allocation Template Route"
       }
     },
     "/api/v1/calendars/events": {

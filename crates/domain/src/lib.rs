@@ -1,6 +1,7 @@
 //! Domain types enforcing exact units, precision, and explicit rounding policies.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+pub mod allocation_tree;
 pub mod calendar;
 pub mod capability;
 pub mod clock;
@@ -16,6 +17,11 @@ pub mod snapshot;
 pub mod strategy_dsl;
 pub mod units;
 
+pub use allocation_tree::{
+    AllocationNodeKind, AllocationTreeError, AllocationTreeNode, AllocationTreeTemplate, NodeRole,
+    TemplateFormat, clone_allocation_template, compute_allocation_template_hash,
+    parse_allocation_template, validate_allocation_template,
+};
 pub use calendar::{
     CalendarDayEntry, CalendarError, CalendarKind, CalendarLayer, CalendarLayerInput,
     CalendarTierKind, DayStatus, InstrumentDayContext, ResolvedDay, SessionKind, SessionWindow,

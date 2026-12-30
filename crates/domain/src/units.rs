@@ -335,6 +335,31 @@ impl FixedDecimal {
         })
     }
 
+    /// Checked multiplication returning exact scale `self.scale + other.scale`.
+    ///
+    /// Fails closed if the combined scale exceeds [`MAX_SCALE`] or overflows `Decimal`.
+    pub fn checked_mul(&self, other: &Self) -> Result<Self, DomainError> {
+        let target_scale = self
+            .scale
+            .checked_add(other.scale)
+            .ok_or(DomainError::Overflow)?;
+        validate_scale(target_scale)?;
+        let product = self
+            .inner
+            .checked_mul(other.inner)
+            .ok_or(DomainError::Overflow)?;
+        let inner = normalize_exact(product, target_scale)?;
+        Ok(Self {
+            inner,
+            scale: target_scale,
+        })
+    }
+
+    /// Returns the signed integer mantissa at `self.scale()`.
+    pub fn mantissa(&self) -> i128 {
+        self.inner.mantissa()
+    }
+
     /// Exact rescaling without implicit rounding.
     ///
     /// Widening pads trailing zeros; narrowing succeeds only when all dropped

@@ -16,6 +16,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     create_engine,
     func,
@@ -4317,6 +4318,50 @@ class CapabilityGateEvaluationRecord(Base):
         server_default=text("'[]'"),
     )
     evaluated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class AllocationTemplateRecord(Base):
+    __tablename__ = "allocation_templates"
+    __table_args__: tuple[CheckConstraint | UniqueConstraint | Index, ...] = (
+        CheckConstraint(
+            "format IN ('toml', 'json', 'yaml')",
+            name="ck_allocation_templates_format",
+        ),
+        UniqueConstraint(
+            "template_id",
+            "version",
+            name="uq_allocation_templates_template_version",
+        ),
+        Index("ix_allocation_templates_template_id", "template_id"),
+        Index("ix_allocation_templates_content_hash", "content_hash"),
+    )
+
+    id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    template_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    version: Mapped[str] = mapped_column(String(64), nullable=False)
+    name: Mapped[str] = mapped_column(String(256), nullable=False)
+    format: Mapped[str] = mapped_column(String(16), nullable=False)
+    raw_source: Mapped[str] = mapped_column(Text, nullable=False)
+    compiled_json: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"),
+        nullable=False,
+    )
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    cloned_from_template_id: Mapped[str | None] = mapped_column(
+        String(128), nullable=True
+    )
+    cloned_from_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    cloned_from_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    is_synthetic_template: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default=text("true"),
+    )
+    provenance_source: Mapped[str] = mapped_column(String(256), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
 

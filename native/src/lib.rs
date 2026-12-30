@@ -1122,9 +1122,10 @@ fn compile_strategy_dsl(
     let fmt = match format {
         "toml" => maxfolio_domain::DslFormat::Toml,
         "json" => maxfolio_domain::DslFormat::Json,
+        "yaml" => maxfolio_domain::DslFormat::Yaml,
         _ => {
             return Err(PyValueError::new_err(format!(
-                "unsupported DSL format {format:?}: expected 'toml' or 'json'"
+                "unsupported DSL format {format:?}: expected 'toml', 'json', or 'yaml'"
             )));
         }
     };
@@ -2747,6 +2748,95 @@ fn evaluate_provider_policy_json(payload_json: &str) -> PyResult<String> {
     serde_json::to_string(&verdict).map_err(|err| PyValueError::new_err(err.to_string()))
 }
 
+fn parse_template_format_str(format: &str) -> PyResult<maxfolio_domain::TemplateFormat> {
+    match format {
+        "toml" => Ok(maxfolio_domain::TemplateFormat::Toml),
+        "json" => Ok(maxfolio_domain::TemplateFormat::Json),
+        "yaml" => Ok(maxfolio_domain::TemplateFormat::Yaml),
+        _ => Err(PyValueError::new_err(format!(
+            "unsupported template format {format:?}: expected 'toml', 'json', or 'yaml'"
+        ))),
+    }
+}
+
+/// Parses, validates, and compiles a declarative TOML/JSON/YAML allocation tree template
+/// into account-agnostic target exposures JSON (M09a).
+#[pyfunction]
+#[pyo3(signature = (raw, format, role_bindings_json=None, rounding_json=None, max_depth=8, look_through_json=None))]
+fn compile_allocation_tree_json(
+    raw: &str,
+    format: &str,
+    role_bindings_json: Option<&str>,
+    rounding_json: Option<&str>,
+    max_depth: u16,
+    look_through_json: Option<&str>,
+) -> PyResult<String> {
+    let fmt = parse_template_format_str(format)?;
+    let tpl = maxfolio_domain::parse_allocation_template(raw, fmt)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let role_bindings: Option<maxfolio_engine::RoleBindingMap> = match role_bindings_json {
+        Some(s) => Some(
+            serde_json::from_str(s)
+                .map_err(|e| PyValueError::new_err(format!("invalid role_bindings JSON: {e}")))?,
+        ),
+        None => None,
+    };
+    let rounding: maxfolio_engine::TreeRoundingPolicy = match rounding_json {
+        Some(s) => serde_json::from_str(s)
+            .map_err(|e| PyValueError::new_err(format!("invalid rounding JSON: {e}")))?,
+        None => maxfolio_engine::TreeRoundingPolicy::Exact,
+    };
+    let look_through: Option<maxfolio_engine::LookThroughMap> = match look_through_json {
+        Some(s) => Some(
+            serde_json::from_str(s)
+                .map_err(|e| PyValueError::new_err(format!("invalid look_through JSON: {e}")))?,
+        ),
+        None => None,
+    };
+    let compiled = maxfolio_engine::compile_allocation_tree(
+        &tpl,
+        role_bindings.as_ref(),
+        rounding,
+        max_depth,
+        look_through.as_ref(),
+    )
+    .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    serde_json::to_string(&compiled).map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+/// Clones an existing validated allocation template into a new immutable version with lineage
+/// pinned to the source template's content hash (M09a).
+#[pyfunction]
+#[pyo3(signature = (source_raw, source_format, new_template_id, new_version, new_name=None, override_children_json=None))]
+fn clone_allocation_template_json(
+    source_raw: &str,
+    source_format: &str,
+    new_template_id: &str,
+    new_version: &str,
+    new_name: Option<&str>,
+    override_children_json: Option<&str>,
+) -> PyResult<String> {
+    let fmt = parse_template_format_str(source_format)?;
+    let source = maxfolio_domain::parse_allocation_template(source_raw, fmt)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let override_children: Option<Vec<maxfolio_domain::AllocationTreeNode>> =
+        match override_children_json {
+            Some(s) => Some(serde_json::from_str(s).map_err(|e| {
+                PyValueError::new_err(format!("invalid override_children JSON: {e}"))
+            })?),
+            None => None,
+        };
+    let cloned = maxfolio_domain::clone_allocation_template(
+        &source,
+        new_template_id.to_string(),
+        new_version.to_string(),
+        new_name.map(str::to_string),
+        override_children,
+    )
+    .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    serde_json::to_string(&cloned).map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
 #[pymodule]
 fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("VERSION", maxfolio_domain::VERSION)?;
@@ -2846,5 +2936,7 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     )?)?;
     m.add_function(wrap_pyfunction!(account_aggregate_json, m)?)?;
     m.add_function(wrap_pyfunction!(evaluate_provider_policy_json, m)?)?;
+    m.add_function(wrap_pyfunction!(compile_allocation_tree_json, m)?)?;
+    m.add_function(wrap_pyfunction!(clone_allocation_template_json, m)?)?;
     Ok(())
 }
