@@ -174,7 +174,7 @@ pub fn compile_strategy_dsl(
             }
             DslFormat::Json => serde_json::from_str(raw)
                 .map_err(|e| StrategyDslError::ParseError(e.to_string()))?,
-            DslFormat::Yaml => serde_yaml_ng::from_str(raw)
+            DslFormat::Yaml => serde_saphyr::from_str(raw)
                 .map_err(|e| StrategyDslError::ParseError(e.to_string()))?,
         };
     compile_strategy_doc(doc, granted_caps, mode)

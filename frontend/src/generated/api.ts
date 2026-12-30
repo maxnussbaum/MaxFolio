@@ -469,6 +469,10 @@ export interface TreeRoundingPolicyInput {
 export interface AllocationTreeCompileRequest {
   format?: AllocationTreeCompileRequestFormat;
   look_through?: AllocationTreeCompileRequestLookThrough;
+  /**
+     * @minimum 1
+     * @maximum 65535
+     */
   max_depth?: number;
   persist?: boolean;
   raw: string;

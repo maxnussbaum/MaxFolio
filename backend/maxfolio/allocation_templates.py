@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal, cast
 
-from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from sqlalchemy import RowMapping, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -39,7 +39,7 @@ class TreeRoundingPolicyInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
     kind: Literal["exact", "largest_remainder"] = "exact"
-    target_scale: int | None = None
+    target_scale: int | None = Field(default=None, ge=0, le=12)
 
     @model_validator(mode="after")
     def _validate_coupled_fields(self) -> TreeRoundingPolicyInput:
@@ -70,7 +70,7 @@ class AllocationTreeCompileRequest(BaseModel):
     format: TemplateFormat = "toml"
     role_bindings: dict[str, RoleBindingInput] | None = None
     rounding: TreeRoundingPolicyInput | None = None
-    max_depth: int = 8
+    max_depth: int = Field(default=8, ge=1, le=65535)
     look_through: dict[str, list[tuple[str, WeightInput]]] | None = None
     persist: bool = False
 
@@ -507,7 +507,7 @@ def clone_allocation_template_payload(
             compiled=compiled,
         )
     return AllocationTemplateRecordResponse(
-        id="preview",
+        id=f"preview-{uuid.uuid4().hex[:16]}",
         template_id=compiled.template_id,
         version=compiled.version,
         name=str(cloned_doc["name"]),

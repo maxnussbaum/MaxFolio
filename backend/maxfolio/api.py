@@ -873,7 +873,7 @@ def compile_allocation_template_route(
                 )
         except IntegrityError as exc:
             raise HTTPException(409, "Template version already exists") from exc
-        except (KeyError, SQLAlchemyError) as exc:
+        except SQLAlchemyError as exc:
             raise HTTPException(503, "Persistence unavailable") from exc
     return compiled
 
@@ -899,7 +899,7 @@ def clone_allocation_template_route(
         raise HTTPException(422, str(exc)) from exc
     except IntegrityError as exc:
         raise HTTPException(409, "Template version already exists") from exc
-    except (KeyError, SQLAlchemyError) as exc:
+    except SQLAlchemyError as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
 
 
@@ -912,7 +912,7 @@ def list_allocation_templates_route() -> list[AllocationTemplateRecordResponse]:
     try:
         with Session(engine()) as session:
             return list_allocation_templates(session)
-    except (KeyError, SQLAlchemyError) as exc:
+    except SQLAlchemyError as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
 
 
@@ -931,7 +931,7 @@ def get_allocation_template_route(
     try:
         with Session(engine()) as session:
             record = get_allocation_template(session, template_id, version)
-    except (KeyError, SQLAlchemyError) as exc:
+    except SQLAlchemyError as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
     if record is None:
         raise HTTPException(404, "Allocation template version not found")

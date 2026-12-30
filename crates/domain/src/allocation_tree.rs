@@ -248,11 +248,8 @@ pub fn parse_allocation_template(
         TemplateFormat::Json => {
             serde_json::from_str(raw).map_err(|e| AllocationTreeError::ParseError(e.to_string()))?
         }
-        TemplateFormat::Yaml => {
-            let val: serde_yaml_ng::Value = serde_yaml_ng::from_str(raw)
-                .map_err(|e| AllocationTreeError::ParseError(e.to_string()))?;
-            serde_json::to_value(val).map_err(|e| AllocationTreeError::ParseError(e.to_string()))?
-        }
+        TemplateFormat::Yaml => serde_saphyr::from_str(raw)
+            .map_err(|e| AllocationTreeError::ParseError(e.to_string()))?,
     };
     scan_raw_value_for_account_keys(&generic, "")?;
 
@@ -264,7 +261,7 @@ pub fn parse_allocation_template(
             serde_json::from_str(raw).map_err(|e| AllocationTreeError::ParseError(e.to_string()))
         }
         TemplateFormat::Yaml => {
-            serde_yaml_ng::from_str(raw).map_err(|e| AllocationTreeError::ParseError(e.to_string()))
+            serde_saphyr::from_str(raw).map_err(|e| AllocationTreeError::ParseError(e.to_string()))
         }
     }
 }
@@ -655,7 +652,7 @@ mod tests {
         let tpl = role_three_fund()?;
         let json = serde_json::to_string(&tpl)?;
         let toml_str = toml::to_string(&tpl)?;
-        let yaml_str = serde_yaml_ng::to_string(&tpl)?;
+        let yaml_str = serde_saphyr::to_string(&tpl)?;
 
         let p_json = parse_allocation_template(&json, TemplateFormat::Json)?;
         let p_toml = parse_allocation_template(&toml_str, TemplateFormat::Toml)?;
