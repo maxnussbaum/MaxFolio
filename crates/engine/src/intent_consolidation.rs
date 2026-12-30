@@ -1516,7 +1516,11 @@ fn net_compatible_orders(
             let mut bi = 0usize;
             let mut si = 0usize;
             let mut affected = BTreeSet::new();
-            while bi < buys.len() && si < sells.len() {
+            let max_iters = buys.len().saturating_add(sells.len());
+            for _ in 0..max_iters {
+                if bi >= buys.len() || si >= sells.len() {
+                    break;
+                }
                 let b_rem = buys[bi].2;
                 let s_rem = sells[si].2;
                 let matched = if b_rem < s_rem { b_rem } else { s_rem };
