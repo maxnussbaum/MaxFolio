@@ -569,8 +569,6 @@ def authorize_plan(
             json.dumps(rust_request)
         )
         verdict = PlanAuthorizationVerdictDTO.model_validate(json.loads(raw_verdict))
-    except (ValueError, ValidationError) as exc:
-        raise PlanAuthorizationError(f"plan authorization failed: {exc}") from exc
     except Exception as exc:
         raise PlanAuthorizationError(f"plan authorization failed: {exc}") from exc
 

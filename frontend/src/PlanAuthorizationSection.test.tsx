@@ -11,7 +11,7 @@ const mockAuthorizeMutateAsync = vi.fn()
 const mockRefetchApprovals = vi.fn().mockResolvedValue(undefined)
 const mockRefetchAuths = vi.fn().mockResolvedValue(undefined)
 
-let mockApprovalsData = [
+const mockApprovalsData = [
   {
     approval_id: 'apr-1',
     plan_hash: 'sha256:demo-plan',
@@ -42,7 +42,7 @@ let mockApprovalsData = [
   },
 ]
 
-let mockAuthorizationsData = [
+const mockAuthorizationsData = [
   {
     authorization_id: 'auth-sum-1',
     consolidation_id: 'cons-demo-1',
@@ -107,8 +107,6 @@ function renderSection() {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mockApprovalsData = [mockApprovalsData[0], mockApprovalsData[1]]
-  mockAuthorizationsData = [mockAuthorizationsData[0], mockAuthorizationsData[1]]
 })
 
 describe('PlanAuthorizationSection', () => {
