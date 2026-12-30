@@ -201,8 +201,12 @@ fn submit_order_with_approval_enforces_q162_fail_closed() -> TestResult {
     let approval = PlanApproval {
         approval_id: "apr-sim-1".to_string(),
         plan_hash: "sha256:plan-ok".to_string(),
+        policy_version: "auth_v1".to_string(),
+        policy_hash: "sha256:pol-ok".to_string(),
         environment: LedgerEnvironment::Simulated,
         account_id: LedgerAccountId::parse("acct-sim-1")?,
+        approved_by: "operator".to_string(),
+        approval_kind: maxfolio_engine::ApprovalKind::ManualPlan,
         approved_at: ts("2026-01-15T14:55:00Z")?,
         expires_at: ts("2026-01-15T15:05:00Z")?,
     };
@@ -213,7 +217,25 @@ fn submit_order_with_approval_enforces_q162_fail_closed() -> TestResult {
             &order,
             &approval,
             "sha256:wrong",
+            "auth_v1",
+            "sha256:pol-ok",
             ts("2026-01-15T15:00:00Z")?,
+            false,
+        ),
+        Err(EngineError::ApprovalInvalid { .. })
+    ));
+    assert!(sim.orders.is_empty());
+
+    // Revoked approval fails closed and leaves zero orders.
+    assert!(matches!(
+        sim.submit_order_with_approval(
+            &order,
+            &approval,
+            "sha256:plan-ok",
+            "auth_v1",
+            "sha256:pol-ok",
+            ts("2026-01-15T15:00:00Z")?,
+            true,
         ),
         Err(EngineError::ApprovalInvalid { .. })
     ));
@@ -224,7 +246,10 @@ fn submit_order_with_approval_enforces_q162_fail_closed() -> TestResult {
         &order,
         &approval,
         "sha256:plan-ok",
+        "auth_v1",
+        "sha256:pol-ok",
         ts("2026-01-15T15:00:00Z")?,
+        false,
     )?;
     assert_eq!(ack.status, maxfolio_engine::OrderStatus::Accepted);
     Ok(())

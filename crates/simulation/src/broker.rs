@@ -325,20 +325,27 @@ impl LocalBrokerSimulator {
         Ok((ack, fault_event))
     }
 
-    /// Verify a `PlanApproval` fail-closed before submitting an order (`Q162`).
+    /// Verify a `PlanApproval` fail-closed before submitting an order (`Q162`, `Q172`).
+    #[allow(clippy::too_many_arguments)]
     pub fn submit_order_with_approval(
         &mut self,
         request: &OrderRequest,
         approval: &PlanApproval,
         expected_plan_hash: &str,
+        expected_policy_version: &str,
+        expected_policy_hash: &str,
         now: Timestamp,
+        revoked: bool,
     ) -> Result<SubmitAck, EngineError> {
         verify_plan_approval(
             approval,
             expected_plan_hash,
+            expected_policy_version,
+            expected_policy_hash,
             request.environment,
             &request.account_id,
             now,
+            revoked,
         )?;
         self.submit_order(request)
     }

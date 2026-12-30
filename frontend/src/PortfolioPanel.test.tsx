@@ -92,6 +92,30 @@ vi.mock('./generated/api', () => ({
     mutateAsync: vi.fn(),
     isPending: false,
   }),
+  useListPlanApprovals: () => ({
+    data: { status: 200, data: [] },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  useListPlanAuthorizations: () => ({
+    data: { status: 200, data: [] },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  useIssuePlanApproval: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
+  useRevokePlanApproval: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
+  useAuthorizePlan: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
 }))
 
 function renderPanel() {

@@ -252,6 +252,24 @@ from .observability import (
     trigger_emergency_stop,
     upsert_alert_policy,
 )
+from .plan_authorization import (
+    AuthorizePlanRequestDTO,
+    IssuePlanApprovalRequestDTO,
+    PlanApprovalConflictError,
+    PlanApprovalDTO,
+    PlanApprovalNotFoundError,
+    PlanAuthorizationError,
+    PlanAuthorizationNotFoundError,
+    PlanAuthorizationSummaryDTO,
+    PlanAuthorizationVerdictDTO,
+    RevokePlanApprovalRequestDTO,
+    authorize_plan,
+    get_plan_authorization,
+    issue_plan_approval,
+    list_plan_approvals,
+    list_plan_authorizations,
+    revoke_plan_approval,
+)
 from .price_ingestion import (
     BackfillInputDTO,
     BackfillRunDTO,
@@ -4859,6 +4877,143 @@ def get_consolidation_run_route(
     except ConsolidationNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
     except ConsolidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/plans/approvals",
+    operation_id="issuePlanApproval",
+    response_model=PlanApprovalDTO,
+    responses={
+        409: {"description": "Conflicting immutable approval_id"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def issue_plan_approval_route(
+    req: IssuePlanApprovalRequestDTO,
+) -> PlanApprovalDTO:
+    try:
+        with Session(engine()) as session:
+            result = issue_plan_approval(session, req)
+            session.commit()
+            return result
+    except PlanApprovalConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/plans/approvals/{approval_id}/revoke",
+    operation_id="revokePlanApproval",
+    response_model=PlanApprovalDTO,
+    responses={
+        404: {"description": "Plan approval not found"},
+        409: {"description": "Conflicting revocation_id"},
+        422: {"description": "Invalid revocation timestamp"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def revoke_plan_approval_route(
+    approval_id: Annotated[str, Path(min_length=1, max_length=128)],
+    req: RevokePlanApprovalRequestDTO,
+) -> PlanApprovalDTO:
+    try:
+        with Session(engine()) as session:
+            result = revoke_plan_approval(session, approval_id, req)
+            # Commit outer transaction; service layer uses savepoints for idempotent retries.
+            session.commit()
+            return result
+    except PlanApprovalNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except PlanApprovalConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except PlanAuthorizationError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/plans/approvals",
+    operation_id="listPlanApprovals",
+    response_model=list[PlanApprovalDTO],
+    responses={
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def list_plan_approvals_route(
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[PlanApprovalDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_plan_approvals(session, limit=limit)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/plans/authorize",
+    operation_id="authorizePlan",
+    response_model=PlanAuthorizationVerdictDTO,
+    responses={
+        422: {"description": "Plan authorization input invalid"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def authorize_plan_route(
+    req: AuthorizePlanRequestDTO,
+) -> PlanAuthorizationVerdictDTO:
+    try:
+        with Session(engine()) as session:
+            verdict = authorize_plan(session, req)
+            session.commit()
+            return verdict
+    except PlanAuthorizationError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (ImportError, KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence or native engine unavailable") from exc
+
+
+@app.get(
+    "/api/v1/plans/authorizations",
+    operation_id="listPlanAuthorizations",
+    response_model=list[PlanAuthorizationSummaryDTO],
+    responses={
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def list_plan_authorizations_route(
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[PlanAuthorizationSummaryDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_plan_authorizations(session, limit=limit)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/plans/authorizations/{authorization_id}",
+    operation_id="getPlanAuthorization",
+    response_model=PlanAuthorizationVerdictDTO,
+    responses={
+        404: {"description": "Plan authorization not found"},
+        422: {"description": "Persisted authorization verdict invalid"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_plan_authorization_route(
+    authorization_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> PlanAuthorizationVerdictDTO:
+    try:
+        with Session(engine()) as session:
+            return get_plan_authorization(session, authorization_id)
+    except PlanAuthorizationNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except PlanAuthorizationError as exc:
         raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc

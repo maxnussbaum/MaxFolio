@@ -337,8 +337,12 @@ fn run_approval_negative_checks(
             PlanApproval {
                 approval_id: "apr-exp".to_string(),
                 plan_hash: "sha256:dst-plan".to_string(),
+                policy_version: "auth_v1".to_string(),
+                policy_hash: "sha256:dst-pol".to_string(),
                 environment: LedgerEnvironment::Simulated,
                 account_id: account_id.clone(),
+                approved_by: "dst-harness".to_string(),
+                approval_kind: maxfolio_engine::ApprovalKind::PaperAuto,
                 approved_at,
                 expires_at: expired_at,
             },
@@ -349,8 +353,12 @@ fn run_approval_negative_checks(
             PlanApproval {
                 approval_id: "apr-hash".to_string(),
                 plan_hash: "sha256:stale-plan".to_string(),
+                policy_version: "auth_v1".to_string(),
+                policy_hash: "sha256:dst-pol".to_string(),
                 environment: LedgerEnvironment::Simulated,
                 account_id: account_id.clone(),
+                approved_by: "dst-harness".to_string(),
+                approval_kind: maxfolio_engine::ApprovalKind::PaperAuto,
                 approved_at,
                 expires_at: valid_expires,
             },
@@ -361,8 +369,12 @@ fn run_approval_negative_checks(
             PlanApproval {
                 approval_id: "apr-env".to_string(),
                 plan_hash: "sha256:dst-plan".to_string(),
+                policy_version: "auth_v1".to_string(),
+                policy_hash: "sha256:dst-pol".to_string(),
                 environment: LedgerEnvironment::Live,
                 account_id: account_id.clone(),
+                approved_by: "dst-harness".to_string(),
+                approval_kind: maxfolio_engine::ApprovalKind::PaperAuto,
                 approved_at,
                 expires_at: valid_expires,
             },
@@ -373,8 +385,12 @@ fn run_approval_negative_checks(
             PlanApproval {
                 approval_id: "apr-acct".to_string(),
                 plan_hash: "sha256:dst-plan".to_string(),
+                policy_version: "auth_v1".to_string(),
+                policy_hash: "sha256:dst-pol".to_string(),
                 environment: LedgerEnvironment::Simulated,
                 account_id: other_acct,
+                approved_by: "dst-harness".to_string(),
+                approval_kind: maxfolio_engine::ApprovalKind::PaperAuto,
                 approved_at,
                 expires_at: valid_expires,
             },
@@ -383,7 +399,15 @@ fn run_approval_negative_checks(
     ];
 
     for (label, approval, expected_hash) in bad_cases {
-        match sim.submit_order_with_approval(&probe_req, &approval, expected_hash, now) {
+        match sim.submit_order_with_approval(
+            &probe_req,
+            &approval,
+            expected_hash,
+            "auth_v1",
+            "sha256:dst-pol",
+            now,
+            false,
+        ) {
             Err(EngineError::ApprovalInvalid { .. }) => {
                 rejected += 1;
                 steps.push(DstStepRecord {

@@ -625,11 +625,11 @@ epic = "Execution"
 title = "Authorize immutable plans"
 priority = "P1"
 size = "L"
-status = "planned"
+status = "verified-local"
 dependencies = ["M06b","M08b","M09b","M28a"]
 requirements = "6 138-139 149-154 162-172 613 616 639 667 669"
 acceptance = "Reject changed approvals and expired prices. Enforce cash-only mode, protected assets, preclearance and global stop on restart."
-evidence = []
+evidence = ["crates/engine/src/approval.rs", "crates/engine/src/plan_authorization.rs", "crates/engine/tests/plan_authorization_test.rs", "crates/engine/src/kani_proofs.rs", "migrations/versions/0025_plan_authorization.py", "backend/maxfolio/plan_authorization.py", "backend/tests/test_plan_authorization.py", "frontend/src/PlanAuthorizationSection.tsx"]
 github_issue = 45
 
 [[feature]]
