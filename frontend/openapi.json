@@ -1331,6 +1331,305 @@
         "title": "AuthSessionDTO",
         "type": "object"
       },
+      "AuthorizationPolicyDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "allow_early_close_session": {
+            "default": true,
+            "title": "Allow Early Close Session",
+            "type": "boolean"
+          },
+          "cash_only_mode": {
+            "default": true,
+            "title": "Cash Only Mode",
+            "type": "boolean"
+          },
+          "early_close_cutoff_buffer_s": {
+            "default": 900,
+            "maximum": 86400.0,
+            "minimum": 0.0,
+            "title": "Early Close Cutoff Buffer S",
+            "type": "integer"
+          },
+          "max_future_skew_s": {
+            "default": 5,
+            "maximum": 300.0,
+            "minimum": 0.0,
+            "title": "Max Future Skew S",
+            "type": "integer"
+          },
+          "max_order_count": {
+            "default": 25,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Max Order Count",
+            "type": "integer"
+          },
+          "max_order_notional": {
+            "default": "25000.00",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Max Order Notional",
+            "type": "string"
+          },
+          "max_plan_turnover_notional": {
+            "default": "50000.00",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Max Plan Turnover Notional",
+            "type": "string"
+          },
+          "max_price_age_s": {
+            "default": 300,
+            "maximum": 86400.0,
+            "minimum": 0.0,
+            "title": "Max Price Age S",
+            "type": "integer"
+          },
+          "max_price_jump_bps": {
+            "default": 200,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Max Price Jump Bps",
+            "type": "integer"
+          },
+          "policy_version": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "protected_instrument_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Protected Instrument Ids",
+            "type": "array"
+          },
+          "protected_symbols": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Protected Symbols",
+            "type": "array"
+          },
+          "require_explicit_live_approval": {
+            "default": true,
+            "title": "Require Explicit Live Approval",
+            "type": "boolean"
+          },
+          "require_open_exchange_session": {
+            "default": true,
+            "title": "Require Open Exchange Session",
+            "type": "boolean"
+          },
+          "require_preclearance": {
+            "default": true,
+            "title": "Require Preclearance",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "policy_version"
+        ],
+        "title": "AuthorizationPolicyDTO",
+        "type": "object"
+      },
+      "AuthorizationRefusalDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "instrument_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Id"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "precedence": {
+            "enum": [
+              "emergency_stop",
+              "approval_integrity",
+              "compliance",
+              "risk_veto",
+              "protected_asset",
+              "cash_only_and_funding",
+              "market_data_freshness",
+              "exchange_schedule",
+              "limits_and_anomalies"
+            ],
+            "title": "Precedence",
+            "type": "string"
+          },
+          "requirement_id": {
+            "title": "Requirement Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "precedence",
+          "requirement_id",
+          "message"
+        ],
+        "title": "AuthorizationRefusalDTO",
+        "type": "object"
+      },
+      "AuthorizePlanRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Account Id",
+            "type": "string"
+          },
+          "approval_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Id"
+          },
+          "authorization_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Authorization Id",
+            "type": "string"
+          },
+          "balance_buckets": {
+            "$ref": "#/components/schemas/BalanceBucketsInputDTO"
+          },
+          "capability_gate_request": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capability Gate Request"
+          },
+          "consolidation_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Consolidation Id",
+            "type": "string"
+          },
+          "environment": {
+            "default": "simulated",
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "evaluated_at": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Evaluated At",
+            "type": "string"
+          },
+          "exchange_session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExchangeSessionInputDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "execution_mode": {
+            "default": "local_simulation",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Execution Mode",
+            "type": "string"
+          },
+          "orders": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Orders",
+            "type": "array"
+          },
+          "plan_hash": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Plan Hash",
+            "type": "string"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/AuthorizationPolicyDTO"
+          },
+          "preclearance_granted": {
+            "default": false,
+            "title": "Preclearance Granted",
+            "type": "boolean"
+          },
+          "quote_freshness": {
+            "items": {
+              "$ref": "#/components/schemas/PlanOrderQuoteFreshnessDTO"
+            },
+            "title": "Quote Freshness",
+            "type": "array"
+          },
+          "risk_engine_veto": {
+            "default": false,
+            "title": "Risk Engine Veto",
+            "type": "boolean"
+          },
+          "risk_engine_veto_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Engine Veto Reason"
+          },
+          "selected_candidate_is_do_nothing": {
+            "default": false,
+            "title": "Selected Candidate Is Do Nothing",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "consolidation_id",
+          "plan_hash",
+          "account_id",
+          "evaluated_at",
+          "policy",
+          "balance_buckets"
+        ],
+        "title": "AuthorizePlanRequestDTO",
+        "type": "object"
+      },
       "BackfillInputDTO": {
         "additionalProperties": false,
         "properties": {
@@ -1877,6 +2176,91 @@
         "title": "BalanceBucketsInput",
         "type": "object"
       },
+      "BalanceBucketsInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "base_currency": {
+            "default": "USD",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "cash_reserve": {
+            "default": "0",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Cash Reserve",
+            "type": "string"
+          },
+          "fx_as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx As Of"
+          },
+          "fx_rate_to_base": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "1",
+            "title": "Fx Rate To Base"
+          },
+          "margin_debt": {
+            "default": "0",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Margin Debt",
+            "type": "string"
+          },
+          "native_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Native Amount"
+          },
+          "native_currency": {
+            "default": "USD",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Native Currency",
+            "type": "string"
+          },
+          "open_order_reserved": {
+            "default": "0",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Open Order Reserved",
+            "type": "string"
+          },
+          "settled_cash": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Settled Cash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "settled_cash"
+        ],
+        "title": "BalanceBucketsInputDTO",
+        "type": "object"
+      },
       "BootstrapOwnerRequestDTO": {
         "additionalProperties": false,
         "properties": {
@@ -2073,56 +2457,6 @@
           "known_at"
         ],
         "title": "CalendarBindingInputDTO",
-        "type": "object"
-      },
-      "CalendarDayEntryDTO": {
-        "additionalProperties": false,
-        "properties": {
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason"
-          },
-          "sessions": {
-            "items": {
-              "$ref": "#/components/schemas/SessionWindowDTO"
-            },
-            "title": "Sessions",
-            "type": "array"
-          },
-          "settlement_cutoff_utc": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Settlement Cutoff Utc"
-          },
-          "status": {
-            "enum": [
-              "open",
-              "early_close",
-              "holiday",
-              "weekend",
-              "exceptional_closure"
-            ],
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "status"
-        ],
-        "title": "CalendarDayEntryDTO",
         "type": "object"
       },
       "CalendarEventDTO": {
@@ -2338,7 +2672,7 @@
           },
           "days": {
             "additionalProperties": {
-              "$ref": "#/components/schemas/CalendarDayEntryDTO"
+              "$ref": "#/components/schemas/maxfolio__calendars__CalendarDayEntryDTO"
             },
             "title": "Days",
             "type": "object"
@@ -5445,6 +5779,38 @@
         "title": "EmergencyStopsResponseDTO",
         "type": "object"
       },
+      "ExchangeSessionInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "day_entry": {
+            "$ref": "#/components/schemas/maxfolio__plan_authorization__CalendarDayEntryDTO"
+          },
+          "session_kind": {
+            "default": "regular",
+            "enum": [
+              "pre_market",
+              "regular",
+              "after_hours",
+              "auction",
+              "extended"
+            ],
+            "title": "Session Kind",
+            "type": "string"
+          },
+          "trading_date": {
+            "maxLength": 10,
+            "minLength": 10,
+            "title": "Trading Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trading_date",
+          "day_entry"
+        ],
+        "title": "ExchangeSessionInputDTO",
+        "type": "object"
+      },
       "ExportHoldingsParquetRequestDTO": {
         "additionalProperties": false,
         "properties": {
@@ -7679,6 +8045,92 @@
         "title": "InvariantCheckResponse",
         "type": "object"
       },
+      "IssuePlanApprovalRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Account Id",
+            "type": "string"
+          },
+          "approval_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Approval Id",
+            "type": "string"
+          },
+          "approval_kind": {
+            "default": "manual_plan",
+            "enum": [
+              "manual_plan",
+              "paper_auto",
+              "live_explicit",
+              "research_promotion"
+            ],
+            "title": "Approval Kind",
+            "type": "string"
+          },
+          "approved_at": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Approved At",
+            "type": "string"
+          },
+          "approved_by": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Approved By",
+            "type": "string"
+          },
+          "environment": {
+            "default": "simulated",
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "expires_at": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Expires At",
+            "type": "string"
+          },
+          "plan_hash": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Plan Hash",
+            "type": "string"
+          },
+          "policy_hash": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Policy Hash",
+            "type": "string"
+          },
+          "policy_version": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Policy Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_hash",
+          "policy_version",
+          "policy_hash",
+          "account_id",
+          "approved_by",
+          "approved_at",
+          "expires_at"
+        ],
+        "title": "IssuePlanApprovalRequestDTO",
+        "type": "object"
+      },
       "JournalEntryResponse": {
         "additionalProperties": false,
         "properties": {
@@ -8668,6 +9120,80 @@
           "is_synthetic"
         ],
         "title": "MacroVintageView",
+        "type": "object"
+      },
+      "ManualPlanExportManifestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "authorization_id": {
+            "title": "Authorization Id",
+            "type": "string"
+          },
+          "consolidation_id": {
+            "title": "Consolidation Id",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "evaluated_at": {
+            "title": "Evaluated At",
+            "type": "string"
+          },
+          "export_hash": {
+            "title": "Export Hash",
+            "type": "string"
+          },
+          "orders": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Orders",
+            "type": "array"
+          },
+          "plan_hash": {
+            "title": "Plan Hash",
+            "type": "string"
+          },
+          "policy_hash": {
+            "title": "Policy Hash",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "schema_version": {
+            "title": "Schema Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema_version",
+          "authorization_id",
+          "consolidation_id",
+          "plan_hash",
+          "policy_version",
+          "policy_hash",
+          "environment",
+          "account_id",
+          "evaluated_at",
+          "orders",
+          "export_hash"
+        ],
+        "title": "ManualPlanExportManifestDTO",
         "type": "object"
       },
       "MarketDataProviderDTO": {
@@ -9693,6 +10219,279 @@
         "title": "PendingPlanRefDTO",
         "type": "object"
       },
+      "PlanApprovalDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "approval_id": {
+            "title": "Approval Id",
+            "type": "string"
+          },
+          "approval_kind": {
+            "enum": [
+              "manual_plan",
+              "paper_auto",
+              "live_explicit",
+              "research_promotion"
+            ],
+            "title": "Approval Kind",
+            "type": "string"
+          },
+          "approved_at": {
+            "title": "Approved At",
+            "type": "string"
+          },
+          "approved_by": {
+            "title": "Approved By",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "string"
+          },
+          "plan_hash": {
+            "title": "Plan Hash",
+            "type": "string"
+          },
+          "policy_hash": {
+            "title": "Policy Hash",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "revoked": {
+            "title": "Revoked",
+            "type": "boolean"
+          },
+          "revoked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked Reason"
+          }
+        },
+        "required": [
+          "approval_id",
+          "plan_hash",
+          "policy_version",
+          "policy_hash",
+          "environment",
+          "account_id",
+          "approved_by",
+          "approval_kind",
+          "approved_at",
+          "expires_at",
+          "revoked",
+          "created_at"
+        ],
+        "title": "PlanApprovalDTO",
+        "type": "object"
+      },
+      "PlanAuthorizationSummaryDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "approval_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Id"
+          },
+          "authorization_id": {
+            "title": "Authorization Id",
+            "type": "string"
+          },
+          "authorized": {
+            "title": "Authorized",
+            "type": "boolean"
+          },
+          "consolidation_id": {
+            "title": "Consolidation Id",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "plan_hash": {
+            "title": "Plan Hash",
+            "type": "string"
+          },
+          "policy_hash": {
+            "title": "Policy Hash",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "refusal_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Refusal Codes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "authorization_id",
+          "consolidation_id",
+          "plan_hash",
+          "policy_version",
+          "policy_hash",
+          "environment",
+          "account_id",
+          "authorized",
+          "refusal_codes",
+          "created_at"
+        ],
+        "title": "PlanAuthorizationSummaryDTO",
+        "type": "object"
+      },
+      "PlanAuthorizationVerdictDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "authorization_id": {
+            "title": "Authorization Id",
+            "type": "string"
+          },
+          "authorized": {
+            "title": "Authorized",
+            "type": "boolean"
+          },
+          "environment": {
+            "enum": [
+              "research",
+              "simulated",
+              "shadow",
+              "live"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "evaluated_at": {
+            "title": "Evaluated At",
+            "type": "string"
+          },
+          "manual_export": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManualPlanExportManifestDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan_hash": {
+            "title": "Plan Hash",
+            "type": "string"
+          },
+          "policy_hash": {
+            "title": "Policy Hash",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "refusal_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Refusal Codes",
+            "type": "array"
+          },
+          "refusals": {
+            "items": {
+              "$ref": "#/components/schemas/AuthorizationRefusalDTO"
+            },
+            "title": "Refusals",
+            "type": "array"
+          },
+          "spendable_cash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spendable Cash"
+          },
+          "total_buy_notional": {
+            "title": "Total Buy Notional",
+            "type": "string"
+          },
+          "total_turnover_notional": {
+            "title": "Total Turnover Notional",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorized",
+          "authorization_id",
+          "plan_hash",
+          "policy_version",
+          "policy_hash",
+          "environment",
+          "account_id",
+          "evaluated_at",
+          "refusal_codes",
+          "refusals",
+          "total_buy_notional",
+          "total_turnover_notional"
+        ],
+        "title": "PlanAuthorizationVerdictDTO",
+        "type": "object"
+      },
       "PlanInvalidationResponse": {
         "additionalProperties": false,
         "properties": {
@@ -9753,6 +10552,40 @@
           "content_hash"
         ],
         "title": "PlanInvalidationResponse",
+        "type": "object"
+      },
+      "PlanOrderQuoteFreshnessDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "instrument_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "quote_as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote As Of"
+          },
+          "quote_price": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Quote Price",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instrument_id",
+          "quote_price"
+        ],
+        "title": "PlanOrderQuoteFreshnessDTO",
         "type": "object"
       },
       "PolicyRefusalReasonDTO": {
@@ -12270,7 +13103,7 @@
           },
           "sessions": {
             "items": {
-              "$ref": "#/components/schemas/SessionWindowDTO"
+              "$ref": "#/components/schemas/SessionWindowDTO-Output"
             },
             "title": "Sessions",
             "type": "array"
@@ -12800,6 +13633,42 @@
         "title": "ReverseOverrideRequestDTO",
         "type": "object"
       },
+      "RevokePlanApprovalRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "revocation_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Revocation Id",
+            "type": "string"
+          },
+          "revoked_at": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Revoked At",
+            "type": "string"
+          },
+          "revoked_by": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Revoked By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revoked_by",
+          "reason",
+          "revoked_at"
+        ],
+        "title": "RevokePlanApprovalRequestDTO",
+        "type": "object"
+      },
       "RiskEstimateSummaryDTO": {
         "properties": {
           "breached_limits": {
@@ -13208,7 +14077,7 @@
         "title": "SecurityStatusDTO",
         "type": "object"
       },
-      "SessionWindowDTO": {
+      "SessionWindowDTO-Output": {
         "additionalProperties": false,
         "properties": {
           "close_utc": {
@@ -16558,6 +17427,168 @@
           "points"
         ],
         "title": "YieldCurveResponse",
+        "type": "object"
+      },
+      "maxfolio__calendars__CalendarDayEntryDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/maxfolio__calendars__SessionWindowDTO"
+            },
+            "title": "Sessions",
+            "type": "array"
+          },
+          "settlement_cutoff_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Cutoff Utc"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "early_close",
+              "holiday",
+              "weekend",
+              "exceptional_closure"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "CalendarDayEntryDTO",
+        "type": "object"
+      },
+      "maxfolio__calendars__SessionWindowDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "close_utc": {
+            "title": "Close Utc",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "pre_market",
+              "regular",
+              "after_hours",
+              "auction",
+              "extended"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "open_utc": {
+            "title": "Open Utc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "open_utc",
+          "close_utc"
+        ],
+        "title": "SessionWindowDTO",
+        "type": "object"
+      },
+      "maxfolio__plan_authorization__CalendarDayEntryDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/maxfolio__plan_authorization__SessionWindowDTO"
+            },
+            "title": "Sessions",
+            "type": "array"
+          },
+          "settlement_cutoff_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Cutoff Utc"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "early_close",
+              "holiday",
+              "weekend",
+              "exceptional_closure"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "CalendarDayEntryDTO",
+        "type": "object"
+      },
+      "maxfolio__plan_authorization__SessionWindowDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "close_utc": {
+            "title": "Close Utc",
+            "type": "string"
+          },
+          "kind": {
+            "default": "regular",
+            "enum": [
+              "pre_market",
+              "regular",
+              "after_hours",
+              "auction",
+              "extended"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "open_utc": {
+            "title": "Open Utc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "open_utc",
+          "close_utc"
+        ],
+        "title": "SessionWindowDTO",
         "type": "object"
       }
     }
@@ -21927,6 +22958,280 @@
           }
         },
         "summary": "Post Simulate Telemetry"
+      }
+    },
+    "/api/v1/plans/approvals": {
+      "get": {
+        "operationId": "listPlanApprovals",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanApprovalDTO"
+                  },
+                  "title": "Response Listplanapprovals",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "List Plan Approvals Route"
+      },
+      "post": {
+        "operationId": "issuePlanApproval",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssuePlanApprovalRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanApprovalDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Conflicting immutable approval_id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Issue Plan Approval Route"
+      }
+    },
+    "/api/v1/plans/approvals/{approval_id}/revoke": {
+      "post": {
+        "operationId": "revokePlanApproval",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "approval_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Approval Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokePlanApprovalRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanApprovalDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Plan approval not found"
+          },
+          "409": {
+            "description": "Conflicting revocation_id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Revoke Plan Approval Route"
+      }
+    },
+    "/api/v1/plans/authorizations": {
+      "get": {
+        "operationId": "listPlanAuthorizations",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanAuthorizationSummaryDTO"
+                  },
+                  "title": "Response Listplanauthorizations",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "List Plan Authorizations Route"
+      }
+    },
+    "/api/v1/plans/authorizations/{authorization_id}": {
+      "get": {
+        "operationId": "getPlanAuthorization",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "authorization_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Authorization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanAuthorizationVerdictDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Plan authorization not found"
+          },
+          "422": {
+            "description": "Persisted authorization verdict invalid"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Get Plan Authorization Route"
+      }
+    },
+    "/api/v1/plans/authorize": {
+      "post": {
+        "operationId": "authorizePlan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorizePlanRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanAuthorizationVerdictDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Plan authorization input invalid"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Authorize Plan Route"
       }
     },
     "/api/v1/prices/bars": {

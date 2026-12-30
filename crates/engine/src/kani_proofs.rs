@@ -550,4 +550,161 @@ mod proofs {
             assert!(!blocked);
         }
     }
+
+    #[kani::proof]
+    fn prove_auth_rejects_stop_or_revoked_or_hash_mismatch() {
+        let global_stop: bool = kani::any();
+        let env_stop: bool = kani::any();
+        let approval_valid: bool = kani::any();
+        let approval_revoked: bool = kani::any();
+        let compliance_ok: bool = kani::any();
+        let preclearance_required: bool = kani::any();
+        let preclearance_granted: bool = kani::any();
+        let risk_veto: bool = kani::any();
+        let protected_hit: bool = kani::any();
+        let cash_only_violation: bool = kani::any();
+        let quote_fresh: bool = kani::any();
+        let session_open: bool = kani::any();
+        let limit_or_anomaly: bool = kani::any();
+
+        let ok = crate::plan_authorization::is_plan_authorized_scalar(
+            global_stop,
+            env_stop,
+            approval_valid,
+            approval_revoked,
+            compliance_ok,
+            preclearance_required,
+            preclearance_granted,
+            risk_veto,
+            protected_hit,
+            cash_only_violation,
+            quote_fresh,
+            session_open,
+            limit_or_anomaly,
+        );
+        if global_stop || env_stop || !approval_valid || approval_revoked {
+            assert!(!ok);
+        }
+    }
+
+    #[kani::proof]
+    fn prove_auth_rejects_expired_or_future_quote() {
+        let now_s: i64 = kani::any();
+        let quote_s: i64 = kani::any();
+        let max_age_s: i64 = kani::any();
+        let max_future_skew_s: i64 = kani::any();
+        kani::assume(now_s >= 0 && now_s <= 10_000_000);
+        kani::assume(quote_s >= 0 && quote_s <= 10_000_000);
+        kani::assume(max_age_s >= 0 && max_age_s <= 86_400);
+        kani::assume(max_future_skew_s >= 0 && max_future_skew_s <= 300);
+
+        let fresh =
+            crate::plan_authorization::is_quote_fresh(now_s, quote_s, max_age_s, max_future_skew_s);
+        if quote_s > now_s && quote_s - now_s > max_future_skew_s {
+            assert!(!fresh);
+        }
+        if now_s >= quote_s && now_s - quote_s > max_age_s {
+            assert!(!fresh);
+        }
+    }
+
+    #[kani::proof]
+    fn prove_auth_rejects_cash_only_deficit() {
+        let settled: i64 = kani::any();
+        let reserved: i64 = kani::any();
+        let floor: i64 = kani::any();
+        let buy_total: i64 = kani::any();
+        kani::assume(settled >= 0 && settled <= 1_000_000);
+        kani::assume(reserved >= 0 && reserved <= 1_000_000);
+        kani::assume(floor >= 0 && floor <= 1_000_000);
+        kani::assume(buy_total >= 0 && buy_total <= 1_000_000);
+
+        let violation = match settled
+            .checked_sub(reserved)
+            .and_then(|v| v.checked_sub(floor))
+        {
+            Some(available) => buy_total > available,
+            None => true,
+        };
+        let ok = crate::plan_authorization::is_plan_authorized_scalar(
+            false, false, true, false, true, false, true, false, false, violation, true, true,
+            false,
+        );
+        if violation {
+            assert!(!ok);
+        }
+    }
+
+    #[kani::proof]
+    fn prove_auth_rejects_protected_asset_or_missing_preclearance() {
+        let protected_hit: bool = kani::any();
+        let preclearance_required: bool = kani::any();
+        let preclearance_granted: bool = kani::any();
+        let ok = crate::plan_authorization::is_plan_authorized_scalar(
+            false,
+            false,
+            true,
+            false,
+            true,
+            preclearance_required,
+            preclearance_granted,
+            false,
+            protected_hit,
+            false,
+            true,
+            true,
+            false,
+        );
+        if protected_hit || (preclearance_required && !preclearance_granted) {
+            assert!(!ok);
+        }
+    }
+
+    #[kani::proof]
+    fn prove_auth_rejects_closed_or_early_close_cutoff() {
+        let status_code: u8 = kani::any();
+        let now_s: i64 = kani::any();
+        let open_s: i64 = kani::any();
+        let close_s: i64 = kani::any();
+        let allow_early: bool = kani::any();
+        let buffer_s: i64 = kani::any();
+        kani::assume(open_s >= 0 && open_s <= 1_000_000);
+        kani::assume(close_s > open_s && close_s <= 1_000_000);
+        kani::assume(now_s >= 0 && now_s <= 1_000_000);
+        kani::assume(buffer_s >= 0 && buffer_s <= 86_400);
+
+        let open = crate::plan_authorization::is_session_open_for_auth(
+            status_code,
+            now_s,
+            open_s,
+            close_s,
+            allow_early,
+            buffer_s,
+        );
+        if status_code >= 2 || now_s < open_s || now_s >= close_s {
+            assert!(!open);
+        }
+        if status_code == 1 && !allow_early {
+            assert!(!open);
+        }
+    }
+
+    #[kani::proof]
+    fn prove_auth_price_jump_overflow_safe() {
+        let ref_price: i64 = kani::any();
+        let quote_price: i64 = kani::any();
+        let max_jump_bps: u64 = kani::any();
+        kani::assume(ref_price >= 0 && ref_price <= 1_000_000_000);
+        kani::assume(quote_price >= 0 && quote_price <= 1_000_000_000);
+        kani::assume(max_jump_bps <= 10_000);
+
+        let anomalous = crate::plan_authorization::is_price_jump_anomalous(
+            ref_price,
+            quote_price,
+            max_jump_bps,
+        );
+        if ref_price == 0 || quote_price == 0 {
+            assert!(anomalous);
+        }
+    }
 }

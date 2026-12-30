@@ -40,7 +40,7 @@ See ROADMAP.md for acceptance tests. Dependencies govern eligibility.
 | M08c | Migrate historical accounts | P1 | planned | #42 | E12 | M08a |
 | M09a | Compile allocation trees | P1 | verified-local | #43 | E06 | M01c, M05b, M07a, M01d |
 | M09b | Consolidate intentions | P1 | verified-local | #44 | E03 | M09a, M03c |
-| M10a | Authorize immutable plans | P1 | planned | #45 | E03 | M06b, M08b, M09b, M28a |
+| M10a | Authorize immutable plans | P1 | verified-local | #45 | E03 | M06b, M08b, M09b, M28a |
 | M10b | Coordinate durable order graphs | P1 | planned | #46 | E03 | M10a |
 | M11a | Invest an irregular deposit | P1 | planned | #47 | E03 | M10b |
 | M11b | Raise and protect cash | P1 | planned | #48 | E03 | M11a |

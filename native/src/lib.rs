@@ -2846,6 +2846,25 @@ fn consolidate_intentions_json(request_json: &str) -> PyResult<String> {
     serde_json::to_string(&result).map_err(|e| PyValueError::new_err(e.to_string()))
 }
 
+#[pyfunction]
+fn compute_authorization_policy_hash_json(policy_json: &str) -> PyResult<String> {
+    let policy: maxfolio_engine::AuthorizationPolicy = serde_json::from_str(policy_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid authorization policy JSON: {e}")))?;
+    maxfolio_engine::compute_authorization_policy_hash(&policy)
+        .map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+#[pyfunction]
+fn evaluate_plan_authorization_json(request_json: &str) -> PyResult<String> {
+    let request: maxfolio_engine::PlanAuthorizationRequest = serde_json::from_str(request_json)
+        .map_err(|e| {
+            PyValueError::new_err(format!("invalid plan authorization request JSON: {e}"))
+        })?;
+    let verdict = maxfolio_engine::evaluate_plan_authorization(&request)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    serde_json::to_string(&verdict).map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
 #[pymodule]
 fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("VERSION", maxfolio_domain::VERSION)?;
@@ -2948,5 +2967,7 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(compile_allocation_tree_json, m)?)?;
     m.add_function(wrap_pyfunction!(clone_allocation_template_json, m)?)?;
     m.add_function(wrap_pyfunction!(consolidate_intentions_json, m)?)?;
+    m.add_function(wrap_pyfunction!(compute_authorization_policy_hash_json, m)?)?;
+    m.add_function(wrap_pyfunction!(evaluate_plan_authorization_json, m)?)?;
     Ok(())
 }

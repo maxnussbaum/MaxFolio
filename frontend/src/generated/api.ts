@@ -696,6 +696,244 @@ export interface AuthSessionDTO {
   session_id: string;
 }
 
+export interface AuthorizationPolicyDTO {
+  allow_early_close_session?: boolean;
+  cash_only_mode?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 86400
+     */
+  early_close_cutoff_buffer_s?: number;
+  /**
+     * @minimum 0
+     * @maximum 300
+     */
+  max_future_skew_s?: number;
+  /**
+     * @minimum 0
+     * @maximum 1000
+     */
+  max_order_count?: number;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  max_order_notional?: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  max_plan_turnover_notional?: string;
+  /**
+     * @minimum 0
+     * @maximum 86400
+     */
+  max_price_age_s?: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  max_price_jump_bps?: number;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  policy_version: string;
+  protected_instrument_ids?: string[];
+  protected_symbols?: string[];
+  require_explicit_live_approval?: boolean;
+  require_open_exchange_session?: boolean;
+  require_preclearance?: boolean;
+}
+
+export type AuthorizationRefusalDTOPrecedence = typeof AuthorizationRefusalDTOPrecedence[keyof typeof AuthorizationRefusalDTOPrecedence];
+
+
+export const AuthorizationRefusalDTOPrecedence = {
+  emergency_stop: 'emergency_stop',
+  approval_integrity: 'approval_integrity',
+  compliance: 'compliance',
+  risk_veto: 'risk_veto',
+  protected_asset: 'protected_asset',
+  cash_only_and_funding: 'cash_only_and_funding',
+  market_data_freshness: 'market_data_freshness',
+  exchange_schedule: 'exchange_schedule',
+  limits_and_anomalies: 'limits_and_anomalies',
+} as const;
+
+export interface AuthorizationRefusalDTO {
+  code: string;
+  instrument_id?: string | null;
+  message: string;
+  precedence: AuthorizationRefusalDTOPrecedence;
+  requirement_id: string;
+}
+
+export type AuthorizePlanRequestDTOCapabilityGateRequest = { [key: string]: unknown } | null;
+
+export type AuthorizePlanRequestDTOEnvironment = typeof AuthorizePlanRequestDTOEnvironment[keyof typeof AuthorizePlanRequestDTOEnvironment];
+
+
+export const AuthorizePlanRequestDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type AuthorizePlanRequestDTOOrdersItem = { [key: string]: unknown };
+
+export interface BalanceBucketsInputDTO {
+  /**
+     * @minLength 3
+     * @maxLength 3
+     */
+  base_currency?: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  cash_reserve?: string;
+  fx_as_of?: string | null;
+  fx_rate_to_base?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  margin_debt?: string;
+  native_amount?: string | null;
+  /**
+     * @minLength 3
+     * @maxLength 3
+     */
+  native_currency?: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  open_order_reserved?: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  settled_cash: string;
+}
+
+export type MaxfolioPlanAuthorizationSessionWindowDTOKind = typeof MaxfolioPlanAuthorizationSessionWindowDTOKind[keyof typeof MaxfolioPlanAuthorizationSessionWindowDTOKind];
+
+
+export const MaxfolioPlanAuthorizationSessionWindowDTOKind = {
+  pre_market: 'pre_market',
+  regular: 'regular',
+  after_hours: 'after_hours',
+  auction: 'auction',
+  extended: 'extended',
+} as const;
+
+export interface MaxfolioPlanAuthorizationSessionWindowDTO {
+  close_utc: string;
+  kind?: MaxfolioPlanAuthorizationSessionWindowDTOKind;
+  open_utc: string;
+}
+
+export type MaxfolioPlanAuthorizationCalendarDayEntryDTOStatus = typeof MaxfolioPlanAuthorizationCalendarDayEntryDTOStatus[keyof typeof MaxfolioPlanAuthorizationCalendarDayEntryDTOStatus];
+
+
+export const MaxfolioPlanAuthorizationCalendarDayEntryDTOStatus = {
+  open: 'open',
+  early_close: 'early_close',
+  holiday: 'holiday',
+  weekend: 'weekend',
+  exceptional_closure: 'exceptional_closure',
+} as const;
+
+export interface MaxfolioPlanAuthorizationCalendarDayEntryDTO {
+  reason?: string | null;
+  sessions?: MaxfolioPlanAuthorizationSessionWindowDTO[];
+  settlement_cutoff_utc?: string | null;
+  status: MaxfolioPlanAuthorizationCalendarDayEntryDTOStatus;
+}
+
+export type ExchangeSessionInputDTOSessionKind = typeof ExchangeSessionInputDTOSessionKind[keyof typeof ExchangeSessionInputDTOSessionKind];
+
+
+export const ExchangeSessionInputDTOSessionKind = {
+  pre_market: 'pre_market',
+  regular: 'regular',
+  after_hours: 'after_hours',
+  auction: 'auction',
+  extended: 'extended',
+} as const;
+
+export interface ExchangeSessionInputDTO {
+  day_entry: MaxfolioPlanAuthorizationCalendarDayEntryDTO;
+  session_kind?: ExchangeSessionInputDTOSessionKind;
+  /**
+     * @minLength 10
+     * @maxLength 10
+     */
+  trading_date: string;
+}
+
+export interface PlanOrderQuoteFreshnessDTO {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  instrument_id: string;
+  quote_as_of?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  quote_price: string;
+}
+
+export interface AuthorizePlanRequestDTO {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  account_id: string;
+  approval_id?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  authorization_id?: string;
+  balance_buckets: BalanceBucketsInputDTO;
+  capability_gate_request?: AuthorizePlanRequestDTOCapabilityGateRequest;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  consolidation_id: string;
+  environment?: AuthorizePlanRequestDTOEnvironment;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  evaluated_at: string;
+  exchange_session?: ExchangeSessionInputDTO | null;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  execution_mode?: string;
+  orders?: AuthorizePlanRequestDTOOrdersItem[];
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  plan_hash: string;
+  policy: AuthorizationPolicyDTO;
+  preclearance_granted?: boolean;
+  quote_freshness?: PlanOrderQuoteFreshnessDTO[];
+  risk_engine_veto?: boolean;
+  risk_engine_veto_reason?: string | null;
+  selected_candidate_is_do_nothing?: boolean;
+}
+
 export type BackfillInputDTOGranularity = typeof BackfillInputDTOGranularity[keyof typeof BackfillInputDTOGranularity];
 
 
@@ -962,41 +1200,6 @@ export interface CalendarBindingInputDTO {
   trading_calendar_id: string;
 }
 
-export type CalendarDayEntryDTOStatus = typeof CalendarDayEntryDTOStatus[keyof typeof CalendarDayEntryDTOStatus];
-
-
-export const CalendarDayEntryDTOStatus = {
-  open: 'open',
-  early_close: 'early_close',
-  holiday: 'holiday',
-  weekend: 'weekend',
-  exceptional_closure: 'exceptional_closure',
-} as const;
-
-export type SessionWindowDTOKind = typeof SessionWindowDTOKind[keyof typeof SessionWindowDTOKind];
-
-
-export const SessionWindowDTOKind = {
-  pre_market: 'pre_market',
-  regular: 'regular',
-  after_hours: 'after_hours',
-  auction: 'auction',
-  extended: 'extended',
-} as const;
-
-export interface SessionWindowDTO {
-  close_utc: string;
-  kind: SessionWindowDTOKind;
-  open_utc: string;
-}
-
-export interface CalendarDayEntryDTO {
-  reason?: string | null;
-  sessions?: SessionWindowDTO[];
-  settlement_cutoff_utc?: string | null;
-  status: CalendarDayEntryDTOStatus;
-}
-
 export type CalendarEventDTOEventKind = typeof CalendarEventDTOEventKind[keyof typeof CalendarEventDTOEventKind];
 
 
@@ -1072,7 +1275,42 @@ export const CalendarLayerInputDTOCalendarKind = {
   exceptional_override: 'exceptional_override',
 } as const;
 
-export type CalendarLayerInputDTODays = {[key: string]: CalendarDayEntryDTO};
+export type MaxfolioCalendarsSessionWindowDTOKind = typeof MaxfolioCalendarsSessionWindowDTOKind[keyof typeof MaxfolioCalendarsSessionWindowDTOKind];
+
+
+export const MaxfolioCalendarsSessionWindowDTOKind = {
+  pre_market: 'pre_market',
+  regular: 'regular',
+  after_hours: 'after_hours',
+  auction: 'auction',
+  extended: 'extended',
+} as const;
+
+export interface MaxfolioCalendarsSessionWindowDTO {
+  close_utc: string;
+  kind: MaxfolioCalendarsSessionWindowDTOKind;
+  open_utc: string;
+}
+
+export type MaxfolioCalendarsCalendarDayEntryDTOStatus = typeof MaxfolioCalendarsCalendarDayEntryDTOStatus[keyof typeof MaxfolioCalendarsCalendarDayEntryDTOStatus];
+
+
+export const MaxfolioCalendarsCalendarDayEntryDTOStatus = {
+  open: 'open',
+  early_close: 'early_close',
+  holiday: 'holiday',
+  weekend: 'weekend',
+  exceptional_closure: 'exceptional_closure',
+} as const;
+
+export interface MaxfolioCalendarsCalendarDayEntryDTO {
+  reason?: string | null;
+  sessions?: MaxfolioCalendarsSessionWindowDTO[];
+  settlement_cutoff_utc?: string | null;
+  status: MaxfolioCalendarsCalendarDayEntryDTOStatus;
+}
+
+export type CalendarLayerInputDTODays = {[key: string]: MaxfolioCalendarsCalendarDayEntryDTO};
 
 export type CalendarLayerInputDTOTier = typeof CalendarLayerInputDTOTier[keyof typeof CalendarLayerInputDTOTier];
 
@@ -3220,6 +3458,23 @@ export const ResolvedDayDTOCalendarKind = {
   exceptional_override: 'exceptional_override',
 } as const;
 
+export type SessionWindowDTOOutputKind = typeof SessionWindowDTOOutputKind[keyof typeof SessionWindowDTOOutputKind];
+
+
+export const SessionWindowDTOOutputKind = {
+  pre_market: 'pre_market',
+  regular: 'regular',
+  after_hours: 'after_hours',
+  auction: 'auction',
+  extended: 'extended',
+} as const;
+
+export interface SessionWindowDTOOutput {
+  close_utc: string;
+  kind: SessionWindowDTOOutputKind;
+  open_utc: string;
+}
+
 export type ResolvedDayDTOStatus = typeof ResolvedDayDTOStatus[keyof typeof ResolvedDayDTOStatus];
 
 
@@ -3251,7 +3506,7 @@ export interface ResolvedDayDTO {
   reason?: string | null;
   regular_close_utc?: string | null;
   regular_open_utc?: string | null;
-  sessions: SessionWindowDTO[];
+  sessions: SessionWindowDTOOutput[];
   settlement_cutoff_utc?: string | null;
   status: ResolvedDayDTOStatus;
   winning_source_hash: string;
@@ -3316,6 +3571,71 @@ export interface InvariantCheckResponse {
   key: string;
   passed: boolean;
   scope: InvariantCheckResponseScope;
+}
+
+export type IssuePlanApprovalRequestDTOApprovalKind = typeof IssuePlanApprovalRequestDTOApprovalKind[keyof typeof IssuePlanApprovalRequestDTOApprovalKind];
+
+
+export const IssuePlanApprovalRequestDTOApprovalKind = {
+  manual_plan: 'manual_plan',
+  paper_auto: 'paper_auto',
+  live_explicit: 'live_explicit',
+  research_promotion: 'research_promotion',
+} as const;
+
+export type IssuePlanApprovalRequestDTOEnvironment = typeof IssuePlanApprovalRequestDTOEnvironment[keyof typeof IssuePlanApprovalRequestDTOEnvironment];
+
+
+export const IssuePlanApprovalRequestDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface IssuePlanApprovalRequestDTO {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  account_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  approval_id?: string;
+  approval_kind?: IssuePlanApprovalRequestDTOApprovalKind;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  approved_at: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  approved_by: string;
+  environment?: IssuePlanApprovalRequestDTOEnvironment;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  expires_at: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  plan_hash: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  policy_hash: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  policy_version: string;
 }
 
 export type JournalEntryResponseEnvironment = typeof JournalEntryResponseEnvironment[keyof typeof JournalEntryResponseEnvironment];
@@ -3689,6 +4009,32 @@ export interface MacroVintageView {
   value_str: string;
 }
 
+export type ManualPlanExportManifestDTOEnvironment = typeof ManualPlanExportManifestDTOEnvironment[keyof typeof ManualPlanExportManifestDTOEnvironment];
+
+
+export const ManualPlanExportManifestDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type ManualPlanExportManifestDTOOrdersItem = { [key: string]: unknown };
+
+export interface ManualPlanExportManifestDTO {
+  account_id: string;
+  authorization_id: string;
+  consolidation_id: string;
+  environment: ManualPlanExportManifestDTOEnvironment;
+  evaluated_at: string;
+  export_hash: string;
+  orders: ManualPlanExportManifestDTOOrdersItem[];
+  plan_hash: string;
+  policy_hash: string;
+  policy_version: string;
+  schema_version: string;
+}
+
 export type MarketDataProviderDTOEnrichmentStage = typeof MarketDataProviderDTOEnrichmentStage[keyof typeof MarketDataProviderDTOEnrichmentStage];
 
 
@@ -4054,6 +4400,93 @@ export interface PendingPlanRefDTO {
      * @maxLength 128
      */
   ledger_account_id: string;
+}
+
+export type PlanApprovalDTOApprovalKind = typeof PlanApprovalDTOApprovalKind[keyof typeof PlanApprovalDTOApprovalKind];
+
+
+export const PlanApprovalDTOApprovalKind = {
+  manual_plan: 'manual_plan',
+  paper_auto: 'paper_auto',
+  live_explicit: 'live_explicit',
+  research_promotion: 'research_promotion',
+} as const;
+
+export type PlanApprovalDTOEnvironment = typeof PlanApprovalDTOEnvironment[keyof typeof PlanApprovalDTOEnvironment];
+
+
+export const PlanApprovalDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface PlanApprovalDTO {
+  account_id: string;
+  approval_id: string;
+  approval_kind: PlanApprovalDTOApprovalKind;
+  approved_at: string;
+  approved_by: string;
+  created_at: string;
+  environment: PlanApprovalDTOEnvironment;
+  expires_at: string;
+  plan_hash: string;
+  policy_hash: string;
+  policy_version: string;
+  revoked: boolean;
+  revoked_reason?: string | null;
+}
+
+export type PlanAuthorizationSummaryDTOEnvironment = typeof PlanAuthorizationSummaryDTOEnvironment[keyof typeof PlanAuthorizationSummaryDTOEnvironment];
+
+
+export const PlanAuthorizationSummaryDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface PlanAuthorizationSummaryDTO {
+  account_id: string;
+  approval_id?: string | null;
+  authorization_id: string;
+  authorized: boolean;
+  consolidation_id: string;
+  created_at: string;
+  environment: PlanAuthorizationSummaryDTOEnvironment;
+  plan_hash: string;
+  policy_hash: string;
+  policy_version: string;
+  refusal_codes: string[];
+}
+
+export type PlanAuthorizationVerdictDTOEnvironment = typeof PlanAuthorizationVerdictDTOEnvironment[keyof typeof PlanAuthorizationVerdictDTOEnvironment];
+
+
+export const PlanAuthorizationVerdictDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface PlanAuthorizationVerdictDTO {
+  account_id: string;
+  authorization_id: string;
+  authorized: boolean;
+  environment: PlanAuthorizationVerdictDTOEnvironment;
+  evaluated_at: string;
+  manual_export?: ManualPlanExportManifestDTO | null;
+  plan_hash: string;
+  policy_hash: string;
+  policy_version: string;
+  refusal_codes: string[];
+  refusals: AuthorizationRefusalDTO[];
+  spendable_cash?: string | null;
+  total_buy_notional: string;
+  total_turnover_notional: string;
 }
 
 export type PlanInvalidationResponseEnvironment = typeof PlanInvalidationResponseEnvironment[keyof typeof PlanInvalidationResponseEnvironment];
@@ -5006,6 +5439,29 @@ export interface ReverseOverrideRequestDTO {
   known_at: string;
   reason: string;
   reversal_id: string;
+}
+
+export interface RevokePlanApprovalRequestDTO {
+  /**
+     * @minLength 1
+     * @maxLength 512
+     */
+  reason: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  revocation_id?: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  revoked_at: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  revoked_by: string;
 }
 
 export interface RotateSecretRequestDTO {
@@ -6565,6 +7021,22 @@ export const ListIncidentsStatus = {
   acknowledged: 'acknowledged',
   resolved: 'resolved',
 } as const;
+
+export type ListPlanApprovalsParams = {
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  limit?: number;
+};
+
+export type ListPlanAuthorizationsParams = {
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  limit?: number;
+};
 
 export type ListPriceBarsParams = {
   instrument_id: string;
@@ -20239,6 +20711,749 @@ export const useSimulateTelemetryEvent = <TError = HTTPValidationError,
         TContext
       > => {
       return useMutation(getSimulateTelemetryEventMutationOptions(options), queryClient);
+    }
+
+export type listPlanApprovalsResponse200 = {
+  data: PlanApprovalDTO[]
+  status: 200
+}
+
+export type listPlanApprovalsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listPlanApprovalsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listPlanApprovalsResponseSuccess = (listPlanApprovalsResponse200) & {
+  headers: Headers;
+};
+export type listPlanApprovalsResponseError = (listPlanApprovalsResponse422 | listPlanApprovalsResponse503) & {
+  headers: Headers;
+};
+
+export type listPlanApprovalsResponse = (listPlanApprovalsResponseSuccess | listPlanApprovalsResponseError)
+
+export const getListPlanApprovalsUrl = (params?: ListPlanApprovalsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/plans/approvals?${stringifiedParams}` : `/api/v1/plans/approvals`
+}
+
+/**
+ * @summary List Plan Approvals Route
+ */
+export const listPlanApprovals = async (params?: ListPlanApprovalsParams, options?: RequestInit): Promise<listPlanApprovalsResponse> => {
+
+  const res = await fetch(getListPlanApprovalsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listPlanApprovalsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listPlanApprovalsResponse
+}
+
+
+
+
+
+export const getListPlanApprovalsQueryKey = (params?: ListPlanApprovalsParams,) => {
+    const queryKey = [
+    `/api/v1/plans/approvals`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listPlanApprovals>>, HTTPValidationError | void>;
+    }
+
+
+export const getListPlanApprovalsQueryOptions = <TData = Awaited<ReturnType<typeof listPlanApprovals>>, TError = HTTPValidationError | void>(params?: ListPlanApprovalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlanApprovals>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPlanApprovalsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPlanApprovals>>> = ({ signal }) => listPlanApprovals(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPlanApprovals>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanApprovals>>, TError> }
+}
+
+export type ListPlanApprovalsQueryResult = NonNullable<Awaited<ReturnType<typeof listPlanApprovals>>>
+export type ListPlanApprovalsQueryError = HTTPValidationError | void
+
+
+/** @summary List Plan Approvals Route */
+export function useListPlanApprovals<TData = Awaited<ReturnType<typeof listPlanApprovals>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListPlanApprovalsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlanApprovals>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlanApprovals>>,
+          TError,
+          Awaited<ReturnType<typeof listPlanApprovals>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanApprovals>>, TError> }
+/** @summary List Plan Approvals Route */
+export function useListPlanApprovals<TData = Awaited<ReturnType<typeof listPlanApprovals>>, TError = HTTPValidationError | void>(
+ params?: ListPlanApprovalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlanApprovals>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlanApprovals>>,
+          TError,
+          Awaited<ReturnType<typeof listPlanApprovals>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanApprovals>>, TError> }
+/** @summary List Plan Approvals Route */
+export function useListPlanApprovals<TData = Awaited<ReturnType<typeof listPlanApprovals>>, TError = HTTPValidationError | void>(
+ params?: ListPlanApprovalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlanApprovals>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanApprovals>>, TError> }
+/** @summary List Plan Approvals Route */
+export function useListPlanApprovals<TData = Awaited<ReturnType<typeof listPlanApprovals>>, TError = HTTPValidationError | void>(
+ params?: ListPlanApprovalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlanApprovals>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanApprovals>>, TError> } {
+
+  const queryOptions = getListPlanApprovalsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanApprovals>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type issuePlanApprovalResponse200 = {
+  data: PlanApprovalDTO
+  status: 200
+}
+
+export type issuePlanApprovalResponse409 = {
+  data: void
+  status: 409
+}
+
+export type issuePlanApprovalResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type issuePlanApprovalResponse503 = {
+  data: void
+  status: 503
+}
+
+export type issuePlanApprovalResponseSuccess = (issuePlanApprovalResponse200) & {
+  headers: Headers;
+};
+export type issuePlanApprovalResponseError = (issuePlanApprovalResponse409 | issuePlanApprovalResponse422 | issuePlanApprovalResponse503) & {
+  headers: Headers;
+};
+
+export type issuePlanApprovalResponse = (issuePlanApprovalResponseSuccess | issuePlanApprovalResponseError)
+
+export const getIssuePlanApprovalUrl = () => {
+
+
+
+
+  return `/api/v1/plans/approvals`
+}
+
+/**
+ * @summary Issue Plan Approval Route
+ */
+export const issuePlanApproval = async (issuePlanApprovalRequestDTO: IssuePlanApprovalRequestDTO, options?: RequestInit): Promise<issuePlanApprovalResponse> => {
+
+  const res = await fetch(getIssuePlanApprovalUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(issuePlanApprovalRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: issuePlanApprovalResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as issuePlanApprovalResponse
+}
+
+
+
+
+
+export const getIssuePlanApprovalMutationKey = () => ['issuePlanApproval'] as const;
+
+export const getIssuePlanApprovalMutationOptions = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof issuePlanApproval>>, TError,IssuePlanApprovalMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof issuePlanApproval>>, TError,IssuePlanApprovalMutationVariables, TContext> => {
+
+const mutationKey = getIssuePlanApprovalMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof issuePlanApproval>>, IssuePlanApprovalMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  issuePlanApproval(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type IssuePlanApprovalMutationResult = NonNullable<Awaited<ReturnType<typeof issuePlanApproval>>>
+    export type IssuePlanApprovalMutationBody = IssuePlanApprovalRequestDTO
+    export type IssuePlanApprovalMutationError = void | HTTPValidationError
+    export type IssuePlanApprovalMutationVariables = {data: IssuePlanApprovalRequestDTO}
+
+    /** @summary Issue Plan Approval Route */
+export const useIssuePlanApproval = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof issuePlanApproval>>, TError,IssuePlanApprovalMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof issuePlanApproval>>,
+        TError,
+        IssuePlanApprovalMutationVariables,
+        TContext
+      > => {
+      return useMutation(getIssuePlanApprovalMutationOptions(options), queryClient);
+    }
+
+export type revokePlanApprovalResponse200 = {
+  data: PlanApprovalDTO
+  status: 200
+}
+
+export type revokePlanApprovalResponse404 = {
+  data: void
+  status: 404
+}
+
+export type revokePlanApprovalResponse409 = {
+  data: void
+  status: 409
+}
+
+export type revokePlanApprovalResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type revokePlanApprovalResponse503 = {
+  data: void
+  status: 503
+}
+
+export type revokePlanApprovalResponseSuccess = (revokePlanApprovalResponse200) & {
+  headers: Headers;
+};
+export type revokePlanApprovalResponseError = (revokePlanApprovalResponse404 | revokePlanApprovalResponse409 | revokePlanApprovalResponse422 | revokePlanApprovalResponse503) & {
+  headers: Headers;
+};
+
+export type revokePlanApprovalResponse = (revokePlanApprovalResponseSuccess | revokePlanApprovalResponseError)
+
+export const getRevokePlanApprovalUrl = (approvalId: string,) => {
+
+
+
+
+  return `/api/v1/plans/approvals/${approvalId}/revoke`
+}
+
+/**
+ * @summary Revoke Plan Approval Route
+ */
+export const revokePlanApproval = async (approvalId: string,
+    revokePlanApprovalRequestDTO: RevokePlanApprovalRequestDTO, options?: RequestInit): Promise<revokePlanApprovalResponse> => {
+
+  const res = await fetch(getRevokePlanApprovalUrl(approvalId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(revokePlanApprovalRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: revokePlanApprovalResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as revokePlanApprovalResponse
+}
+
+
+
+
+
+export const getRevokePlanApprovalMutationKey = () => ['revokePlanApproval'] as const;
+
+export const getRevokePlanApprovalMutationOptions = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokePlanApproval>>, TError,RevokePlanApprovalMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof revokePlanApproval>>, TError,RevokePlanApprovalMutationVariables, TContext> => {
+
+const mutationKey = getRevokePlanApprovalMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokePlanApproval>>, RevokePlanApprovalMutationVariables> = (props) => {
+          const {approvalId,data} = props ?? {};
+
+          return  revokePlanApproval(approvalId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokePlanApprovalMutationResult = NonNullable<Awaited<ReturnType<typeof revokePlanApproval>>>
+    export type RevokePlanApprovalMutationBody = RevokePlanApprovalRequestDTO
+    export type RevokePlanApprovalMutationError = void | HTTPValidationError
+    export type RevokePlanApprovalMutationVariables = {approvalId: string;data: RevokePlanApprovalRequestDTO}
+
+    /** @summary Revoke Plan Approval Route */
+export const useRevokePlanApproval = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokePlanApproval>>, TError,RevokePlanApprovalMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revokePlanApproval>>,
+        TError,
+        RevokePlanApprovalMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRevokePlanApprovalMutationOptions(options), queryClient);
+    }
+
+export type listPlanAuthorizationsResponse200 = {
+  data: PlanAuthorizationSummaryDTO[]
+  status: 200
+}
+
+export type listPlanAuthorizationsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listPlanAuthorizationsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listPlanAuthorizationsResponseSuccess = (listPlanAuthorizationsResponse200) & {
+  headers: Headers;
+};
+export type listPlanAuthorizationsResponseError = (listPlanAuthorizationsResponse422 | listPlanAuthorizationsResponse503) & {
+  headers: Headers;
+};
+
+export type listPlanAuthorizationsResponse = (listPlanAuthorizationsResponseSuccess | listPlanAuthorizationsResponseError)
+
+export const getListPlanAuthorizationsUrl = (params?: ListPlanAuthorizationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/plans/authorizations?${stringifiedParams}` : `/api/v1/plans/authorizations`
+}
+
+/**
+ * @summary List Plan Authorizations Route
+ */
+export const listPlanAuthorizations = async (params?: ListPlanAuthorizationsParams, options?: RequestInit): Promise<listPlanAuthorizationsResponse> => {
+
+  const res = await fetch(getListPlanAuthorizationsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listPlanAuthorizationsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listPlanAuthorizationsResponse
+}
+
+
+
+
+
+export const getListPlanAuthorizationsQueryKey = (params?: ListPlanAuthorizationsParams,) => {
+    const queryKey = [
+    `/api/v1/plans/authorizations`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listPlanAuthorizations>>, HTTPValidationError | void>;
+    }
+
+
+export const getListPlanAuthorizationsQueryOptions = <TData = Awaited<ReturnType<typeof listPlanAuthorizations>>, TError = HTTPValidationError | void>(params?: ListPlanAuthorizationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlanAuthorizations>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPlanAuthorizationsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPlanAuthorizations>>> = ({ signal }) => listPlanAuthorizations(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPlanAuthorizations>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanAuthorizations>>, TError> }
+}
+
+export type ListPlanAuthorizationsQueryResult = NonNullable<Awaited<ReturnType<typeof listPlanAuthorizations>>>
+export type ListPlanAuthorizationsQueryError = HTTPValidationError | void
+
+
+/** @summary List Plan Authorizations Route */
+export function useListPlanAuthorizations<TData = Awaited<ReturnType<typeof listPlanAuthorizations>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListPlanAuthorizationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlanAuthorizations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlanAuthorizations>>,
+          TError,
+          Awaited<ReturnType<typeof listPlanAuthorizations>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanAuthorizations>>, TError> }
+/** @summary List Plan Authorizations Route */
+export function useListPlanAuthorizations<TData = Awaited<ReturnType<typeof listPlanAuthorizations>>, TError = HTTPValidationError | void>(
+ params?: ListPlanAuthorizationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlanAuthorizations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlanAuthorizations>>,
+          TError,
+          Awaited<ReturnType<typeof listPlanAuthorizations>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanAuthorizations>>, TError> }
+/** @summary List Plan Authorizations Route */
+export function useListPlanAuthorizations<TData = Awaited<ReturnType<typeof listPlanAuthorizations>>, TError = HTTPValidationError | void>(
+ params?: ListPlanAuthorizationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlanAuthorizations>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanAuthorizations>>, TError> }
+/** @summary List Plan Authorizations Route */
+export function useListPlanAuthorizations<TData = Awaited<ReturnType<typeof listPlanAuthorizations>>, TError = HTTPValidationError | void>(
+ params?: ListPlanAuthorizationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlanAuthorizations>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanAuthorizations>>, TError> } {
+
+  const queryOptions = getListPlanAuthorizationsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPlanAuthorizations>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getPlanAuthorizationResponse200 = {
+  data: PlanAuthorizationVerdictDTO
+  status: 200
+}
+
+export type getPlanAuthorizationResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getPlanAuthorizationResponse422 = {
+  data: void
+  status: 422
+}
+
+export type getPlanAuthorizationResponse503 = {
+  data: void
+  status: 503
+}
+
+export type getPlanAuthorizationResponseSuccess = (getPlanAuthorizationResponse200) & {
+  headers: Headers;
+};
+export type getPlanAuthorizationResponseError = (getPlanAuthorizationResponse404 | getPlanAuthorizationResponse422 | getPlanAuthorizationResponse503) & {
+  headers: Headers;
+};
+
+export type getPlanAuthorizationResponse = (getPlanAuthorizationResponseSuccess | getPlanAuthorizationResponseError)
+
+export const getGetPlanAuthorizationUrl = (authorizationId: string,) => {
+
+
+
+
+  return `/api/v1/plans/authorizations/${authorizationId}`
+}
+
+/**
+ * @summary Get Plan Authorization Route
+ */
+export const getPlanAuthorization = async (authorizationId: string, options?: RequestInit): Promise<getPlanAuthorizationResponse> => {
+
+  const res = await fetch(getGetPlanAuthorizationUrl(authorizationId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getPlanAuthorizationResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getPlanAuthorizationResponse
+}
+
+
+
+
+
+export const getGetPlanAuthorizationQueryKey = (authorizationId: string,) => {
+    const queryKey = [
+    `/api/v1/plans/authorizations/${authorizationId}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPlanAuthorization>>, void>;
+    }
+
+
+export const getGetPlanAuthorizationQueryOptions = <TData = Awaited<ReturnType<typeof getPlanAuthorization>>, TError = void>(authorizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlanAuthorization>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPlanAuthorizationQueryKey(authorizationId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlanAuthorization>>> = ({ signal }) => getPlanAuthorization(authorizationId, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: authorizationId !== null && authorizationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlanAuthorization>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanAuthorization>>, TError> }
+}
+
+export type GetPlanAuthorizationQueryResult = NonNullable<Awaited<ReturnType<typeof getPlanAuthorization>>>
+export type GetPlanAuthorizationQueryError = void
+
+
+/** @summary Get Plan Authorization Route */
+export function useGetPlanAuthorization<TData = Awaited<ReturnType<typeof getPlanAuthorization>>, TError = void>(
+ authorizationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlanAuthorization>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlanAuthorization>>,
+          TError,
+          Awaited<ReturnType<typeof getPlanAuthorization>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanAuthorization>>, TError> }
+/** @summary Get Plan Authorization Route */
+export function useGetPlanAuthorization<TData = Awaited<ReturnType<typeof getPlanAuthorization>>, TError = void>(
+ authorizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlanAuthorization>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlanAuthorization>>,
+          TError,
+          Awaited<ReturnType<typeof getPlanAuthorization>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanAuthorization>>, TError> }
+/** @summary Get Plan Authorization Route */
+export function useGetPlanAuthorization<TData = Awaited<ReturnType<typeof getPlanAuthorization>>, TError = void>(
+ authorizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlanAuthorization>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanAuthorization>>, TError> }
+/** @summary Get Plan Authorization Route */
+export function useGetPlanAuthorization<TData = Awaited<ReturnType<typeof getPlanAuthorization>>, TError = void>(
+ authorizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlanAuthorization>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanAuthorization>>, TError> } {
+
+  const queryOptions = getGetPlanAuthorizationQueryOptions(authorizationId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanAuthorization>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type authorizePlanResponse200 = {
+  data: PlanAuthorizationVerdictDTO
+  status: 200
+}
+
+export type authorizePlanResponse422 = {
+  data: void
+  status: 422
+}
+
+export type authorizePlanResponse503 = {
+  data: void
+  status: 503
+}
+
+export type authorizePlanResponseSuccess = (authorizePlanResponse200) & {
+  headers: Headers;
+};
+export type authorizePlanResponseError = (authorizePlanResponse422 | authorizePlanResponse503) & {
+  headers: Headers;
+};
+
+export type authorizePlanResponse = (authorizePlanResponseSuccess | authorizePlanResponseError)
+
+export const getAuthorizePlanUrl = () => {
+
+
+
+
+  return `/api/v1/plans/authorize`
+}
+
+/**
+ * @summary Authorize Plan Route
+ */
+export const authorizePlan = async (authorizePlanRequestDTO: AuthorizePlanRequestDTO, options?: RequestInit): Promise<authorizePlanResponse> => {
+
+  const res = await fetch(getAuthorizePlanUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(authorizePlanRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: authorizePlanResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as authorizePlanResponse
+}
+
+
+
+
+
+export const getAuthorizePlanMutationKey = () => ['authorizePlan'] as const;
+
+export const getAuthorizePlanMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authorizePlan>>, TError,AuthorizePlanMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof authorizePlan>>, TError,AuthorizePlanMutationVariables, TContext> => {
+
+const mutationKey = getAuthorizePlanMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authorizePlan>>, AuthorizePlanMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  authorizePlan(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthorizePlanMutationResult = NonNullable<Awaited<ReturnType<typeof authorizePlan>>>
+    export type AuthorizePlanMutationBody = AuthorizePlanRequestDTO
+    export type AuthorizePlanMutationError = void
+    export type AuthorizePlanMutationVariables = {data: AuthorizePlanRequestDTO}
+
+    /** @summary Authorize Plan Route */
+export const useAuthorizePlan = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authorizePlan>>, TError,AuthorizePlanMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authorizePlan>>,
+        TError,
+        AuthorizePlanMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAuthorizePlanMutationOptions(options), queryClient);
     }
 
 export type listPriceBarsResponse200 = {

@@ -232,8 +232,12 @@ fn plan_approval_binding_and_expiry_fail_closed() -> TestResult {
     let approval = PlanApproval {
         approval_id: "apr-1".to_string(),
         plan_hash: "sha256:abc123".to_string(),
+        policy_version: "auth_v1".to_string(),
+        policy_hash: "sha256:pol123".to_string(),
         environment: maxfolio_accounting::LedgerEnvironment::Simulated,
         account_id: acct.clone(),
+        approved_by: "operator".to_string(),
+        approval_kind: maxfolio_engine::ApprovalKind::ManualPlan,
         approved_at,
         expires_at,
     };
@@ -241,9 +245,12 @@ fn plan_approval_binding_and_expiry_fail_closed() -> TestResult {
     verify_plan_approval(
         &approval,
         "sha256:abc123",
+        "auth_v1",
+        "sha256:pol123",
         maxfolio_accounting::LedgerEnvironment::Simulated,
         &acct,
         valid_now,
+        false,
     )?;
 
     // Post-dated approval: now < approved_at fails closed.
@@ -252,9 +259,12 @@ fn plan_approval_binding_and_expiry_fail_closed() -> TestResult {
         verify_plan_approval(
             &approval,
             "sha256:abc123",
+            "auth_v1",
+            "sha256:pol123",
             maxfolio_accounting::LedgerEnvironment::Simulated,
             &acct,
             before_approved,
+            false,
         ),
         Err(EngineError::ApprovalInvalid { .. })
     ));
@@ -264,9 +274,12 @@ fn plan_approval_binding_and_expiry_fail_closed() -> TestResult {
         verify_plan_approval(
             &approval,
             "sha256:abc123",
+            "auth_v1",
+            "sha256:pol123",
             maxfolio_accounting::LedgerEnvironment::Simulated,
             &acct,
             expires_at,
+            false,
         ),
         Err(EngineError::ApprovalInvalid { .. })
     ));
@@ -276,9 +289,53 @@ fn plan_approval_binding_and_expiry_fail_closed() -> TestResult {
         verify_plan_approval(
             &approval,
             "sha256:tampered",
+            "auth_v1",
+            "sha256:pol123",
             maxfolio_accounting::LedgerEnvironment::Simulated,
             &acct,
             valid_now,
+            false,
+        ),
+        Err(EngineError::ApprovalInvalid { .. })
+    ));
+
+    // Policy version / hash mismatch and revocation fail closed.
+    assert!(matches!(
+        verify_plan_approval(
+            &approval,
+            "sha256:abc123",
+            "auth_v2",
+            "sha256:pol123",
+            maxfolio_accounting::LedgerEnvironment::Simulated,
+            &acct,
+            valid_now,
+            false,
+        ),
+        Err(EngineError::ApprovalInvalid { .. })
+    ));
+    assert!(matches!(
+        verify_plan_approval(
+            &approval,
+            "sha256:abc123",
+            "auth_v1",
+            "sha256:pol-stale",
+            maxfolio_accounting::LedgerEnvironment::Simulated,
+            &acct,
+            valid_now,
+            false,
+        ),
+        Err(EngineError::ApprovalInvalid { .. })
+    ));
+    assert!(matches!(
+        verify_plan_approval(
+            &approval,
+            "sha256:abc123",
+            "auth_v1",
+            "sha256:pol123",
+            maxfolio_accounting::LedgerEnvironment::Simulated,
+            &acct,
+            valid_now,
+            true,
         ),
         Err(EngineError::ApprovalInvalid { .. })
     ));
@@ -288,9 +345,12 @@ fn plan_approval_binding_and_expiry_fail_closed() -> TestResult {
         verify_plan_approval(
             &approval,
             "sha256:abc123",
+            "auth_v1",
+            "sha256:pol123",
             maxfolio_accounting::LedgerEnvironment::Live,
             &acct,
             valid_now,
+            false,
         ),
         Err(EngineError::ApprovalInvalid { .. })
     ));
@@ -300,9 +360,12 @@ fn plan_approval_binding_and_expiry_fail_closed() -> TestResult {
         verify_plan_approval(
             &approval,
             "sha256:abc123",
+            "auth_v1",
+            "sha256:pol123",
             maxfolio_accounting::LedgerEnvironment::Simulated,
             &other_acct,
             valid_now,
+            false,
         ),
         Err(EngineError::ApprovalInvalid { .. })
     ));
@@ -314,9 +377,12 @@ fn plan_approval_binding_and_expiry_fail_closed() -> TestResult {
         verify_plan_approval(
             &bad_window,
             "sha256:abc123",
+            "auth_v1",
+            "sha256:pol123",
             maxfolio_accounting::LedgerEnvironment::Simulated,
             &acct,
             approved_at,
+            false,
         ),
         Err(EngineError::ApprovalInvalid { .. })
     ));
@@ -328,9 +394,12 @@ fn plan_approval_binding_and_expiry_fail_closed() -> TestResult {
         verify_plan_approval(
             &empty_id,
             "sha256:abc123",
+            "auth_v1",
+            "sha256:pol123",
             maxfolio_accounting::LedgerEnvironment::Simulated,
             &acct,
             valid_now,
+            false,
         ),
         Err(EngineError::ApprovalInvalid { .. })
     ));

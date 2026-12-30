@@ -4396,6 +4396,109 @@ class IntentionConsolidationRunRecord(Base):
     )
 
 
+class PlanApprovalRecord(Base):
+    """Append-only immutable plan approval record (M10a, Q162, Q169, Q172)."""
+
+    __tablename__ = "plan_approvals"
+    __table_args__ = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_plan_approvals_environment",
+        ),
+        CheckConstraint(
+            "approval_kind IN ('manual_plan', 'paper_auto', 'live_explicit', 'research_promotion')",
+            name="ck_plan_approvals_kind",
+        ),
+        CheckConstraint(
+            "expires_at > approved_at",
+            name="ck_plan_approvals_expiry_after_approved",
+        ),
+    )
+
+    approval_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    plan_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    policy_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    policy_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    environment: Mapped[str] = mapped_column(String(32), nullable=False)
+    account_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    approved_by: Mapped[str] = mapped_column(String(128), nullable=False)
+    approval_kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    approved_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class PlanApprovalRevocationRecord(Base):
+    """Append-only revocation event linked to an immutable plan approval (M10a)."""
+
+    __tablename__ = "plan_approval_revocations"
+    __table_args__ = (
+        UniqueConstraint(
+            "approval_id",
+            name="uq_plan_approval_revocations_approval_id",
+        ),
+    )
+
+    revocation_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    approval_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("plan_approvals.approval_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    revoked_by: Mapped[str] = mapped_column(String(128), nullable=False)
+    reason: Mapped[str] = mapped_column(String(512), nullable=False)
+    revoked_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class PlanAuthorizationEvaluationRecord(Base):
+    """Append-only audit record of every plan authorization evaluation (M10a)."""
+
+    __tablename__ = "plan_authorization_evaluations"
+    __table_args__ = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_plan_auth_eval_environment",
+        ),
+    )
+
+    authorization_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    consolidation_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    plan_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    approval_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    policy_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    policy_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    environment: Mapped[str] = mapped_column(String(32), nullable=False)
+    account_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    authorized: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    refusal_codes: Mapped[list[str]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"),
+        nullable=False,
+    )
+    request_payload: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"),
+        nullable=False,
+    )
+    verdict_payload: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"),
+        nullable=False,
+    )
+    export_manifest: Mapped[dict[str, object] | None] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)

@@ -318,11 +318,13 @@ Evidence formal/conflict_precedence.qnt · crates/engine/src/intent_consolidatio
 
 ### M10a · Authorize immutable plans
 
-Execution · P1 · L · **planned** · Issue #45 · Epics E03
+Execution · P1 · L · **verified-local** · Issue #45 · Epics E03
 
 Reject changed approvals and expired prices. Enforce cash-only mode, protected assets, preclearance and global stop on restart.
 
 Requires M06b, M08b, M09b, M28a. Decisions 6 138-139 149-154 162-172 613 616 639 667 669.
+
+Evidence crates/engine/src/approval.rs · crates/engine/src/plan_authorization.rs · crates/engine/tests/plan_authorization_test.rs · crates/engine/src/kani_proofs.rs · migrations/versions/0025_plan_authorization.py · backend/maxfolio/plan_authorization.py · backend/tests/test_plan_authorization.py · frontend/src/PlanAuthorizationSection.tsx
 
 ### M10b · Coordinate durable order graphs
 

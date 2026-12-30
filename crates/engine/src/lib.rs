@@ -9,6 +9,7 @@ pub mod dag;
 pub mod intent_consolidation;
 #[cfg(kani)]
 pub mod kani_proofs;
+pub mod plan_authorization;
 pub mod port;
 pub mod provider;
 pub mod provider_policy;
@@ -27,7 +28,7 @@ pub use allocation_compiler::{
     RoleBindingMap, TargetExposure, TreeRoundingPolicy, compile_allocation_tree,
     round_largest_remainder, validate_tree_against_strategy_dsl,
 };
-pub use approval::{PlanApproval, verify_plan_approval};
+pub use approval::{ApprovalKind, PlanApproval, verify_plan_approval};
 pub use capability_gate::{
     CapabilityDimension, CapabilityGateRefusal, CapabilityGateRequest, CapabilityGateVerdict,
     ComplianceAttestation, CompliancePolicyInput, evaluate_capability_gate, is_attestation_stale,
@@ -46,6 +47,13 @@ pub use intent_consolidation::{
     RebalanceSolver, RejectionReason, RiskEstimateSummary, RiskMetricModel, SleeveContribution,
     SleeveIntentInput, SleeveRawOrderIntent, SleeveTargetWeight, TaxEstimateSummary, TaxLotInput,
     consolidate_intentions, validate_request,
+};
+pub use plan_authorization::{
+    AuthorizationPolicy, AuthorizationPrecedence, AuthorizationRefusal, ExchangeSessionInput,
+    ManualPlanExportManifest, PLAN_AUTH_SCHEMA_VERSION, PlanAuthorizationRequest,
+    PlanAuthorizationVerdict, PlanOrderQuoteFreshness, compute_authorization_policy_hash,
+    evaluate_plan_authorization, is_plan_authorized_scalar, is_price_jump_anomalous,
+    is_quote_fresh, is_session_open_for_auth,
 };
 pub use port::BrokerPort;
 pub use provider::{
