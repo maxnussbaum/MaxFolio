@@ -4973,8 +4973,8 @@ def authorize_plan_route(
             return verdict
     except PlanAuthorizationError as exc:
         raise HTTPException(422, str(exc)) from exc
-    except (KeyError, SQLAlchemyError) as exc:
-        raise HTTPException(503, "Persistence unavailable") from exc
+    except (ImportError, KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence or native engine unavailable") from exc
 
 
 @app.get(

@@ -4400,7 +4400,7 @@ class PlanApprovalRecord(Base):
     """Append-only immutable plan approval record (M10a, Q162, Q169, Q172)."""
 
     __tablename__ = "plan_approvals"
-    __table_args__: tuple[CheckConstraint, ...] = (
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
         CheckConstraint(
             "environment IN ('research', 'simulated', 'shadow', 'live')",
             name="ck_plan_approvals_environment",
@@ -4413,6 +4413,9 @@ class PlanApprovalRecord(Base):
             "expires_at > approved_at",
             name="ck_plan_approvals_expiry_after_approved",
         ),
+        Index("ix_plan_approvals_plan_hash", "plan_hash"),
+        Index("ix_plan_approvals_account_id", "account_id"),
+        Index("ix_plan_approvals_environment", "environment"),
     )
 
     approval_id: Mapped[str] = mapped_column(String(128), primary_key=True)
@@ -4438,11 +4441,12 @@ class PlanApprovalRevocationRecord(Base):
     """Append-only revocation event linked to an immutable plan approval (M10a)."""
 
     __tablename__ = "plan_approval_revocations"
-    __table_args__: tuple[UniqueConstraint, ...] = (
+    __table_args__: tuple[UniqueConstraint | Index, ...] = (
         UniqueConstraint(
             "approval_id",
             name="uq_plan_approval_revocations_approval_id",
         ),
+        Index("ix_plan_approval_revocations_approval_id", "approval_id"),
     )
 
     revocation_id: Mapped[str] = mapped_column(String(128), primary_key=True)
@@ -4462,11 +4466,15 @@ class PlanAuthorizationEvaluationRecord(Base):
     """Append-only audit record of every plan authorization evaluation (M10a)."""
 
     __tablename__ = "plan_authorization_evaluations"
-    __table_args__: tuple[CheckConstraint, ...] = (
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
         CheckConstraint(
             "environment IN ('research', 'simulated', 'shadow', 'live')",
             name="ck_plan_auth_eval_environment",
         ),
+        Index("ix_plan_auth_eval_plan_hash", "plan_hash"),
+        Index("ix_plan_auth_eval_consolidation_id", "consolidation_id"),
+        Index("ix_plan_auth_eval_account_id", "account_id"),
+        Index("ix_plan_auth_eval_environment", "environment"),
     )
 
     authorization_id: Mapped[str] = mapped_column(String(128), primary_key=True)
