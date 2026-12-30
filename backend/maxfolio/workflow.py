@@ -924,7 +924,14 @@ class OrderGraphExecutionWorkflow:
     async def run(self, payload: dict[str, object]) -> dict[str, object]:
         from typing import cast
 
-        graph_id = str(payload["graph_id"])
+        raw_graph_id = payload.get("graph_id")
+        if not isinstance(raw_graph_id, str) or not raw_graph_id.strip():
+            raise ApplicationError(
+                "missing or empty graph_id in order graph workflow payload",
+                type="InvalidOrderGraphPayload",
+                non_retryable=True,
+            )
+        graph_id = raw_graph_id
         raw_orders = payload.get("order_ids")
         order_ids = (
             [str(x) for x in cast(list[object], raw_orders)]
@@ -952,7 +959,9 @@ class OrderGraphExecutionWorkflow:
                 # Fail-closed: never blindly retry unknown submission; wait for explicit reconcile signal.
                 self._unknown_orders.append(order_id)
                 await workflow.wait_condition(
-                    lambda oid=order_id: oid in self._reconciled_orders or self._drain_requested
+                    lambda oid=order_id: (
+                        oid in self._reconciled_orders or self._drain_requested
+                    )
                 )
                 if self._drain_requested and order_id not in self._reconciled_orders:
                     return {

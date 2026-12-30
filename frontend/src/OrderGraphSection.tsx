@@ -54,6 +54,15 @@ export function OrderGraphSection() {
         setMessage(`Proposed remainder replan v${graph.plan_version + 1} for ${graph.graph_id}.`)
         await graphsQuery.refetch()
       } catch (err) {
+        const status =
+          err && typeof err === 'object' && 'response' in err
+            ? (err as { response?: { status?: number } }).response?.status
+            : undefined
+        if (status === 409) {
+          await graphsQuery.refetch()
+          setError('Conflict: graph state was updated. Please retry with the latest fence token.')
+          return
+        }
         setError(err instanceof Error ? err.message : 'Failed to propose remainder replan')
       }
     },

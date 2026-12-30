@@ -121,9 +121,7 @@ def downgrade() -> None:
         op.execute(
             "DROP TRIGGER IF EXISTS trg_order_graph_events_immutable ON order_graph_events;"
         )
-        op.execute(
-            "DROP FUNCTION IF EXISTS prevent_order_graph_events_mutation();"
-        )
+        op.execute("DROP FUNCTION IF EXISTS prevent_order_graph_events_mutation();")
     op.drop_index("ix_order_graph_events_graph_id", table_name="order_graph_events")
     op.drop_table("order_graph_events")
     op.drop_index("ix_order_graphs_plan_authorization_id", table_name="order_graphs")

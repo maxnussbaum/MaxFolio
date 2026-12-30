@@ -66,6 +66,20 @@ def _json_str_list(raw: str) -> list[str]:
     return [str(item) for item in cast(list[object], parsed)]
 
 
+def _require_str(mapping: dict[str, object], key: str) -> str:
+    val = mapping.get(key)
+    if not isinstance(val, str):
+        raise OrderGraphError(f"native engine payload missing string field '{key}'")
+    return val
+
+
+def _require_int(mapping: dict[str, object], key: str) -> int:
+    val = mapping.get(key)
+    if not isinstance(val, int) or isinstance(val, bool):
+        raise OrderGraphError(f"native engine payload missing integer field '{key}'")
+    return val
+
+
 def _ready_order_ids(state_payload: dict[str, object]) -> list[str]:
     import maxfolio_native
 
@@ -225,7 +239,9 @@ def _append_latest_event(
             seq=seq_val,
             idempotency_key=key_val,
             event_kind=str(latest.get("kind", "")),
-            client_order_id=client_order_id if isinstance(client_order_id, str) else None,
+            client_order_id=client_order_id
+            if isinstance(client_order_id, str)
+            else None,
             payload=dict(latest),
             created_at=_parse_utc(str(latest.get("at", ""))),
         )
@@ -297,8 +313,9 @@ def create_order_graph(
     except ValueError as exc:
         raise _classify_native_error(exc) from exc
     state = _json_object(state_json)
-    created_at = _parse_utc(str(state["created_at"]))
-    updated_at = _parse_utc(str(state["updated_at"]))
+    created_at = _parse_utc(_require_str(state, "created_at"))
+    updated_at = _parse_utc(_require_str(state, "updated_at"))
+    status_str = _require_str(state, "status")
 
     row = OrderGraphRecord(
         graph_id=req.graph_id,
@@ -309,7 +326,7 @@ def create_order_graph(
         environment=auth.environment,
         account_id=auth.account_id,
         fencing_token=req.fencing_token,
-        status=str(state["status"]),
+        status=status_str,
         state_payload=state,
         replan_proposal=None,
         created_at=created_at,
@@ -354,11 +371,9 @@ def _apply_step(
     changed = bool(result.get("changed"))
     if changed:
         row.state_payload = next_state
-        row.status = str(next_state["status"])
-        fence_val = next_state["fencing_token"]
-        if isinstance(fence_val, int):
-            row.fencing_token = fence_val
-        row.updated_at = _parse_utc(str(next_state["updated_at"]))
+        row.status = _require_str(next_state, "status")
+        row.fencing_token = _require_int(next_state, "fencing_token")
+        row.updated_at = _parse_utc(_require_str(next_state, "updated_at"))
         _append_latest_event(session, row, next_state)
         session.commit()
         session.refresh(row)

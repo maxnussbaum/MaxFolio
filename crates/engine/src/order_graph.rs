@@ -1100,15 +1100,15 @@ pub fn reconcile_unknown_order(
             reason: "reconciled broker snapshot account_id mismatch".to_string(),
         });
     }
-    if let Some(existing_snap) = &node.snapshot {
-        if existing_snap.order_id != broker_snapshot.order_id {
-            return Err(EngineError::InvalidOrder {
-                reason: format!(
-                    "reconciled order_id {} does not match known order_id {}",
-                    broker_snapshot.order_id, existing_snap.order_id
-                ),
-            });
-        }
+    if let Some(existing_snap) = &node.snapshot
+        && existing_snap.order_id != broker_snapshot.order_id
+    {
+        return Err(EngineError::InvalidOrder {
+            reason: format!(
+                "reconciled order_id {} does not match known order_id {}",
+                broker_snapshot.order_id, existing_snap.order_id
+            ),
+        });
     }
     if broker_snapshot.ordered_qty != node.request.quantity
         || broker_snapshot.filled_qty < Decimal::ZERO
@@ -1241,11 +1241,14 @@ pub fn propose_remainder_replan(
                     reason: format!("order {id} is still open"),
                 });
             }
-            Some(OrderStatus::PendingSubmit) | None
-                if node.submit_attempted || !node.blocked_by_dependency =>
-            {
+            Some(OrderStatus::PendingSubmit) | None if node.submit_attempted => {
                 return Err(EngineError::GraphNotReconciled {
-                    reason: format!("order {id} has not been reconciled or submitted"),
+                    reason: format!("order {id} is still submitted_unknown"),
+                });
+            }
+            Some(OrderStatus::PendingSubmit) | None if !node.blocked_by_dependency => {
+                return Err(EngineError::GraphNotReconciled {
+                    reason: format!("order {id} has not been submitted"),
                 });
             }
             _ => {}
@@ -1262,11 +1265,12 @@ pub fn propose_remainder_replan(
         let Some(snap) = &node.snapshot else {
             continue;
         };
-        if snap.status == OrderStatus::Canceled && snap.remaining_qty > Decimal::ZERO {
-            if let Some(rem_req) = replan_remainder(snap)? {
-                orders.push(rem_req);
-                source_ids.push(id.clone());
-            }
+        if snap.status == OrderStatus::Canceled
+            && snap.remaining_qty > Decimal::ZERO
+            && let Some(rem_req) = replan_remainder(snap)?
+        {
+            orders.push(rem_req);
+            source_ids.push(id.clone());
         }
     }
 
