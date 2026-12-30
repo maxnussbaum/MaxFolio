@@ -638,11 +638,24 @@ epic = "Execution"
 title = "Coordinate durable order graphs"
 priority = "P1"
 size = "L"
-status = "planned"
+status = "verified-local"
 dependencies = ["M10a"]
 requirements = "155-161 173-174 667-668 673"
 acceptance = "Unknown responses preserve cash and lot reservations. Never blindly retry. Reconcile partial plans before rescheduling."
-evidence = []
+evidence = [
+  "crates/engine/src/order_graph.rs",
+  "crates/engine/tests/order_graph_test.rs",
+  "crates/engine/src/kani_proofs.rs",
+  "formal/order_graph.qnt",
+  "crates/simulation/src/order_graph_dst.rs",
+  "crates/simulation/tests/order_graph_dst_test.rs",
+  "migrations/versions/0026_order_graphs.py",
+  "backend/maxfolio/order_graphs.py",
+  "backend/tests/test_order_graphs.py",
+  "tests/fixtures/order_graph_workflow_history.json",
+  "frontend/src/OrderGraphSection.tsx",
+  "frontend/src/OrderGraphSection.test.tsx",
+]
 github_issue = 46
 
 [[feature]]

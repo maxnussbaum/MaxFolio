@@ -10074,6 +10074,424 @@
         "title": "OperationalEventDTO",
         "type": "object"
       },
+      "OrderGraphCancelRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "cancel_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Cancel Id",
+            "type": "string"
+          },
+          "client_order_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Client Order Id",
+            "type": "string"
+          },
+          "fence_token": {
+            "minimum": 1.0,
+            "title": "Fence Token",
+            "type": "integer"
+          },
+          "idempotency_key": {
+            "maxLength": 192,
+            "minLength": 1,
+            "title": "Idempotency Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_order_id",
+          "cancel_id",
+          "idempotency_key",
+          "fence_token",
+          "at"
+        ],
+        "title": "OrderGraphCancelRequestDTO",
+        "type": "object"
+      },
+      "OrderGraphCreateRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "available_cash": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Available Cash",
+            "type": "object"
+          },
+          "available_lots": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Available Lots",
+            "type": "object"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "fencing_token": {
+            "minimum": 1.0,
+            "title": "Fencing Token",
+            "type": "integer"
+          },
+          "graph_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Graph Id",
+            "type": "string"
+          },
+          "parent_graph_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Graph Id"
+          },
+          "plan_authorization_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Plan Authorization Id",
+            "type": "string"
+          },
+          "plan_version": {
+            "minimum": 1.0,
+            "title": "Plan Version",
+            "type": "integer"
+          },
+          "requests": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "minItems": 1,
+            "title": "Requests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "graph_id",
+          "plan_authorization_id",
+          "plan_version",
+          "fencing_token",
+          "requests",
+          "available_cash",
+          "created_at"
+        ],
+        "title": "OrderGraphCreateRequestDTO",
+        "type": "object"
+      },
+      "OrderGraphDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "fencing_token": {
+            "title": "Fencing Token",
+            "type": "integer"
+          },
+          "graph_id": {
+            "title": "Graph Id",
+            "type": "string"
+          },
+          "parent_graph_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Graph Id"
+          },
+          "plan_authorization_id": {
+            "title": "Plan Authorization Id",
+            "type": "string"
+          },
+          "plan_hash": {
+            "title": "Plan Hash",
+            "type": "string"
+          },
+          "plan_version": {
+            "title": "Plan Version",
+            "type": "integer"
+          },
+          "ready_order_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ready Order Ids",
+            "type": "array"
+          },
+          "replan_proposal": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replan Proposal"
+          },
+          "state": {
+            "additionalProperties": true,
+            "title": "State",
+            "type": "object"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "graph_id",
+          "parent_graph_id",
+          "plan_authorization_id",
+          "plan_hash",
+          "plan_version",
+          "environment",
+          "account_id",
+          "fencing_token",
+          "status",
+          "ready_order_ids",
+          "state",
+          "replan_proposal",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "OrderGraphDTO",
+        "type": "object"
+      },
+      "OrderGraphDstRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "cancel_partial_bps": {
+            "default": 5000,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Cancel Partial Bps",
+            "type": "integer"
+          },
+          "drop_submit_bps": {
+            "default": 5000,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Drop Submit Bps",
+            "type": "integer"
+          },
+          "duplicate_fill_bps": {
+            "default": 5000,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Duplicate Fill Bps",
+            "type": "integer"
+          },
+          "seed": {
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "stale_fence_attempt_bps": {
+            "default": 5000,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Stale Fence Attempt Bps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seed"
+        ],
+        "title": "OrderGraphDstRequestDTO",
+        "type": "object"
+      },
+      "OrderGraphFillRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "fence_token": {
+            "minimum": 1.0,
+            "title": "Fence Token",
+            "type": "integer"
+          },
+          "fill": {
+            "additionalProperties": true,
+            "title": "Fill",
+            "type": "object"
+          }
+        },
+        "required": [
+          "fill",
+          "fence_token"
+        ],
+        "title": "OrderGraphFillRequestDTO",
+        "type": "object"
+      },
+      "OrderGraphReconcileRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "broker_snapshot": {
+            "additionalProperties": true,
+            "title": "Broker Snapshot",
+            "type": "object"
+          },
+          "fence_token": {
+            "minimum": 1.0,
+            "title": "Fence Token",
+            "type": "integer"
+          },
+          "idempotency_key": {
+            "maxLength": 192,
+            "minLength": 1,
+            "title": "Idempotency Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_snapshot",
+          "idempotency_key",
+          "fence_token",
+          "at"
+        ],
+        "title": "OrderGraphReconcileRequestDTO",
+        "type": "object"
+      },
+      "OrderGraphReplanRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "fence_token": {
+            "minimum": 1.0,
+            "title": "Fence Token",
+            "type": "integer"
+          },
+          "next_version": {
+            "minimum": 2.0,
+            "title": "Next Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fence_token",
+          "next_version"
+        ],
+        "title": "OrderGraphReplanRequestDTO",
+        "type": "object"
+      },
+      "OrderGraphStepResultDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "graph": {
+            "$ref": "#/components/schemas/OrderGraphDTO"
+          }
+        },
+        "required": [
+          "graph",
+          "changed"
+        ],
+        "title": "OrderGraphStepResultDTO",
+        "type": "object"
+      },
+      "OrderGraphSubmitAckRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "ack": {
+            "additionalProperties": true,
+            "title": "Ack",
+            "type": "object"
+          },
+          "fence_token": {
+            "minimum": 1.0,
+            "title": "Fence Token",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ack",
+          "fence_token"
+        ],
+        "title": "OrderGraphSubmitAckRequestDTO",
+        "type": "object"
+      },
+      "OrderGraphSubmitAttemptRequestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "client_order_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Client Order Id",
+            "type": "string"
+          },
+          "fence_token": {
+            "minimum": 1.0,
+            "title": "Fence Token",
+            "type": "integer"
+          },
+          "idempotency_key": {
+            "maxLength": 192,
+            "minLength": 1,
+            "title": "Idempotency Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_order_id",
+          "idempotency_key",
+          "fence_token",
+          "at"
+        ],
+        "title": "OrderGraphSubmitAttemptRequestDTO",
+        "type": "object"
+      },
       "OwnerAccountStatusDTO": {
         "additionalProperties": false,
         "properties": {
@@ -22958,6 +23376,547 @@
           }
         },
         "summary": "Post Simulate Telemetry"
+      }
+    },
+    "/api/v1/order-graphs": {
+      "get": {
+        "operationId": "listOrderGraphs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrderGraphDTO"
+                  },
+                  "title": "Response Listordergraphs",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence or native engine unavailable"
+          }
+        },
+        "summary": "List Order Graphs Route"
+      },
+      "post": {
+        "operationId": "createOrderGraph",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderGraphCreateRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderGraphDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Plan authorization missing or denied"
+          },
+          "409": {
+            "description": "Order graph conflict or insufficient reservation"
+          },
+          "422": {
+            "description": "Invalid order graph request"
+          },
+          "503": {
+            "description": "Persistence or native engine unavailable"
+          }
+        },
+        "summary": "Create Order Graph Route"
+      }
+    },
+    "/api/v1/order-graphs/dst": {
+      "post": {
+        "operationId": "runOrderGraphDst",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderGraphDstRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Runordergraphdst",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid DST configuration"
+          },
+          "503": {
+            "description": "Native engine unavailable"
+          }
+        },
+        "summary": "Run Order Graph Dst Route"
+      }
+    },
+    "/api/v1/order-graphs/{graph_id}": {
+      "get": {
+        "operationId": "getOrderGraph",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "graph_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Graph Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderGraphDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Order graph not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence or native engine unavailable"
+          }
+        },
+        "summary": "Get Order Graph Route"
+      }
+    },
+    "/api/v1/order-graphs/{graph_id}/cancel": {
+      "post": {
+        "operationId": "requestOrderGraphCancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "graph_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Graph Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderGraphCancelRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderGraphStepResultDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Order graph not found"
+          },
+          "409": {
+            "description": "Cancel blocked or stale fence"
+          },
+          "422": {
+            "description": "Invalid cancel request"
+          },
+          "503": {
+            "description": "Persistence or native engine unavailable"
+          }
+        },
+        "summary": "Request Order Graph Cancel Route"
+      }
+    },
+    "/api/v1/order-graphs/{graph_id}/confirm-cancel": {
+      "post": {
+        "operationId": "confirmOrderGraphCancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "graph_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Graph Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderGraphCancelRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderGraphStepResultDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Order graph not found"
+          },
+          "409": {
+            "description": "Cancel confirm blocked or stale fence"
+          },
+          "422": {
+            "description": "Invalid cancel confirmation"
+          },
+          "503": {
+            "description": "Persistence or native engine unavailable"
+          }
+        },
+        "summary": "Confirm Order Graph Cancel Route"
+      }
+    },
+    "/api/v1/order-graphs/{graph_id}/fills": {
+      "post": {
+        "operationId": "applyOrderGraphFill",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "graph_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Graph Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderGraphFillRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderGraphStepResultDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Order graph not found"
+          },
+          "409": {
+            "description": "Stale fence or fill conflict"
+          },
+          "422": {
+            "description": "Invalid fill"
+          },
+          "503": {
+            "description": "Persistence or native engine unavailable"
+          }
+        },
+        "summary": "Apply Order Graph Fill Route"
+      }
+    },
+    "/api/v1/order-graphs/{graph_id}/reconcile": {
+      "post": {
+        "operationId": "reconcileOrderGraphUnknown",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "graph_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Graph Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderGraphReconcileRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderGraphStepResultDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Order graph not found"
+          },
+          "409": {
+            "description": "Stale fence or conflict"
+          },
+          "422": {
+            "description": "Invalid reconcile payload"
+          },
+          "503": {
+            "description": "Persistence or native engine unavailable"
+          }
+        },
+        "summary": "Reconcile Order Graph Unknown Route"
+      }
+    },
+    "/api/v1/order-graphs/{graph_id}/replan": {
+      "post": {
+        "operationId": "proposeOrderGraphReplan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "graph_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Graph Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderGraphReplanRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderGraphDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Order graph not found"
+          },
+          "409": {
+            "description": "Order graph not reconciled or stale fence"
+          },
+          "422": {
+            "description": "Invalid replan request"
+          },
+          "503": {
+            "description": "Persistence or native engine unavailable"
+          }
+        },
+        "summary": "Propose Order Graph Replan Route"
+      }
+    },
+    "/api/v1/order-graphs/{graph_id}/submit-ack": {
+      "post": {
+        "operationId": "recordOrderGraphSubmitAck",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "graph_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Graph Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderGraphSubmitAckRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderGraphStepResultDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Order graph not found"
+          },
+          "409": {
+            "description": "Stale fence or conflict"
+          },
+          "422": {
+            "description": "Invalid submit ack"
+          },
+          "503": {
+            "description": "Persistence or native engine unavailable"
+          }
+        },
+        "summary": "Record Order Graph Submit Ack Route"
+      }
+    },
+    "/api/v1/order-graphs/{graph_id}/submit-attempt": {
+      "post": {
+        "operationId": "recordOrderGraphSubmitAttempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "graph_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Graph Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderGraphSubmitAttemptRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderGraphStepResultDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Order graph not found"
+          },
+          "409": {
+            "description": "Blind retry or stale fence blocked"
+          },
+          "422": {
+            "description": "Invalid submit attempt"
+          },
+          "503": {
+            "description": "Persistence or native engine unavailable"
+          }
+        },
+        "summary": "Record Order Graph Submit Attempt Route"
       }
     },
     "/api/v1/plans/approvals": {

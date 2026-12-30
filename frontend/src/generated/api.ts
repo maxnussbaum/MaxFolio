@@ -4372,6 +4372,161 @@ export interface OperationGateResponse {
   reason: string;
 }
 
+export interface OrderGraphCancelRequestDTO {
+  at: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  cancel_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  client_order_id: string;
+  /** @minimum 1 */
+  fence_token: number;
+  /**
+     * @minLength 1
+     * @maxLength 192
+     */
+  idempotency_key: string;
+}
+
+export type OrderGraphCreateRequestDTOAvailableCash = {[key: string]: string};
+
+export type OrderGraphCreateRequestDTOAvailableLots = {[key: string]: string};
+
+export type OrderGraphCreateRequestDTORequestsItem = { [key: string]: unknown };
+
+export interface OrderGraphCreateRequestDTO {
+  available_cash: OrderGraphCreateRequestDTOAvailableCash;
+  available_lots?: OrderGraphCreateRequestDTOAvailableLots;
+  created_at: string;
+  /** @minimum 1 */
+  fencing_token: number;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  graph_id: string;
+  parent_graph_id?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  plan_authorization_id: string;
+  /** @minimum 1 */
+  plan_version: number;
+  /** @minItems 1 */
+  requests: OrderGraphCreateRequestDTORequestsItem[];
+}
+
+export type OrderGraphDTOReplanProposal = { [key: string]: unknown } | null;
+
+export type OrderGraphDTOState = { [key: string]: unknown };
+
+export interface OrderGraphDTO {
+  account_id: string;
+  created_at: string;
+  environment: string;
+  fencing_token: number;
+  graph_id: string;
+  parent_graph_id: string | null;
+  plan_authorization_id: string;
+  plan_hash: string;
+  plan_version: number;
+  ready_order_ids: string[];
+  replan_proposal: OrderGraphDTOReplanProposal;
+  state: OrderGraphDTOState;
+  status: string;
+  updated_at: string;
+}
+
+export interface OrderGraphDstRequestDTO {
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  cancel_partial_bps?: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  drop_submit_bps?: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  duplicate_fill_bps?: number;
+  /** @minimum 0 */
+  seed: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  stale_fence_attempt_bps?: number;
+}
+
+export type OrderGraphFillRequestDTOFill = { [key: string]: unknown };
+
+export interface OrderGraphFillRequestDTO {
+  /** @minimum 1 */
+  fence_token: number;
+  fill: OrderGraphFillRequestDTOFill;
+}
+
+export type OrderGraphReconcileRequestDTOBrokerSnapshot = { [key: string]: unknown };
+
+export interface OrderGraphReconcileRequestDTO {
+  at: string;
+  broker_snapshot: OrderGraphReconcileRequestDTOBrokerSnapshot;
+  /** @minimum 1 */
+  fence_token: number;
+  /**
+     * @minLength 1
+     * @maxLength 192
+     */
+  idempotency_key: string;
+}
+
+export interface OrderGraphReplanRequestDTO {
+  at?: string | null;
+  /** @minimum 1 */
+  fence_token: number;
+  /** @minimum 2 */
+  next_version: number;
+}
+
+export interface OrderGraphStepResultDTO {
+  changed: boolean;
+  graph: OrderGraphDTO;
+}
+
+export type OrderGraphSubmitAckRequestDTOAck = { [key: string]: unknown };
+
+export interface OrderGraphSubmitAckRequestDTO {
+  ack: OrderGraphSubmitAckRequestDTOAck;
+  /** @minimum 1 */
+  fence_token: number;
+}
+
+export interface OrderGraphSubmitAttemptRequestDTO {
+  at: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  client_order_id: string;
+  /** @minimum 1 */
+  fence_token: number;
+  /**
+     * @minLength 1
+     * @maxLength 192
+     */
+  idempotency_key: string;
+}
+
 export interface ParquetExportResultDTO {
   file_count: number;
   files_written: string[];
@@ -7021,6 +7176,16 @@ export const ListIncidentsStatus = {
   acknowledged: 'acknowledged',
   resolved: 'resolved',
 } as const;
+
+export type ListOrderGraphsParams = {
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  limit?: number;
+};
+
+export type RunOrderGraphDst200 = { [key: string]: unknown };
 
 export type ListPlanApprovalsParams = {
   /**
@@ -20711,6 +20876,1298 @@ export const useSimulateTelemetryEvent = <TError = HTTPValidationError,
         TContext
       > => {
       return useMutation(getSimulateTelemetryEventMutationOptions(options), queryClient);
+    }
+
+export type listOrderGraphsResponse200 = {
+  data: OrderGraphDTO[]
+  status: 200
+}
+
+export type listOrderGraphsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listOrderGraphsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listOrderGraphsResponseSuccess = (listOrderGraphsResponse200) & {
+  headers: Headers;
+};
+export type listOrderGraphsResponseError = (listOrderGraphsResponse422 | listOrderGraphsResponse503) & {
+  headers: Headers;
+};
+
+export type listOrderGraphsResponse = (listOrderGraphsResponseSuccess | listOrderGraphsResponseError)
+
+export const getListOrderGraphsUrl = (params?: ListOrderGraphsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/order-graphs?${stringifiedParams}` : `/api/v1/order-graphs`
+}
+
+/**
+ * @summary List Order Graphs Route
+ */
+export const listOrderGraphs = async (params?: ListOrderGraphsParams, options?: RequestInit): Promise<listOrderGraphsResponse> => {
+
+  const res = await fetch(getListOrderGraphsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listOrderGraphsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listOrderGraphsResponse
+}
+
+
+
+
+
+export const getListOrderGraphsQueryKey = (params?: ListOrderGraphsParams,) => {
+    const queryKey = [
+    `/api/v1/order-graphs`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listOrderGraphs>>, HTTPValidationError | void>;
+    }
+
+
+export const getListOrderGraphsQueryOptions = <TData = Awaited<ReturnType<typeof listOrderGraphs>>, TError = HTTPValidationError | void>(params?: ListOrderGraphsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrderGraphs>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOrderGraphsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOrderGraphs>>> = ({ signal }) => listOrderGraphs(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOrderGraphs>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrderGraphs>>, TError> }
+}
+
+export type ListOrderGraphsQueryResult = NonNullable<Awaited<ReturnType<typeof listOrderGraphs>>>
+export type ListOrderGraphsQueryError = HTTPValidationError | void
+
+
+/** @summary List Order Graphs Route */
+export function useListOrderGraphs<TData = Awaited<ReturnType<typeof listOrderGraphs>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListOrderGraphsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrderGraphs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOrderGraphs>>,
+          TError,
+          Awaited<ReturnType<typeof listOrderGraphs>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrderGraphs>>, TError> }
+/** @summary List Order Graphs Route */
+export function useListOrderGraphs<TData = Awaited<ReturnType<typeof listOrderGraphs>>, TError = HTTPValidationError | void>(
+ params?: ListOrderGraphsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrderGraphs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOrderGraphs>>,
+          TError,
+          Awaited<ReturnType<typeof listOrderGraphs>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrderGraphs>>, TError> }
+/** @summary List Order Graphs Route */
+export function useListOrderGraphs<TData = Awaited<ReturnType<typeof listOrderGraphs>>, TError = HTTPValidationError | void>(
+ params?: ListOrderGraphsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrderGraphs>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrderGraphs>>, TError> }
+/** @summary List Order Graphs Route */
+export function useListOrderGraphs<TData = Awaited<ReturnType<typeof listOrderGraphs>>, TError = HTTPValidationError | void>(
+ params?: ListOrderGraphsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrderGraphs>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrderGraphs>>, TError> } {
+
+  const queryOptions = getListOrderGraphsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrderGraphs>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createOrderGraphResponse200 = {
+  data: OrderGraphDTO
+  status: 200
+}
+
+export type createOrderGraphResponse403 = {
+  data: void
+  status: 403
+}
+
+export type createOrderGraphResponse409 = {
+  data: void
+  status: 409
+}
+
+export type createOrderGraphResponse422 = {
+  data: void
+  status: 422
+}
+
+export type createOrderGraphResponse503 = {
+  data: void
+  status: 503
+}
+
+export type createOrderGraphResponseSuccess = (createOrderGraphResponse200) & {
+  headers: Headers;
+};
+export type createOrderGraphResponseError = (createOrderGraphResponse403 | createOrderGraphResponse409 | createOrderGraphResponse422 | createOrderGraphResponse503) & {
+  headers: Headers;
+};
+
+export type createOrderGraphResponse = (createOrderGraphResponseSuccess | createOrderGraphResponseError)
+
+export const getCreateOrderGraphUrl = () => {
+
+
+
+
+  return `/api/v1/order-graphs`
+}
+
+/**
+ * @summary Create Order Graph Route
+ */
+export const createOrderGraph = async (orderGraphCreateRequestDTO: OrderGraphCreateRequestDTO, options?: RequestInit): Promise<createOrderGraphResponse> => {
+
+  const res = await fetch(getCreateOrderGraphUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(orderGraphCreateRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createOrderGraphResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createOrderGraphResponse
+}
+
+
+
+
+
+export const getCreateOrderGraphMutationKey = () => ['createOrderGraph'] as const;
+
+export const getCreateOrderGraphMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrderGraph>>, TError,CreateOrderGraphMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof createOrderGraph>>, TError,CreateOrderGraphMutationVariables, TContext> => {
+
+const mutationKey = getCreateOrderGraphMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createOrderGraph>>, CreateOrderGraphMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createOrderGraph(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateOrderGraphMutationResult = NonNullable<Awaited<ReturnType<typeof createOrderGraph>>>
+    export type CreateOrderGraphMutationBody = OrderGraphCreateRequestDTO
+    export type CreateOrderGraphMutationError = void
+    export type CreateOrderGraphMutationVariables = {data: OrderGraphCreateRequestDTO}
+
+    /** @summary Create Order Graph Route */
+export const useCreateOrderGraph = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrderGraph>>, TError,CreateOrderGraphMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createOrderGraph>>,
+        TError,
+        CreateOrderGraphMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateOrderGraphMutationOptions(options), queryClient);
+    }
+
+export type runOrderGraphDstResponse200 = {
+  data: RunOrderGraphDst200
+  status: 200
+}
+
+export type runOrderGraphDstResponse422 = {
+  data: void
+  status: 422
+}
+
+export type runOrderGraphDstResponse503 = {
+  data: void
+  status: 503
+}
+
+export type runOrderGraphDstResponseSuccess = (runOrderGraphDstResponse200) & {
+  headers: Headers;
+};
+export type runOrderGraphDstResponseError = (runOrderGraphDstResponse422 | runOrderGraphDstResponse503) & {
+  headers: Headers;
+};
+
+export type runOrderGraphDstResponse = (runOrderGraphDstResponseSuccess | runOrderGraphDstResponseError)
+
+export const getRunOrderGraphDstUrl = () => {
+
+
+
+
+  return `/api/v1/order-graphs/dst`
+}
+
+/**
+ * @summary Run Order Graph Dst Route
+ */
+export const runOrderGraphDst = async (orderGraphDstRequestDTO: OrderGraphDstRequestDTO, options?: RequestInit): Promise<runOrderGraphDstResponse> => {
+
+  const res = await fetch(getRunOrderGraphDstUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(orderGraphDstRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: runOrderGraphDstResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as runOrderGraphDstResponse
+}
+
+
+
+
+
+export const getRunOrderGraphDstMutationKey = () => ['runOrderGraphDst'] as const;
+
+export const getRunOrderGraphDstMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runOrderGraphDst>>, TError,RunOrderGraphDstMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof runOrderGraphDst>>, TError,RunOrderGraphDstMutationVariables, TContext> => {
+
+const mutationKey = getRunOrderGraphDstMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runOrderGraphDst>>, RunOrderGraphDstMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  runOrderGraphDst(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RunOrderGraphDstMutationResult = NonNullable<Awaited<ReturnType<typeof runOrderGraphDst>>>
+    export type RunOrderGraphDstMutationBody = OrderGraphDstRequestDTO
+    export type RunOrderGraphDstMutationError = void
+    export type RunOrderGraphDstMutationVariables = {data: OrderGraphDstRequestDTO}
+
+    /** @summary Run Order Graph Dst Route */
+export const useRunOrderGraphDst = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runOrderGraphDst>>, TError,RunOrderGraphDstMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof runOrderGraphDst>>,
+        TError,
+        RunOrderGraphDstMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRunOrderGraphDstMutationOptions(options), queryClient);
+    }
+
+export type getOrderGraphResponse200 = {
+  data: OrderGraphDTO
+  status: 200
+}
+
+export type getOrderGraphResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getOrderGraphResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getOrderGraphResponse503 = {
+  data: void
+  status: 503
+}
+
+export type getOrderGraphResponseSuccess = (getOrderGraphResponse200) & {
+  headers: Headers;
+};
+export type getOrderGraphResponseError = (getOrderGraphResponse404 | getOrderGraphResponse422 | getOrderGraphResponse503) & {
+  headers: Headers;
+};
+
+export type getOrderGraphResponse = (getOrderGraphResponseSuccess | getOrderGraphResponseError)
+
+export const getGetOrderGraphUrl = (graphId: string,) => {
+
+
+
+
+  return `/api/v1/order-graphs/${graphId}`
+}
+
+/**
+ * @summary Get Order Graph Route
+ */
+export const getOrderGraph = async (graphId: string, options?: RequestInit): Promise<getOrderGraphResponse> => {
+
+  const res = await fetch(getGetOrderGraphUrl(graphId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getOrderGraphResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getOrderGraphResponse
+}
+
+
+
+
+
+export const getGetOrderGraphQueryKey = (graphId: string,) => {
+    const queryKey = [
+    `/api/v1/order-graphs/${graphId}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getOrderGraph>>, void | HTTPValidationError>;
+    }
+
+
+export const getGetOrderGraphQueryOptions = <TData = Awaited<ReturnType<typeof getOrderGraph>>, TError = void | HTTPValidationError>(graphId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderGraph>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOrderGraphQueryKey(graphId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrderGraph>>> = ({ signal }) => getOrderGraph(graphId, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: graphId !== null && graphId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrderGraph>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrderGraph>>, TError> }
+}
+
+export type GetOrderGraphQueryResult = NonNullable<Awaited<ReturnType<typeof getOrderGraph>>>
+export type GetOrderGraphQueryError = void | HTTPValidationError
+
+
+/** @summary Get Order Graph Route */
+export function useGetOrderGraph<TData = Awaited<ReturnType<typeof getOrderGraph>>, TError = void | HTTPValidationError>(
+ graphId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderGraph>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrderGraph>>,
+          TError,
+          Awaited<ReturnType<typeof getOrderGraph>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrderGraph>>, TError> }
+/** @summary Get Order Graph Route */
+export function useGetOrderGraph<TData = Awaited<ReturnType<typeof getOrderGraph>>, TError = void | HTTPValidationError>(
+ graphId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderGraph>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrderGraph>>,
+          TError,
+          Awaited<ReturnType<typeof getOrderGraph>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrderGraph>>, TError> }
+/** @summary Get Order Graph Route */
+export function useGetOrderGraph<TData = Awaited<ReturnType<typeof getOrderGraph>>, TError = void | HTTPValidationError>(
+ graphId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderGraph>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrderGraph>>, TError> }
+/** @summary Get Order Graph Route */
+export function useGetOrderGraph<TData = Awaited<ReturnType<typeof getOrderGraph>>, TError = void | HTTPValidationError>(
+ graphId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderGraph>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrderGraph>>, TError> } {
+
+  const queryOptions = getGetOrderGraphQueryOptions(graphId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrderGraph>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type requestOrderGraphCancelResponse200 = {
+  data: OrderGraphStepResultDTO
+  status: 200
+}
+
+export type requestOrderGraphCancelResponse404 = {
+  data: void
+  status: 404
+}
+
+export type requestOrderGraphCancelResponse409 = {
+  data: void
+  status: 409
+}
+
+export type requestOrderGraphCancelResponse422 = {
+  data: void
+  status: 422
+}
+
+export type requestOrderGraphCancelResponse503 = {
+  data: void
+  status: 503
+}
+
+export type requestOrderGraphCancelResponseSuccess = (requestOrderGraphCancelResponse200) & {
+  headers: Headers;
+};
+export type requestOrderGraphCancelResponseError = (requestOrderGraphCancelResponse404 | requestOrderGraphCancelResponse409 | requestOrderGraphCancelResponse422 | requestOrderGraphCancelResponse503) & {
+  headers: Headers;
+};
+
+export type requestOrderGraphCancelResponse = (requestOrderGraphCancelResponseSuccess | requestOrderGraphCancelResponseError)
+
+export const getRequestOrderGraphCancelUrl = (graphId: string,) => {
+
+
+
+
+  return `/api/v1/order-graphs/${graphId}/cancel`
+}
+
+/**
+ * @summary Request Order Graph Cancel Route
+ */
+export const requestOrderGraphCancel = async (graphId: string,
+    orderGraphCancelRequestDTO: OrderGraphCancelRequestDTO, options?: RequestInit): Promise<requestOrderGraphCancelResponse> => {
+
+  const res = await fetch(getRequestOrderGraphCancelUrl(graphId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(orderGraphCancelRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: requestOrderGraphCancelResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as requestOrderGraphCancelResponse
+}
+
+
+
+
+
+export const getRequestOrderGraphCancelMutationKey = () => ['requestOrderGraphCancel'] as const;
+
+export const getRequestOrderGraphCancelMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestOrderGraphCancel>>, TError,RequestOrderGraphCancelMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof requestOrderGraphCancel>>, TError,RequestOrderGraphCancelMutationVariables, TContext> => {
+
+const mutationKey = getRequestOrderGraphCancelMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestOrderGraphCancel>>, RequestOrderGraphCancelMutationVariables> = (props) => {
+          const {graphId,data} = props ?? {};
+
+          return  requestOrderGraphCancel(graphId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestOrderGraphCancelMutationResult = NonNullable<Awaited<ReturnType<typeof requestOrderGraphCancel>>>
+    export type RequestOrderGraphCancelMutationBody = OrderGraphCancelRequestDTO
+    export type RequestOrderGraphCancelMutationError = void
+    export type RequestOrderGraphCancelMutationVariables = {graphId: string;data: OrderGraphCancelRequestDTO}
+
+    /** @summary Request Order Graph Cancel Route */
+export const useRequestOrderGraphCancel = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestOrderGraphCancel>>, TError,RequestOrderGraphCancelMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestOrderGraphCancel>>,
+        TError,
+        RequestOrderGraphCancelMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestOrderGraphCancelMutationOptions(options), queryClient);
+    }
+
+export type confirmOrderGraphCancelResponse200 = {
+  data: OrderGraphStepResultDTO
+  status: 200
+}
+
+export type confirmOrderGraphCancelResponse404 = {
+  data: void
+  status: 404
+}
+
+export type confirmOrderGraphCancelResponse409 = {
+  data: void
+  status: 409
+}
+
+export type confirmOrderGraphCancelResponse422 = {
+  data: void
+  status: 422
+}
+
+export type confirmOrderGraphCancelResponse503 = {
+  data: void
+  status: 503
+}
+
+export type confirmOrderGraphCancelResponseSuccess = (confirmOrderGraphCancelResponse200) & {
+  headers: Headers;
+};
+export type confirmOrderGraphCancelResponseError = (confirmOrderGraphCancelResponse404 | confirmOrderGraphCancelResponse409 | confirmOrderGraphCancelResponse422 | confirmOrderGraphCancelResponse503) & {
+  headers: Headers;
+};
+
+export type confirmOrderGraphCancelResponse = (confirmOrderGraphCancelResponseSuccess | confirmOrderGraphCancelResponseError)
+
+export const getConfirmOrderGraphCancelUrl = (graphId: string,) => {
+
+
+
+
+  return `/api/v1/order-graphs/${graphId}/confirm-cancel`
+}
+
+/**
+ * @summary Confirm Order Graph Cancel Route
+ */
+export const confirmOrderGraphCancel = async (graphId: string,
+    orderGraphCancelRequestDTO: OrderGraphCancelRequestDTO, options?: RequestInit): Promise<confirmOrderGraphCancelResponse> => {
+
+  const res = await fetch(getConfirmOrderGraphCancelUrl(graphId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(orderGraphCancelRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: confirmOrderGraphCancelResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as confirmOrderGraphCancelResponse
+}
+
+
+
+
+
+export const getConfirmOrderGraphCancelMutationKey = () => ['confirmOrderGraphCancel'] as const;
+
+export const getConfirmOrderGraphCancelMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmOrderGraphCancel>>, TError,ConfirmOrderGraphCancelMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmOrderGraphCancel>>, TError,ConfirmOrderGraphCancelMutationVariables, TContext> => {
+
+const mutationKey = getConfirmOrderGraphCancelMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmOrderGraphCancel>>, ConfirmOrderGraphCancelMutationVariables> = (props) => {
+          const {graphId,data} = props ?? {};
+
+          return  confirmOrderGraphCancel(graphId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmOrderGraphCancelMutationResult = NonNullable<Awaited<ReturnType<typeof confirmOrderGraphCancel>>>
+    export type ConfirmOrderGraphCancelMutationBody = OrderGraphCancelRequestDTO
+    export type ConfirmOrderGraphCancelMutationError = void
+    export type ConfirmOrderGraphCancelMutationVariables = {graphId: string;data: OrderGraphCancelRequestDTO}
+
+    /** @summary Confirm Order Graph Cancel Route */
+export const useConfirmOrderGraphCancel = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmOrderGraphCancel>>, TError,ConfirmOrderGraphCancelMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmOrderGraphCancel>>,
+        TError,
+        ConfirmOrderGraphCancelMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmOrderGraphCancelMutationOptions(options), queryClient);
+    }
+
+export type applyOrderGraphFillResponse200 = {
+  data: OrderGraphStepResultDTO
+  status: 200
+}
+
+export type applyOrderGraphFillResponse404 = {
+  data: void
+  status: 404
+}
+
+export type applyOrderGraphFillResponse409 = {
+  data: void
+  status: 409
+}
+
+export type applyOrderGraphFillResponse422 = {
+  data: void
+  status: 422
+}
+
+export type applyOrderGraphFillResponse503 = {
+  data: void
+  status: 503
+}
+
+export type applyOrderGraphFillResponseSuccess = (applyOrderGraphFillResponse200) & {
+  headers: Headers;
+};
+export type applyOrderGraphFillResponseError = (applyOrderGraphFillResponse404 | applyOrderGraphFillResponse409 | applyOrderGraphFillResponse422 | applyOrderGraphFillResponse503) & {
+  headers: Headers;
+};
+
+export type applyOrderGraphFillResponse = (applyOrderGraphFillResponseSuccess | applyOrderGraphFillResponseError)
+
+export const getApplyOrderGraphFillUrl = (graphId: string,) => {
+
+
+
+
+  return `/api/v1/order-graphs/${graphId}/fills`
+}
+
+/**
+ * @summary Apply Order Graph Fill Route
+ */
+export const applyOrderGraphFill = async (graphId: string,
+    orderGraphFillRequestDTO: OrderGraphFillRequestDTO, options?: RequestInit): Promise<applyOrderGraphFillResponse> => {
+
+  const res = await fetch(getApplyOrderGraphFillUrl(graphId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(orderGraphFillRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: applyOrderGraphFillResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as applyOrderGraphFillResponse
+}
+
+
+
+
+
+export const getApplyOrderGraphFillMutationKey = () => ['applyOrderGraphFill'] as const;
+
+export const getApplyOrderGraphFillMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof applyOrderGraphFill>>, TError,ApplyOrderGraphFillMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof applyOrderGraphFill>>, TError,ApplyOrderGraphFillMutationVariables, TContext> => {
+
+const mutationKey = getApplyOrderGraphFillMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof applyOrderGraphFill>>, ApplyOrderGraphFillMutationVariables> = (props) => {
+          const {graphId,data} = props ?? {};
+
+          return  applyOrderGraphFill(graphId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApplyOrderGraphFillMutationResult = NonNullable<Awaited<ReturnType<typeof applyOrderGraphFill>>>
+    export type ApplyOrderGraphFillMutationBody = OrderGraphFillRequestDTO
+    export type ApplyOrderGraphFillMutationError = void
+    export type ApplyOrderGraphFillMutationVariables = {graphId: string;data: OrderGraphFillRequestDTO}
+
+    /** @summary Apply Order Graph Fill Route */
+export const useApplyOrderGraphFill = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof applyOrderGraphFill>>, TError,ApplyOrderGraphFillMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof applyOrderGraphFill>>,
+        TError,
+        ApplyOrderGraphFillMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApplyOrderGraphFillMutationOptions(options), queryClient);
+    }
+
+export type reconcileOrderGraphUnknownResponse200 = {
+  data: OrderGraphStepResultDTO
+  status: 200
+}
+
+export type reconcileOrderGraphUnknownResponse404 = {
+  data: void
+  status: 404
+}
+
+export type reconcileOrderGraphUnknownResponse409 = {
+  data: void
+  status: 409
+}
+
+export type reconcileOrderGraphUnknownResponse422 = {
+  data: void
+  status: 422
+}
+
+export type reconcileOrderGraphUnknownResponse503 = {
+  data: void
+  status: 503
+}
+
+export type reconcileOrderGraphUnknownResponseSuccess = (reconcileOrderGraphUnknownResponse200) & {
+  headers: Headers;
+};
+export type reconcileOrderGraphUnknownResponseError = (reconcileOrderGraphUnknownResponse404 | reconcileOrderGraphUnknownResponse409 | reconcileOrderGraphUnknownResponse422 | reconcileOrderGraphUnknownResponse503) & {
+  headers: Headers;
+};
+
+export type reconcileOrderGraphUnknownResponse = (reconcileOrderGraphUnknownResponseSuccess | reconcileOrderGraphUnknownResponseError)
+
+export const getReconcileOrderGraphUnknownUrl = (graphId: string,) => {
+
+
+
+
+  return `/api/v1/order-graphs/${graphId}/reconcile`
+}
+
+/**
+ * @summary Reconcile Order Graph Unknown Route
+ */
+export const reconcileOrderGraphUnknown = async (graphId: string,
+    orderGraphReconcileRequestDTO: OrderGraphReconcileRequestDTO, options?: RequestInit): Promise<reconcileOrderGraphUnknownResponse> => {
+
+  const res = await fetch(getReconcileOrderGraphUnknownUrl(graphId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(orderGraphReconcileRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: reconcileOrderGraphUnknownResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as reconcileOrderGraphUnknownResponse
+}
+
+
+
+
+
+export const getReconcileOrderGraphUnknownMutationKey = () => ['reconcileOrderGraphUnknown'] as const;
+
+export const getReconcileOrderGraphUnknownMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reconcileOrderGraphUnknown>>, TError,ReconcileOrderGraphUnknownMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof reconcileOrderGraphUnknown>>, TError,ReconcileOrderGraphUnknownMutationVariables, TContext> => {
+
+const mutationKey = getReconcileOrderGraphUnknownMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reconcileOrderGraphUnknown>>, ReconcileOrderGraphUnknownMutationVariables> = (props) => {
+          const {graphId,data} = props ?? {};
+
+          return  reconcileOrderGraphUnknown(graphId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReconcileOrderGraphUnknownMutationResult = NonNullable<Awaited<ReturnType<typeof reconcileOrderGraphUnknown>>>
+    export type ReconcileOrderGraphUnknownMutationBody = OrderGraphReconcileRequestDTO
+    export type ReconcileOrderGraphUnknownMutationError = void
+    export type ReconcileOrderGraphUnknownMutationVariables = {graphId: string;data: OrderGraphReconcileRequestDTO}
+
+    /** @summary Reconcile Order Graph Unknown Route */
+export const useReconcileOrderGraphUnknown = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reconcileOrderGraphUnknown>>, TError,ReconcileOrderGraphUnknownMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reconcileOrderGraphUnknown>>,
+        TError,
+        ReconcileOrderGraphUnknownMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReconcileOrderGraphUnknownMutationOptions(options), queryClient);
+    }
+
+export type proposeOrderGraphReplanResponse200 = {
+  data: OrderGraphDTO
+  status: 200
+}
+
+export type proposeOrderGraphReplanResponse404 = {
+  data: void
+  status: 404
+}
+
+export type proposeOrderGraphReplanResponse409 = {
+  data: void
+  status: 409
+}
+
+export type proposeOrderGraphReplanResponse422 = {
+  data: void
+  status: 422
+}
+
+export type proposeOrderGraphReplanResponse503 = {
+  data: void
+  status: 503
+}
+
+export type proposeOrderGraphReplanResponseSuccess = (proposeOrderGraphReplanResponse200) & {
+  headers: Headers;
+};
+export type proposeOrderGraphReplanResponseError = (proposeOrderGraphReplanResponse404 | proposeOrderGraphReplanResponse409 | proposeOrderGraphReplanResponse422 | proposeOrderGraphReplanResponse503) & {
+  headers: Headers;
+};
+
+export type proposeOrderGraphReplanResponse = (proposeOrderGraphReplanResponseSuccess | proposeOrderGraphReplanResponseError)
+
+export const getProposeOrderGraphReplanUrl = (graphId: string,) => {
+
+
+
+
+  return `/api/v1/order-graphs/${graphId}/replan`
+}
+
+/**
+ * @summary Propose Order Graph Replan Route
+ */
+export const proposeOrderGraphReplan = async (graphId: string,
+    orderGraphReplanRequestDTO: OrderGraphReplanRequestDTO, options?: RequestInit): Promise<proposeOrderGraphReplanResponse> => {
+
+  const res = await fetch(getProposeOrderGraphReplanUrl(graphId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(orderGraphReplanRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: proposeOrderGraphReplanResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as proposeOrderGraphReplanResponse
+}
+
+
+
+
+
+export const getProposeOrderGraphReplanMutationKey = () => ['proposeOrderGraphReplan'] as const;
+
+export const getProposeOrderGraphReplanMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof proposeOrderGraphReplan>>, TError,ProposeOrderGraphReplanMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof proposeOrderGraphReplan>>, TError,ProposeOrderGraphReplanMutationVariables, TContext> => {
+
+const mutationKey = getProposeOrderGraphReplanMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof proposeOrderGraphReplan>>, ProposeOrderGraphReplanMutationVariables> = (props) => {
+          const {graphId,data} = props ?? {};
+
+          return  proposeOrderGraphReplan(graphId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ProposeOrderGraphReplanMutationResult = NonNullable<Awaited<ReturnType<typeof proposeOrderGraphReplan>>>
+    export type ProposeOrderGraphReplanMutationBody = OrderGraphReplanRequestDTO
+    export type ProposeOrderGraphReplanMutationError = void
+    export type ProposeOrderGraphReplanMutationVariables = {graphId: string;data: OrderGraphReplanRequestDTO}
+
+    /** @summary Propose Order Graph Replan Route */
+export const useProposeOrderGraphReplan = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof proposeOrderGraphReplan>>, TError,ProposeOrderGraphReplanMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof proposeOrderGraphReplan>>,
+        TError,
+        ProposeOrderGraphReplanMutationVariables,
+        TContext
+      > => {
+      return useMutation(getProposeOrderGraphReplanMutationOptions(options), queryClient);
+    }
+
+export type recordOrderGraphSubmitAckResponse200 = {
+  data: OrderGraphStepResultDTO
+  status: 200
+}
+
+export type recordOrderGraphSubmitAckResponse404 = {
+  data: void
+  status: 404
+}
+
+export type recordOrderGraphSubmitAckResponse409 = {
+  data: void
+  status: 409
+}
+
+export type recordOrderGraphSubmitAckResponse422 = {
+  data: void
+  status: 422
+}
+
+export type recordOrderGraphSubmitAckResponse503 = {
+  data: void
+  status: 503
+}
+
+export type recordOrderGraphSubmitAckResponseSuccess = (recordOrderGraphSubmitAckResponse200) & {
+  headers: Headers;
+};
+export type recordOrderGraphSubmitAckResponseError = (recordOrderGraphSubmitAckResponse404 | recordOrderGraphSubmitAckResponse409 | recordOrderGraphSubmitAckResponse422 | recordOrderGraphSubmitAckResponse503) & {
+  headers: Headers;
+};
+
+export type recordOrderGraphSubmitAckResponse = (recordOrderGraphSubmitAckResponseSuccess | recordOrderGraphSubmitAckResponseError)
+
+export const getRecordOrderGraphSubmitAckUrl = (graphId: string,) => {
+
+
+
+
+  return `/api/v1/order-graphs/${graphId}/submit-ack`
+}
+
+/**
+ * @summary Record Order Graph Submit Ack Route
+ */
+export const recordOrderGraphSubmitAck = async (graphId: string,
+    orderGraphSubmitAckRequestDTO: OrderGraphSubmitAckRequestDTO, options?: RequestInit): Promise<recordOrderGraphSubmitAckResponse> => {
+
+  const res = await fetch(getRecordOrderGraphSubmitAckUrl(graphId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(orderGraphSubmitAckRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: recordOrderGraphSubmitAckResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as recordOrderGraphSubmitAckResponse
+}
+
+
+
+
+
+export const getRecordOrderGraphSubmitAckMutationKey = () => ['recordOrderGraphSubmitAck'] as const;
+
+export const getRecordOrderGraphSubmitAckMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordOrderGraphSubmitAck>>, TError,RecordOrderGraphSubmitAckMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof recordOrderGraphSubmitAck>>, TError,RecordOrderGraphSubmitAckMutationVariables, TContext> => {
+
+const mutationKey = getRecordOrderGraphSubmitAckMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordOrderGraphSubmitAck>>, RecordOrderGraphSubmitAckMutationVariables> = (props) => {
+          const {graphId,data} = props ?? {};
+
+          return  recordOrderGraphSubmitAck(graphId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordOrderGraphSubmitAckMutationResult = NonNullable<Awaited<ReturnType<typeof recordOrderGraphSubmitAck>>>
+    export type RecordOrderGraphSubmitAckMutationBody = OrderGraphSubmitAckRequestDTO
+    export type RecordOrderGraphSubmitAckMutationError = void
+    export type RecordOrderGraphSubmitAckMutationVariables = {graphId: string;data: OrderGraphSubmitAckRequestDTO}
+
+    /** @summary Record Order Graph Submit Ack Route */
+export const useRecordOrderGraphSubmitAck = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordOrderGraphSubmitAck>>, TError,RecordOrderGraphSubmitAckMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordOrderGraphSubmitAck>>,
+        TError,
+        RecordOrderGraphSubmitAckMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordOrderGraphSubmitAckMutationOptions(options), queryClient);
+    }
+
+export type recordOrderGraphSubmitAttemptResponse200 = {
+  data: OrderGraphStepResultDTO
+  status: 200
+}
+
+export type recordOrderGraphSubmitAttemptResponse404 = {
+  data: void
+  status: 404
+}
+
+export type recordOrderGraphSubmitAttemptResponse409 = {
+  data: void
+  status: 409
+}
+
+export type recordOrderGraphSubmitAttemptResponse422 = {
+  data: void
+  status: 422
+}
+
+export type recordOrderGraphSubmitAttemptResponse503 = {
+  data: void
+  status: 503
+}
+
+export type recordOrderGraphSubmitAttemptResponseSuccess = (recordOrderGraphSubmitAttemptResponse200) & {
+  headers: Headers;
+};
+export type recordOrderGraphSubmitAttemptResponseError = (recordOrderGraphSubmitAttemptResponse404 | recordOrderGraphSubmitAttemptResponse409 | recordOrderGraphSubmitAttemptResponse422 | recordOrderGraphSubmitAttemptResponse503) & {
+  headers: Headers;
+};
+
+export type recordOrderGraphSubmitAttemptResponse = (recordOrderGraphSubmitAttemptResponseSuccess | recordOrderGraphSubmitAttemptResponseError)
+
+export const getRecordOrderGraphSubmitAttemptUrl = (graphId: string,) => {
+
+
+
+
+  return `/api/v1/order-graphs/${graphId}/submit-attempt`
+}
+
+/**
+ * @summary Record Order Graph Submit Attempt Route
+ */
+export const recordOrderGraphSubmitAttempt = async (graphId: string,
+    orderGraphSubmitAttemptRequestDTO: OrderGraphSubmitAttemptRequestDTO, options?: RequestInit): Promise<recordOrderGraphSubmitAttemptResponse> => {
+
+  const res = await fetch(getRecordOrderGraphSubmitAttemptUrl(graphId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(orderGraphSubmitAttemptRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: recordOrderGraphSubmitAttemptResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as recordOrderGraphSubmitAttemptResponse
+}
+
+
+
+
+
+export const getRecordOrderGraphSubmitAttemptMutationKey = () => ['recordOrderGraphSubmitAttempt'] as const;
+
+export const getRecordOrderGraphSubmitAttemptMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordOrderGraphSubmitAttempt>>, TError,RecordOrderGraphSubmitAttemptMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof recordOrderGraphSubmitAttempt>>, TError,RecordOrderGraphSubmitAttemptMutationVariables, TContext> => {
+
+const mutationKey = getRecordOrderGraphSubmitAttemptMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordOrderGraphSubmitAttempt>>, RecordOrderGraphSubmitAttemptMutationVariables> = (props) => {
+          const {graphId,data} = props ?? {};
+
+          return  recordOrderGraphSubmitAttempt(graphId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordOrderGraphSubmitAttemptMutationResult = NonNullable<Awaited<ReturnType<typeof recordOrderGraphSubmitAttempt>>>
+    export type RecordOrderGraphSubmitAttemptMutationBody = OrderGraphSubmitAttemptRequestDTO
+    export type RecordOrderGraphSubmitAttemptMutationError = void
+    export type RecordOrderGraphSubmitAttemptMutationVariables = {graphId: string;data: OrderGraphSubmitAttemptRequestDTO}
+
+    /** @summary Record Order Graph Submit Attempt Route */
+export const useRecordOrderGraphSubmitAttempt = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordOrderGraphSubmitAttempt>>, TError,RecordOrderGraphSubmitAttemptMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordOrderGraphSubmitAttempt>>,
+        TError,
+        RecordOrderGraphSubmitAttemptMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordOrderGraphSubmitAttemptMutationOptions(options), queryClient);
     }
 
 export type listPlanApprovalsResponse200 = {

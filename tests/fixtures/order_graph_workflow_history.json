@@ -1,0 +1,150 @@
+{
+  "events": [
+    {
+      "eventId": "1",
+      "eventTime": "2026-12-30T15:41:18.024Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_STARTED",
+      "workflowExecutionStartedEventAttributes": {
+        "workflowType": {
+          "name": "OrderGraphExecutionWorkflow"
+        },
+        "taskQueue": {
+          "name": "order-graph-fixture-q"
+        },
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJncmFwaF9pZCI6ImctZml4dHVyZS0xIiwib3JkZXJfaWRzIjpbIm9yZC1hIiwib3JkLWMiLCJvcmQtYiJdLCJzaW11bGF0ZV91bmtub3duX29yZGVycyI6WyJvcmQtYSJdfQ=="
+            }
+          ]
+        },
+        "workflowExecutionTimeout": "315360000s",
+        "workflowRunTimeout": "315360000s",
+        "workflowTaskTimeout": "10s",
+        "originalExecutionRunId": "4eb28466-e952-480a-b6be-84b562cdfcbc",
+        "identity": "41046@devbox",
+        "firstExecutionRunId": "4eb28466-e952-480a-b6be-84b562cdfcbc",
+        "attempt": 1,
+        "firstWorkflowTaskBackoff": "0s",
+        "priority": {}
+      }
+    },
+    {
+      "eventId": "2",
+      "eventTime": "2026-12-30T15:41:18.024Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "order-graph-fixture-q"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "3",
+      "eventTime": "2026-12-30T15:41:18.025Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "2",
+        "identity": "41046@devbox",
+        "historySizeBytes": "377"
+      }
+    },
+    {
+      "eventId": "4",
+      "eventTime": "2026-12-30T15:41:18.047Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "2",
+        "identity": "41046@devbox",
+        "binaryChecksum": "4ba83e5d4c6e48f00dcfa00cbf3db7b6",
+        "sdkMetadata": {
+          "coreUsedFlags": [
+            3,
+            4,
+            2,
+            1
+          ],
+          "sdkName": "temporal-python",
+          "sdkVersion": "1.38.0"
+        },
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "5",
+      "eventTime": "2026-12-30T15:41:18.079Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_SIGNALED",
+      "workflowExecutionSignaledEventAttributes": {
+        "signalName": "reconcile_order",
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "Im9yZC1hIg=="
+            }
+          ]
+        },
+        "identity": "41046@devbox"
+      }
+    },
+    {
+      "eventId": "6",
+      "eventTime": "2026-12-30T15:41:18.079Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "order-graph-fixture-q"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "7",
+      "eventTime": "2026-12-30T15:41:18.079Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "6",
+        "identity": "41046@devbox",
+        "historySizeBytes": "657"
+      }
+    },
+    {
+      "eventId": "8",
+      "eventTime": "2026-12-30T15:41:18.087Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "6",
+        "identity": "41046@devbox",
+        "binaryChecksum": "4ba83e5d4c6e48f00dcfa00cbf3db7b6",
+        "sdkMetadata": {},
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "9",
+      "eventTime": "2026-12-30T15:41:18.087Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_COMPLETED",
+      "workflowExecutionCompletedEventAttributes": {
+        "result": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJncmFwaF9pZCI6ImctZml4dHVyZS0xIiwic3RhdHVzIjoicmVjb25jaWxlZCIsImNvbXBsZXRlZF9vcmRlcnMiOlsib3JkLWMiLCJvcmQtYiJdLCJ1bmtub3duX29yZGVycyI6WyJvcmQtYSJdLCJyZWNvbmNpbGVkX29yZGVycyI6WyJvcmQtYSJdfQ=="
+            }
+          ]
+        },
+        "workflowTaskCompletedEventId": "7"
+      }
+    }
+  ]
+}

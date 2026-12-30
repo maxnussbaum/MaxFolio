@@ -707,4 +707,65 @@ mod proofs {
             assert!(anomalous);
         }
     }
+
+    #[kani::proof]
+    fn reservation_conservation_no_double_reserve() {
+        let reserved: i64 = kani::any();
+        let consumed: i64 = kani::any();
+        let released: i64 = kani::any();
+        kani::assume(reserved >= 0 && reserved <= 1_000_000_000);
+        kani::assume(consumed >= 0 && consumed <= reserved);
+        kani::assume(released >= 0 && released <= reserved - consumed);
+
+        let held = reserved - consumed - released;
+        assert!(crate::order_graph::is_reservation_conserved(
+            reserved, consumed, released, held
+        ));
+        assert!(held >= 0);
+        assert!(!crate::order_graph::is_reservation_conserved(
+            reserved,
+            consumed,
+            released,
+            held.saturating_add(1)
+        ));
+    }
+
+    #[kani::proof]
+    fn unknown_submission_preserves_reservation_and_blocks_retry() {
+        let ordered: i64 = kani::any();
+        let filled: i64 = kani::any();
+        let submit_attempted: bool = kani::any();
+        let is_unknown: bool = kani::any();
+        kani::assume(ordered > 0 && ordered <= 1_000_000_000);
+        kani::assume(filled >= 0 && filled <= ordered);
+
+        let held = ordered - filled;
+        if is_unknown {
+            assert!(!crate::order_graph::is_order_retry_allowed(
+                submit_attempted,
+                is_unknown
+            ));
+            assert!(crate::order_graph::is_reservation_conserved(
+                ordered, filled, 0, held
+            ));
+        }
+    }
+
+    #[kani::proof]
+    fn replan_blocked_until_graph_reconciled() {
+        let open_count: u32 = kani::any();
+        let unknown_count: u32 = kani::any();
+        let unblocked_pending_count: u32 = kani::any();
+
+        let allowed = crate::order_graph::is_graph_replan_allowed(
+            open_count,
+            unknown_count,
+            unblocked_pending_count,
+        );
+        if open_count > 0 || unknown_count > 0 || unblocked_pending_count > 0 {
+            assert!(!allowed);
+        } else {
+            assert!(allowed);
+        }
+    }
 }

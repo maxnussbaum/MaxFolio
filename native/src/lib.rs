@@ -2865,6 +2865,215 @@ fn evaluate_plan_authorization_json(request_json: &str) -> PyResult<String> {
     serde_json::to_string(&verdict).map_err(|e| PyValueError::new_err(e.to_string()))
 }
 
+#[derive(serde::Deserialize)]
+struct OrderGraphCreateInput {
+    graph_id: maxfolio_engine::OrderGraphId,
+    #[serde(default)]
+    parent_graph_id: Option<maxfolio_engine::OrderGraphId>,
+    plan_hash: String,
+    plan_version: u64,
+    environment: maxfolio_accounting::LedgerEnvironment,
+    account_id: maxfolio_domain::LedgerAccountId,
+    fencing_token: u64,
+    requests: Vec<maxfolio_engine::OrderRequest>,
+    available_cash: std::collections::BTreeMap<String, rust_decimal::Decimal>,
+    available_lots: std::collections::BTreeMap<String, rust_decimal::Decimal>,
+    created_at: maxfolio_domain::Timestamp,
+}
+
+#[derive(serde::Deserialize)]
+struct OrderGraphSubmitAttemptInput {
+    client_order_id: maxfolio_engine::ClientOrderId,
+    idempotency_key: String,
+    fence_token: u64,
+    at: maxfolio_domain::Timestamp,
+}
+
+#[derive(serde::Deserialize)]
+struct OrderGraphSubmitAckInput {
+    ack: maxfolio_engine::SubmitAck,
+    fence_token: u64,
+}
+
+#[derive(serde::Deserialize)]
+struct OrderGraphFillInput {
+    fill: maxfolio_engine::FillEvent,
+    fence_token: u64,
+}
+
+#[derive(serde::Deserialize)]
+struct OrderGraphCancelInput {
+    client_order_id: maxfolio_engine::ClientOrderId,
+    cancel_id: maxfolio_engine::CancelRequestId,
+    idempotency_key: String,
+    fence_token: u64,
+    at: maxfolio_domain::Timestamp,
+}
+
+#[derive(serde::Deserialize)]
+struct OrderGraphReconcileInput {
+    broker_snapshot: maxfolio_engine::OrderSnapshot,
+    idempotency_key: String,
+    fence_token: u64,
+    at: maxfolio_domain::Timestamp,
+}
+
+#[derive(serde::Deserialize)]
+struct OrderGraphReplanInput {
+    fence_token: u64,
+    next_version: u64,
+}
+
+fn graph_step_json(state: maxfolio_engine::OrderGraphState, changed: bool) -> PyResult<String> {
+    serde_json::to_string(&serde_json::json!({
+        "state": state,
+        "changed": changed,
+    }))
+    .map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+#[pyfunction]
+fn order_graph_create_json(payload_json: &str) -> PyResult<String> {
+    let input: OrderGraphCreateInput = serde_json::from_str(payload_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid order graph create JSON: {e}")))?;
+    let state = maxfolio_engine::create_order_graph(
+        input.graph_id,
+        input.parent_graph_id,
+        input.plan_hash,
+        input.plan_version,
+        input.environment,
+        input.account_id,
+        input.fencing_token,
+        input.requests,
+        input.available_cash,
+        input.available_lots,
+        input.created_at,
+    )
+    .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    serde_json::to_string(&state).map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+#[pyfunction]
+fn order_graph_ready_to_submit_json(state_json: &str) -> PyResult<String> {
+    let state: maxfolio_engine::OrderGraphState = serde_json::from_str(state_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid order graph state JSON: {e}")))?;
+    let ready = maxfolio_engine::ready_to_submit(&state);
+    serde_json::to_string(&ready).map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+#[pyfunction]
+fn order_graph_record_submit_attempt_json(state_json: &str, cmd_json: &str) -> PyResult<String> {
+    let state: maxfolio_engine::OrderGraphState = serde_json::from_str(state_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid order graph state JSON: {e}")))?;
+    let cmd: OrderGraphSubmitAttemptInput = serde_json::from_str(cmd_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid submit attempt JSON: {e}")))?;
+    let (next, changed) = maxfolio_engine::record_submit_attempt(
+        &state,
+        &cmd.client_order_id,
+        &cmd.idempotency_key,
+        cmd.fence_token,
+        cmd.at,
+    )
+    .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    graph_step_json(next, changed)
+}
+
+#[pyfunction]
+fn order_graph_record_submit_ack_json(state_json: &str, cmd_json: &str) -> PyResult<String> {
+    let state: maxfolio_engine::OrderGraphState = serde_json::from_str(state_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid order graph state JSON: {e}")))?;
+    let cmd: OrderGraphSubmitAckInput = serde_json::from_str(cmd_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid submit ack JSON: {e}")))?;
+    let (next, changed) = maxfolio_engine::record_submit_ack(&state, &cmd.ack, cmd.fence_token)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    graph_step_json(next, changed)
+}
+
+#[pyfunction]
+fn order_graph_apply_fill_json(state_json: &str, cmd_json: &str) -> PyResult<String> {
+    let state: maxfolio_engine::OrderGraphState = serde_json::from_str(state_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid order graph state JSON: {e}")))?;
+    let cmd: OrderGraphFillInput = serde_json::from_str(cmd_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid fill command JSON: {e}")))?;
+    let (next, changed) = maxfolio_engine::apply_graph_fill(&state, &cmd.fill, cmd.fence_token)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    graph_step_json(next, changed)
+}
+
+#[pyfunction]
+fn order_graph_request_cancel_json(state_json: &str, cmd_json: &str) -> PyResult<String> {
+    let state: maxfolio_engine::OrderGraphState = serde_json::from_str(state_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid order graph state JSON: {e}")))?;
+    let cmd: OrderGraphCancelInput = serde_json::from_str(cmd_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid cancel command JSON: {e}")))?;
+    let (next, changed) = maxfolio_engine::request_graph_cancel(
+        &state,
+        &cmd.client_order_id,
+        cmd.cancel_id,
+        &cmd.idempotency_key,
+        cmd.fence_token,
+        cmd.at,
+    )
+    .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    graph_step_json(next, changed)
+}
+
+#[pyfunction]
+fn order_graph_confirm_cancel_json(state_json: &str, cmd_json: &str) -> PyResult<String> {
+    let state: maxfolio_engine::OrderGraphState = serde_json::from_str(state_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid order graph state JSON: {e}")))?;
+    let cmd: OrderGraphCancelInput = serde_json::from_str(cmd_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid confirm cancel command JSON: {e}")))?;
+    let (next, changed) = maxfolio_engine::confirm_graph_cancel(
+        &state,
+        &cmd.client_order_id,
+        cmd.cancel_id,
+        &cmd.idempotency_key,
+        cmd.fence_token,
+        cmd.at,
+    )
+    .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    graph_step_json(next, changed)
+}
+
+#[pyfunction]
+fn order_graph_reconcile_unknown_json(state_json: &str, cmd_json: &str) -> PyResult<String> {
+    let state: maxfolio_engine::OrderGraphState = serde_json::from_str(state_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid order graph state JSON: {e}")))?;
+    let cmd: OrderGraphReconcileInput = serde_json::from_str(cmd_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid reconcile command JSON: {e}")))?;
+    let (next, changed) = maxfolio_engine::reconcile_unknown_order(
+        &state,
+        &cmd.broker_snapshot,
+        &cmd.idempotency_key,
+        cmd.fence_token,
+        cmd.at,
+    )
+    .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    graph_step_json(next, changed)
+}
+
+#[pyfunction]
+fn order_graph_propose_replan_json(state_json: &str, cmd_json: &str) -> PyResult<String> {
+    let state: maxfolio_engine::OrderGraphState = serde_json::from_str(state_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid order graph state JSON: {e}")))?;
+    let cmd: OrderGraphReplanInput = serde_json::from_str(cmd_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid replan command JSON: {e}")))?;
+    let proposal =
+        maxfolio_engine::propose_remainder_replan(&state, cmd.fence_token, cmd.next_version)
+            .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    serde_json::to_string(&proposal).map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+#[pyfunction]
+fn run_order_graph_dst_json(config_json: &str) -> PyResult<String> {
+    let config: maxfolio_simulation::OrderGraphDstConfig = serde_json::from_str(config_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid order graph DST config JSON: {e}")))?;
+    let report = maxfolio_simulation::run_order_graph_dst(&config)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    serde_json::to_string(&report).map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
 #[pymodule]
 fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("VERSION", maxfolio_domain::VERSION)?;
@@ -2969,5 +3178,15 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(consolidate_intentions_json, m)?)?;
     m.add_function(wrap_pyfunction!(compute_authorization_policy_hash_json, m)?)?;
     m.add_function(wrap_pyfunction!(evaluate_plan_authorization_json, m)?)?;
+    m.add_function(wrap_pyfunction!(order_graph_create_json, m)?)?;
+    m.add_function(wrap_pyfunction!(order_graph_ready_to_submit_json, m)?)?;
+    m.add_function(wrap_pyfunction!(order_graph_record_submit_attempt_json, m)?)?;
+    m.add_function(wrap_pyfunction!(order_graph_record_submit_ack_json, m)?)?;
+    m.add_function(wrap_pyfunction!(order_graph_apply_fill_json, m)?)?;
+    m.add_function(wrap_pyfunction!(order_graph_request_cancel_json, m)?)?;
+    m.add_function(wrap_pyfunction!(order_graph_confirm_cancel_json, m)?)?;
+    m.add_function(wrap_pyfunction!(order_graph_reconcile_unknown_json, m)?)?;
+    m.add_function(wrap_pyfunction!(order_graph_propose_replan_json, m)?)?;
+    m.add_function(wrap_pyfunction!(run_order_graph_dst_json, m)?)?;
     Ok(())
 }

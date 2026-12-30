@@ -9,6 +9,7 @@ pub mod dag;
 pub mod intent_consolidation;
 #[cfg(kani)]
 pub mod kani_proofs;
+pub mod order_graph;
 pub mod plan_authorization;
 pub mod port;
 pub mod provider;
@@ -47,6 +48,14 @@ pub use intent_consolidation::{
     RebalanceSolver, RejectionReason, RiskEstimateSummary, RiskMetricModel, SleeveContribution,
     SleeveIntentInput, SleeveRawOrderIntent, SleeveTargetWeight, TaxEstimateSummary, TaxLotInput,
     consolidate_intentions, validate_request,
+};
+pub use order_graph::{
+    GraphEvent, GraphStatus, ORDER_GRAPH_SCHEMA_VERSION, OrderGraphId, OrderGraphNode,
+    OrderGraphState, OrderReservation, RemainderReplanProposal, ReservationKind, ReservationState,
+    ReservationTotals, apply_graph_fill, confirm_graph_cancel, create_order_graph,
+    graph_reservation_summary, is_graph_replan_allowed, is_order_retry_allowed,
+    is_reservation_conserved, propose_remainder_replan, ready_to_submit, reconcile_unknown_order,
+    record_submit_ack, record_submit_attempt, request_graph_cancel,
 };
 pub use plan_authorization::{
     AuthorizationPolicy, AuthorizationPrecedence, AuthorizationRefusal, ExchangeSessionInput,

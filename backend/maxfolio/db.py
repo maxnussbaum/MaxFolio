@@ -4507,6 +4507,106 @@ class PlanAuthorizationEvaluationRecord(Base):
     )
 
 
+class OrderGraphRecord(Base):
+    """Durable multi-order execution graph state (M10b)."""
+
+    __tablename__ = "order_graphs"
+    __table_args__: tuple[CheckConstraint | Index, ...] = (
+        CheckConstraint(
+            "environment IN ('research', 'simulated', 'shadow', 'live')",
+            name="ck_order_graphs_environment",
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'running', 'blocked_unknown', 'partially_complete', 'reconciled', 'completed')",
+            name="ck_order_graphs_status",
+        ),
+        CheckConstraint(
+            "plan_version >= 1",
+            name="ck_order_graphs_plan_version_pos",
+        ),
+        CheckConstraint(
+            "fencing_token >= 1",
+            name="ck_order_graphs_fencing_token_pos",
+        ),
+        Index("ix_order_graphs_account_id", "account_id"),
+        Index("ix_order_graphs_environment", "environment"),
+        Index("ix_order_graphs_plan_hash", "plan_hash"),
+        Index("ix_order_graphs_plan_authorization_id", "plan_authorization_id"),
+    )
+
+    graph_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    parent_graph_id: Mapped[str | None] = mapped_column(
+        String(128),
+        ForeignKey("order_graphs.graph_id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    plan_authorization_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey(
+            "plan_authorization_evaluations.authorization_id",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+    plan_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    plan_version: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    environment: Mapped[str] = mapped_column(String(32), nullable=False)
+    account_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    fencing_token: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    state_payload: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"),
+        nullable=False,
+    )
+    replan_proposal: Mapped[dict[str, object] | None] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class OrderGraphEventRecord(Base):
+    """Append-only deduplicated event log for durable order graphs (M10b)."""
+
+    __tablename__ = "order_graph_events"
+    __table_args__: tuple[UniqueConstraint | Index, ...] = (
+        UniqueConstraint(
+            "graph_id",
+            "idempotency_key",
+            name="uq_order_graph_events_graph_idem",
+        ),
+        UniqueConstraint(
+            "graph_id",
+            "seq",
+            name="uq_order_graph_events_graph_seq",
+        ),
+        Index("ix_order_graph_events_graph_id", "graph_id"),
+    )
+
+    event_id: Mapped[str] = mapped_column(String(192), primary_key=True)
+    graph_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("order_graphs.graph_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    seq: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(192), nullable=False)
+    event_kind: Mapped[str] = mapped_column(String(64), nullable=False)
+    client_order_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    payload: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"),
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)
