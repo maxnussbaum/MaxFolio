@@ -504,20 +504,24 @@ proptest! {
         revoked in any::<bool>(),
         preclearance in any::<bool>(),
     ) {
-        if let Ok(mut req) = base_request() {
-            req.global_stop_active = global_stop;
-            req.environment_stop_active = env_stop;
-            req.approval_revoked = revoked;
-            req.preclearance_granted = preclearance;
-            if let Ok(verdict) = evaluate_plan_authorization(&req) {
-                if global_stop || env_stop || revoked || !preclearance {
-                    prop_assert!(!verdict.authorized);
-                    prop_assert!(verdict.manual_export.is_none());
-                } else {
-                    prop_assert!(verdict.authorized);
-                    prop_assert!(verdict.manual_export.is_some());
-                }
-            }
+        let mut req = match base_request() {
+            Ok(r) => r,
+            Err(e) => return Err(TestCaseError::fail(format!("base_request failed: {e}"))),
+        };
+        req.global_stop_active = global_stop;
+        req.environment_stop_active = env_stop;
+        req.approval_revoked = revoked;
+        req.preclearance_granted = preclearance;
+        let verdict = match evaluate_plan_authorization(&req) {
+            Ok(v) => v,
+            Err(e) => return Err(TestCaseError::fail(format!("evaluate_plan_authorization failed: {e}"))),
+        };
+        if global_stop || env_stop || revoked || !preclearance {
+            prop_assert!(!verdict.authorized);
+            prop_assert!(verdict.manual_export.is_none());
+        } else {
+            prop_assert!(verdict.authorized);
+            prop_assert!(verdict.manual_export.is_some());
         }
     }
 }

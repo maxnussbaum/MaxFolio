@@ -203,7 +203,7 @@ export function PlanAuthorizationSection() {
   return (
     <WidgetCard
       title="Plan Authorization Gate (M10a)"
-      description="Fail-closed approval binding, price freshness, cash-only, protected assets, preclearance, exchange session, and emergency stops"
+      description="Fail-closed approval binding, policy controls, and emergency stops (UI form evaluates do_nothing plans; executable orders are evaluated via the API pending M10b order-entry UI)"
     >
       <div className="flex flex-col gap-4">
         <div className="grid gap-3 md:grid-cols-3">
@@ -376,8 +376,8 @@ export function PlanAuthorizationSection() {
             </div>
             {verdict.refusals.length > 0 ? (
               <ul className="flex flex-col gap-1">
-                {verdict.refusals.map((r: AuthorizationRefusalDTO) => (
-                  <li key={`${r.precedence}-${r.code}-${r.instrument_id ?? 'plan'}`}>
+                {verdict.refusals.map((r: AuthorizationRefusalDTO, idx: number) => (
+                  <li key={`${r.precedence}-${r.code}-${r.instrument_id ?? 'plan'}-${String(idx)}`}>
                     <Badge variant="danger">{r.precedence}</Badge>{' '}
                     <span className="font-mono">{r.code}</span> ({r.requirement_id}):{' '}
                     {r.message}

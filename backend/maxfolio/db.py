@@ -4400,7 +4400,7 @@ class PlanApprovalRecord(Base):
     """Append-only immutable plan approval record (M10a, Q162, Q169, Q172)."""
 
     __tablename__ = "plan_approvals"
-    __table_args__ = (
+    __table_args__: tuple[CheckConstraint, ...] = (
         CheckConstraint(
             "environment IN ('research', 'simulated', 'shadow', 'live')",
             name="ck_plan_approvals_environment",
@@ -4438,7 +4438,7 @@ class PlanApprovalRevocationRecord(Base):
     """Append-only revocation event linked to an immutable plan approval (M10a)."""
 
     __tablename__ = "plan_approval_revocations"
-    __table_args__ = (
+    __table_args__: tuple[UniqueConstraint, ...] = (
         UniqueConstraint(
             "approval_id",
             name="uq_plan_approval_revocations_approval_id",
@@ -4462,7 +4462,7 @@ class PlanAuthorizationEvaluationRecord(Base):
     """Append-only audit record of every plan authorization evaluation (M10a)."""
 
     __tablename__ = "plan_authorization_evaluations"
-    __table_args__ = (
+    __table_args__: tuple[CheckConstraint, ...] = (
         CheckConstraint(
             "environment IN ('research', 'simulated', 'shadow', 'live')",
             name="ck_plan_auth_eval_environment",

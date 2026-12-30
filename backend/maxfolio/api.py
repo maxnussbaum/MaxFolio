@@ -4912,6 +4912,7 @@ def issue_plan_approval_route(
     responses={
         404: {"description": "Plan approval not found"},
         409: {"description": "Conflicting revocation_id"},
+        422: {"description": "Invalid revocation timestamp"},
         503: {"description": "Persistence unavailable"},
     },
 )
@@ -4922,12 +4923,15 @@ def revoke_plan_approval_route(
     try:
         with Session(engine()) as session:
             result = revoke_plan_approval(session, approval_id, req)
+            # Commit outer transaction; service layer uses savepoints for idempotent retries.
             session.commit()
             return result
     except PlanApprovalNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
     except PlanApprovalConflictError as exc:
         raise HTTPException(409, str(exc)) from exc
+    except PlanAuthorizationError as exc:
+        raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
 

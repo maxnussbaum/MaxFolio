@@ -300,16 +300,18 @@ class PlanAuthorizationSummaryDTO(BaseModel):
 
 
 def compute_policy_hash(policy: AuthorizationPolicyDTO) -> str:
-    import maxfolio_native
-
     try:
+        import maxfolio_native
+
         return str(
             maxfolio_native.compute_authorization_policy_hash_json(
                 json.dumps(policy.model_dump(mode="json"))
             )
         )
-    except ValueError as exc:
-        raise PlanAuthorizationError(str(exc)) from exc
+    except Exception as exc:
+        raise PlanAuthorizationError(
+            f"failed to compute authorization policy hash: {exc}"
+        ) from exc
 
 
 def _approval_to_dto(
@@ -421,6 +423,13 @@ def revoke_plan_approval(
         return _approval_to_dto(row, existing_rev)
 
     rev_ts = _parse_utc(req.revoked_at)
+    approved_at_utc = (
+        row.approved_at.replace(tzinfo=UTC)
+        if row.approved_at.tzinfo is None
+        else row.approved_at.astimezone(UTC)
+    )
+    if rev_ts <= approved_at_utc:
+        raise PlanAuthorizationError("revoked_at must be strictly after approved_at")
     rev = PlanApprovalRevocationRecord(
         revocation_id=req.revocation_id,
         approval_id=approval_id,
@@ -471,8 +480,6 @@ def list_plan_approvals(session: Session, *, limit: int = 50) -> list[PlanApprov
 def authorize_plan(
     session: Session, req: AuthorizePlanRequestDTO
 ) -> PlanAuthorizationVerdictDTO:
-    import maxfolio_native
-
     # Fail closed: require a persisted consolidation run matching hash, env, and account.
     cons = session.get(IntentionConsolidationRunRecord, req.consolidation_id)
     if cons is None:
@@ -523,6 +530,7 @@ def authorize_plan(
             }
 
     buckets = req.balance_buckets.model_dump(mode="json")
+    # Rust BalanceBuckets requires native_amount; default omitted values to settled_cash.
     if buckets.get("native_amount") is None:
         buckets["native_amount"] = req.balance_buckets.settled_cash
 
@@ -555,11 +563,15 @@ def authorize_plan(
     }
 
     try:
+        import maxfolio_native
+
         raw_verdict = maxfolio_native.evaluate_plan_authorization_json(
             json.dumps(rust_request)
         )
         verdict = PlanAuthorizationVerdictDTO.model_validate(json.loads(raw_verdict))
     except (ValueError, ValidationError) as exc:
+        raise PlanAuthorizationError(f"plan authorization failed: {exc}") from exc
+    except Exception as exc:
         raise PlanAuthorizationError(f"plan authorization failed: {exc}") from exc
 
     record = PlanAuthorizationEvaluationRecord(
