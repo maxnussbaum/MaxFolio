@@ -344,6 +344,138 @@ export interface AlertPolicyInputDTO {
   quiet_hours_start_utc?: number;
 }
 
+export type AllocationTemplateRecordResponseFormat = typeof AllocationTemplateRecordResponseFormat[keyof typeof AllocationTemplateRecordResponseFormat];
+
+
+export const AllocationTemplateRecordResponseFormat = {
+  toml: 'toml',
+  json: 'json',
+  yaml: 'yaml',
+} as const;
+
+export interface WeightInput {
+  scale: number;
+  value: string;
+}
+
+export type TargetExposureResponseKind = typeof TargetExposureResponseKind[keyof typeof TargetExposureResponseKind];
+
+
+export const TargetExposureResponseKind = {
+  instrument: 'instrument',
+  cash_reserve: 'cash_reserve',
+  role: 'role',
+} as const;
+
+export interface TargetExposureResponse {
+  instrument_class?: string | null;
+  key: string;
+  kind: TargetExposureResponseKind;
+  role?: string | null;
+  source_node_ids: string[];
+  weight: WeightInput;
+}
+
+export type CompiledAllocationTreeResponseRoundingPolicy = { [key: string]: unknown };
+
+export interface CompiledAllocationTreeResponse {
+  cash_buffer_weight?: WeightInput | null;
+  cloned_from_hash?: string | null;
+  cloned_from_template_id?: string | null;
+  cloned_from_version?: string | null;
+  content_hash: string;
+  effective_scale: number;
+  exposures: TargetExposureResponse[];
+  is_synthetic_template: boolean;
+  look_through_exposures?: TargetExposureResponse[] | null;
+  max_depth: number;
+  rounding_policy: CompiledAllocationTreeResponseRoundingPolicy;
+  sleeve_default: boolean;
+  template_id: string;
+  unbound_roles: string[];
+  version: string;
+}
+
+export interface AllocationTemplateRecordResponse {
+  cloned_from_hash?: string | null;
+  cloned_from_template_id?: string | null;
+  cloned_from_version?: string | null;
+  compiled: CompiledAllocationTreeResponse;
+  content_hash: string;
+  created_at: string;
+  format: AllocationTemplateRecordResponseFormat;
+  id: string;
+  is_synthetic_template: boolean;
+  name: string;
+  provenance_source: string;
+  template_id: string;
+  version: string;
+}
+
+export type AllocationTreeCloneRequestOverrideChildren = { [key: string]: unknown }[] | null;
+
+export type AllocationTreeCloneRequestSourceFormat = typeof AllocationTreeCloneRequestSourceFormat[keyof typeof AllocationTreeCloneRequestSourceFormat];
+
+
+export const AllocationTreeCloneRequestSourceFormat = {
+  toml: 'toml',
+  json: 'json',
+  yaml: 'yaml',
+} as const;
+
+export interface AllocationTreeCloneRequest {
+  new_name?: string | null;
+  new_template_id: string;
+  new_version: string;
+  override_children?: AllocationTreeCloneRequestOverrideChildren;
+  persist?: boolean;
+  source_format?: AllocationTreeCloneRequestSourceFormat;
+  source_raw?: string | null;
+  source_template_id?: string | null;
+  source_version?: string | null;
+}
+
+export type AllocationTreeCompileRequestFormat = typeof AllocationTreeCompileRequestFormat[keyof typeof AllocationTreeCompileRequestFormat];
+
+
+export const AllocationTreeCompileRequestFormat = {
+  toml: 'toml',
+  json: 'json',
+  yaml: 'yaml',
+} as const;
+
+export type AllocationTreeCompileRequestLookThrough = {[key: string]: [string, WeightInput][]} | null;
+
+export interface RoleBindingInput {
+  instrument_class: string;
+  symbol: string;
+}
+
+export type AllocationTreeCompileRequestRoleBindings = {[key: string]: RoleBindingInput} | null;
+
+export type TreeRoundingPolicyInputKind = typeof TreeRoundingPolicyInputKind[keyof typeof TreeRoundingPolicyInputKind];
+
+
+export const TreeRoundingPolicyInputKind = {
+  exact: 'exact',
+  largest_remainder: 'largest_remainder',
+} as const;
+
+export interface TreeRoundingPolicyInput {
+  kind?: TreeRoundingPolicyInputKind;
+  target_scale?: number | null;
+}
+
+export interface AllocationTreeCompileRequest {
+  format?: AllocationTreeCompileRequestFormat;
+  look_through?: AllocationTreeCompileRequestLookThrough;
+  max_depth?: number;
+  persist?: boolean;
+  raw: string;
+  role_bindings?: AllocationTreeCompileRequestRoleBindings;
+  rounding?: TreeRoundingPolicyInput | null;
+}
+
 export type AppendPositionEventRequestEnvironment = typeof AppendPositionEventRequestEnvironment[keyof typeof AppendPositionEventRequestEnvironment];
 
 
@@ -4980,6 +5112,7 @@ export type StrategyDslCompileRequestFormat = typeof StrategyDslCompileRequestFo
 export const StrategyDslCompileRequestFormat = {
   toml: 'toml',
   json: 'json',
+  yaml: 'yaml',
 } as const;
 
 export type StrategyDslCompileRequestGrantedCapabilities = { [key: string]: unknown } | null;
@@ -9614,6 +9747,496 @@ export function useListAccountTransactions<TData = Awaited<ReturnType<typeof lis
   const queryOptions = getListAccountTransactionsQueryOptions(accountId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAccountTransactions>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listAllocationTemplatesResponse200 = {
+  data: AllocationTemplateRecordResponse[]
+  status: 200
+}
+
+export type listAllocationTemplatesResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listAllocationTemplatesResponseSuccess = (listAllocationTemplatesResponse200) & {
+  headers: Headers;
+};
+export type listAllocationTemplatesResponseError = (listAllocationTemplatesResponse503) & {
+  headers: Headers;
+};
+
+export type listAllocationTemplatesResponse = (listAllocationTemplatesResponseSuccess | listAllocationTemplatesResponseError)
+
+export const getListAllocationTemplatesUrl = () => {
+
+
+
+
+  return `/api/v1/allocation-templates`
+}
+
+/**
+ * @summary List Allocation Templates Route
+ */
+export const listAllocationTemplates = async ( options?: RequestInit): Promise<listAllocationTemplatesResponse> => {
+
+  const res = await fetch(getListAllocationTemplatesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listAllocationTemplatesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listAllocationTemplatesResponse
+}
+
+
+
+
+
+export const getListAllocationTemplatesQueryKey = () => {
+    const queryKey = [
+    `/api/v1/allocation-templates`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAllocationTemplates>>, void>;
+    }
+
+
+export const getListAllocationTemplatesQueryOptions = <TData = Awaited<ReturnType<typeof listAllocationTemplates>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllocationTemplates>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAllocationTemplatesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAllocationTemplates>>> = ({ signal }) => listAllocationTemplates({ ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAllocationTemplates>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAllocationTemplates>>, TError> }
+}
+
+export type ListAllocationTemplatesQueryResult = NonNullable<Awaited<ReturnType<typeof listAllocationTemplates>>>
+export type ListAllocationTemplatesQueryError = void
+
+
+/** @summary List Allocation Templates Route */
+export function useListAllocationTemplates<TData = Awaited<ReturnType<typeof listAllocationTemplates>>, TError = void>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllocationTemplates>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAllocationTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof listAllocationTemplates>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAllocationTemplates>>, TError> }
+/** @summary List Allocation Templates Route */
+export function useListAllocationTemplates<TData = Awaited<ReturnType<typeof listAllocationTemplates>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllocationTemplates>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAllocationTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof listAllocationTemplates>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAllocationTemplates>>, TError> }
+/** @summary List Allocation Templates Route */
+export function useListAllocationTemplates<TData = Awaited<ReturnType<typeof listAllocationTemplates>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllocationTemplates>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAllocationTemplates>>, TError> }
+/** @summary List Allocation Templates Route */
+export function useListAllocationTemplates<TData = Awaited<ReturnType<typeof listAllocationTemplates>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllocationTemplates>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAllocationTemplates>>, TError> } {
+
+  const queryOptions = getListAllocationTemplatesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAllocationTemplates>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type cloneAllocationTemplateResponse200 = {
+  data: AllocationTemplateRecordResponse
+  status: 200
+}
+
+export type cloneAllocationTemplateResponse409 = {
+  data: void
+  status: 409
+}
+
+export type cloneAllocationTemplateResponse422 = {
+  data: void
+  status: 422
+}
+
+export type cloneAllocationTemplateResponse503 = {
+  data: void
+  status: 503
+}
+
+export type cloneAllocationTemplateResponseSuccess = (cloneAllocationTemplateResponse200) & {
+  headers: Headers;
+};
+export type cloneAllocationTemplateResponseError = (cloneAllocationTemplateResponse409 | cloneAllocationTemplateResponse422 | cloneAllocationTemplateResponse503) & {
+  headers: Headers;
+};
+
+export type cloneAllocationTemplateResponse = (cloneAllocationTemplateResponseSuccess | cloneAllocationTemplateResponseError)
+
+export const getCloneAllocationTemplateUrl = () => {
+
+
+
+
+  return `/api/v1/allocation-templates/clone`
+}
+
+/**
+ * @summary Clone Allocation Template Route
+ */
+export const cloneAllocationTemplate = async (allocationTreeCloneRequest: AllocationTreeCloneRequest, options?: RequestInit): Promise<cloneAllocationTemplateResponse> => {
+
+  const res = await fetch(getCloneAllocationTemplateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(allocationTreeCloneRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: cloneAllocationTemplateResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as cloneAllocationTemplateResponse
+}
+
+
+
+
+
+export const getCloneAllocationTemplateMutationKey = () => ['cloneAllocationTemplate'] as const;
+
+export const getCloneAllocationTemplateMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cloneAllocationTemplate>>, TError,CloneAllocationTemplateMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof cloneAllocationTemplate>>, TError,CloneAllocationTemplateMutationVariables, TContext> => {
+
+const mutationKey = getCloneAllocationTemplateMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cloneAllocationTemplate>>, CloneAllocationTemplateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  cloneAllocationTemplate(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CloneAllocationTemplateMutationResult = NonNullable<Awaited<ReturnType<typeof cloneAllocationTemplate>>>
+    export type CloneAllocationTemplateMutationBody = AllocationTreeCloneRequest
+    export type CloneAllocationTemplateMutationError = void
+    export type CloneAllocationTemplateMutationVariables = {data: AllocationTreeCloneRequest}
+
+    /** @summary Clone Allocation Template Route */
+export const useCloneAllocationTemplate = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cloneAllocationTemplate>>, TError,CloneAllocationTemplateMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cloneAllocationTemplate>>,
+        TError,
+        CloneAllocationTemplateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCloneAllocationTemplateMutationOptions(options), queryClient);
+    }
+
+export type compileAllocationTemplateResponse200 = {
+  data: CompiledAllocationTreeResponse
+  status: 200
+}
+
+export type compileAllocationTemplateResponse409 = {
+  data: void
+  status: 409
+}
+
+export type compileAllocationTemplateResponse422 = {
+  data: void
+  status: 422
+}
+
+export type compileAllocationTemplateResponse503 = {
+  data: void
+  status: 503
+}
+
+export type compileAllocationTemplateResponseSuccess = (compileAllocationTemplateResponse200) & {
+  headers: Headers;
+};
+export type compileAllocationTemplateResponseError = (compileAllocationTemplateResponse409 | compileAllocationTemplateResponse422 | compileAllocationTemplateResponse503) & {
+  headers: Headers;
+};
+
+export type compileAllocationTemplateResponse = (compileAllocationTemplateResponseSuccess | compileAllocationTemplateResponseError)
+
+export const getCompileAllocationTemplateUrl = () => {
+
+
+
+
+  return `/api/v1/allocation-templates/compile`
+}
+
+/**
+ * @summary Compile Allocation Template Route
+ */
+export const compileAllocationTemplate = async (allocationTreeCompileRequest: AllocationTreeCompileRequest, options?: RequestInit): Promise<compileAllocationTemplateResponse> => {
+
+  const res = await fetch(getCompileAllocationTemplateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(allocationTreeCompileRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: compileAllocationTemplateResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as compileAllocationTemplateResponse
+}
+
+
+
+
+
+export const getCompileAllocationTemplateMutationKey = () => ['compileAllocationTemplate'] as const;
+
+export const getCompileAllocationTemplateMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof compileAllocationTemplate>>, TError,CompileAllocationTemplateMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof compileAllocationTemplate>>, TError,CompileAllocationTemplateMutationVariables, TContext> => {
+
+const mutationKey = getCompileAllocationTemplateMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof compileAllocationTemplate>>, CompileAllocationTemplateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  compileAllocationTemplate(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompileAllocationTemplateMutationResult = NonNullable<Awaited<ReturnType<typeof compileAllocationTemplate>>>
+    export type CompileAllocationTemplateMutationBody = AllocationTreeCompileRequest
+    export type CompileAllocationTemplateMutationError = void
+    export type CompileAllocationTemplateMutationVariables = {data: AllocationTreeCompileRequest}
+
+    /** @summary Compile Allocation Template Route */
+export const useCompileAllocationTemplate = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof compileAllocationTemplate>>, TError,CompileAllocationTemplateMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof compileAllocationTemplate>>,
+        TError,
+        CompileAllocationTemplateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompileAllocationTemplateMutationOptions(options), queryClient);
+    }
+
+export type getAllocationTemplateResponse200 = {
+  data: AllocationTemplateRecordResponse
+  status: 200
+}
+
+export type getAllocationTemplateResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getAllocationTemplateResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getAllocationTemplateResponse503 = {
+  data: void
+  status: 503
+}
+
+export type getAllocationTemplateResponseSuccess = (getAllocationTemplateResponse200) & {
+  headers: Headers;
+};
+export type getAllocationTemplateResponseError = (getAllocationTemplateResponse404 | getAllocationTemplateResponse422 | getAllocationTemplateResponse503) & {
+  headers: Headers;
+};
+
+export type getAllocationTemplateResponse = (getAllocationTemplateResponseSuccess | getAllocationTemplateResponseError)
+
+export const getGetAllocationTemplateUrl = (templateId: string,
+    version: string,) => {
+
+
+
+
+  return `/api/v1/allocation-templates/${templateId}/${version}`
+}
+
+/**
+ * @summary Get Allocation Template Route
+ */
+export const getAllocationTemplate = async (templateId: string,
+    version: string, options?: RequestInit): Promise<getAllocationTemplateResponse> => {
+
+  const res = await fetch(getGetAllocationTemplateUrl(templateId,version),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAllocationTemplateResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getAllocationTemplateResponse
+}
+
+
+
+
+
+export const getGetAllocationTemplateQueryKey = (templateId: string,
+    version: string,) => {
+    const queryKey = [
+    `/api/v1/allocation-templates/${templateId}/${version}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAllocationTemplate>>, void | HTTPValidationError>;
+    }
+
+
+export const getGetAllocationTemplateQueryOptions = <TData = Awaited<ReturnType<typeof getAllocationTemplate>>, TError = void | HTTPValidationError>(templateId: string,
+    version: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllocationTemplate>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAllocationTemplateQueryKey(templateId,version);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAllocationTemplate>>> = ({ signal }) => getAllocationTemplate(templateId,version, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: templateId !== null && templateId !== undefined && version !== null && version !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAllocationTemplate>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllocationTemplate>>, TError> }
+}
+
+export type GetAllocationTemplateQueryResult = NonNullable<Awaited<ReturnType<typeof getAllocationTemplate>>>
+export type GetAllocationTemplateQueryError = void | HTTPValidationError
+
+
+/** @summary Get Allocation Template Route */
+export function useGetAllocationTemplate<TData = Awaited<ReturnType<typeof getAllocationTemplate>>, TError = void | HTTPValidationError>(
+ templateId: string,
+    version: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllocationTemplate>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAllocationTemplate>>,
+          TError,
+          Awaited<ReturnType<typeof getAllocationTemplate>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllocationTemplate>>, TError> }
+/** @summary Get Allocation Template Route */
+export function useGetAllocationTemplate<TData = Awaited<ReturnType<typeof getAllocationTemplate>>, TError = void | HTTPValidationError>(
+ templateId: string,
+    version: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllocationTemplate>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAllocationTemplate>>,
+          TError,
+          Awaited<ReturnType<typeof getAllocationTemplate>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllocationTemplate>>, TError> }
+/** @summary Get Allocation Template Route */
+export function useGetAllocationTemplate<TData = Awaited<ReturnType<typeof getAllocationTemplate>>, TError = void | HTTPValidationError>(
+ templateId: string,
+    version: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllocationTemplate>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllocationTemplate>>, TError> }
+/** @summary Get Allocation Template Route */
+export function useGetAllocationTemplate<TData = Awaited<ReturnType<typeof getAllocationTemplate>>, TError = void | HTTPValidationError>(
+ templateId: string,
+    version: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllocationTemplate>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllocationTemplate>>, TError> } {
+
+  const queryOptions = getGetAllocationTemplateQueryOptions(templateId,version,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllocationTemplate>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

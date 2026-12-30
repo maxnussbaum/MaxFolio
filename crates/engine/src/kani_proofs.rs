@@ -381,4 +381,82 @@ mod proofs {
             assert!(!stale);
         }
     }
+
+    /// Bounded `u64` arithmetic model proof matching `FixedDecimal::checked_mul` scale-4 bounds
+    /// (avoids `rust_decimal`/heap CBMC state-space blowup per module header).
+    #[kani::proof]
+    fn kani_exact_weight_mul_bounded() {
+        let a: u64 = kani::any();
+        let b: u64 = kani::any();
+        kani::assume(a <= 10_000);
+        kani::assume(b <= 10_000);
+        let prod = a.checked_mul(b);
+        assert!(prod.is_some());
+        if let Some(p) = prod {
+            assert!(p <= 100_000_000);
+        }
+    }
+
+    #[kani::proof]
+    fn kani_largest_remainder_conserves_simplex() {
+        let a: u64 = kani::any();
+        let b: u64 = kani::any();
+        kani::assume(a <= 10_000);
+        kani::assume(b <= 10_000 - a);
+        let c: u64 = 10_000 - a - b;
+
+        // Target scale 2 (100 quanta) from scale 4 (10_000 quanta)
+        let fa = a / 100;
+        let fb = b / 100;
+        let fc = c / 100;
+        let ra = a % 100;
+        let rb = b % 100;
+        let rc = c % 100;
+        let floor_sum = fa + fb + fc;
+        assert!(floor_sum <= 100);
+        let residual = 100 - floor_sum;
+        assert!(residual <= 2);
+
+        let mut oa = fa;
+        let mut ob = fb;
+        let mut oc = fc;
+        if residual == 1 {
+            if ra >= rb && ra >= rc {
+                oa += 1;
+            } else if rb >= rc {
+                ob += 1;
+            } else {
+                oc += 1;
+            }
+        } else if residual == 2 {
+            if ra <= rb && ra <= rc {
+                ob += 1;
+                oc += 1;
+            } else if rb <= rc {
+                oa += 1;
+                oc += 1;
+            } else {
+                oa += 1;
+                ob += 1;
+            }
+        }
+        assert!(oa + ob + oc == 100);
+        assert!(oa <= 100 && ob <= 100 && oc <= 100);
+    }
+
+    #[kani::proof]
+    fn kani_parent_child_sum_conserved() {
+        let p1: u64 = kani::any();
+        let c1: u64 = kani::any();
+        let c2: u64 = kani::any();
+        kani::assume(p1 <= 100);
+        kani::assume(c1 <= 100);
+        kani::assume(c2 <= 100);
+        let p2: u64 = 100 - p1;
+        let leaf_1a = p1 * c1;
+        let leaf_1b = p1 * (100 - c1);
+        let leaf_2a = p2 * c2;
+        let leaf_2b = p2 * (100 - c2);
+        assert!(leaf_1a + leaf_1b + leaf_2a + leaf_2b == 10_000);
+    }
 }

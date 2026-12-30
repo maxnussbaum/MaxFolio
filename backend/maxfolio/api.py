@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -62,6 +62,17 @@ from .accounts import (
     upsert_position,
 )
 from .accounts import list_positions as list_account_positions
+from .allocation_templates import (
+    AllocationTemplateRecordResponse,
+    AllocationTreeCloneRequest,
+    AllocationTreeCompileRequest,
+    CompiledAllocationTreeResponse,
+    clone_allocation_template_payload,
+    compile_allocation_tree_payload,
+    get_allocation_template,
+    list_allocation_templates,
+    store_allocation_template,
+)
 from .calendars import (
     CalendarConflictError,
     CalendarError,
@@ -831,6 +842,100 @@ def compile_strategy_dsl_route(
         return store_strategy_dsl(compiled, req.format)
     except ConflictError as exc:
         raise HTTPException(409, str(exc)) from exc
+
+
+@app.post(
+    "/api/v1/allocation-templates/compile",
+    operation_id="compileAllocationTemplate",
+    responses={
+        409: {"description": "Template version already exists"},
+        422: {"description": "Validation or precision failure"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def compile_allocation_template_route(
+    req: AllocationTreeCompileRequest,
+) -> CompiledAllocationTreeResponse:
+    try:
+        compiled = compile_allocation_tree_payload(req)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if req.persist:
+        try:
+            with Session(engine()) as session:
+                store_allocation_template(
+                    session,
+                    raw_source=req.raw,
+                    fmt=req.format,
+                    name=compiled.template_id,
+                    provenance_source="api-compile",
+                    compiled=compiled,
+                )
+        except IntegrityError as exc:
+            raise HTTPException(409, "Template version already exists") from exc
+        except (KeyError, SQLAlchemyError) as exc:
+            raise HTTPException(503, "Persistence unavailable") from exc
+    return compiled
+
+
+@app.post(
+    "/api/v1/allocation-templates/clone",
+    operation_id="cloneAllocationTemplate",
+    responses={
+        409: {"description": "Template version already exists"},
+        422: {"description": "Validation or clone lineage failure"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def clone_allocation_template_route(
+    req: AllocationTreeCloneRequest,
+) -> AllocationTemplateRecordResponse:
+    try:
+        if req.persist or req.source_raw is None:
+            with Session(engine()) as session:
+                return clone_allocation_template_payload(session, req)
+        return clone_allocation_template_payload(None, req)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except IntegrityError as exc:
+        raise HTTPException(409, "Template version already exists") from exc
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/allocation-templates",
+    operation_id="listAllocationTemplates",
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def list_allocation_templates_route() -> list[AllocationTemplateRecordResponse]:
+    try:
+        with Session(engine()) as session:
+            return list_allocation_templates(session)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.get(
+    "/api/v1/allocation-templates/{template_id}/{version}",
+    operation_id="getAllocationTemplate",
+    responses={
+        404: {"description": "Template version not found"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def get_allocation_template_route(
+    template_id: Annotated[str, Path(min_length=1, max_length=128)],
+    version: Annotated[str, Path(min_length=1, max_length=64)],
+) -> AllocationTemplateRecordResponse:
+    try:
+        with Session(engine()) as session:
+            record = get_allocation_template(session, template_id, version)
+    except (KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+    if record is None:
+        raise HTTPException(404, "Allocation template version not found")
+    return record
 
 
 @app.post(

@@ -38,7 +38,7 @@ See ROADMAP.md for acceptance tests. Dependencies govern eligibility.
 | M08a | Onboard manual and direct accounts | P1 | verified-local | #40 | E12 | M03d, M05b, M07a |
 | M08b | Validate provider policies | P1 | verified-local | #41 | E12 | M08a |
 | M08c | Migrate historical accounts | P1 | planned | #42 | E12 | M08a |
-| M09a | Compile allocation trees | P1 | planned | #43 | E06 | M01c, M05b, M07a, M01d |
+| M09a | Compile allocation trees | P1 | verified-local | #43 | E06 | M01c, M05b, M07a, M01d |
 | M09b | Consolidate intentions | P1 | planned | #44 | E03 | M09a, M03c |
 | M10a | Authorize immutable plans | P1 | planned | #45 | E03 | M06b, M08b, M09b, M28a |
 | M10b | Coordinate durable order graphs | P1 | planned | #46 | E03 | M10a |

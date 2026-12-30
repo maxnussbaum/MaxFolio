@@ -1,0 +1,44 @@
+# Canonical role-based three-fund passive reference strategy (M09a, Q605, Q610, Q630, ADR 007).
+# Purely data-only and ticker-agnostic: no real or synthetic tickers, and no hardcoded accounts.
+# Personal ETF selections and account bindings live outside this public repository.
+
+schema_version = "1.0.0"
+template_id = "three_fund_passive"
+version = "1.0.0"
+name = "Three-Fund Passive (Role-Based)"
+is_synthetic_template = true
+sleeve_default = true
+provenance_source = "maxfolio-canonical-three-fund-reference"
+
+[[root_children]]
+node_id = "us_equity"
+label = "US Equity"
+[root_children.weight]
+value = "0.6000"
+scale = 4
+[root_children.node]
+kind = "role"
+role = "us_equity"
+description = "Broad US equity market exposure"
+
+[[root_children]]
+node_id = "intl_equity"
+label = "International Equity"
+[root_children.weight]
+value = "0.2000"
+scale = 4
+[root_children.node]
+kind = "role"
+role = "intl_equity"
+description = "Broad international (ex-US) equity market exposure"
+
+[[root_children]]
+node_id = "broad_bond"
+label = "Broad Bond"
+[root_children.weight]
+value = "0.2000"
+scale = 4
+[root_children.node]
+kind = "role"
+role = "broad_bond"
+description = "Broad investment-grade fixed income exposure"

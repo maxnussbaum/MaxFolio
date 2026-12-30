@@ -19,6 +19,7 @@ use crate::snapshot::Weight;
 pub enum DslFormat {
     Toml,
     Json,
+    Yaml,
 }
 
 /// Universe selector block in a Strategy DSL document.
@@ -166,14 +167,16 @@ pub fn compile_strategy_dsl(
     granted_caps: Option<&EnvironmentCapabilities>,
     mode: Option<ExecutionMode>,
 ) -> Result<CompiledStrategyIr, StrategyDslError> {
-    let doc: StrategyDslDocument = match format {
-        DslFormat::Toml => {
-            toml::from_str(raw).map_err(|e| StrategyDslError::ParseError(e.to_string()))?
-        }
-        DslFormat::Json => {
-            serde_json::from_str(raw).map_err(|e| StrategyDslError::ParseError(e.to_string()))?
-        }
-    };
+    let doc: StrategyDslDocument =
+        match format {
+            DslFormat::Toml => {
+                toml::from_str(raw).map_err(|e| StrategyDslError::ParseError(e.to_string()))?
+            }
+            DslFormat::Json => serde_json::from_str(raw)
+                .map_err(|e| StrategyDslError::ParseError(e.to_string()))?,
+            DslFormat::Yaml => serde_yaml_ng::from_str(raw)
+                .map_err(|e| StrategyDslError::ParseError(e.to_string()))?,
+        };
     compile_strategy_doc(doc, granted_caps, mode)
 }
 

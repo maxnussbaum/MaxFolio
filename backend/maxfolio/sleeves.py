@@ -20,7 +20,7 @@ ExecutionMode = Literal[
     "automated_live",
 ]
 RulePackFormat = Literal["toml", "json"]
-DslFormat = Literal["toml", "json"]
+DslFormat = Literal["toml", "json", "yaml"]
 
 
 class CanonicalPortfolioResponse(BaseModel):

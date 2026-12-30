@@ -496,3 +496,19 @@ def account_aggregate_json(
 def evaluate_provider_policy_json(
     payload_json: str,
 ) -> str: ...
+def compile_allocation_tree_json(
+    raw: str,
+    format: str,
+    role_bindings_json: str | None = None,
+    rounding_json: str | None = None,
+    max_depth: int = 8,
+    look_through_json: str | None = None,
+) -> str: ...
+def clone_allocation_template_json(
+    source_raw: str,
+    source_format: str,
+    new_template_id: str,
+    new_version: str,
+    new_name: str | None = None,
+    override_children_json: str | None = None,
+) -> str: ...

@@ -18,11 +18,12 @@ function renderShell(status = 'Offline') {
   )
 }
 
-test('no financial controls are enabled except Overview, Accounts, Markets, Operations and Settings', () => {
+test('no financial controls are enabled except Overview, Portfolio, Accounts, Markets, Operations and Settings', () => {
   renderShell()
   const nav = screen.getByRole('navigation', { name: 'Workspaces' })
-  expect(nav.querySelectorAll('button:disabled').length).toBe(7)
+  expect(nav.querySelectorAll('button:disabled').length).toBe(6)
   expect(screen.getByRole('button', { name: /Overview/i })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /02\s*Portfolio/i })).toBeTruthy()
   expect(screen.getByRole('button', { name: /Accounts/i })).toBeTruthy()
   expect(screen.getByRole('button', { name: /Operations/i })).toBeTruthy()
   expect(screen.getByRole('button', { name: /Markets/i })).toBeTruthy()
