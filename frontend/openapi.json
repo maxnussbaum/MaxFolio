@@ -23095,14 +23095,7 @@
             "description": "Conflicting revocation_id"
           },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "Invalid revocation timestamp"
           },
           "503": {
             "description": "Persistence unavailable"

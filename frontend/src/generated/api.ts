@@ -20977,7 +20977,7 @@ export type revokePlanApprovalResponse409 = {
 }
 
 export type revokePlanApprovalResponse422 = {
-  data: HTTPValidationError
+  data: void
   status: 422
 }
 
@@ -21031,7 +21031,7 @@ export const revokePlanApproval = async (approvalId: string,
 
 export const getRevokePlanApprovalMutationKey = () => ['revokePlanApproval'] as const;
 
-export const getRevokePlanApprovalMutationOptions = <TError = void | HTTPValidationError,
+export const getRevokePlanApprovalMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokePlanApproval>>, TError,RevokePlanApprovalMutationVariables, TContext>, fetch?: RequestInit}
 ): UseMutationOptions<Awaited<ReturnType<typeof revokePlanApproval>>, TError,RevokePlanApprovalMutationVariables, TContext> => {
 
@@ -21060,11 +21060,11 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
     export type RevokePlanApprovalMutationResult = NonNullable<Awaited<ReturnType<typeof revokePlanApproval>>>
     export type RevokePlanApprovalMutationBody = RevokePlanApprovalRequestDTO
-    export type RevokePlanApprovalMutationError = void | HTTPValidationError
+    export type RevokePlanApprovalMutationError = void
     export type RevokePlanApprovalMutationVariables = {approvalId: string;data: RevokePlanApprovalRequestDTO}
 
     /** @summary Revoke Plan Approval Route */
-export const useRevokePlanApproval = <TError = void | HTTPValidationError,
+export const useRevokePlanApproval = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokePlanApproval>>, TError,RevokePlanApprovalMutationVariables, TContext>, fetch?: RequestInit}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof revokePlanApproval>>,
