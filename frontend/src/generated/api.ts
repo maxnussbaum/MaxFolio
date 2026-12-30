@@ -10288,6 +10288,10 @@ export const getCheckCapabilitiesUrl = () => {
 }
 
 /**
+ * Evaluate the 7-dimension capability gate and persist an audit record fail-closed.
+ *
+ * Intentionally couples endpoint availability to audit persistence so compliance
+ * verdicts are never returned without an auditable database record.
  * @summary Check Capabilities
  */
 export const checkCapabilities = async (capabilityCheckRequest: CapabilityCheckRequest, options?: RequestInit): Promise<checkCapabilitiesResponse> => {
@@ -10346,7 +10350,13 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
     export type CheckCapabilitiesMutationError = HTTPValidationError
     export type CheckCapabilitiesMutationVariables = {data: CapabilityCheckRequest}
 
-    /** @summary Check Capabilities */
+    /**
+ * Evaluate the 7-dimension capability gate and persist an audit record fail-closed.
+ *
+ * Intentionally couples endpoint availability to audit persistence so compliance
+ * verdicts are never returned without an auditable database record.
+ * @summary Check Capabilities
+ */
 export const useCheckCapabilities = <TError = HTTPValidationError,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkCapabilities>>, TError,CheckCapabilitiesMutationVariables, TContext>, fetch?: RequestInit}
  , queryClient?: QueryClient): UseMutationResult<

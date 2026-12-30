@@ -16358,6 +16358,7 @@
     },
     "/api/v1/capabilities/check": {
       "post": {
+        "description": "Evaluate the 7-dimension capability gate and persist an audit record fail-closed.\n\nIntentionally couples endpoint availability to audit persistence so compliance\nverdicts are never returned without an auditable database record.",
         "operationId": "checkCapabilities",
         "requestBody": {
           "content": {
