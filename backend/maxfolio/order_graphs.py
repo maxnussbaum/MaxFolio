@@ -238,12 +238,12 @@ def _append_latest_event(
             graph_id=row.graph_id,
             seq=seq_val,
             idempotency_key=key_val,
-            event_kind=str(latest.get("kind", "")),
-            client_order_id=client_order_id
-            if isinstance(client_order_id, str)
-            else None,
+            event_kind=_require_str(latest, "kind"),
+            client_order_id=(
+                client_order_id if isinstance(client_order_id, str) else None
+            ),
             payload=dict(latest),
-            created_at=_parse_utc(str(latest.get("at", ""))),
+            created_at=_parse_utc(_require_str(latest, "at")),
         )
     )
 

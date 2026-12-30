@@ -975,6 +975,7 @@ class OrderGraphExecutionWorkflow:
             else:
                 self._completed_orders.append(order_id)
 
+        # Preserve "reconciled" when any order recovered from submitted_unknown for audit clarity.
         final_status = "reconciled" if self._unknown_orders else "completed"
         return {
             "graph_id": graph_id,
