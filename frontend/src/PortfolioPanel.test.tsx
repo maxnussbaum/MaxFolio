@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PortfolioPanel } from './PortfolioPanel'
+import { type AllocationTemplateRecordResponse } from './generated/api'
 
 const mockBaseTemplate = {
   id: 'atpl-1',
@@ -62,8 +63,6 @@ const mockBaseTemplate = {
 
 const mockRefetch = vi.fn().mockResolvedValue(undefined)
 const mockMutateAsync = vi.fn()
-
-import { type AllocationTemplateRecordResponse } from './generated/api'
 
 let mockQueryState: {
   data: { data: AllocationTemplateRecordResponse[]; status: number; headers: Headers } | undefined

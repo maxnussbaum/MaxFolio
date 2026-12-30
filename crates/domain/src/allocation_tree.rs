@@ -467,7 +467,7 @@ pub fn clone_allocation_template(
         provenance_source: source.provenance_source.clone(),
         declared_content_hash: None,
     };
-    let _ = validate_allocation_template(&cloned)?;
+    validate_allocation_template(&cloned)?;
     Ok(cloned)
 }
 

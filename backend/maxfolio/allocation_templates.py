@@ -445,6 +445,8 @@ def clone_allocation_template_payload(
     """Clones an allocation template into a new immutable version with pinned source hash."""
     import maxfolio_native
 
+    if req.persist and session is None:
+        raise ValueError("session is required when persist=True")
     source_raw = req.source_raw
     source_fmt = req.source_format
     if source_raw is None:
