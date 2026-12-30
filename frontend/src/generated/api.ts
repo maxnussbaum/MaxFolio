@@ -15036,7 +15036,7 @@ export type getConsolidationRunResponse404 = {
 }
 
 export type getConsolidationRunResponse422 = {
-  data: HTTPValidationError
+  data: void
   status: 422
 }
 
@@ -15091,11 +15091,11 @@ export const getGetConsolidationRunQueryKey = (consolidationId: string,) => {
     const queryKey = [
     `/api/v1/intentions/consolidations/${consolidationId}`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getConsolidationRun>>, void | HTTPValidationError>;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getConsolidationRun>>, void>;
     }
 
 
-export const getGetConsolidationRunQueryOptions = <TData = Awaited<ReturnType<typeof getConsolidationRun>>, TError = void | HTTPValidationError>(consolidationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsolidationRun>>, TError, TData>>, fetch?: RequestInit}
+export const getGetConsolidationRunQueryOptions = <TData = Awaited<ReturnType<typeof getConsolidationRun>>, TError = void>(consolidationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsolidationRun>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
@@ -15114,11 +15114,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type GetConsolidationRunQueryResult = NonNullable<Awaited<ReturnType<typeof getConsolidationRun>>>
-export type GetConsolidationRunQueryError = void | HTTPValidationError
+export type GetConsolidationRunQueryError = void
 
 
 /** @summary Get Consolidation Run Route */
-export function useGetConsolidationRun<TData = Awaited<ReturnType<typeof getConsolidationRun>>, TError = void | HTTPValidationError>(
+export function useGetConsolidationRun<TData = Awaited<ReturnType<typeof getConsolidationRun>>, TError = void>(
  consolidationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsolidationRun>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getConsolidationRun>>,
@@ -15129,7 +15129,7 @@ export function useGetConsolidationRun<TData = Awaited<ReturnType<typeof getCons
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConsolidationRun>>, TError> }
 /** @summary Get Consolidation Run Route */
-export function useGetConsolidationRun<TData = Awaited<ReturnType<typeof getConsolidationRun>>, TError = void | HTTPValidationError>(
+export function useGetConsolidationRun<TData = Awaited<ReturnType<typeof getConsolidationRun>>, TError = void>(
  consolidationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsolidationRun>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getConsolidationRun>>,
@@ -15140,12 +15140,12 @@ export function useGetConsolidationRun<TData = Awaited<ReturnType<typeof getCons
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConsolidationRun>>, TError> }
 /** @summary Get Consolidation Run Route */
-export function useGetConsolidationRun<TData = Awaited<ReturnType<typeof getConsolidationRun>>, TError = void | HTTPValidationError>(
+export function useGetConsolidationRun<TData = Awaited<ReturnType<typeof getConsolidationRun>>, TError = void>(
  consolidationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsolidationRun>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConsolidationRun>>, TError> }
 /** @summary Get Consolidation Run Route */
-export function useGetConsolidationRun<TData = Awaited<ReturnType<typeof getConsolidationRun>>, TError = void | HTTPValidationError>(
+export function useGetConsolidationRun<TData = Awaited<ReturnType<typeof getConsolidationRun>>, TError = void>(
  consolidationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsolidationRun>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConsolidationRun>>, TError> } {

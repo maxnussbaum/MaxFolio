@@ -6,7 +6,7 @@ import json
 from datetime import UTC, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -334,7 +334,10 @@ def run_intention_consolidation(
     except ValueError as exc:
         raise ConsolidationError(str(exc)) from exc
 
-    result = ConsolidationResultDTO.model_validate_json(raw_out)
+    try:
+        result = ConsolidationResultDTO.model_validate_json(raw_out)
+    except ValidationError as exc:
+        raise ConsolidationError(f"engine returned invalid result: {exc}") from exc
 
     if request.persist and session is not None:
         env, acct = _derive_scope_metadata(request)
@@ -349,7 +352,12 @@ def run_intention_consolidation(
                 raise ConsolidationConflictError(
                     f"consolidation_id {request.consolidation_id} already exists with different input/plan hash"
                 )
-            return ConsolidationResultDTO.model_validate(existing.result_payload)
+            try:
+                return ConsolidationResultDTO.model_validate(existing.result_payload)
+            except ValidationError as exc:
+                raise ConsolidationError(
+                    f"persisted consolidation result is invalid: {exc}"
+                ) from exc
 
         record = IntentionConsolidationRunRecord(
             consolidation_id=result.consolidation_id,
@@ -363,9 +371,8 @@ def run_intention_consolidation(
             created_at=datetime.now(UTC),
         )
         try:
-            with session.begin_nested():
-                session.add(record)
-                session.flush()
+            session.add(record)
+            session.flush()
             session.commit()
         except IntegrityError as exc:
             session.rollback()
@@ -381,7 +388,12 @@ def run_intention_consolidation(
                 raise ConsolidationConflictError(
                     f"consolidation_id {request.consolidation_id} already exists with different input/plan hash"
                 ) from exc
-            return ConsolidationResultDTO.model_validate(raced.result_payload)
+            try:
+                return ConsolidationResultDTO.model_validate(raced.result_payload)
+            except ValidationError as exc2:
+                raise ConsolidationError(
+                    f"persisted consolidation result is invalid: {exc2}"
+                ) from exc2
 
     return result
 
@@ -392,7 +404,10 @@ def list_consolidation_runs(
 ) -> list[ConsolidationRunSummaryDTO]:
     stmt = (
         select(IntentionConsolidationRunRecord)
-        .order_by(IntentionConsolidationRunRecord.created_at.desc())
+        .order_by(
+            IntentionConsolidationRunRecord.created_at.desc(),
+            IntentionConsolidationRunRecord.consolidation_id.desc(),
+        )
         .limit(max(1, min(limit, 200)))
     )
     rows = session.scalars(stmt).all()
@@ -419,4 +434,9 @@ def get_consolidation_run(
         raise ConsolidationNotFoundError(
             f"consolidation run not found: {consolidation_id}"
         )
-    return ConsolidationResultDTO.model_validate(row.result_payload)
+    try:
+        return ConsolidationResultDTO.model_validate(row.result_payload)
+    except ValidationError as exc:
+        raise ConsolidationError(
+            f"persisted consolidation result is invalid: {exc}"
+        ) from exc

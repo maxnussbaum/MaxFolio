@@ -4846,6 +4846,7 @@ def list_consolidation_runs_route(
     response_model=ConsolidationResultDTO,
     responses={
         404: {"description": "Consolidation run not found"},
+        422: {"description": "Persisted consolidation result is invalid"},
         503: {"description": "Persistence unavailable"},
     },
 )
@@ -4857,5 +4858,7 @@ def get_consolidation_run_route(
             return get_consolidation_run(session, consolidation_id)
     except ConsolidationNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
+    except ConsolidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc

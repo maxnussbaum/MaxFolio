@@ -51,7 +51,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - Exact fixed-point decimal precision preserved across Rust, Python, SQL, and TypeScript (no floats for money/quantities).
 - Strict typing with no `Any`, `cast`, or `# type: ignore` escapes unless narrowly justified and documented.
 - Keep React render paths and `useMemo` callbacks pure: read browser storage (`localStorage`/`sessionStorage`) only inside lazy `useState` initializers or `useEffect` (keyed on stable scalar identity strings, not object references).
-- API schema edits regenerated via `make api-generate` (never hand-edit generated files), apply explicit `Query()`/`Path()` and `Field(ge=..., le=...)` integer bounds matching PyO3 `u8`/`u16`/etc. signatures consistently on endpoint parameters/models, document all explicit HTTP error responses (e.g., `409`/`404`), and keep `scripts/openapi.py` importable without compiling `maxfolio_native`.
+- API schema edits regenerated via `make api-generate` (never hand-edit generated files), apply explicit `Query()`/`Path()` and `Field(ge=..., le=...)` integer bounds matching PyO3 `u8`/`u16`/etc. signatures consistently on endpoint parameters/models, include a deterministic unique tiebreaker (e.g., primary key) when ordering paginated list queries by timestamp, document all explicit HTTP error responses (e.g., `409`/`404`/`422`), and keep `scripts/openapi.py` importable without compiling `maxfolio_native`.
 
 ### 6. Tests & Documentation Accuracy
 - Do regression tests actually reproduce the defect (fail before fix, pass after) rather than only asserting happy paths?

@@ -1169,8 +1169,11 @@ fn estimate_tax_for_sells(
         let Some(quote) = ctx.quotes.get(&intent.instrument_id) else {
             continue;
         };
-        let lots =
-            select_lots_for_sale(sleeve, &intent.instrument_id, &ctx.request.limits.lot_method);
+        let lots = select_lots_for_sale(
+            sleeve,
+            &intent.instrument_id,
+            &ctx.request.limits.lot_method,
+        );
         if lots.is_empty() {
             continue;
         }

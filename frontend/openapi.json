@@ -19582,14 +19582,7 @@
             "description": "Consolidation run not found"
           },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "Persisted consolidation result is invalid"
           },
           "503": {
             "description": "Persistence unavailable"
