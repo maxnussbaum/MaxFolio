@@ -308,11 +308,13 @@ Evidence config/allocation_templates/three_fund_passive_v1.toml · crates/domain
 
 ### M09b · Consolidate intentions
 
-Strategies · P1 · L · **planned** · Issue #44 · Epics E03
+Strategies · P1 · L · **verified-local** · Issue #44 · Epics E03
 
 Compare feasible after-cost rebalances, explain rejected choices and net compatible virtual orders without breaking limits.
 
 Requires M09a, M03c. Decisions 32-38 56-59 66-71 137 611-616 621 667.
+
+Evidence formal/conflict_precedence.qnt · crates/engine/src/intent_consolidation.rs · crates/engine/src/kani_proofs.rs · crates/engine/tests/intent_consolidation_test.rs · native/src/lib.rs · migrations/versions/0024_intention_consolidation.py · backend/maxfolio/intent_consolidation.py · backend/maxfolio/api.py · frontend/src/IntentConsolidationSection.tsx · frontend/src/IntentConsolidationSection.test.tsx · tests/test_intent_consolidation.py
 
 ### M10a · Authorize immutable plans
 

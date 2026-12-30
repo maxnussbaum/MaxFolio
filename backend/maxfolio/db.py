@@ -4366,6 +4366,36 @@ class AllocationTemplateRecord(Base):
     )
 
 
+class IntentionConsolidationRunRecord(Base):
+    """Append-only intention consolidation run record (M09b)."""
+
+    __tablename__ = "intention_consolidation_runs"
+    __table_args__: tuple[Index, ...] = (
+        Index("ix_intention_consolidation_runs_environment", "environment"),
+        Index("ix_intention_consolidation_runs_account_id", "account_id"),
+        Index("ix_intention_consolidation_runs_input_hash", "input_hash"),
+        Index("ix_intention_consolidation_runs_plan_hash", "plan_hash"),
+    )
+
+    consolidation_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    environment: Mapped[str] = mapped_column(String(32), nullable=False)
+    account_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    selected_candidate: Mapped[str] = mapped_column(String(64), nullable=False)
+    input_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    plan_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    request_payload: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"),
+        nullable=False,
+    )
+    result_payload: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"),
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
 @cache
 def engine() -> Engine:
     return create_engine(os.environ["MAXFOLIO_DATABASE_URL"], pool_pre_ping=True)

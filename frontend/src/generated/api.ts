@@ -668,6 +668,24 @@ export interface ApproveDeploymentGateRequestDTO {
   confirmation_phrase: string;
 }
 
+export interface AssetRiskProfileDTO {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  instrument_id: string;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  tail_loss_bps_at_confidence: number;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  volatility_bps: number;
+}
+
 export interface AuthSessionDTO {
   client_label: string;
   created_at: string;
@@ -1111,6 +1129,187 @@ export interface CalendarSnapshotRecordDTO {
   timezone: string;
 }
 
+export type CandidateEvaluationDTOCandidateKind = typeof CandidateEvaluationDTOCandidateKind[keyof typeof CandidateEvaluationDTOCandidateKind];
+
+
+export const CandidateEvaluationDTOCandidateKind = {
+  do_nothing: 'do_nothing',
+  cash_only_deposit: 'cash_only_deposit',
+  drift_band_minimal_turnover: 'drift_band_minimal_turnover',
+  full_rebalance: 'full_rebalance',
+} as const;
+
+export type ConflictRecordDTOPrecedence = typeof ConflictRecordDTOPrecedence[keyof typeof ConflictRecordDTOPrecedence];
+
+
+export const ConflictRecordDTOPrecedence = {
+  compliance: 'compliance',
+  capability: 'capability',
+  emergency_stop: 'emergency_stop',
+  hard_risk: 'hard_risk',
+  cash_reservation: 'cash_reservation',
+  protected_holding: 'protected_holding',
+  wash_sale: 'wash_sale',
+  mandatory_policy: 'mandatory_policy',
+  discretionary_objective: 'discretionary_objective',
+} as const;
+
+export type ConflictRecordDTOResolution = typeof ConflictRecordDTOResolution[keyof typeof ConflictRecordDTOResolution];
+
+
+export const ConflictRecordDTOResolution = {
+  netted_internally: 'netted_internally',
+  merged: 'merged',
+  rejected_fail_closed: 'rejected_fail_closed',
+} as const;
+
+export interface ConflictRecordDTO {
+  affected_sleeves: string[];
+  conflict_id: string;
+  explanation: string;
+  instrument_id?: string | null;
+  kind: string;
+  precedence: ConflictRecordDTOPrecedence;
+  resolution: ConflictRecordDTOResolution;
+}
+
+export type InternalTransferLegDTOEnvironment = typeof InternalTransferLegDTOEnvironment[keyof typeof InternalTransferLegDTOEnvironment];
+
+
+export const InternalTransferLegDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface InternalTransferLegDTO {
+  account_id: string;
+  currency: string;
+  environment: InternalTransferLegDTOEnvironment;
+  estimated_cost_saved: string;
+  from_sleeve_id: string;
+  instrument_id: string;
+  quantity: string;
+  reference_price: string;
+  to_sleeve_id: string;
+}
+
+export interface SleeveContributionDTO {
+  decision_id: string;
+  quantity: string;
+  sleeve_id: string;
+}
+
+export type NettedExternalOrderDTOEnvironment = typeof NettedExternalOrderDTOEnvironment[keyof typeof NettedExternalOrderDTOEnvironment];
+
+
+export const NettedExternalOrderDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export type PredictedCostDTOSide = typeof PredictedCostDTOSide[keyof typeof PredictedCostDTOSide];
+
+
+export const PredictedCostDTOSide = {
+  buy: 'buy',
+  sell: 'sell',
+} as const;
+
+export interface PredictedCostDTO {
+  expected_fill_price: string;
+  expected_notional: string;
+  fee_cost: string;
+  impact_cost: string;
+  model_version: string;
+  side: PredictedCostDTOSide;
+  spread_cost: string;
+  total_cost: string;
+}
+
+export type NettedExternalOrderDTOSide = typeof NettedExternalOrderDTOSide[keyof typeof NettedExternalOrderDTOSide];
+
+
+export const NettedExternalOrderDTOSide = {
+  buy: 'buy',
+  sell: 'sell',
+} as const;
+
+export interface NettedExternalOrderDTO {
+  account_id: string;
+  contributing_sleeves: SleeveContributionDTO[];
+  currency: string;
+  environment: NettedExternalOrderDTOEnvironment;
+  estimated_cost: PredictedCostDTO;
+  instrument_id: string;
+  quantity: string;
+  reference_price: string;
+  side: NettedExternalOrderDTOSide;
+  symbol: string;
+}
+
+export type RejectionReasonDTOPrecedence = typeof RejectionReasonDTOPrecedence[keyof typeof RejectionReasonDTOPrecedence];
+
+
+export const RejectionReasonDTOPrecedence = {
+  compliance: 'compliance',
+  capability: 'capability',
+  emergency_stop: 'emergency_stop',
+  hard_risk: 'hard_risk',
+  cash_reservation: 'cash_reservation',
+  protected_holding: 'protected_holding',
+  wash_sale: 'wash_sale',
+  mandatory_policy: 'mandatory_policy',
+  discretionary_objective: 'discretionary_objective',
+} as const;
+
+export interface RejectionReasonDTO {
+  code: string;
+  explanation: string;
+  precedence: RejectionReasonDTOPrecedence;
+}
+
+export interface RiskEstimateSummaryDTO {
+  breached_limits: string[];
+  expected_shortfall_bps: string;
+  max_single_weight_bps: number;
+  model_name: string;
+  portfolio_variance_bps_sq: string;
+  portfolio_volatility_bps: string;
+}
+
+export interface TaxEstimateSummaryDTO {
+  estimated_lt_gain: string;
+  estimated_lt_loss: string;
+  estimated_st_gain: string;
+  estimated_st_loss: string;
+  estimated_tax_cost: string;
+  lots_used: string[];
+}
+
+export interface CandidateEvaluationDTO {
+  candidate_kind: CandidateEvaluationDTOCandidateKind;
+  conflicts: ConflictRecordDTO[];
+  estimated_tax_cost: string;
+  estimated_total_after_cost: string;
+  estimated_trading_cost: string;
+  gross_order_count: number;
+  internal_transfer_count: number;
+  internal_transfers: InternalTransferLegDTO[];
+  is_feasible: boolean;
+  net_external_order_count: number;
+  netted_orders: NettedExternalOrderDTO[];
+  rejection_reasons: RejectionReasonDTO[];
+  residual_drift_bps: number;
+  risk: RiskEstimateSummaryDTO;
+  solver_name: string;
+  tax: TaxEstimateSummaryDTO;
+  total_turnover_notional: string;
+}
+
 export interface CanonicalPortfolioResponse {
   canonical_json: string;
   content_hash: string;
@@ -1515,6 +1714,309 @@ export interface ConfigTemplateDescriptor {
 
 export interface ConfigTemplateListResponse {
   templates: ConfigTemplateDescriptor[];
+}
+
+export type LotMethodDTOMethod = typeof LotMethodDTOMethod[keyof typeof LotMethodDTOMethod];
+
+
+export const LotMethodDTOMethod = {
+  fifo: 'fifo',
+  hifo: 'hifo',
+  specific_lot: 'specific_lot',
+} as const;
+
+export interface LotMethodDTO {
+  lot_ids?: string[] | null;
+  method?: LotMethodDTOMethod;
+}
+
+export interface ConsolidationLimitsDTO {
+  allow_implicit_borrowing?: boolean;
+  cash_only?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  drift_band_bps?: number;
+  lot_method?: LotMethodDTO;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  max_expected_shortfall_bps?: number;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  max_portfolio_volatility_bps?: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  max_single_weight_bps?: number;
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  max_turnover_bps?: number;
+  /**
+     * @minimum 0
+     * @maximum 365
+     */
+  wash_sale_window_days?: number;
+}
+
+export interface CorrelationEntryDTO {
+  /**
+     * @minimum -10000
+     * @maximum 10000
+     */
+  correlation_bps: number;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  instrument_a: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  instrument_b: string;
+}
+
+export interface CostModelConfigDTO {
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  fixed_fee?: string;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  half_spread_bps?: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  impact_bps_per_pct_adv?: number;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  model_version?: string;
+}
+
+export interface MarketQuoteInputDTO {
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  adv_quantity: string;
+  cost_model?: CostModelConfigDTO;
+  /**
+     * @minLength 3
+     * @maxLength 3
+     */
+  currency?: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  instrument_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  quote_price: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  symbol: string;
+}
+
+export type SleeveIntentInputDTOEnvironment = typeof SleeveIntentInputDTOEnvironment[keyof typeof SleeveIntentInputDTOEnvironment];
+
+
+export const SleeveIntentInputDTOEnvironment = {
+  research: 'research',
+  simulated: 'simulated',
+  shadow: 'shadow',
+  live: 'live',
+} as const;
+
+export interface SleeveTargetWeightDTO {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  instrument_id: string;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  target_weight_bps: number;
+}
+
+export interface TaxLotInputDTO {
+  /**
+     * @minimum -100000
+     * @maximum 1000000
+     */
+  acquired_day: number;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  cost_basis_per_unit: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  instrument_id: string;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  long_term_tax_rate_bps?: number;
+  /**
+     * @minimum 0
+     * @maximum 36500
+     */
+  long_term_threshold_days?: number;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  lot_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  quantity: string;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  short_term_tax_rate_bps?: number;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  sleeve_id: string;
+}
+
+export type SleeveIntentInputDTOPositions = {[key: string]: string};
+
+export type SleeveIntentInputDTORecentBuyInstruments = {[key: string]: number};
+
+export type SleeveIntentInputDTORecentLossSaleInstruments = {[key: string]: number};
+
+export interface SleeveIntentInputDTO {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  account_id: string;
+  capability_allowed?: boolean;
+  compliance_blocked?: boolean;
+  /**
+     * @minLength 3
+     * @maxLength 3
+     */
+  currency?: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  decision_id: string;
+  emergency_stopped?: boolean;
+  environment?: SleeveIntentInputDTOEnvironment;
+  is_withdrawal?: boolean;
+  positions?: SleeveIntentInputDTOPositions;
+  /** @maxItems 500 */
+  protected_instruments?: string[];
+  recent_buy_instruments?: SleeveIntentInputDTORecentBuyInstruments;
+  recent_loss_sale_instruments?: SleeveIntentInputDTORecentLossSaleInstruments;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  reserved_cash?: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  sleeve_id: string;
+  /** @maxItems 500 */
+  targets?: SleeveTargetWeightDTO[];
+  /** @maxItems 2000 */
+  tax_lots?: TaxLotInputDTO[];
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  unreserved_cash?: string;
+}
+
+export interface ConsolidationRequestDTO {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  consolidation_id: string;
+  /** @maxItems 5000 */
+  correlations?: CorrelationEntryDTO[];
+  /**
+     * @minimum -100000
+     * @maximum 1000000
+     */
+  evaluation_day: number;
+  limits?: ConsolidationLimitsDTO;
+  persist?: boolean;
+  /**
+     * @minItems 1
+     * @maxItems 500
+     */
+  quotes: MarketQuoteInputDTO[];
+  /** @maxItems 500 */
+  risk_profiles?: AssetRiskProfileDTO[];
+  /** @maxItems 500 */
+  sleeves?: SleeveIntentInputDTO[];
+}
+
+export type ConsolidationResultDTOSelectedCandidate = typeof ConsolidationResultDTOSelectedCandidate[keyof typeof ConsolidationResultDTOSelectedCandidate];
+
+
+export const ConsolidationResultDTOSelectedCandidate = {
+  do_nothing: 'do_nothing',
+  cash_only_deposit: 'cash_only_deposit',
+  drift_band_minimal_turnover: 'drift_band_minimal_turnover',
+  full_rebalance: 'full_rebalance',
+} as const;
+
+export interface ConsolidationResultDTO {
+  conflicts: ConflictRecordDTO[];
+  consolidation_id: string;
+  hard_blocked_sleeves: string[];
+  input_hash: string;
+  plan_hash: string;
+  rejected_candidates: CandidateEvaluationDTO[];
+  schema_version: string;
+  selected: CandidateEvaluationDTO;
+  selected_candidate: ConsolidationResultDTOSelectedCandidate;
+  warnings: string[];
+}
+
+export interface ConsolidationRunSummaryDTO {
+  account_id: string;
+  consolidation_id: string;
+  created_at: string;
+  environment: string;
+  input_hash: string;
+  plan_hash: string;
+  selected_candidate: string;
 }
 
 export interface ContractFixtureOutcome {
@@ -5829,6 +6331,14 @@ export type ResolveInstrumentDayParams = {
    */
   target_date: string;
   as_of_known_at?: string | null;
+};
+
+export type ListConsolidationRunsParams = {
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  limit?: number;
 };
 
 export type ListCashBalancesParams = {
@@ -14266,6 +14776,392 @@ export const useRegisterSymbolMapping = <TError = void,
       > => {
       return useMutation(getRegisterSymbolMappingMutationOptions(options), queryClient);
     }
+
+export type consolidateIntentionsResponse200 = {
+  data: ConsolidationResultDTO
+  status: 200
+}
+
+export type consolidateIntentionsResponse409 = {
+  data: void
+  status: 409
+}
+
+export type consolidateIntentionsResponse422 = {
+  data: void
+  status: 422
+}
+
+export type consolidateIntentionsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type consolidateIntentionsResponseSuccess = (consolidateIntentionsResponse200) & {
+  headers: Headers;
+};
+export type consolidateIntentionsResponseError = (consolidateIntentionsResponse409 | consolidateIntentionsResponse422 | consolidateIntentionsResponse503) & {
+  headers: Headers;
+};
+
+export type consolidateIntentionsResponse = (consolidateIntentionsResponseSuccess | consolidateIntentionsResponseError)
+
+export const getConsolidateIntentionsUrl = () => {
+
+
+
+
+  return `/api/v1/intentions/consolidate`
+}
+
+/**
+ * @summary Consolidate Intentions Route
+ */
+export const consolidateIntentions = async (consolidationRequestDTO: ConsolidationRequestDTO, options?: RequestInit): Promise<consolidateIntentionsResponse> => {
+
+  const res = await fetch(getConsolidateIntentionsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(consolidationRequestDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: consolidateIntentionsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as consolidateIntentionsResponse
+}
+
+
+
+
+
+export const getConsolidateIntentionsMutationKey = () => ['consolidateIntentions'] as const;
+
+export const getConsolidateIntentionsMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof consolidateIntentions>>, TError,ConsolidateIntentionsMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof consolidateIntentions>>, TError,ConsolidateIntentionsMutationVariables, TContext> => {
+
+const mutationKey = getConsolidateIntentionsMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof consolidateIntentions>>, ConsolidateIntentionsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  consolidateIntentions(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConsolidateIntentionsMutationResult = NonNullable<Awaited<ReturnType<typeof consolidateIntentions>>>
+    export type ConsolidateIntentionsMutationBody = ConsolidationRequestDTO
+    export type ConsolidateIntentionsMutationError = void
+    export type ConsolidateIntentionsMutationVariables = {data: ConsolidationRequestDTO}
+
+    /** @summary Consolidate Intentions Route */
+export const useConsolidateIntentions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof consolidateIntentions>>, TError,ConsolidateIntentionsMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof consolidateIntentions>>,
+        TError,
+        ConsolidateIntentionsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConsolidateIntentionsMutationOptions(options), queryClient);
+    }
+
+export type listConsolidationRunsResponse200 = {
+  data: ConsolidationRunSummaryDTO[]
+  status: 200
+}
+
+export type listConsolidationRunsResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listConsolidationRunsResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listConsolidationRunsResponseSuccess = (listConsolidationRunsResponse200) & {
+  headers: Headers;
+};
+export type listConsolidationRunsResponseError = (listConsolidationRunsResponse422 | listConsolidationRunsResponse503) & {
+  headers: Headers;
+};
+
+export type listConsolidationRunsResponse = (listConsolidationRunsResponseSuccess | listConsolidationRunsResponseError)
+
+export const getListConsolidationRunsUrl = (params?: ListConsolidationRunsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/intentions/consolidations?${stringifiedParams}` : `/api/v1/intentions/consolidations`
+}
+
+/**
+ * @summary List Consolidation Runs Route
+ */
+export const listConsolidationRuns = async (params?: ListConsolidationRunsParams, options?: RequestInit): Promise<listConsolidationRunsResponse> => {
+
+  const res = await fetch(getListConsolidationRunsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listConsolidationRunsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listConsolidationRunsResponse
+}
+
+
+
+
+
+export const getListConsolidationRunsQueryKey = (params?: ListConsolidationRunsParams,) => {
+    const queryKey = [
+    `/api/v1/intentions/consolidations`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listConsolidationRuns>>, HTTPValidationError | void>;
+    }
+
+
+export const getListConsolidationRunsQueryOptions = <TData = Awaited<ReturnType<typeof listConsolidationRuns>>, TError = HTTPValidationError | void>(params?: ListConsolidationRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConsolidationRuns>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListConsolidationRunsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listConsolidationRuns>>> = ({ signal }) => listConsolidationRuns(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listConsolidationRuns>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConsolidationRuns>>, TError> }
+}
+
+export type ListConsolidationRunsQueryResult = NonNullable<Awaited<ReturnType<typeof listConsolidationRuns>>>
+export type ListConsolidationRunsQueryError = HTTPValidationError | void
+
+
+/** @summary List Consolidation Runs Route */
+export function useListConsolidationRuns<TData = Awaited<ReturnType<typeof listConsolidationRuns>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListConsolidationRunsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConsolidationRuns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listConsolidationRuns>>,
+          TError,
+          Awaited<ReturnType<typeof listConsolidationRuns>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConsolidationRuns>>, TError> }
+/** @summary List Consolidation Runs Route */
+export function useListConsolidationRuns<TData = Awaited<ReturnType<typeof listConsolidationRuns>>, TError = HTTPValidationError | void>(
+ params?: ListConsolidationRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConsolidationRuns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listConsolidationRuns>>,
+          TError,
+          Awaited<ReturnType<typeof listConsolidationRuns>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConsolidationRuns>>, TError> }
+/** @summary List Consolidation Runs Route */
+export function useListConsolidationRuns<TData = Awaited<ReturnType<typeof listConsolidationRuns>>, TError = HTTPValidationError | void>(
+ params?: ListConsolidationRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConsolidationRuns>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConsolidationRuns>>, TError> }
+/** @summary List Consolidation Runs Route */
+export function useListConsolidationRuns<TData = Awaited<ReturnType<typeof listConsolidationRuns>>, TError = HTTPValidationError | void>(
+ params?: ListConsolidationRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConsolidationRuns>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConsolidationRuns>>, TError> } {
+
+  const queryOptions = getListConsolidationRunsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConsolidationRuns>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getConsolidationRunResponse200 = {
+  data: ConsolidationResultDTO
+  status: 200
+}
+
+export type getConsolidationRunResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getConsolidationRunResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getConsolidationRunResponse503 = {
+  data: void
+  status: 503
+}
+
+export type getConsolidationRunResponseSuccess = (getConsolidationRunResponse200) & {
+  headers: Headers;
+};
+export type getConsolidationRunResponseError = (getConsolidationRunResponse404 | getConsolidationRunResponse422 | getConsolidationRunResponse503) & {
+  headers: Headers;
+};
+
+export type getConsolidationRunResponse = (getConsolidationRunResponseSuccess | getConsolidationRunResponseError)
+
+export const getGetConsolidationRunUrl = (consolidationId: string,) => {
+
+
+
+
+  return `/api/v1/intentions/consolidations/${consolidationId}`
+}
+
+/**
+ * @summary Get Consolidation Run Route
+ */
+export const getConsolidationRun = async (consolidationId: string, options?: RequestInit): Promise<getConsolidationRunResponse> => {
+
+  const res = await fetch(getGetConsolidationRunUrl(consolidationId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getConsolidationRunResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getConsolidationRunResponse
+}
+
+
+
+
+
+export const getGetConsolidationRunQueryKey = (consolidationId: string,) => {
+    const queryKey = [
+    `/api/v1/intentions/consolidations/${consolidationId}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getConsolidationRun>>, void | HTTPValidationError>;
+    }
+
+
+export const getGetConsolidationRunQueryOptions = <TData = Awaited<ReturnType<typeof getConsolidationRun>>, TError = void | HTTPValidationError>(consolidationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsolidationRun>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetConsolidationRunQueryKey(consolidationId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getConsolidationRun>>> = ({ signal }) => getConsolidationRun(consolidationId, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: consolidationId !== null && consolidationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getConsolidationRun>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConsolidationRun>>, TError> }
+}
+
+export type GetConsolidationRunQueryResult = NonNullable<Awaited<ReturnType<typeof getConsolidationRun>>>
+export type GetConsolidationRunQueryError = void | HTTPValidationError
+
+
+/** @summary Get Consolidation Run Route */
+export function useGetConsolidationRun<TData = Awaited<ReturnType<typeof getConsolidationRun>>, TError = void | HTTPValidationError>(
+ consolidationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsolidationRun>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getConsolidationRun>>,
+          TError,
+          Awaited<ReturnType<typeof getConsolidationRun>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConsolidationRun>>, TError> }
+/** @summary Get Consolidation Run Route */
+export function useGetConsolidationRun<TData = Awaited<ReturnType<typeof getConsolidationRun>>, TError = void | HTTPValidationError>(
+ consolidationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsolidationRun>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getConsolidationRun>>,
+          TError,
+          Awaited<ReturnType<typeof getConsolidationRun>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConsolidationRun>>, TError> }
+/** @summary Get Consolidation Run Route */
+export function useGetConsolidationRun<TData = Awaited<ReturnType<typeof getConsolidationRun>>, TError = void | HTTPValidationError>(
+ consolidationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsolidationRun>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConsolidationRun>>, TError> }
+/** @summary Get Consolidation Run Route */
+export function useGetConsolidationRun<TData = Awaited<ReturnType<typeof getConsolidationRun>>, TError = void | HTTPValidationError>(
+ consolidationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsolidationRun>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConsolidationRun>>, TError> } {
+
+  const queryOptions = getGetConsolidationRunQueryOptions(consolidationId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConsolidationRun>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type createLedgerAccountResponse200 = {
   data: LedgerAccountDTO

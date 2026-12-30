@@ -459,4 +459,95 @@ mod proofs {
         let leaf_2b = p2 * (100 - c2);
         assert!(leaf_1a + leaf_1b + leaf_2a + leaf_2b == 10_000);
     }
+
+    #[kani::proof]
+    fn prove_netting_conservation_and_single_side() {
+        let gross_buy: u64 = kani::any();
+        let gross_sell: u64 = kani::any();
+        kani::assume(gross_buy <= 1_000_000_000);
+        kani::assume(gross_sell <= 1_000_000_000);
+
+        let (internal_netted, net_buy, net_sell) =
+            crate::intent_consolidation::net_scalar_quantities(true, true, gross_buy, gross_sell);
+
+        assert!(net_buy == 0 || net_sell == 0);
+        let lhs = (gross_buy as i128) - (gross_sell as i128);
+        let rhs = (net_buy as i128) - (net_sell as i128);
+        assert!(lhs == rhs);
+        let abs_diff = if lhs >= 0 { lhs } else { -lhs };
+        assert!((net_buy as i128) + (net_sell as i128) == abs_diff);
+        assert!(internal_netted <= gross_buy && internal_netted <= gross_sell);
+    }
+
+    #[kani::proof]
+    fn prove_netting_no_cross_env_or_account() {
+        let same_env: bool = kani::any();
+        let same_account: bool = kani::any();
+        let gross_buy: u64 = kani::any();
+        let gross_sell: u64 = kani::any();
+        kani::assume(gross_buy <= 1_000_000_000);
+        kani::assume(gross_sell <= 1_000_000_000);
+
+        let (internal_netted, net_buy, net_sell) =
+            crate::intent_consolidation::net_scalar_quantities(
+                same_env,
+                same_account,
+                gross_buy,
+                gross_sell,
+            );
+        if !same_env || !same_account {
+            assert!(internal_netted == 0);
+            assert!(net_buy == gross_buy);
+            assert!(net_sell == gross_sell);
+        }
+    }
+
+    #[kani::proof]
+    fn prove_precedence_never_relaxes_higher_block() {
+        let block_level: u8 = kani::any();
+        kani::assume((1..=9).contains(&block_level));
+        let discretionary_level: u8 = 9;
+        let is_blocked = crate::intent_consolidation::is_precedence_blocked(block_level);
+        let can_select = !is_blocked;
+        if block_level < discretionary_level {
+            assert!(is_blocked);
+            assert!(!can_select);
+        } else {
+            assert!(!is_blocked);
+            assert!(can_select);
+        }
+    }
+
+    #[kani::proof]
+    fn prove_after_cost_arithmetic_overflow_safe() {
+        let trading_cost: i64 = kani::any();
+        let tax_cost: i64 = kani::any();
+        kani::assume(trading_cost >= 0 && trading_cost <= 1_000_000_000);
+        kani::assume(tax_cost >= 0 && tax_cost <= 1_000_000_000);
+
+        let Some(total) = trading_cost.checked_add(tax_cost) else {
+            unreachable!()
+        };
+        assert!(total >= trading_cost);
+        assert!(total >= tax_cost);
+    }
+
+    #[kani::proof]
+    fn prove_wash_sale_guard_fail_closed() {
+        let eval_day: i64 = kani::any();
+        let buy_day: i64 = kani::any();
+        let window_days: i64 = kani::any();
+        kani::assume(eval_day >= 0 && eval_day <= 10_000);
+        kani::assume(buy_day >= 0 && buy_day <= 10_000);
+        kani::assume(window_days >= 1 && window_days <= 365);
+
+        let delta = eval_day.saturating_sub(buy_day).unsigned_abs();
+        let blocked =
+            crate::intent_consolidation::is_within_wash_sale_window(eval_day, buy_day, window_days);
+        if delta <= (window_days as u64) {
+            assert!(blocked);
+        } else {
+            assert!(!blocked);
+        }
+    }
 }

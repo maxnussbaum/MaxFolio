@@ -82,6 +82,16 @@ vi.mock('./generated/api', () => ({
     mutateAsync: mockMutateAsync,
     isPending: false,
   }),
+  useListConsolidationRuns: () => ({
+    data: { status: 200, data: [] },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  useConsolidateIntentions: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
 }))
 
 function renderPanel() {
