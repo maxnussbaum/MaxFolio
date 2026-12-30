@@ -83,9 +83,13 @@ def _require_int(mapping: dict[str, object], key: str) -> int:
 def _ready_order_ids(state_payload: dict[str, object]) -> list[str]:
     import maxfolio_native
 
-    return _json_str_list(
-        maxfolio_native.order_graph_ready_to_submit_json(json.dumps(state_payload))
-    )
+    try:
+        raw = maxfolio_native.order_graph_ready_to_submit_json(
+            json.dumps(state_payload)
+        )
+    except ValueError as exc:
+        raise OrderGraphError(f"invalid order graph state payload: {exc}") from exc
+    return _json_str_list(raw)
 
 
 class OrderGraphCreateRequestDTO(BaseModel):
@@ -482,7 +486,6 @@ def propose_replan(
         raise OrderGraphError(f"malformed JSON from native engine: {exc}") from exc
     if isinstance(parsed, dict):
         row.replan_proposal = cast(dict[str, object], parsed)
-        row.fencing_token = max(row.fencing_token, req.fence_token)
         if req.at is not None:
             row.updated_at = _parse_utc(req.at)
         session.commit()

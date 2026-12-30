@@ -20884,7 +20884,7 @@ export type listOrderGraphsResponse200 = {
 }
 
 export type listOrderGraphsResponse422 = {
-  data: HTTPValidationError
+  data: void
   status: 422
 }
 
@@ -20946,11 +20946,11 @@ export const getListOrderGraphsQueryKey = (params?: ListOrderGraphsParams,) => {
     const queryKey = [
     `/api/v1/order-graphs`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listOrderGraphs>>, HTTPValidationError | void>;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listOrderGraphs>>, void>;
     }
 
 
-export const getListOrderGraphsQueryOptions = <TData = Awaited<ReturnType<typeof listOrderGraphs>>, TError = HTTPValidationError | void>(params?: ListOrderGraphsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrderGraphs>>, TError, TData>>, fetch?: RequestInit}
+export const getListOrderGraphsQueryOptions = <TData = Awaited<ReturnType<typeof listOrderGraphs>>, TError = void>(params?: ListOrderGraphsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrderGraphs>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
@@ -20969,11 +20969,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type ListOrderGraphsQueryResult = NonNullable<Awaited<ReturnType<typeof listOrderGraphs>>>
-export type ListOrderGraphsQueryError = HTTPValidationError | void
+export type ListOrderGraphsQueryError = void
 
 
 /** @summary List Order Graphs Route */
-export function useListOrderGraphs<TData = Awaited<ReturnType<typeof listOrderGraphs>>, TError = HTTPValidationError | void>(
+export function useListOrderGraphs<TData = Awaited<ReturnType<typeof listOrderGraphs>>, TError = void>(
  params: undefined |  ListOrderGraphsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrderGraphs>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof listOrderGraphs>>,
@@ -20984,7 +20984,7 @@ export function useListOrderGraphs<TData = Awaited<ReturnType<typeof listOrderGr
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrderGraphs>>, TError> }
 /** @summary List Order Graphs Route */
-export function useListOrderGraphs<TData = Awaited<ReturnType<typeof listOrderGraphs>>, TError = HTTPValidationError | void>(
+export function useListOrderGraphs<TData = Awaited<ReturnType<typeof listOrderGraphs>>, TError = void>(
  params?: ListOrderGraphsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrderGraphs>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof listOrderGraphs>>,
@@ -20995,12 +20995,12 @@ export function useListOrderGraphs<TData = Awaited<ReturnType<typeof listOrderGr
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrderGraphs>>, TError> }
 /** @summary List Order Graphs Route */
-export function useListOrderGraphs<TData = Awaited<ReturnType<typeof listOrderGraphs>>, TError = HTTPValidationError | void>(
+export function useListOrderGraphs<TData = Awaited<ReturnType<typeof listOrderGraphs>>, TError = void>(
  params?: ListOrderGraphsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrderGraphs>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrderGraphs>>, TError> }
 /** @summary List Order Graphs Route */
-export function useListOrderGraphs<TData = Awaited<ReturnType<typeof listOrderGraphs>>, TError = HTTPValidationError | void>(
+export function useListOrderGraphs<TData = Awaited<ReturnType<typeof listOrderGraphs>>, TError = void>(
  params?: ListOrderGraphsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrderGraphs>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrderGraphs>>, TError> } {
@@ -21245,7 +21245,7 @@ export type getOrderGraphResponse404 = {
 }
 
 export type getOrderGraphResponse422 = {
-  data: HTTPValidationError
+  data: void
   status: 422
 }
 
@@ -21300,11 +21300,11 @@ export const getGetOrderGraphQueryKey = (graphId: string,) => {
     const queryKey = [
     `/api/v1/order-graphs/${graphId}`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getOrderGraph>>, void | HTTPValidationError>;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getOrderGraph>>, void>;
     }
 
 
-export const getGetOrderGraphQueryOptions = <TData = Awaited<ReturnType<typeof getOrderGraph>>, TError = void | HTTPValidationError>(graphId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderGraph>>, TError, TData>>, fetch?: RequestInit}
+export const getGetOrderGraphQueryOptions = <TData = Awaited<ReturnType<typeof getOrderGraph>>, TError = void>(graphId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderGraph>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
@@ -21323,11 +21323,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type GetOrderGraphQueryResult = NonNullable<Awaited<ReturnType<typeof getOrderGraph>>>
-export type GetOrderGraphQueryError = void | HTTPValidationError
+export type GetOrderGraphQueryError = void
 
 
 /** @summary Get Order Graph Route */
-export function useGetOrderGraph<TData = Awaited<ReturnType<typeof getOrderGraph>>, TError = void | HTTPValidationError>(
+export function useGetOrderGraph<TData = Awaited<ReturnType<typeof getOrderGraph>>, TError = void>(
  graphId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderGraph>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getOrderGraph>>,
@@ -21338,7 +21338,7 @@ export function useGetOrderGraph<TData = Awaited<ReturnType<typeof getOrderGraph
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrderGraph>>, TError> }
 /** @summary Get Order Graph Route */
-export function useGetOrderGraph<TData = Awaited<ReturnType<typeof getOrderGraph>>, TError = void | HTTPValidationError>(
+export function useGetOrderGraph<TData = Awaited<ReturnType<typeof getOrderGraph>>, TError = void>(
  graphId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderGraph>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getOrderGraph>>,
@@ -21349,12 +21349,12 @@ export function useGetOrderGraph<TData = Awaited<ReturnType<typeof getOrderGraph
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrderGraph>>, TError> }
 /** @summary Get Order Graph Route */
-export function useGetOrderGraph<TData = Awaited<ReturnType<typeof getOrderGraph>>, TError = void | HTTPValidationError>(
+export function useGetOrderGraph<TData = Awaited<ReturnType<typeof getOrderGraph>>, TError = void>(
  graphId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderGraph>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrderGraph>>, TError> }
 /** @summary Get Order Graph Route */
-export function useGetOrderGraph<TData = Awaited<ReturnType<typeof getOrderGraph>>, TError = void | HTTPValidationError>(
+export function useGetOrderGraph<TData = Awaited<ReturnType<typeof getOrderGraph>>, TError = void>(
  graphId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderGraph>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrderGraph>>, TError> } {

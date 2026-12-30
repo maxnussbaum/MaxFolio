@@ -5075,7 +5075,10 @@ def create_order_graph_route(req: OrderGraphCreateRequestDTO) -> OrderGraphDTO:
     "/api/v1/order-graphs",
     operation_id="listOrderGraphs",
     response_model=list[OrderGraphDTO],
-    responses={503: {"description": "Persistence or native engine unavailable"}},
+    responses={
+        422: {"description": "Persisted order graph payload invalid"},
+        503: {"description": "Persistence or native engine unavailable"},
+    },
 )
 def list_order_graphs_route(
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
@@ -5083,6 +5086,8 @@ def list_order_graphs_route(
     try:
         with Session(engine()) as session:
             return list_order_graphs(session, limit=limit)
+    except OrderGraphError as exc:
+        raise HTTPException(422, str(exc)) from exc
     except (ImportError, KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence or native engine unavailable") from exc
 
@@ -5093,6 +5098,7 @@ def list_order_graphs_route(
     response_model=OrderGraphDTO,
     responses={
         404: {"description": "Order graph not found"},
+        422: {"description": "Persisted order graph payload invalid"},
         503: {"description": "Persistence or native engine unavailable"},
     },
 )
@@ -5104,6 +5110,8 @@ def get_order_graph_route(
             return get_order_graph(session, graph_id)
     except OrderGraphNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
+    except OrderGraphError as exc:
+        raise HTTPException(422, str(exc)) from exc
     except (ImportError, KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence or native engine unavailable") from exc
 

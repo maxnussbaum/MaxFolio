@@ -23411,14 +23411,7 @@
             "description": "Successful Response"
           },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "Persisted order graph payload invalid"
           },
           "503": {
             "description": "Persistence or native engine unavailable"
@@ -23532,14 +23525,7 @@
             "description": "Order graph not found"
           },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "Persisted order graph payload invalid"
           },
           "503": {
             "description": "Persistence or native engine unavailable"
