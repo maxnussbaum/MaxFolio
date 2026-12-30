@@ -5,6 +5,8 @@ from typing import Literal, cast
 
 from pydantic import BaseModel, ConfigDict
 
+from .compliance import load_external_compliance_policy_from_env
+
 ExecutionMode = Literal[
     "disabled",
     "backtest",
@@ -202,8 +204,6 @@ def check_capabilities_payload(
     req: CapabilityCheckRequest,
 ) -> CapabilityCheckResponse:
     import maxfolio_native
-
-    from .compliance import load_external_compliance_policy_from_env
 
     compliance_policy = req.compliance_policy
     if compliance_policy is None:

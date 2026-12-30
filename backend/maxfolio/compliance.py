@@ -192,5 +192,9 @@ def record_capability_gate_evaluation(
             evaluated_at=evaluated_at,
         )
     )
-    session.commit()
+    try:
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
     return evaluation_id

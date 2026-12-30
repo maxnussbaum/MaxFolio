@@ -733,6 +733,11 @@ def fetch_sleeve_config(
 
 @app.post("/api/v1/capabilities/check", operation_id="checkCapabilities")
 def check_capabilities(req: CapabilityCheckRequest) -> CapabilityCheckResponse:
+    """Evaluate the 7-dimension capability gate and persist an audit record fail-closed.
+
+    Intentionally couples endpoint availability to audit persistence so compliance
+    verdicts are never returned without an auditable database record.
+    """
     try:
         verdict = check_capabilities_payload(req)
     except ValueError as exc:
