@@ -483,7 +483,11 @@ impl RiskMetricModel for ParametricRiskStub {
                     context: "risk_weight_bps",
                 })?
                 .round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero);
-            let w_bps_u32 = w_bps_dec.to_string().parse::<u32>().unwrap_or(u32::MAX);
+            let w_bps_u32 = w_bps_dec.to_string().parse::<u32>().map_err(|_| {
+                EngineError::ArithmeticOverflow {
+                    context: "risk_weight_bps",
+                }
+            })?;
             if w_bps_u32 > max_single_weight_bps {
                 max_single_weight_bps = w_bps_u32;
             }
@@ -1899,7 +1903,9 @@ fn compute_post_trade_holdings(
         .round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero)
         .to_string()
         .parse::<u32>()
-        .unwrap_or(u32::MAX);
+        .map_err(|_| EngineError::ArithmeticOverflow {
+            context: "residual_drift_bps",
+        })?;
 
     Ok(PostTradeState {
         holdings,

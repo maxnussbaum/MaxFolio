@@ -324,14 +324,17 @@ def run_intention_consolidation(
     session: Session | None = None,
 ) -> ConsolidationResultDTO:
     """Execute deterministic Rust consolidation engine and optionally persist the run."""
-    import maxfolio_native
+    try:
+        import maxfolio_native
+    except ImportError as exc:
+        raise ConsolidationError("consolidation native engine is unavailable") from exc
 
     engine_payload = _serialize_engine_payload(request)
     try:
         raw_out = maxfolio_native.consolidate_intentions_json(
             json.dumps(engine_payload)
         )
-    except ValueError as exc:
+    except (ValueError, TypeError) as exc:
         raise ConsolidationError(str(exc)) from exc
 
     try:
