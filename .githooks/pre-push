@@ -1,8 +1,20 @@
 #!/bin/sh
 set -eu
+
 make governance-check
+make roadmap-check
+make db-check
 make api-check
 make lint-python
+make lint-web
 make typecheck
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+make test-python
+make web-test
+make web-build
+
+if command -v quint >/dev/null 2>&1; then
+  make formal-check
+fi

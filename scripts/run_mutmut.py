@@ -25,7 +25,11 @@ MODULE_TESTS: dict[str, tuple[str, ...]] = {
     "ledger": ("tests/test_ledger.py",),
     "outcomes": ("tests/test_outcomes.py",),
     "virtual_ownership": ("tests/test_virtual_ownership.py",),
-    "sleeves": ("tests/test_sleeves_and_decisions.py", "tests/test_api_fuzz.py"),
+    "sleeves": (
+        "tests/test_sleeves_and_decisions.py",
+        "tests/test_capability_gate.py",
+        "tests/test_api_fuzz.py",
+    ),
     "execution_modes": ("tests/test_execution_modes.py",),
     "reconciliation": ("tests/test_reconciliation.py",),
     "projections": ("tests/test_projections.py",),

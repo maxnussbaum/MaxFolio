@@ -252,6 +252,33 @@ from .observability import (
     trigger_emergency_stop,
     upsert_alert_policy,
 )
+from .order_graphs import (
+    OrderGraphCancelRequestDTO,
+    OrderGraphConflictError,
+    OrderGraphCreateRequestDTO,
+    OrderGraphDstRequestDTO,
+    OrderGraphDTO,
+    OrderGraphError,
+    OrderGraphFillRequestDTO,
+    OrderGraphNotFoundError,
+    OrderGraphReconcileRequestDTO,
+    OrderGraphReplanRequestDTO,
+    OrderGraphStepResultDTO,
+    OrderGraphSubmitAckRequestDTO,
+    OrderGraphSubmitAttemptRequestDTO,
+    OrderGraphUnauthorizedError,
+    create_order_graph,
+    get_order_graph,
+    list_order_graphs,
+    run_order_graph_dst,
+)
+from .order_graphs import apply_fill as apply_order_graph_fill
+from .order_graphs import confirm_cancel as confirm_order_graph_cancel
+from .order_graphs import propose_replan as propose_order_graph_replan
+from .order_graphs import reconcile_unknown as reconcile_order_graph_unknown
+from .order_graphs import record_submit_ack as record_order_graph_submit_ack
+from .order_graphs import record_submit_attempt as record_order_graph_submit_attempt
+from .order_graphs import request_cancel as request_order_graph_cancel
 from .plan_authorization import (
     AuthorizePlanRequestDTO,
     IssuePlanApprovalRequestDTO,
@@ -5017,3 +5044,287 @@ def get_plan_authorization_route(
         raise HTTPException(422, str(exc)) from exc
     except (KeyError, SQLAlchemyError) as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/order-graphs",
+    operation_id="createOrderGraph",
+    response_model=OrderGraphDTO,
+    responses={
+        403: {"description": "Plan authorization missing or denied"},
+        409: {"description": "Order graph conflict or insufficient reservation"},
+        422: {"description": "Invalid order graph request"},
+        503: {"description": "Persistence or native engine unavailable"},
+    },
+)
+def create_order_graph_route(req: OrderGraphCreateRequestDTO) -> OrderGraphDTO:
+    try:
+        with Session(engine()) as session:
+            return create_order_graph(session, req)
+    except OrderGraphUnauthorizedError as exc:
+        raise HTTPException(403, str(exc)) from exc
+    except OrderGraphConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except OrderGraphError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (ImportError, KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence or native engine unavailable") from exc
+
+
+@app.get(
+    "/api/v1/order-graphs",
+    operation_id="listOrderGraphs",
+    response_model=list[OrderGraphDTO],
+    responses={
+        422: {"description": "Persisted order graph payload invalid"},
+        503: {"description": "Persistence or native engine unavailable"},
+    },
+)
+def list_order_graphs_route(
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[OrderGraphDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_order_graphs(session, limit=limit)
+    except OrderGraphError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (ImportError, KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence or native engine unavailable") from exc
+
+
+@app.get(
+    "/api/v1/order-graphs/{graph_id}",
+    operation_id="getOrderGraph",
+    response_model=OrderGraphDTO,
+    responses={
+        404: {"description": "Order graph not found"},
+        422: {"description": "Persisted order graph payload invalid"},
+        503: {"description": "Persistence or native engine unavailable"},
+    },
+)
+def get_order_graph_route(
+    graph_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> OrderGraphDTO:
+    try:
+        with Session(engine()) as session:
+            return get_order_graph(session, graph_id)
+    except OrderGraphNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except OrderGraphError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (ImportError, KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence or native engine unavailable") from exc
+
+
+@app.post(
+    "/api/v1/order-graphs/{graph_id}/submit-attempt",
+    operation_id="recordOrderGraphSubmitAttempt",
+    response_model=OrderGraphStepResultDTO,
+    responses={
+        404: {"description": "Order graph not found"},
+        409: {"description": "Blind retry or stale fence blocked"},
+        422: {"description": "Invalid submit attempt"},
+        503: {"description": "Persistence or native engine unavailable"},
+    },
+)
+def record_order_graph_submit_attempt_route(
+    graph_id: Annotated[str, Path(min_length=1, max_length=128)],
+    req: OrderGraphSubmitAttemptRequestDTO,
+) -> OrderGraphStepResultDTO:
+    try:
+        with Session(engine()) as session:
+            return record_order_graph_submit_attempt(session, graph_id, req)
+    except OrderGraphNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except OrderGraphConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except OrderGraphError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (ImportError, KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence or native engine unavailable") from exc
+
+
+@app.post(
+    "/api/v1/order-graphs/{graph_id}/submit-ack",
+    operation_id="recordOrderGraphSubmitAck",
+    response_model=OrderGraphStepResultDTO,
+    responses={
+        404: {"description": "Order graph not found"},
+        409: {"description": "Stale fence or conflict"},
+        422: {"description": "Invalid submit ack"},
+        503: {"description": "Persistence or native engine unavailable"},
+    },
+)
+def record_order_graph_submit_ack_route(
+    graph_id: Annotated[str, Path(min_length=1, max_length=128)],
+    req: OrderGraphSubmitAckRequestDTO,
+) -> OrderGraphStepResultDTO:
+    try:
+        with Session(engine()) as session:
+            return record_order_graph_submit_ack(session, graph_id, req)
+    except OrderGraphNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except OrderGraphConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except OrderGraphError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (ImportError, KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence or native engine unavailable") from exc
+
+
+@app.post(
+    "/api/v1/order-graphs/{graph_id}/fills",
+    operation_id="applyOrderGraphFill",
+    response_model=OrderGraphStepResultDTO,
+    responses={
+        404: {"description": "Order graph not found"},
+        409: {"description": "Stale fence or fill conflict"},
+        422: {"description": "Invalid fill"},
+        503: {"description": "Persistence or native engine unavailable"},
+    },
+)
+def apply_order_graph_fill_route(
+    graph_id: Annotated[str, Path(min_length=1, max_length=128)],
+    req: OrderGraphFillRequestDTO,
+) -> OrderGraphStepResultDTO:
+    try:
+        with Session(engine()) as session:
+            return apply_order_graph_fill(session, graph_id, req)
+    except OrderGraphNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except OrderGraphConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except OrderGraphError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (ImportError, KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence or native engine unavailable") from exc
+
+
+@app.post(
+    "/api/v1/order-graphs/{graph_id}/cancel",
+    operation_id="requestOrderGraphCancel",
+    response_model=OrderGraphStepResultDTO,
+    responses={
+        404: {"description": "Order graph not found"},
+        409: {"description": "Cancel blocked or stale fence"},
+        422: {"description": "Invalid cancel request"},
+        503: {"description": "Persistence or native engine unavailable"},
+    },
+)
+def request_order_graph_cancel_route(
+    graph_id: Annotated[str, Path(min_length=1, max_length=128)],
+    req: OrderGraphCancelRequestDTO,
+) -> OrderGraphStepResultDTO:
+    try:
+        with Session(engine()) as session:
+            return request_order_graph_cancel(session, graph_id, req)
+    except OrderGraphNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except OrderGraphConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except OrderGraphError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (ImportError, KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence or native engine unavailable") from exc
+
+
+@app.post(
+    "/api/v1/order-graphs/{graph_id}/confirm-cancel",
+    operation_id="confirmOrderGraphCancel",
+    response_model=OrderGraphStepResultDTO,
+    responses={
+        404: {"description": "Order graph not found"},
+        409: {"description": "Cancel confirm blocked or stale fence"},
+        422: {"description": "Invalid cancel confirmation"},
+        503: {"description": "Persistence or native engine unavailable"},
+    },
+)
+def confirm_order_graph_cancel_route(
+    graph_id: Annotated[str, Path(min_length=1, max_length=128)],
+    req: OrderGraphCancelRequestDTO,
+) -> OrderGraphStepResultDTO:
+    try:
+        with Session(engine()) as session:
+            return confirm_order_graph_cancel(session, graph_id, req)
+    except OrderGraphNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except OrderGraphConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except OrderGraphError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (ImportError, KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence or native engine unavailable") from exc
+
+
+@app.post(
+    "/api/v1/order-graphs/{graph_id}/reconcile",
+    operation_id="reconcileOrderGraphUnknown",
+    response_model=OrderGraphStepResultDTO,
+    responses={
+        404: {"description": "Order graph not found"},
+        409: {"description": "Stale fence or conflict"},
+        422: {"description": "Invalid reconcile payload"},
+        503: {"description": "Persistence or native engine unavailable"},
+    },
+)
+def reconcile_order_graph_unknown_route(
+    graph_id: Annotated[str, Path(min_length=1, max_length=128)],
+    req: OrderGraphReconcileRequestDTO,
+) -> OrderGraphStepResultDTO:
+    try:
+        with Session(engine()) as session:
+            return reconcile_order_graph_unknown(session, graph_id, req)
+    except OrderGraphNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except OrderGraphConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except OrderGraphError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (ImportError, KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence or native engine unavailable") from exc
+
+
+@app.post(
+    "/api/v1/order-graphs/{graph_id}/replan",
+    operation_id="proposeOrderGraphReplan",
+    response_model=OrderGraphDTO,
+    responses={
+        404: {"description": "Order graph not found"},
+        409: {"description": "Order graph not reconciled or stale fence"},
+        422: {"description": "Invalid replan request"},
+        503: {"description": "Persistence or native engine unavailable"},
+    },
+)
+def propose_order_graph_replan_route(
+    graph_id: Annotated[str, Path(min_length=1, max_length=128)],
+    req: OrderGraphReplanRequestDTO,
+) -> OrderGraphDTO:
+    try:
+        with Session(engine()) as session:
+            return propose_order_graph_replan(session, graph_id, req)
+    except OrderGraphNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except OrderGraphConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except OrderGraphError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (ImportError, KeyError, SQLAlchemyError) as exc:
+        raise HTTPException(503, "Persistence or native engine unavailable") from exc
+
+
+@app.post(
+    "/api/v1/order-graphs/dst",
+    operation_id="runOrderGraphDst",
+    response_model=dict[str, object],
+    responses={
+        422: {"description": "Invalid DST configuration"},
+        503: {"description": "Native engine unavailable"},
+    },
+)
+def run_order_graph_dst_route(req: OrderGraphDstRequestDTO) -> dict[str, object]:
+    try:
+        return run_order_graph_dst(req)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except ImportError as exc:
+        raise HTTPException(503, "Native engine unavailable") from exc

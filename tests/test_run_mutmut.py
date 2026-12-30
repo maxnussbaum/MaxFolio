@@ -16,6 +16,7 @@ def test_parse_target_accepts_path_stem_and_empty() -> None:
     assert run_mutmut.parse_target("ledger") == ["ledger"]
     all_mods = run_mutmut.parse_target("")
     assert "sleeves" in all_mods
+    assert "tests/test_capability_gate.py" in run_mutmut.MODULE_TESTS["sleeves"]
     assert "reconciliation" in all_mods
     assert len(all_mods) == 8
 

@@ -2,6 +2,7 @@ import * as React from 'react'
 import { Alert, Badge, Button, Input, NativeSelect } from './components/ui'
 import { WidgetCard } from './components/WidgetCard'
 import { IntentConsolidationSection } from './IntentConsolidationSection'
+import { OrderGraphSection } from './OrderGraphSection'
 import { PlanAuthorizationSection } from './PlanAuthorizationSection'
 import {
   type AllocationTemplateRecordResponse,
@@ -287,6 +288,7 @@ export function PortfolioPanel() {
       </div>
       <IntentConsolidationSection />
       <PlanAuthorizationSection />
+      <OrderGraphSection />
     </div>
   )
 }

@@ -381,6 +381,20 @@ pub enum EngineError {
         order_id: String,
         depends_on: String,
     },
+    StaleFenceToken {
+        expected_min: u64,
+        got: u64,
+    },
+    StalePlanVersion {
+        expected_after: u64,
+        got: u64,
+    },
+    GraphNotReconciled {
+        reason: String,
+    },
+    ReservationConflict {
+        reason: String,
+    },
     ApprovalInvalid {
         reason: String,
     },
@@ -442,6 +456,21 @@ impl fmt::Display for EngineError {
                 order_id,
                 depends_on,
             } => write!(f, "order {order_id} depends on unknown order {depends_on}"),
+            Self::StaleFenceToken { expected_min, got } => write!(
+                f,
+                "stale fence token: expected >= {expected_min}, got {got}"
+            ),
+            Self::StalePlanVersion {
+                expected_after,
+                got,
+            } => write!(
+                f,
+                "stale plan version: expected > {expected_after}, got {got}"
+            ),
+            Self::GraphNotReconciled { reason } => {
+                write!(f, "order graph not reconciled: {reason}")
+            }
+            Self::ReservationConflict { reason } => write!(f, "reservation conflict: {reason}"),
             Self::ApprovalInvalid { reason } => write!(f, "approval invalid: {reason}"),
             Self::SerializationError { reason } => write!(f, "serialization error: {reason}"),
         }

@@ -882,3 +882,105 @@ class PriceBackfillWorkflow:
             "conflicts_detected": self._conflicts_detected,
             "quarantined_count": self._quarantined_count,
         }
+
+
+@workflow.defn
+class OrderGraphExecutionWorkflow:
+    """Deterministic Temporal workflow coordinating a durable order graph (M10b, Q673).
+
+    Never blindly retries a `submitted_unknown` order: when a submit outcome is unknown,
+    the workflow records the unknown state (preserving reservations) and transitions to
+    explicit reconciliation before advancing dependents or proposing a remainder replan.
+    """
+
+    def __init__(self) -> None:
+        self._drain_requested = False
+        self._drain_reason = ""
+        self._completed_orders: list[str] = []
+        self._unknown_orders: list[str] = []
+        self._reconciled_orders: list[str] = []
+
+    @workflow.signal
+    def request_drain(self, reason: str = "operator_drain") -> None:
+        self._drain_requested = True
+        self._drain_reason = reason
+
+    @workflow.signal
+    def reconcile_order(self, order_id: str) -> None:
+        if order_id not in self._reconciled_orders:
+            self._reconciled_orders.append(order_id)
+
+    @workflow.query
+    def get_progress(self) -> dict[str, object]:
+        return {
+            "drain_requested": self._drain_requested,
+            "drain_reason": self._drain_reason,
+            "completed_orders": list(self._completed_orders),
+            "unknown_orders": list(self._unknown_orders),
+            "reconciled_orders": list(self._reconciled_orders),
+        }
+
+    @workflow.run
+    async def run(self, payload: dict[str, object]) -> dict[str, object]:
+        from typing import cast
+
+        raw_graph_id = payload.get("graph_id")
+        if not isinstance(raw_graph_id, str) or not raw_graph_id.strip():
+            raise ApplicationError(
+                "missing or empty graph_id in order graph workflow payload",
+                type="InvalidOrderGraphPayload",
+                non_retryable=True,
+            )
+        graph_id = raw_graph_id
+        raw_orders = payload.get("order_ids")
+        order_ids = (
+            [str(x) for x in cast(list[object], raw_orders)]
+            if isinstance(raw_orders, list)
+            else []
+        )
+        raw_unknown = payload.get("simulate_unknown_orders")
+        unknown_on_first: set[str] = (
+            {str(x) for x in cast(list[object], raw_unknown)}
+            if isinstance(raw_unknown, list)
+            else set()
+        )
+
+        for order_id in order_ids:
+            if self._drain_requested:
+                return {
+                    "graph_id": graph_id,
+                    "status": "paused",
+                    "drain_reason": self._drain_reason,
+                    "completed_orders": list(self._completed_orders),
+                    "unknown_orders": list(self._unknown_orders),
+                    "reconciled_orders": list(self._reconciled_orders),
+                }
+            if order_id in unknown_on_first:
+                # Fail-closed: never blindly retry unknown submission; wait for explicit reconcile signal.
+                self._unknown_orders.append(order_id)
+                await workflow.wait_condition(
+                    lambda oid=order_id: (
+                        oid in self._reconciled_orders or self._drain_requested
+                    )
+                )
+                if self._drain_requested and order_id not in self._reconciled_orders:
+                    return {
+                        "graph_id": graph_id,
+                        "status": "paused",
+                        "drain_reason": self._drain_reason,
+                        "completed_orders": list(self._completed_orders),
+                        "unknown_orders": list(self._unknown_orders),
+                        "reconciled_orders": list(self._reconciled_orders),
+                    }
+            else:
+                self._completed_orders.append(order_id)
+
+        # Preserve "reconciled" when any order recovered from submitted_unknown for audit clarity.
+        final_status = "reconciled" if self._unknown_orders else "completed"
+        return {
+            "graph_id": graph_id,
+            "status": final_status,
+            "completed_orders": list(self._completed_orders),
+            "unknown_orders": list(self._unknown_orders),
+            "reconciled_orders": list(self._reconciled_orders),
+        }

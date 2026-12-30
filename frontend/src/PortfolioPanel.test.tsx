@@ -116,6 +116,20 @@ vi.mock('./generated/api', () => ({
     mutateAsync: vi.fn(),
     isPending: false,
   }),
+  useListOrderGraphs: () => ({
+    data: { status: 200, data: [] },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  useProposeOrderGraphReplan: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
+  useRunOrderGraphDst: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
 }))
 
 function renderPanel() {

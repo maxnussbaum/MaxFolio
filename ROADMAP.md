@@ -328,11 +328,13 @@ Evidence crates/engine/src/approval.rs · crates/engine/src/plan_authorization.r
 
 ### M10b · Coordinate durable order graphs
 
-Execution · P1 · L · **planned** · Issue #46 · Epics E03
+Execution · P1 · L · **verified-local** · Issue #46 · Epics E03
 
 Unknown responses preserve cash and lot reservations. Never blindly retry. Reconcile partial plans before rescheduling.
 
 Requires M10a. Decisions 155-161 173-174 667-668 673.
+
+Evidence crates/engine/src/order_graph.rs · crates/engine/tests/order_graph_test.rs · crates/engine/src/kani_proofs.rs · formal/order_graph.qnt · crates/simulation/src/order_graph_dst.rs · crates/simulation/tests/order_graph_dst_test.rs · migrations/versions/0026_order_graphs.py · backend/maxfolio/order_graphs.py · backend/tests/test_order_graphs.py · tests/fixtures/order_graph_workflow_history.json · frontend/src/OrderGraphSection.tsx · frontend/src/OrderGraphSection.test.tsx
 
 ### M11a · Invest an irregular deposit
 
