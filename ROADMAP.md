@@ -628,11 +628,13 @@ Evidence crates/domain/src/execution_mode.rs · crates/domain/tests/execution_mo
 
 ### M28a · Enforce capability-driven instrument and compliance gates
 
-Compliance · P1 · M · **planned** · Issue #80 · Epics E12
+Compliance · P1 · M · **verified-local** · Issue #80 · Epics E12
 
 Validate strategy capability declarations against broker, account permissions, user config, employer compliance, market data, risk models and execution environment. Fail closed on mismatch and reject unverified ETF wrappers.
 
 Requires M01d, M08b. Decisions 635-639 659-662 667 669-670 672.
+
+Evidence crates/domain/src/capability.rs · crates/domain/src/rule_pack.rs · crates/engine/src/capability_gate.rs · crates/engine/src/kani_proofs.rs · crates/engine/tests/capability_gate_test.rs · crates/domain/fuzz/corpus/parse_rule_pack/compliance_policy_v1.toml · config/compliance/synthetic_compliance_policy_v1.toml · native/src/lib.rs · backend/maxfolio/compliance.py · migrations/versions/0022_capability_compliance_gate.py · tests/test_capability_gate.py · docs/INVESTMENT_POLICY.md · docs/DECISIONS.md
 
 ### M27a · Version strategy lifecycle and promotion gates
 

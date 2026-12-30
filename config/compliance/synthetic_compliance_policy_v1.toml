@@ -1,0 +1,21 @@
+# Synthetic generic compliance policy rule pack template (ADR 016, Q659-Q662, M28a).
+# Strictly data-only and synthetic. Personal/employer compliance policies MUST live
+# outside this repository and be loaded via MAXFOLIO_COMPLIANCE_POLICY_PATH.
+
+schema_version = "1.0.0"
+pack_id = "compliance-synthetic-v1"
+kind = "compliance_policy"
+effective_from = "2026-01-01T00:00:00Z"
+provenance_source = "maxfolio-synthetic-template"
+provenance_citation = "docs/INVESTMENT_POLICY.md (ADR 014, ADR 016)"
+is_synthetic_template = true
+
+[payload]
+kind = "compliance_policy"
+policy_name = "synthetic_generic_compliance_policy"
+blocked_symbols = ["RESTRICTED_SYNTH"]
+preclearance_required = true
+blocked_instrument_classes = ["option", "future"]
+restricted_wrapper_traits = ["leveraged", "inverse", "volatility", "derivative_linked"]
+attestation_max_age_s = 86400
+require_verified_etf_wrappers = true

@@ -23,8 +23,9 @@ pub use calendar::{
     parse_calendar_layer, resolve_day, resolve_instrument_day, validate_calendar_layer_input,
 };
 pub use capability::{
-    CapabilityDeclaration, CapabilityError, EnvironmentCapabilities, ExecutionFeature,
-    ExecutionMode, InstrumentClass, MarketDataCapability, RiskModelKind, validate_capabilities,
+    CapabilityDeclaration, CapabilityError, EnvironmentCapabilities, EtfWrapperProfile,
+    EtfWrapperTrait, ExecutionFeature, ExecutionMode, InstrumentClass, MarketDataCapability,
+    RiskModelKind, validate_capabilities,
 };
 pub use clock::{
     BiTemporalStamp, Clock, FixedClock, ReplayClocks, TimeError, Timestamp, VersionedRecord,

@@ -29,3 +29,18 @@ The canonical reference strategy and permanent baseline benchmark is a generic, 
 - Future harvest candidates require independent identity review, timely household records and cross-strategy coordination; economic similarity cannot confer tax eligibility.
 - Inter-strategy capital allocation supports static, rules-based and opt-in dynamic optimization (off by default). Dynamic allocation must enforce bounds, turnover limits, minimum evaluation windows, uncertainty penalties and explicit promotion controls to prevent naive chasing of recent winners.
 - AI proposals are isolated, declarative and research-only. Funding forecasts cannot authorize present trades. Critical stops survive application restarts.
+
+## 7-Dimension Capability & Compliance Gate (`M28a`, ADR 014)
+
+All strategy capability declarations are evaluated deterministically and fail-closed inside `crates/engine/src/capability_gate.rs` (`evaluate_capability_gate`) and exposed via `POST /api/v1/capabilities/check` across seven explicit dimensions plus ETF wrapper verification:
+
+1. **Broker** (`broker_missing_version`, `broker_missing_instrument`, `broker_missing_feature`)
+2. **Account permissions** (`account_read_only`, `account_missing_instrument`, `account_missing_feature`, `account_permission_revoked`)
+3. **User config** (`user_missing_instrument`, `user_missing_feature`, `user_derivatives_disabled`, `user_leverage_or_shorting_disabled`)
+4. **Employer compliance** (`compliance_policy_missing`, `compliance_policy_inactive`, `compliance_symbol_blocked`, `compliance_instrument_blocked`, `compliance_preclearance_missing`, `compliance_attestation_stale`, `compliance_attestation_unverified`)
+5. **Market data** (`market_data_missing`)
+6. **Risk model** (`risk_model_missing`)
+7. **Execution environment** (`environment_mode_disallowed`, `strategy_mode_disallowed`, `derivatives_non_research_forbidden`, `short_or_leverage_live_forbidden`)
+8. **ETF wrapper verification** (`etf_wrapper_profile_missing`, `etf_wrapper_compliance_unverified`, `etf_wrapper_suitability_unverified`, `etf_wrapper_liquidity_unverified`, `etf_wrapper_risk_equivalence_unverified`, `etf_wrapper_restricted_trait`)
+
+Synthetic public rule-pack templates live in `config/compliance/synthetic_compliance_policy_v1.toml`. Private personal and employer compliance rule packs MUST live outside Git and are loaded fail-closed via `MAXFOLIO_COMPLIANCE_POLICY_PATH`. Every evaluation persists its manifest version, compliance policy version/hash, and refusal codes in `capability_gate_evaluations`, and decisions record optional gate reproducibility metadata on `decision_envelopes`.

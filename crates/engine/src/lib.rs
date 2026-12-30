@@ -2,6 +2,7 @@
 
 pub mod account;
 pub mod approval;
+pub mod capability_gate;
 pub mod cost_and_slice;
 pub mod dag;
 #[cfg(kani)]
@@ -20,6 +21,11 @@ pub use account::{
     evaluate_account_order_eligibility,
 };
 pub use approval::{PlanApproval, verify_plan_approval};
+pub use capability_gate::{
+    CapabilityDimension, CapabilityGateRefusal, CapabilityGateRequest, CapabilityGateVerdict,
+    ComplianceAttestation, CompliancePolicyInput, evaluate_capability_gate, is_attestation_stale,
+    is_etf_wrapper_verified, is_live_authority_mode, is_research_only_mode,
+};
 pub use cost_and_slice::{
     CostModelConfig, PredictedCost, RealizedCost, SliceChild, SlicePlan, compare_costs,
     estimate_order_cost, plan_slices,

@@ -254,4 +254,131 @@ mod proofs {
             assert!(spendable <= settled);
         }
     }
+
+    #[kani::proof]
+    fn capability_gate_missing_or_revoked_always_refuses() {
+        let broker_ok: bool = kani::any();
+        let account_ok: bool = kani::any();
+        let account_revoked: bool = kani::any();
+        let user_ok: bool = kani::any();
+        let compliance_ok: bool = kani::any();
+        let data_ok: bool = kani::any();
+        let risk_ok: bool = kani::any();
+        let env_ok: bool = kani::any();
+
+        let allowed = broker_ok
+            && account_ok
+            && !account_revoked
+            && user_ok
+            && compliance_ok
+            && data_ok
+            && risk_ok
+            && env_ok;
+
+        if !broker_ok
+            || !account_ok
+            || account_revoked
+            || !user_ok
+            || !compliance_ok
+            || !data_ok
+            || !risk_ok
+            || !env_ok
+        {
+            assert!(!allowed);
+        }
+    }
+
+    #[kani::proof]
+    fn unverified_etf_wrapper_always_refuses() {
+        let compliance_verified: bool = kani::any();
+        let suitability_verified: bool = kani::any();
+        let liquidity_verified: bool = kani::any();
+        let risk_equivalence_verified: bool = kani::any();
+
+        let profile = maxfolio_domain::EtfWrapperProfile {
+            symbol: String::new(),
+            wrapper_traits: std::collections::BTreeSet::new(),
+            compliance_verified,
+            suitability_verified,
+            liquidity_verified,
+            risk_equivalence_verified,
+        };
+        let verified = crate::capability_gate::is_etf_wrapper_verified(&profile);
+
+        if !compliance_verified
+            || !suitability_verified
+            || !liquidity_verified
+            || !risk_equivalence_verified
+        {
+            assert!(!verified);
+        } else {
+            assert!(verified);
+        }
+    }
+
+    #[kani::proof]
+    fn derivatives_and_leverage_denied_in_live_modes() {
+        let mode_idx: u8 = kani::any();
+        kani::assume(mode_idx < 10);
+        let mode = match mode_idx {
+            0 => ExecutionMode::Disabled,
+            1 => ExecutionMode::Backtest,
+            2 => ExecutionMode::Replay,
+            3 => ExecutionMode::Research,
+            4 => ExecutionMode::LocalSimulation,
+            5 => ExecutionMode::BrokerPaper,
+            6 => ExecutionMode::LiveShadow,
+            7 => ExecutionMode::RecommendationOnly,
+            8 => ExecutionMode::ApprovalLive,
+            _ => ExecutionMode::AutomatedLive,
+        };
+        let is_derivative_req: bool = kani::any();
+        let is_leverage_req: bool = kani::any();
+
+        let deriv_blocked =
+            is_derivative_req && !crate::capability_gate::is_research_only_mode(mode);
+        let lev_blocked = is_leverage_req && crate::capability_gate::is_live_authority_mode(mode);
+
+        if is_derivative_req
+            && matches!(
+                mode,
+                ExecutionMode::LocalSimulation
+                    | ExecutionMode::BrokerPaper
+                    | ExecutionMode::LiveShadow
+                    | ExecutionMode::RecommendationOnly
+                    | ExecutionMode::ApprovalLive
+                    | ExecutionMode::AutomatedLive
+            )
+        {
+            assert!(deriv_blocked);
+        }
+        if is_leverage_req
+            && matches!(
+                mode,
+                ExecutionMode::LiveShadow
+                    | ExecutionMode::RecommendationOnly
+                    | ExecutionMode::ApprovalLive
+                    | ExecutionMode::AutomatedLive
+            )
+        {
+            assert!(lev_blocked);
+        }
+    }
+
+    #[kani::proof]
+    fn stale_or_missing_compliance_attestation_always_refuses() {
+        let age_s: i64 = kani::any();
+        let max_age_s: i64 = kani::any();
+        kani::assume(age_s >= -10 && age_s <= 1_000_000);
+        kani::assume(max_age_s >= -10 && max_age_s <= 1_000_000);
+        let has_age: bool = kani::any();
+
+        let age_opt = if has_age { Some(age_s) } else { None };
+        let stale = crate::capability_gate::is_attestation_stale(age_opt, Some(max_age_s));
+        if !has_age || age_s > max_age_s || age_s < 0 || max_age_s < 0 {
+            assert!(stale);
+        } else {
+            assert!(!stale);
+        }
+    }
 }

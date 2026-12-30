@@ -2,14 +2,18 @@
 //!
 //! Strictly in-memory (`&str` parsing only; zero filesystem or network I/O).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::capability::EnvironmentCapabilities;
+use crate::capability::{EnvironmentCapabilities, EtfWrapperTrait, InstrumentClass};
 use crate::clock::Timestamp;
 use crate::identity::{ContentHash, RulePackId, sha256_hex};
+
+fn default_true() -> bool {
+    true
+}
 
 /// Supported declarative rule-pack serialization formats.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -45,6 +49,14 @@ pub enum RulePackPayload {
         policy_name: String,
         blocked_symbols: Vec<String>,
         preclearance_required: bool,
+        #[serde(default)]
+        blocked_instrument_classes: BTreeSet<InstrumentClass>,
+        #[serde(default)]
+        restricted_wrapper_traits: BTreeSet<EtfWrapperTrait>,
+        #[serde(default)]
+        attestation_max_age_s: Option<i64>,
+        #[serde(default = "default_true")]
+        require_verified_etf_wrappers: bool,
     },
     StrategyTemplate {
         template_name: String,
