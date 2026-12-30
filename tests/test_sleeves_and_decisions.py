@@ -101,22 +101,68 @@ def test_capabilities_validation_fails_closed() -> None:
 
     ok_res = check_capabilities_payload(
         CapabilityCheckRequest(
+            manifest_version="1.0.0",
             required=required,
-            granted=granted,
+            target_symbols=["VTI_SYNTH"],
+            etf_wrappers=[
+                {
+                    "symbol": "VTI_SYNTH",
+                    "wrapper_traits": [],
+                    "compliance_verified": True,
+                    "suitability_verified": True,
+                    "liquidity_verified": True,
+                    "risk_equivalence_verified": True,
+                }
+            ],
+            broker=granted,
+            broker_template_version="1.0.0",
+            account_permissions=granted,
+            user_config=granted,
+            compliance_policy={
+                "policy_version": "1.0.0",
+                "policy_hash": "a" * 64,
+                "blocked_symbols": [],
+                "blocked_instrument_classes": ["option", "future"],
+                "restricted_wrapper_traits": ["leveraged", "inverse", "volatility"],
+                "preclearance_required": True,
+                "attestation_max_age_s": 86400,
+                "require_verified_etf_wrappers": True,
+            },
+            compliance_attestation={
+                "policy_version": "1.0.0",
+                "policy_hash": "a" * 64,
+                "age_s": 60,
+                "preclearance_granted": True,
+                "effective_active": True,
+            },
+            market_data=["end_of_day_prices"],
+            risk_models=["basic_exposure"],
             execution_mode="backtest",
+            environment_allowed_modes=["backtest"],
         )
     )
-    assert ok_res.valid is True
+    assert ok_res.allowed is True
+    assert ok_res.refusal_codes == []
     assert ok_res.execution_mode == "backtest"
 
-    with pytest.raises(ValueError, match="execution mode"):
-        check_capabilities_payload(
-            CapabilityCheckRequest(
-                required=required,
-                granted=granted,
-                execution_mode="automated_live",
-            )
+    blocked_res = check_capabilities_payload(
+        CapabilityCheckRequest(
+            manifest_version="1.0.0",
+            required=required,
+            target_symbols=["VTI_SYNTH"],
+            broker=granted,
+            broker_template_version="1.0.0",
+            account_permissions=granted,
+            user_config=granted,
+            market_data=["end_of_day_prices"],
+            risk_models=["basic_exposure"],
+            execution_mode="automated_live",
+            environment_allowed_modes=["backtest"],
         )
+    )
+    assert blocked_res.allowed is False
+    assert "environment_mode_disallowed" in blocked_res.refusal_codes
+    assert "compliance_policy_missing" in blocked_res.refusal_codes
 
     client = TestClient(app)
     bad = client.post(

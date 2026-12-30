@@ -1,0 +1,16 @@
+schema_version = "1.0.0"
+pack_id = "compliance-fuzz-seed-v1"
+kind = "compliance_policy"
+effective_from = "2026-01-01T00:00:00Z"
+provenance_source = "fuzz-seed"
+is_synthetic_template = true
+
+[payload]
+kind = "compliance_policy"
+policy_name = "fuzz_seed_policy"
+blocked_symbols = ["RESTRICTED_SYNTH"]
+preclearance_required = true
+blocked_instrument_classes = ["option", "future"]
+restricted_wrapper_traits = ["leveraged", "inverse", "volatility", "derivative_linked"]
+attestation_max_age_s = 86400
+require_verified_etf_wrappers = true

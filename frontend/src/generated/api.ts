@@ -980,6 +980,32 @@ export interface CanonicalPortfolioResponse {
   content_hash: string;
 }
 
+export type CapabilityCheckRequestAccountPermissions = { [key: string]: unknown };
+
+export type CapabilityCheckRequestBroker = { [key: string]: unknown };
+
+export type CapabilityCheckRequestComplianceAttestation = { [key: string]: unknown } | null;
+
+export type CapabilityCheckRequestCompliancePolicy = { [key: string]: unknown } | null;
+
+export type CapabilityCheckRequestEnvironmentAllowedModesItem = typeof CapabilityCheckRequestEnvironmentAllowedModesItem[keyof typeof CapabilityCheckRequestEnvironmentAllowedModesItem];
+
+
+export const CapabilityCheckRequestEnvironmentAllowedModesItem = {
+  disabled: 'disabled',
+  backtest: 'backtest',
+  replay: 'replay',
+  research: 'research',
+  local_simulation: 'local_simulation',
+  broker_paper: 'broker_paper',
+  live_shadow: 'live_shadow',
+  recommendation_only: 'recommendation_only',
+  approval_live: 'approval_live',
+  automated_live: 'automated_live',
+} as const;
+
+export type CapabilityCheckRequestEtfWrappersItem = { [key: string]: unknown };
+
 export type CapabilityCheckRequestExecutionMode = typeof CapabilityCheckRequestExecutionMode[keyof typeof CapabilityCheckRequestExecutionMode];
 
 
@@ -996,14 +1022,32 @@ export const CapabilityCheckRequestExecutionMode = {
   automated_live: 'automated_live',
 } as const;
 
-export type CapabilityCheckRequestGranted = { [key: string]: unknown };
-
 export type CapabilityCheckRequestRequired = { [key: string]: unknown };
 
+export type CapabilityCheckRequestUserConfig = { [key: string]: unknown };
+
 export interface CapabilityCheckRequest {
+  account_permissions: CapabilityCheckRequestAccountPermissions;
+  account_read_only?: boolean;
+  broker: CapabilityCheckRequestBroker;
+  broker_template_version?: string | null;
+  compliance_attestation?: CapabilityCheckRequestComplianceAttestation;
+  compliance_policy?: CapabilityCheckRequestCompliancePolicy;
+  decision_id?: string | null;
+  environment_allowed_modes?: CapabilityCheckRequestEnvironmentAllowedModesItem[];
+  etf_wrappers?: CapabilityCheckRequestEtfWrappersItem[];
   execution_mode: CapabilityCheckRequestExecutionMode;
-  granted: CapabilityCheckRequestGranted;
+  is_mutating?: boolean;
+  manifest_version?: string;
+  market_data?: string[];
   required: CapabilityCheckRequestRequired;
+  revoked_execution_features?: string[];
+  revoked_instruments?: string[];
+  risk_models?: string[];
+  target_symbols?: string[];
+  user_allows_derivatives?: boolean;
+  user_allows_leverage_or_shorting?: boolean;
+  user_config: CapabilityCheckRequestUserConfig;
 }
 
 export type CapabilityCheckResponseExecutionMode = typeof CapabilityCheckResponseExecutionMode[keyof typeof CapabilityCheckResponseExecutionMode];
@@ -1022,9 +1066,23 @@ export const CapabilityCheckResponseExecutionMode = {
   automated_live: 'automated_live',
 } as const;
 
+export interface CapabilityGateRefusalResponse {
+  code: string;
+  dimension: string;
+  message: string;
+  requirement_id: string;
+}
+
 export interface CapabilityCheckResponse {
+  allowed: boolean;
+  compliance_policy_hash?: string | null;
+  compliance_policy_version?: string | null;
+  decision_id?: string | null;
+  evaluation_id?: string | null;
   execution_mode: CapabilityCheckResponseExecutionMode;
-  valid: boolean;
+  manifest_version: string;
+  reasons: CapabilityGateRefusalResponse[];
+  refusal_codes: string[];
 }
 
 export type CapabilityHealthDTOState = typeof CapabilityHealthDTOState[keyof typeof CapabilityHealthDTOState];
@@ -1547,11 +1605,15 @@ export const DecisionEnvelopeResponseExecutionMode = {
 } as const;
 
 export interface DecisionEnvelopeResponse {
+  capability_manifest_version?: string | null;
+  compliance_policy_hash?: string | null;
+  compliance_policy_version?: string | null;
   content_hash: string;
   decision_id: string;
   decision_kind: string;
   envelope: DecisionEnvelopeResponseEnvelope;
   execution_mode: DecisionEnvelopeResponseExecutionMode;
+  gate_refusal_codes?: string[] | null;
   input_snapshot_hash: string;
   input_snapshot_id: string;
   instance_id: string;
@@ -1564,7 +1626,11 @@ export interface DecisionEnvelopeResponse {
 export type DecisionSubmitRequestEnvelope = { [key: string]: unknown };
 
 export interface DecisionSubmitRequest {
+  capability_manifest_version?: string | null;
+  compliance_policy_hash?: string | null;
+  compliance_policy_version?: string | null;
   envelope: DecisionSubmitRequestEnvelope;
+  gate_refusal_codes?: string[] | null;
 }
 
 export type DeploymentGateDTOEnvironment = typeof DeploymentGateDTOEnvironment[keyof typeof DeploymentGateDTOEnvironment];

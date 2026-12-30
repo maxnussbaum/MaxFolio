@@ -208,6 +208,10 @@ def store_decision_envelope(
                         decision_kind=result.decision_kind,
                         content_hash=result.content_hash,
                         envelope_json=result.envelope,
+                        capability_manifest_version=result.capability_manifest_version,
+                        compliance_policy_version=result.compliance_policy_version,
+                        compliance_policy_hash=result.compliance_policy_hash,
+                        gate_refusal_codes_json=result.gate_refusal_codes,
                     )
                 )
             db.commit()
@@ -228,6 +232,12 @@ def store_decision_envelope(
                 or existing.strategy_dsl_hash != result.strategy_dsl_hash
                 or existing.decision_kind != result.decision_kind
                 or existing.envelope_json != result.envelope
+                or existing.capability_manifest_version
+                != result.capability_manifest_version
+                or existing.compliance_policy_version
+                != result.compliance_policy_version
+                or existing.compliance_policy_hash != result.compliance_policy_hash
+                or existing.gate_refusal_codes_json != result.gate_refusal_codes
             ):
                 raise ConflictError(
                     f"decision_id {result.decision_id!r} already exists with conflicting metadata or content"
@@ -253,4 +263,8 @@ def get_decision_envelope(decision_id: str) -> DecisionEnvelopeResponse | None:
             decision_kind=row.decision_kind,
             content_hash=row.content_hash,
             envelope=row.envelope_json,
+            capability_manifest_version=row.capability_manifest_version,
+            compliance_policy_version=row.compliance_policy_version,
+            compliance_policy_hash=row.compliance_policy_hash,
+            gate_refusal_codes=row.gate_refusal_codes_json,
         )

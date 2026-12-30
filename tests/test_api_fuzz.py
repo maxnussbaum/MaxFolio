@@ -223,7 +223,9 @@ def test_direct_check_capabilities_payload_fuzz(
     try:
         req = CapabilityCheckRequest(
             required=required,
-            granted=granted,
+            broker=granted,
+            account_permissions=granted,
+            user_config=granted,
             execution_mode=mode,
         )
         res = check_capabilities_payload(req)

@@ -51,6 +51,39 @@ pub enum InstrumentClass {
     OtherApproved,
 }
 
+impl InstrumentClass {
+    /// Returns true if this instrument class represents a derivative requiring research-only gating initially (Q635).
+    pub fn is_derivative(self) -> bool {
+        matches!(self, Self::Option | Self::Future)
+    }
+}
+
+/// ETF wrapper risk/structure traits that must never be assumed equivalent to plain-vanilla ETFs (Q636).
+#[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EtfWrapperTrait {
+    Leveraged,
+    Inverse,
+    Volatility,
+    DerivativeLinked,
+    LowLiquidity,
+    ComplexStructured,
+}
+
+/// Explicit attestation profile for an ETF wrapper symbol (Q636).
+/// Missing or `false` verification flags fail closed.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EtfWrapperProfile {
+    pub symbol: String,
+    #[serde(default)]
+    pub wrapper_traits: BTreeSet<EtfWrapperTrait>,
+    pub compliance_verified: bool,
+    pub suitability_verified: bool,
+    pub liquidity_verified: bool,
+    pub risk_equivalence_verified: bool,
+}
+
 /// Market data feeds a strategy may declare as required.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -73,6 +106,13 @@ pub enum ExecutionFeature {
     TaxLotSelection,
     ShortSelling,
     MarginBorrowing,
+}
+
+impl ExecutionFeature {
+    /// Returns true if this execution feature introduces shorting or leverage (Q635).
+    pub fn is_leverage_or_shorting(self) -> bool {
+        matches!(self, Self::ShortSelling | Self::MarginBorrowing)
+    }
 }
 
 /// Risk model primitives a strategy may require.

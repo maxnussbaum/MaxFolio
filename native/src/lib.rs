@@ -1074,6 +1074,15 @@ fn validate_capabilities_json(
     .map_err(|e| PyValueError::new_err(e.to_string()))
 }
 
+/// Evaluates the 7-dimension fail-closed Capability & Compliance Gate (M28a).
+#[pyfunction]
+fn evaluate_capability_gate_json(request_json: &str) -> PyResult<String> {
+    let req: maxfolio_engine::CapabilityGateRequest = serde_json::from_str(request_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid capability gate request JSON: {e}")))?;
+    let verdict = maxfolio_engine::evaluate_capability_gate(&req);
+    serde_json::to_string(&verdict).map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
 /// Parses and validates an ADR 016 declarative TOML or JSON rule pack from in-memory text.
 #[pyfunction]
 fn parse_rule_pack(raw: &str, format: &str) -> PyResult<String> {
@@ -2768,6 +2777,7 @@ fn maxfolio_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(validate_portfolio_json, m)?)?;
     m.add_function(wrap_pyfunction!(passive_default_portfolio_json, m)?)?;
     m.add_function(wrap_pyfunction!(validate_capabilities_json, m)?)?;
+    m.add_function(wrap_pyfunction!(evaluate_capability_gate_json, m)?)?;
     m.add_function(wrap_pyfunction!(parse_rule_pack, m)?)?;
     m.add_function(wrap_pyfunction!(validate_rule_pack_set, m)?)?;
     m.add_function(wrap_pyfunction!(compile_strategy_dsl, m)?)?;

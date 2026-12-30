@@ -734,9 +734,20 @@ def fetch_sleeve_config(
 @app.post("/api/v1/capabilities/check", operation_id="checkCapabilities")
 def check_capabilities(req: CapabilityCheckRequest) -> CapabilityCheckResponse:
     try:
-        return check_capabilities_payload(req)
+        verdict = check_capabilities_payload(req)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    from .compliance import record_capability_gate_evaluation
+    from .db import engine as db_engine
+
+    with Session(db_engine()) as session:
+        evaluation_id = record_capability_gate_evaluation(
+            session,
+            verdict=verdict.model_dump(),
+            evaluated_at=datetime.now(UTC),
+            decision_id=req.decision_id,
+        )
+    return verdict.model_copy(update={"evaluation_id": evaluation_id})
 
 
 @app.post(
@@ -827,6 +838,14 @@ def record_decision_envelope(req: DecisionSubmitRequest) -> DecisionEnvelopeResp
         validated = validate_decision_payload(req.envelope)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    validated = validated.model_copy(
+        update={
+            "capability_manifest_version": req.capability_manifest_version,
+            "compliance_policy_version": req.compliance_policy_version,
+            "compliance_policy_hash": req.compliance_policy_hash,
+            "gate_refusal_codes": req.gate_refusal_codes,
+        }
+    )
     try:
         return store_decision_envelope(validated)
     except ConflictError as exc:

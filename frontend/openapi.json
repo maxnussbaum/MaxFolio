@@ -2189,6 +2189,96 @@
       "CapabilityCheckRequest": {
         "additionalProperties": false,
         "properties": {
+          "account_permissions": {
+            "additionalProperties": true,
+            "title": "Account Permissions",
+            "type": "object"
+          },
+          "account_read_only": {
+            "default": false,
+            "title": "Account Read Only",
+            "type": "boolean"
+          },
+          "broker": {
+            "additionalProperties": true,
+            "title": "Broker",
+            "type": "object"
+          },
+          "broker_template_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broker Template Version"
+          },
+          "compliance_attestation": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compliance Attestation"
+          },
+          "compliance_policy": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compliance Policy"
+          },
+          "decision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Id"
+          },
+          "environment_allowed_modes": {
+            "default": [],
+            "items": {
+              "enum": [
+                "disabled",
+                "backtest",
+                "replay",
+                "research",
+                "local_simulation",
+                "broker_paper",
+                "live_shadow",
+                "recommendation_only",
+                "approval_live",
+                "automated_live"
+              ],
+              "type": "string"
+            },
+            "title": "Environment Allowed Modes",
+            "type": "array"
+          },
+          "etf_wrappers": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Etf Wrappers",
+            "type": "array"
+          },
           "execution_mode": {
             "enum": [
               "disabled",
@@ -2205,20 +2295,82 @@
             "title": "Execution Mode",
             "type": "string"
           },
-          "granted": {
-            "additionalProperties": true,
-            "title": "Granted",
-            "type": "object"
+          "is_mutating": {
+            "default": true,
+            "title": "Is Mutating",
+            "type": "boolean"
+          },
+          "manifest_version": {
+            "default": "1.0.0",
+            "title": "Manifest Version",
+            "type": "string"
+          },
+          "market_data": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Market Data",
+            "type": "array"
           },
           "required": {
             "additionalProperties": true,
             "title": "Required",
             "type": "object"
+          },
+          "revoked_execution_features": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Revoked Execution Features",
+            "type": "array"
+          },
+          "revoked_instruments": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Revoked Instruments",
+            "type": "array"
+          },
+          "risk_models": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Risk Models",
+            "type": "array"
+          },
+          "target_symbols": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Target Symbols",
+            "type": "array"
+          },
+          "user_allows_derivatives": {
+            "default": false,
+            "title": "User Allows Derivatives",
+            "type": "boolean"
+          },
+          "user_allows_leverage_or_shorting": {
+            "default": false,
+            "title": "User Allows Leverage Or Shorting",
+            "type": "boolean"
+          },
+          "user_config": {
+            "additionalProperties": true,
+            "title": "User Config",
+            "type": "object"
           }
         },
         "required": [
           "required",
-          "granted",
+          "broker",
+          "account_permissions",
+          "user_config",
           "execution_mode"
         ],
         "title": "CapabilityCheckRequest",
@@ -2227,6 +2379,54 @@
       "CapabilityCheckResponse": {
         "additionalProperties": false,
         "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "compliance_policy_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compliance Policy Hash"
+          },
+          "compliance_policy_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compliance Policy Version"
+          },
+          "decision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Id"
+          },
+          "evaluation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluation Id"
+          },
           "execution_mode": {
             "enum": [
               "disabled",
@@ -2243,16 +2443,62 @@
             "title": "Execution Mode",
             "type": "string"
           },
-          "valid": {
-            "title": "Valid",
-            "type": "boolean"
+          "manifest_version": {
+            "title": "Manifest Version",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/CapabilityGateRefusalResponse"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "refusal_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Refusal Codes",
+            "type": "array"
           }
         },
         "required": [
-          "valid",
-          "execution_mode"
+          "allowed",
+          "manifest_version",
+          "execution_mode",
+          "refusal_codes",
+          "reasons"
         ],
         "title": "CapabilityCheckResponse",
+        "type": "object"
+      },
+      "CapabilityGateRefusalResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "dimension": {
+            "title": "Dimension",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "requirement_id": {
+            "title": "Requirement Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dimension",
+          "code",
+          "message",
+          "requirement_id"
+        ],
+        "title": "CapabilityGateRefusalResponse",
         "type": "object"
       },
       "CapabilityHealthDTO": {
@@ -3604,6 +3850,39 @@
       "DecisionEnvelopeResponse": {
         "additionalProperties": false,
         "properties": {
+          "capability_manifest_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capability Manifest Version"
+          },
+          "compliance_policy_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compliance Policy Hash"
+          },
+          "compliance_policy_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compliance Policy Version"
+          },
           "content_hash": {
             "title": "Content Hash",
             "type": "string"
@@ -3636,6 +3915,20 @@
             ],
             "title": "Execution Mode",
             "type": "string"
+          },
+          "gate_refusal_codes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gate Refusal Codes"
           },
           "input_snapshot_hash": {
             "title": "Input Snapshot Hash",
@@ -3686,10 +3979,57 @@
       "DecisionSubmitRequest": {
         "additionalProperties": false,
         "properties": {
+          "capability_manifest_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capability Manifest Version"
+          },
+          "compliance_policy_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compliance Policy Hash"
+          },
+          "compliance_policy_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compliance Policy Version"
+          },
           "envelope": {
             "additionalProperties": true,
             "title": "Envelope",
             "type": "object"
+          },
+          "gate_refusal_codes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gate Refusal Codes"
           }
         },
         "required": [

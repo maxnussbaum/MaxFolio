@@ -46,19 +46,53 @@ class PassiveDefaultRequest(BaseModel):
     dsl_hash: str = "0" * 64
 
 
+class CapabilityGateRefusalResponse(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    dimension: str
+    code: str
+    message: str
+    requirement_id: str
+
+
 class CapabilityCheckRequest(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
+    manifest_version: str = "1.0.0"
     required: dict[str, object]
-    granted: dict[str, object]
+    target_symbols: list[str] = []
+    etf_wrappers: list[dict[str, object]] = []
+    broker: dict[str, object]
+    broker_template_version: str | None = None
+    account_permissions: dict[str, object]
+    account_read_only: bool = False
+    revoked_instruments: list[str] = []
+    revoked_execution_features: list[str] = []
+    user_config: dict[str, object]
+    user_allows_derivatives: bool = False
+    user_allows_leverage_or_shorting: bool = False
+    compliance_policy: dict[str, object] | None = None
+    compliance_attestation: dict[str, object] | None = None
+    market_data: list[str] = []
+    risk_models: list[str] = []
     execution_mode: ExecutionMode
+    environment_allowed_modes: list[ExecutionMode] = []
+    is_mutating: bool = True
+    decision_id: str | None = None
 
 
 class CapabilityCheckResponse(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
-    valid: bool
+    allowed: bool
+    manifest_version: str
+    compliance_policy_version: str | None = None
+    compliance_policy_hash: str | None = None
     execution_mode: ExecutionMode
+    refusal_codes: list[str]
+    reasons: list[CapabilityGateRefusalResponse]
+    evaluation_id: str | None = None
+    decision_id: str | None = None
 
 
 class RulePackSubmitRequest(BaseModel):
@@ -103,6 +137,10 @@ class DecisionSubmitRequest(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
     envelope: dict[str, object]
+    capability_manifest_version: str | None = None
+    compliance_policy_version: str | None = None
+    compliance_policy_hash: str | None = None
+    gate_refusal_codes: list[str] | None = None
 
 
 class DecisionEnvelopeResponse(BaseModel):
@@ -120,6 +158,10 @@ class DecisionEnvelopeResponse(BaseModel):
     decision_kind: str
     content_hash: str
     envelope: dict[str, object]
+    capability_manifest_version: str | None = None
+    compliance_policy_version: str | None = None
+    compliance_policy_hash: str | None = None
+    gate_refusal_codes: list[str] | None = None
 
 
 def validate_portfolio_payload(config: dict[str, object]) -> CanonicalPortfolioResponse:
@@ -161,15 +203,73 @@ def check_capabilities_payload(
 ) -> CapabilityCheckResponse:
     import maxfolio_native
 
-    raw = maxfolio_native.validate_capabilities_json(
-        json.dumps(req.required, sort_keys=True),  # pragma: no mutate
-        json.dumps(req.granted, sort_keys=True),  # pragma: no mutate
-        req.execution_mode,
+    from .compliance import load_external_compliance_policy_from_env
+
+    compliance_policy = req.compliance_policy
+    if compliance_policy is None:
+        loaded = load_external_compliance_policy_from_env()
+        if loaded is not None:
+            compliance_policy = {
+                "policy_version": loaded.policy_version,
+                "policy_hash": loaded.policy_hash,
+                "blocked_symbols": loaded.blocked_symbols,
+                "blocked_instrument_classes": loaded.blocked_instrument_classes,
+                "restricted_wrapper_traits": loaded.restricted_wrapper_traits,
+                "preclearance_required": loaded.preclearance_required,
+                "attestation_max_age_s": loaded.attestation_max_age_s,
+                "require_verified_etf_wrappers": loaded.require_verified_etf_wrappers,
+            }
+
+    gate_payload: dict[str, object] = {
+        "manifest_version": req.manifest_version,
+        "required": req.required,
+        "target_symbols": req.target_symbols,
+        "etf_wrappers": req.etf_wrappers,
+        "broker": req.broker,
+        "broker_template_version": req.broker_template_version,
+        "account_permissions": req.account_permissions,
+        "account_read_only": req.account_read_only,
+        "revoked_instruments": req.revoked_instruments,
+        "revoked_execution_features": req.revoked_execution_features,
+        "user_config": req.user_config,
+        "user_allows_derivatives": req.user_allows_derivatives,
+        "user_allows_leverage_or_shorting": req.user_allows_leverage_or_shorting,
+        "compliance_policy": compliance_policy,
+        "compliance_attestation": req.compliance_attestation,
+        "market_data": req.market_data,
+        "risk_models": req.risk_models,
+        "execution_mode": req.execution_mode,
+        "environment_allowed_modes": req.environment_allowed_modes,
+        "is_mutating": req.is_mutating,
+    }
+    raw = maxfolio_native.evaluate_capability_gate_json(
+        json.dumps(gate_payload, sort_keys=True)  # pragma: no mutate
     )
     data = cast(dict[str, object], json.loads(raw))  # pragma: no mutate
+    raw_reasons = cast(list[dict[str, str]], data["reasons"])  # pragma: no mutate
+    raw_policy_version = data.get("compliance_policy_version")
+    raw_policy_hash = data.get("compliance_policy_hash")
     return CapabilityCheckResponse(
-        valid=bool(data["valid"]),
+        allowed=bool(data["allowed"]),
+        manifest_version=str(data["manifest_version"]),
+        compliance_policy_version=(
+            str(raw_policy_version) if raw_policy_version is not None else None
+        ),
+        compliance_policy_hash=(
+            str(raw_policy_hash) if raw_policy_hash is not None else None
+        ),
         execution_mode=cast(ExecutionMode, data["execution_mode"]),  # pragma: no mutate
+        refusal_codes=[str(c) for c in cast(list[object], data["refusal_codes"])],
+        reasons=[
+            CapabilityGateRefusalResponse(
+                dimension=str(r["dimension"]),
+                code=str(r["code"]),
+                message=str(r["message"]),
+                requirement_id=str(r["requirement_id"]),
+            )
+            for r in raw_reasons
+        ],
+        decision_id=req.decision_id,
     )
 
 

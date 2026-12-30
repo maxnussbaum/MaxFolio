@@ -72,7 +72,7 @@ See ROADMAP.md for acceptance tests. Dependencies govern eligibility.
 | M26c | Revisit optional aggregation | P4 | planned | #74 | E12 | M08b |
 | M27a | Version strategy lifecycle and promotion gates | P2 | planned | #81 | E05 | M04d, M10a, M20a |
 | M27b | Resolve multi-strategy conflicts and netting policies | P2 | planned | #82 | E03, E15 | M03c, M09b, M10b, M14b, M01d |
-| M28a | Enforce capability-driven instrument and compliance gates | P1 | planned | #80 | E12 | M01d, M08b |
+| M28a | Enforce capability-driven instrument and compliance gates | P1 | verified-local | #80 | E12 | M01d, M08b |
 | M29a | Deliver multi-level performance and risk attribution | P2 | planned | #83 | E08 | M13a, M16a, M03c, M01d |
 | M29b | Deliver consolidated risk, tax and exposure report | P2 | planned | #105 | E04, E08, E15 | M14c, M17a, M21a, M29a |
 | M30a | Build multi-strategy UI and progressive workspaces | P2 | planned | #84 | E13 | M05c, M13b, M27a, M27b, M29a |
