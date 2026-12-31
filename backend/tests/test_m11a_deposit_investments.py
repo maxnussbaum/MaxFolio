@@ -11,6 +11,7 @@ from typing import cast
 
 import pytest
 from maxfolio.calendars import (
+    CalendarError,
     CalendarKind,
     CalendarLayerDTO,
     ResolvedDayDTO,
@@ -52,7 +53,11 @@ from maxfolio.intent_consolidation import (
     PredictedCostDTO,
     SleeveContributionDTO,
 )
-from maxfolio.order_graphs import OrderGraphCreateRequestDTO, OrderGraphDTO
+from maxfolio.order_graphs import (
+    OrderGraphConflictError,
+    OrderGraphCreateRequestDTO,
+    OrderGraphDTO,
+)
 from maxfolio.plan_authorization import (
     AuthorizationPolicyDTO,
     AuthorizePlanRequestDTO,
@@ -495,9 +500,10 @@ def test_replaying_reversed_deposit_returns_existing_membership_before_validatio
         def get(self, model: object, _key: object) -> object:
             if model is DepositInvestmentBatchDepositRecord:
                 return prior
-            if model is DepositInvestmentBatchRecord:
-                return batch
             raise AssertionError(f"unexpected get model: {model!r}")
+
+        def scalar(self, _statement: object) -> object:
+            return batch
 
     def validation_must_not_run(*_args: object, **_kwargs: object) -> object:
         pytest.fail("replay validated a journal after membership already existed")
@@ -996,6 +1002,50 @@ def test_policy_route_maps_calendar_resolver_errors_to_503(
     assert raised.value.status_code == 503
 
 
+def test_cancel_route_maps_missing_batch_by_exception_type(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import maxfolio.deposit_investments as service
+    from fastapi import HTTPException
+    from maxfolio import api as api_mod
+    from sqlalchemy.engine import Engine
+    from sqlalchemy.orm import Session as SQLAlchemySession
+
+    class FakeSession:
+        def __enter__(self) -> FakeSession:
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+        def begin(self) -> FakeSession:
+            return self
+
+    engine = cast(Engine, object())
+    monkeypatch.setattr(api_mod, "engine", lambda: engine)
+
+    def make_session(_engine: Engine) -> SQLAlchemySession:
+        return cast(SQLAlchemySession, FakeSession())
+
+    monkeypatch.setattr(api_mod, "Session", make_session)
+    not_found_type = cast(
+        type[DepositInvestmentError],
+        getattr(service, "DepositInvestmentNotFoundError", DepositInvestmentError),
+    )
+
+    def missing_batch(
+        _session: Session, _batch_id: str, *, cancelled_at: datetime
+    ) -> object:
+        del cancelled_at
+        raise not_found_type("missing batch record")
+
+    monkeypatch.setattr(api_mod, "cancel_batch", missing_batch)
+    with pytest.raises(HTTPException) as raised:
+        api_mod.cancel_deposit_investment_batch("missing-batch")
+
+    assert raised.value.status_code == 404
+
+
 def test_rejected_duplicate_journal_event_rolls_back_source_event() -> None:
     session = _session()
     now = datetime(2026, 7, 6, 13, 0, tzinfo=UTC)
@@ -1178,7 +1228,13 @@ def test_failed_first_policy_backfill_rolls_back_the_policy_insert(
     )
     session.commit()
 
-    def fail_backfill(_session: Session, _row: VirtualOwnershipEventRecord) -> None:
+    def fail_backfill(
+        _session: Session,
+        _row: VirtualOwnershipEventRecord,
+        *,
+        reassessment_at: datetime,
+    ) -> None:
+        assert reassessment_at == now
         raise DepositInvestmentError("historical deposit is invalid")
 
     def skip_template_validation(
@@ -1355,6 +1411,15 @@ def test_due_batch_recovers_existing_graph_without_creating_another() -> None:
             "max_order_count_exceeded",
             None,
         ),
+        (
+            "sleeve-core",
+            "sleeve-core",
+            "awaiting_reassessment",
+            1,
+            1,
+            "order_graph_conflict",
+            OrderGraphConflictError("cash reservation conflict"),
+        ),
     ],
 )
 def test_due_batch_routes_every_deposit_to_a_template_sleeve(
@@ -1530,7 +1595,9 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
         commit: bool,
     ) -> ConsolidationResultDTO:
         assert commit is False
-        if processing_error is not None:
+        if processing_error is not None and not isinstance(
+            processing_error, OrderGraphConflictError
+        ):
             raise processing_error
         selected_inputs.append(request)
         return consolidation_result
@@ -1673,6 +1740,8 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
         commit: bool,
     ) -> OrderGraphDTO:
         assert commit is False
+        if isinstance(processing_error, OrderGraphConflictError):
+            raise processing_error
         graph_requests.append(request)
         return cast(OrderGraphDTO, SimpleNamespace())
 
@@ -1713,7 +1782,7 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
             }
 
         monkeypatch.setattr(service, "_reschedule_batch", schedule_next_window)
-    elif expected_refusal == "consolidation_failed":
+    elif expected_refusal in {"consolidation_failed", "order_graph_conflict"}:
 
         def record_processing_refusal(
             _session: Session,
@@ -1889,6 +1958,177 @@ def test_reassessment_retry_uses_a_stable_lifecycle_idempotency_key(
 
     events = session.query(DepositInvestmentBatchEventRecord).all()
     assert [event.event_kind for event in events] == ["reassessed"]
+
+
+def test_reassessment_cycle_reuses_key_only_for_the_same_transition(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import maxfolio.deposit_investments as service
+
+    session = _session()
+    first_at = datetime(2026, 7, 6, 13, 0, tzinfo=UTC)
+    recovered_at = first_at + timedelta(days=2)
+    retry_at = recovered_at + timedelta(minutes=1)
+    opened = datetime(2026, 7, 8, 13, 30, tzinfo=UTC)
+    new_open = datetime(2026, 7, 9, 13, 30, tzinfo=UTC)
+    batch = _batch(
+        session,
+        scheduled_for=opened,
+        cancellation_cutoff=opened - timedelta(hours=24),
+    )
+
+    def load_layers(
+        _session: Session, *, calendar_ids: Sequence[str] | None = None
+    ) -> list[CalendarLayerDTO]:
+        del calendar_ids
+        return cast(list[CalendarLayerDTO], [SimpleNamespace(content_hash="a" * 64)])
+
+    def next_session(
+        _layers: list[CalendarLayerDTO],
+        *,
+        calendar_id: str,
+        session_kind: SessionKind,
+        recorded_at: datetime,
+        cancellation_lead_seconds: int,
+        cancellation_enabled: bool = True,
+    ) -> tuple[datetime, datetime, str]:
+        del calendar_id, session_kind, recorded_at, cancellation_lead_seconds
+        del cancellation_enabled
+        return new_open, new_open - timedelta(hours=24), "a" * 64
+
+    monkeypatch.setattr(service, "load_calendar_layers", load_layers)
+    monkeypatch.setattr(service, "next_eligible_session", next_session)
+    await_name = "_await_batch_reassessment"
+    await_reassessment = cast(
+        Callable[..., dict[str, object]], getattr(service, await_name)
+    )
+    reschedule_name = "_reschedule_batch"
+    reschedule = cast(
+        Callable[..., dict[str, object]], getattr(service, reschedule_name)
+    )
+
+    await_reassessment(
+        session,
+        batch,
+        at=first_at,
+        refusal_codes=["max_order_count_exceeded"],
+    )
+    reschedule(session, batch, at=recovered_at, refusal_codes=[])
+    await_reassessment(
+        session,
+        batch,
+        at=recovered_at,
+        refusal_codes=["max_order_count_exceeded"],
+    )
+    last_transition_at = batch.updated_at
+    await_reassessment(
+        session,
+        batch,
+        at=retry_at,
+        refusal_codes=["max_order_count_exceeded"],
+    )
+
+    events = (
+        session.query(DepositInvestmentBatchEventRecord)
+        .filter_by(batch_id=batch.batch_id)
+        .order_by(DepositInvestmentBatchEventRecord.seq)
+        .all()
+    )
+    assert [event.event_kind for event in events] == [
+        "reassessment_required",
+        "reassessed",
+        "reassessment_required",
+    ]
+    assert len({event.idempotency_key for event in events}) == 3
+    assert batch.status == "awaiting_reassessment"
+    assert batch.updated_at == last_transition_at
+
+
+@pytest.mark.parametrize(
+    ("failure_mode", "expected_refusals"),
+    [
+        ("calendar_coverage", ["calendar_coverage_unavailable"]),
+        (
+            "occupied_windows",
+            ["no_unreserved_exchange_window", "window_already_reserved"],
+        ),
+    ],
+)
+def test_reschedule_to_awaiting_reassessment_appends_lifecycle_event(
+    monkeypatch: pytest.MonkeyPatch,
+    failure_mode: str,
+    expected_refusals: list[str],
+) -> None:
+    import maxfolio.deposit_investments as service
+
+    session = _session()
+    at = datetime(2026, 7, 6, 13, 0, tzinfo=UTC)
+    opened = datetime(2026, 7, 8, 13, 30, tzinfo=UTC)
+    batch = _batch(
+        session,
+        scheduled_for=opened - timedelta(days=1),
+        cancellation_cutoff=opened - timedelta(days=2),
+    )
+    if failure_mode == "occupied_windows":
+        session.add(
+            DepositInvestmentBatchRecord(
+                batch_id="dib-window-reserved-test",
+                environment="simulated",
+                account_id=batch.account_id,
+                currency=batch.currency,
+                calendar_id=batch.calendar_id,
+                calendar_hash=batch.calendar_hash,
+                policy_version=batch.policy_version,
+                policy_snapshot=batch.policy_snapshot,
+                queued_amount_str="25.00",
+                scheduled_for=opened,
+                cancellation_cutoff=opened - timedelta(hours=24),
+                status="scheduled",
+                order_graph_id=None,
+                last_refusal_codes=[],
+                created_at=at,
+                updated_at=at,
+            )
+        )
+        session.flush()
+
+    def load_layers(
+        _session: Session, *, calendar_ids: Sequence[str] | None = None
+    ) -> list[CalendarLayerDTO]:
+        del calendar_ids
+        return cast(list[CalendarLayerDTO], [SimpleNamespace(content_hash="a" * 64)])
+
+    monkeypatch.setattr(service, "load_calendar_layers", load_layers)
+    next_calls = 0
+
+    def next_session(
+        *_args: object, **_kwargs: object
+    ) -> tuple[datetime, datetime, str]:
+        nonlocal next_calls
+        next_calls += 1
+        if failure_mode == "calendar_coverage":
+            raise CalendarError("calendar coverage is unavailable")
+        return opened, opened - timedelta(hours=24), "a" * 64
+
+    monkeypatch.setattr(service, "next_eligible_session", next_session)
+    reschedule_name = "_reschedule_batch"
+    reschedule = cast(
+        Callable[..., dict[str, object]], getattr(service, reschedule_name)
+    )
+
+    outcome = reschedule(session, batch, at=at, refusal_codes=["window_missed"])
+
+    assert outcome == {"status": "awaiting_reassessment", "scheduled_for": None}
+    assert next_calls == (1 if failure_mode == "calendar_coverage" else 371)
+    events = (
+        session.query(DepositInvestmentBatchEventRecord)
+        .filter_by(batch_id=batch.batch_id)
+        .all()
+    )
+    assert [event.event_kind for event in events] == ["reassessment_required"]
+    assert events[0].payload == {
+        "refusal_codes": sorted(["window_missed", *expected_refusals])
+    }
 
 
 def test_session_lookup_matches_persisted_window_across_utc_date_rollover(
@@ -2232,18 +2472,23 @@ def test_policy_update_reassesses_windowless_batches_with_new_templates(
             cancellation_enabled=True,
         ),
     )
+    deposit_at = at - timedelta(days=26)
     event = cast(
         VirtualOwnershipEventRecord,
-        SimpleNamespace(event_id="deposit-event-1", recorded_at=at),
+        SimpleNamespace(event_id="deposit-event-1", recorded_at=deposit_at),
     )
 
     class ReassessmentSession:
+        batch_query: object | None = None
+
         def get(self, model: type[object], _identity: object) -> object | None:
             if model is DepositInvestmentBatchDepositRecord:
                 return membership
-            if model is DepositInvestmentBatchRecord:
-                return batch
             return None
+
+        def scalar(self, statement: object) -> DepositInvestmentBatchRecord:
+            self.batch_query = statement
+            return batch
 
     scheduled: list[tuple[str, datetime, list[str]]] = []
 
@@ -2264,18 +2509,17 @@ def test_policy_update_reassesses_windowless_batches_with_new_templates(
 
     enqueue_name = "_enqueue_deposit"
     enqueue = cast(
-        Callable[
-            [
-                Session,
-                DepositInvestmentPolicyRecord,
-                VirtualOwnershipEventRecord,
-                dict[str, object],
-            ],
-            DepositInvestmentBatchRecord | None,
-        ],
+        Callable[..., DepositInvestmentBatchRecord | None],
         getattr(service, enqueue_name),
     )
-    outcome = enqueue(cast(Session, ReassessmentSession()), policy, event, {})
+    reassessment_session = ReassessmentSession()
+    outcome = enqueue(
+        cast(Session, reassessment_session),
+        policy,
+        event,
+        {},
+        reassessment_at=at,
+    )
 
     assert outcome is batch
     assert batch.policy_version == 2
@@ -2289,6 +2533,11 @@ def test_policy_update_reassesses_windowless_batches_with_new_templates(
         "cancellation_enabled": True,
     }
     assert scheduled == [("dib-order-limit", at, [])]
+    assert reassessment_session.batch_query is not None
+    batch_query = cast(
+        Select[tuple[DepositInvestmentBatchRecord]], reassessment_session.batch_query
+    )
+    assert "FOR UPDATE" in str(batch_query.compile(dialect=postgresql.dialect()))
 
 
 def test_policy_update_uses_row_lock_before_incrementing_version(

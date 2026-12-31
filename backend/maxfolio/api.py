@@ -125,6 +125,7 @@ from .deposit_investments import (
     DepositInvestmentBatchCancelDTO,
     DepositInvestmentBatchDTO,
     DepositInvestmentError,
+    DepositInvestmentNotFoundError,
     DepositInvestmentPolicyDTO,
     DepositInvestmentPolicyInputDTO,
     cancel_batch,
@@ -1271,6 +1272,7 @@ def put_deposit_investment_policy(
 ) -> DepositInvestmentPolicyDTO:
     try:
         with Session(engine()) as session, session.begin():
+            # The HTTP boundary records update time and injects it into the service.
             return upsert_deposit_investment_policy(session, req, at=datetime.now(UTC))
     except DepositInvestmentError as exc:
         raise HTTPException(422, str(exc)) from exc
@@ -1319,9 +1321,10 @@ def cancel_deposit_investment_batch(
     try:
         with Session(engine()) as session, session.begin():
             return cancel_batch(session, batch_id, cancelled_at=datetime.now(UTC))
+    except DepositInvestmentNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
     except DepositInvestmentError as exc:
-        code = 404 if str(exc) == "deposit investment batch not found" else 409
-        raise HTTPException(code, str(exc)) from exc
+        raise HTTPException(409, str(exc)) from exc
     except SQLAlchemyError as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
 

@@ -48,6 +48,9 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - Flag raw substring matching on DB/driver error messages when structured error metadata exists (e.g., `psycopg` `diag.constraint_name` or SQLSTATE codes). Fall back to message matching only when structured metadata is `None`.
 - Trace endpoint exception translation through inherited domain-error hierarchies; translate dependency errors such as calendar resolver subclasses to the documented HTTP status and cover that boundary with a regression test.
 - Check that unexpected exceptions are re-raised rather than swallowed or misclassified — except secondary best-effort audit/cleanup writes inside an `except` handler, which must roll back, log, and never mask the primary domain error.
+- Translate expected typed operational failures at durable-work boundaries to stable refusal codes (including order-graph conflicts), while unexpected exceptions still propagate; map HTTP statuses from domain exception types, never message text.
+- Trace every durable lifecycle state mutation across all success, refusal, and recovery branches; append the matching lifecycle event whenever a projection changes state, and include transition context in idempotency so a repeated payload after an intervening transition is recorded again.
+- Serialize competing lifecycle writers on the same durable record before changing its projection or allocating an append-only event sequence; replay/backfill paths must use the worker path's row lock.
 - Verify cross-boundary error-type strings (e.g., Temporal `ApplicationError.type`, RPC/HTTP error codes) share a single constant between emitters, handlers, and test stubs so mismatched literals cannot hide broken recovery paths, and ensure code state-transition guards match any companion formal spec (TLA+/Quint).
 - When supervising multiple concurrent tasks with `asyncio.wait(..., return_when=FIRST_COMPLETED)`, always inspect completed non-sentinel tasks via `.exception()`, shut down sibling tasks cleanly, and re-raise unexpected failures rather than silently swallowing them.
 - Flag `assert ... is not None` used for type narrowing or control flow in production code; replace with explicit `None` checks raising an appropriate error.
@@ -59,6 +62,8 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 
 ### 5. Clocks, Precision, Typing & Boundaries
 - No ambient wall-clock access (`datetime.now`, `utcnow`, `date.today`, `time.time`, `std::time`, `Utc::now`) inside core/domain logic.
+- Application boundaries may originate a server timestamp, but inject it as an explicit clock value into domain services so core behavior remains replayable and testable.
+- When replaying historical events during a new policy/configuration update, preserve event time for initial ingestion and inject the current assessment time for recovery or rescheduling of existing work.
 - Pass the workflow's deterministic execution clock (`workflow.now()`) as `now` for activity audit timestamps (`completed_at`, `detected_at`) rather than reusing an external input's `as_of_at` timestamp.
 - Exact fixed-point decimal precision preserved across Rust, Python, SQL, and TypeScript (no floats for money/quantities).
 - Recompute compliance effective-date status from the current policy at authorization time, and round elapsed age upward so integer freshness never understates fractional elapsed time.
@@ -73,6 +78,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - Are doc claims (`docs/DATA_MODEL.md`, `docs/VALIDATION.md`, docstrings, roadmap status) accurate, including exact test counts and edge-case contracts?
 - For critical arithmetic, accounting, risk, compliance, parsing, or state-machine changes, were the applicable verification and robustness methods from `docs/TESTING.md` considered (property tests, Kani, TLA+/Quint, optional future Verus, mutation testing, differential `Decimal` oracle, fuzzing, seeded DST, Temporal replay, metamorphic tests, and dependency audits)? Verify `#[cfg(kani)]` harness imports compile and avoid `PartialEq` (`assert_eq!`) on error enums containing `String` fields in CBMC proofs.
 - Check that CLI filter flags on verification tools (e.g., `cargo mutants --exclude`) do not silently override config-file exclusions (`.cargo/mutants.toml` `exclude_globs`), and distinguish blocking CI execution from advisory result reporting in docs.
+- Review `.gitleaksignore` entries against their exact historical file and test context; keep commit-specific suppressions only for verified synthetic fixtures, document the reason, and confirm the current tree has no unsuppressed leaks.
 
 ## Severity & Verdict
 

@@ -77,6 +77,10 @@ class DepositInvestmentError(ValueError):
     """Raised for invalid policy, source deposit, or lifecycle transitions."""
 
 
+class DepositInvestmentNotFoundError(DepositInvestmentError):
+    """Raised when a requested deposit investment batch does not exist."""
+
+
 class DepositInvestmentConflictError(DepositInvestmentError):
     """Raised when an idempotent batch operation conflicts with durable state."""
 
@@ -444,7 +448,12 @@ def _validate_templates(
         ) from exc
 
 
-def _event(session: Session, row: VirtualOwnershipEventRecord) -> None:
+def _event(
+    session: Session,
+    row: VirtualOwnershipEventRecord,
+    *,
+    reassessment_at: datetime | None = None,
+) -> None:
     payload = row.event_json.get("payload")
     if not isinstance(payload, dict):
         return
@@ -467,7 +476,7 @@ def _event(session: Session, row: VirtualOwnershipEventRecord) -> None:
         .with_for_update()
     ).all()
     for policy in policies:
-        _enqueue_deposit(session, policy, row, payload)
+        _enqueue_deposit(session, policy, row, payload, reassessment_at=reassessment_at)
 
 
 def _validate_settled_inflow(
@@ -594,6 +603,8 @@ def _enqueue_deposit(
     policy: DepositInvestmentPolicyRecord,
     event_row: VirtualOwnershipEventRecord,
     payload: dict[str, object],
+    *,
+    reassessment_at: datetime | None = None,
 ) -> DepositInvestmentBatchRecord | None:
     recorded_at = _utc(event_row.recorded_at)
     prior = session.get(
@@ -601,7 +612,14 @@ def _enqueue_deposit(
         ("simulated", event_row.event_id),
     )
     if prior is not None:
-        prior_batch = session.get(DepositInvestmentBatchRecord, prior.batch_id)
+        prior_batch = session.scalar(
+            select(DepositInvestmentBatchRecord)
+            .where(
+                DepositInvestmentBatchRecord.environment == "simulated",
+                DepositInvestmentBatchRecord.batch_id == prior.batch_id,
+            )
+            .with_for_update()
+        )
         if prior_batch is None:
             raise DepositInvestmentError(
                 "deposit batch membership points to a missing batch"
@@ -624,7 +642,9 @@ def _enqueue_deposit(
             _reschedule_batch(
                 session,
                 prior_batch,
-                at=recorded_at,
+                at=_utc(reassessment_at)
+                if reassessment_at is not None
+                else recorded_at,
                 refusal_codes=[],
             )
         return prior_batch
@@ -899,7 +919,7 @@ def upsert_policy(
             )
         ).all()
         for event_row in prior_events:
-            _event(session, event_row)
+            _event(session, event_row, reassessment_at=updated_at)
     session.flush()
     return _policy_to_dto(row)
 
@@ -932,7 +952,7 @@ def cancel_batch(
         .with_for_update()
     )
     if row is None:
-        raise DepositInvestmentError("deposit investment batch not found")
+        raise DepositInvestmentNotFoundError("deposit investment batch not found")
     if row.status == "cancelled":
         return DepositInvestmentBatchCancelDTO(
             batch=_batch_to_dto(session, row), cancelled=False
@@ -1138,15 +1158,12 @@ def _reschedule_batch(
             cancellation_enabled=snapshot.get("cancellation_enabled") is True,
         )
     except (CalendarError, ValueError):
-        batch.status = "awaiting_reassessment"
-        batch.scheduled_for = None
-        batch.cancellation_cutoff = None
-        batch.last_refusal_codes = sorted(
-            set(refusal_codes + ["calendar_coverage_unavailable"])
+        return _await_batch_reassessment(
+            session,
+            batch,
+            at=at,
+            refusal_codes=refusal_codes + ["calendar_coverage_unavailable"],
         )
-        batch.updated_at = at
-        session.flush()
-        return {"status": batch.status, "scheduled_for": None}
 
     refusal_codes = sorted(set(refusal_codes))
     for _ in range(370):
@@ -1179,15 +1196,12 @@ def _reschedule_batch(
             cancellation_enabled=snapshot.get("cancellation_enabled") is True,
         )
     else:
-        batch.status = "awaiting_reassessment"
-        batch.scheduled_for = None
-        batch.cancellation_cutoff = None
-        batch.last_refusal_codes = sorted(
-            set(refusal_codes + ["no_unreserved_exchange_window"])
+        return _await_batch_reassessment(
+            session,
+            batch,
+            at=at,
+            refusal_codes=refusal_codes + ["no_unreserved_exchange_window"],
         )
-        batch.updated_at = at
-        session.flush()
-        return {"status": batch.status, "scheduled_for": None}
 
     batch.status = "scheduled"
     batch.scheduled_for = next_open
@@ -1232,8 +1246,34 @@ def _await_batch_reassessment(
     event_payload: dict[str, object] = {"refusal_codes": sorted_codes}
     if details is not None:
         event_payload.update(details)
+    latest_event = session.scalar(
+        select(DepositInvestmentBatchEventRecord)
+        .where(
+            DepositInvestmentBatchEventRecord.environment == "simulated",
+            DepositInvestmentBatchEventRecord.batch_id == batch.batch_id,
+        )
+        .order_by(DepositInvestmentBatchEventRecord.seq.desc())
+        .limit(1)
+    )
+    if (
+        batch.status == "awaiting_reassessment"
+        and batch.scheduled_for is None
+        and batch.cancellation_cutoff is None
+        and batch.last_refusal_codes == sorted_codes
+        and latest_event is not None
+        and latest_event.event_kind == "reassessment_required"
+        and latest_event.payload == event_payload
+    ):
+        return {"status": batch.status, "scheduled_for": None}
     event_hash = hashlib.sha256(
-        json.dumps(event_payload, sort_keys=True, separators=(",", ":")).encode()
+        json.dumps(
+            {
+                "payload": event_payload,
+                "previous_event_id": latest_event.event_id if latest_event else None,
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode()
     ).hexdigest()[:24]
     batch.status = "awaiting_reassessment"
     batch.scheduled_for = None
@@ -1253,6 +1293,8 @@ def _await_batch_reassessment(
 
 
 def _due_batch_refusal_code(exc: Exception) -> str:
+    if isinstance(exc, OrderGraphConflictError):
+        return "order_graph_conflict"
     if isinstance(exc, ConsolidationError):
         return "consolidation_failed"
     if isinstance(exc, PlanAuthorizationError):
@@ -1836,6 +1878,7 @@ def process_due_batch(
         return {"status": batch.status, "scheduled_for": None}
     except (
         ConsolidationError,
+        OrderGraphConflictError,
         PlanAuthorizationError,
         DepositInvestmentError,
         ValidationError,
