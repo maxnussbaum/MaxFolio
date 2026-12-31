@@ -13,6 +13,7 @@ from typing import Final
 import pytest
 from alembic.config import Config
 from alembic.script import ScriptDirectory
+from maxfolio.db import Base
 from maxfolio.migration_guard import (
     MIGRATION_LOCK_ID,
     MigrationIntegrityError,
@@ -23,8 +24,27 @@ from maxfolio.migration_guard import (
 )
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import make_url
+from sqlalchemy.sql.elements import ClauseElement
 
 REPO_ROOT: Final[Path] = Path(__file__).resolve().parent.parent
+
+
+def test_journal_external_event_index_is_scoped_and_partial() -> None:
+    table = Base.metadata.tables["journal_entries"]
+    index = next(
+        item
+        for item in table.indexes
+        if item.name == "ix_journal_entries_external_event"
+    )
+
+    assert tuple(column.name for column in index.columns) == (
+        "environment",
+        "external_event_id",
+    )
+    partial_clause = index.dialect_options["postgresql"].get("where")
+    assert isinstance(partial_clause, ClauseElement)
+    assert str(partial_clause) == "external_event_id IS NOT NULL"
+
 
 _REV_0001: Final[str] = '''"""Initial test revision."""
 
@@ -386,7 +406,7 @@ def test_concurrent_upgrades_succeed_cleanly(disposable_db_url: str) -> None:
 
     current = _run_alembic(disposable_db_url, "current")
     assert current.returncode == 0, current.stderr
-    assert "0026" in current.stdout
+    assert "0028" in current.stdout
 
     check = _run_alembic(disposable_db_url, "check")
     assert check.returncode == 0, check.stderr

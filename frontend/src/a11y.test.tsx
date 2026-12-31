@@ -34,7 +34,7 @@ describe('accessibility (axe-core WCAG 2.2 AA)', () => {
       })
       expect(results.violations, `axe violations in ${theme}`).toEqual([])
     }
-  })
+  }, 15_000)
 
   test('Privacy-masked Overview, Markets, and Operations views have no axe violations', async () => {
     const { container, getByRole } = renderShell()

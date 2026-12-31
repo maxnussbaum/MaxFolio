@@ -6,9 +6,11 @@ idempotency checks, and fencing validation to the Rust `maxfolio_native` core.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Callable
 from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
 from typing import cast
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -17,10 +19,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from maxfolio.db import (
+    CashBalanceProjectionRecord,
+    JournalEntryRecord,
+    JournalLineRecord,
     OrderGraphEventRecord,
     OrderGraphRecord,
     PlanAuthorizationEvaluationRecord,
+    VirtualSleeveCashRecord,
 )
+from maxfolio.sql_transactions import ensure_outer_transaction
 
 
 class OrderGraphError(ValueError):
@@ -90,6 +97,305 @@ def _ready_order_ids(state_payload: dict[str, object]) -> list[str]:
     except ValueError as exc:
         raise OrderGraphError(f"invalid order graph state payload: {exc}") from exc
     return _json_str_list(raw)
+
+
+def lock_account_cash_balances(
+    session: Session,
+    *,
+    environment: str,
+    account_id: str,
+    currencies: set[str],
+) -> dict[str, Decimal]:
+    """Lock the authoritative cash rows shared by every order graph creator."""
+    if not currencies:
+        return {}
+    rows = session.scalars(
+        select(CashBalanceProjectionRecord)
+        .where(
+            CashBalanceProjectionRecord.environment == environment,
+            CashBalanceProjectionRecord.ledger_account_id == account_id,
+            CashBalanceProjectionRecord.currency.in_(sorted(currencies)),
+        )
+        .order_by(CashBalanceProjectionRecord.currency)
+        .with_for_update()
+    ).all()
+    session.scalars(
+        select(VirtualSleeveCashRecord)
+        .where(
+            VirtualSleeveCashRecord.environment == environment,
+            VirtualSleeveCashRecord.ledger_account_id == account_id,
+            VirtualSleeveCashRecord.currency.in_(sorted(currencies)),
+        )
+        .order_by(VirtualSleeveCashRecord.sleeve_id)
+        .with_for_update()
+    ).all()
+    balances = {
+        row.currency: _cash_amount(row.net_balance_str, field="settled cash")
+        for row in rows
+    }
+    missing = currencies - balances.keys()
+    if missing:
+        raise OrderGraphConflictError(
+            f"fresh cash projection unavailable for {', '.join(sorted(missing))}"
+        )
+    return balances
+
+
+def _cash_amount(value: object, *, field: str) -> Decimal:
+    if not isinstance(value, str):
+        raise OrderGraphError(f"{field} must be a decimal string")
+    try:
+        amount = Decimal(value)
+    except InvalidOperation as exc:
+        raise OrderGraphError(f"{field} is not a valid decimal") from exc
+    if not amount.is_finite() or amount < Decimal("0"):
+        raise OrderGraphError(f"{field} must be finite and non-negative")
+    return amount
+
+
+def order_graph_fill_external_event_id(
+    graph_id: str, client_order_id: str, fill_id: str
+) -> str:
+    """Return the ledger source ID that ties an exact fill to its cash posting."""
+    if not graph_id.strip() or not client_order_id.strip() or not fill_id.strip():
+        raise OrderGraphError(
+            "graph_id, client_order_id, and fill_id must be non-empty"
+        )
+    digest = hashlib.sha256(
+        f"{graph_id}\0{client_order_id}\0{fill_id}".encode()
+    ).hexdigest()
+    return f"order-graph-fill:{digest}"
+
+
+def _reflected_fill_reservation(
+    session: Session,
+    *,
+    graph: OrderGraphRecord,
+    node: dict[str, object],
+    currency: str,
+    consumed: Decimal,
+) -> Decimal:
+    if consumed == Decimal("0"):
+        return Decimal("0")
+    request_value = node.get("request")
+    snapshot_value = node.get("snapshot")
+    if not isinstance(request_value, dict) or not isinstance(snapshot_value, dict):
+        return Decimal("0")
+    snapshot = cast(dict[str, object], snapshot_value)
+    fills_value = snapshot.get("fills")
+    if not isinstance(fills_value, list):
+        return Decimal("0")
+    request = cast(dict[str, object], request_value)
+    unit_price = _cash_amount(
+        request.get("limit_price") or request.get("expected_price"),
+        field="order reservation unit price",
+    )
+    if unit_price <= Decimal("0"):
+        raise OrderGraphConflictError(
+            "existing order reservation price is not positive"
+        )
+    reflected = Decimal("0")
+    for fill_value in cast(list[object], fills_value):
+        if not isinstance(fill_value, dict):
+            raise OrderGraphConflictError("existing order fill is malformed")
+        fill = cast(dict[str, object], fill_value)
+        fill_id = fill.get("fill_id")
+        fill_client_order_id = fill.get("client_order_id")
+        fill_currency = fill.get("currency")
+        if not isinstance(fill_id, str) or not fill_id:
+            raise OrderGraphConflictError("existing order fill ID is malformed")
+        if not isinstance(
+            fill_client_order_id, str
+        ) or fill_client_order_id != request.get("client_order_id"):
+            raise OrderGraphConflictError(
+                "existing order fill client ID does not match its graph node"
+            )
+        if fill_currency != currency:
+            raise OrderGraphConflictError("existing order fill currency is mismatched")
+        quantity = _cash_amount(fill.get("quantity"), field="filled quantity")
+        price = _cash_amount(fill.get("price"), field="fill price")
+        fee = _cash_amount(fill.get("fee"), field="fill fee")
+        if quantity <= Decimal("0") or price <= Decimal("0"):
+            raise OrderGraphConflictError("existing order fill amount is not positive")
+
+        external_event_id = order_graph_fill_external_event_id(
+            graph.graph_id, fill_client_order_id, fill_id
+        )
+        entries = session.scalars(
+            select(JournalEntryRecord).where(
+                JournalEntryRecord.environment == graph.environment,
+                JournalEntryRecord.external_event_id == external_event_id,
+            )
+        ).all()
+        if not entries:
+            continue
+        if len(entries) != 1:
+            raise OrderGraphConflictError(
+                "order fill has multiple matching cash journal entries"
+            )
+        entry = entries[0]
+        reversal = session.scalar(
+            select(JournalEntryRecord.entry_id).where(
+                JournalEntryRecord.environment == graph.environment,
+                JournalEntryRecord.reverses_entry_id == entry.entry_id,
+            )
+        )
+        if reversal is not None:
+            continue
+        cash_lines = session.scalars(
+            select(JournalLineRecord).where(
+                JournalLineRecord.environment == graph.environment,
+                JournalLineRecord.entry_id == entry.entry_id,
+                JournalLineRecord.ledger_account_id == graph.account_id,
+                JournalLineRecord.currency == currency,
+            )
+        ).all()
+        if not cash_lines:
+            raise OrderGraphConflictError(
+                "matching order fill journal has no account cash debit"
+            )
+        net_cash_delta = Decimal("0")
+        for line in cash_lines:
+            amount = _cash_amount(line.amount_str, field="order fill journal cash line")
+            if line.side == "debit":
+                net_cash_delta += amount
+            elif line.side == "credit":
+                net_cash_delta -= amount
+            else:
+                raise OrderGraphConflictError(
+                    "matching order fill journal has an invalid cash line side"
+                )
+        actual_fill_cash = quantity * price + fee
+        if net_cash_delta != -actual_fill_cash:
+            raise OrderGraphConflictError(
+                "matching order fill journal net cash debit does not match its fill"
+            )
+        newly_reflected = min(quantity * unit_price, consumed - reflected)
+        reflected += max(Decimal("0"), newly_reflected)
+        if reflected >= consumed:
+            break
+    return reflected
+
+
+def held_graph_cash_reservations(
+    session: Session, *, environment: str, account_id: str, currency: str
+) -> Decimal:
+    """Sum graph cash still held after exact, non-reversed fill journal postings."""
+    total = Decimal("0")
+    rows = session.scalars(
+        select(OrderGraphRecord).where(
+            OrderGraphRecord.environment == environment,
+            OrderGraphRecord.account_id == account_id,
+            OrderGraphRecord.status.in_(
+                [
+                    "pending",
+                    "running",
+                    "blocked_unknown",
+                    "partially_complete",
+                    "reconciled",
+                    "completed",
+                ]
+            ),
+        )
+    ).all()
+    for row in rows:
+        nodes_value = row.state_payload.get("nodes")
+        if not isinstance(nodes_value, dict):
+            raise OrderGraphConflictError(
+                "existing graph reservation state is malformed"
+            )
+        for node_value in cast(dict[str, object], nodes_value).values():
+            if not isinstance(node_value, dict):
+                raise OrderGraphConflictError("existing graph node state is malformed")
+            node = cast(dict[str, object], node_value)
+            request_value = node.get("request")
+            reservations_value = node.get("reservations")
+            if not isinstance(request_value, dict) or not isinstance(
+                reservations_value, list
+            ):
+                raise OrderGraphConflictError("existing graph reservation is malformed")
+            request = cast(dict[str, object], request_value)
+            if request.get("currency") != currency:
+                continue
+            for reservation_value in cast(list[object], reservations_value):
+                if not isinstance(reservation_value, dict):
+                    raise OrderGraphConflictError(
+                        "existing graph cash reservation is malformed"
+                    )
+                reservation = cast(dict[str, object], reservation_value)
+                if (
+                    reservation.get("kind") != "cash"
+                    or reservation.get("asset_key") != currency
+                ):
+                    continue
+                reserved = _cash_amount(
+                    reservation.get("reserved_qty"), field="order reservation"
+                )
+                consumed = _cash_amount(
+                    reservation.get("consumed_qty"),
+                    field="consumed order reservation",
+                )
+                released = _cash_amount(
+                    reservation.get("released_qty"),
+                    field="released order reservation",
+                )
+                used = consumed + released
+                if used > reserved:
+                    raise OrderGraphConflictError(
+                        "existing order reservation has negative held amount"
+                    )
+                reflected = _reflected_fill_reservation(
+                    session,
+                    graph=row,
+                    node=node,
+                    currency=currency,
+                    consumed=consumed,
+                )
+                total += reserved - released - reflected
+    return total
+
+
+def _held_graph_cash(
+    session: Session, *, environment: str, account_id: str, currency: str
+) -> Decimal:
+    return held_graph_cash_reservations(
+        session,
+        environment=environment,
+        account_id=account_id,
+        currency=currency,
+    )
+
+
+def _fresh_available_cash(
+    session: Session,
+    *,
+    environment: str,
+    account_id: str,
+    currency: str,
+    settled_cash: Decimal,
+) -> Decimal:
+    cash_rows = session.scalars(
+        select(VirtualSleeveCashRecord).where(
+            VirtualSleeveCashRecord.environment == environment,
+            VirtualSleeveCashRecord.ledger_account_id == account_id,
+            VirtualSleeveCashRecord.currency == currency,
+        )
+    ).all()
+    durable_reserves = sum(
+        (
+            _cash_amount(row.reserved_str, field="future cash reserve")
+            for row in cash_rows
+        ),
+        Decimal("0"),
+    )
+    borrowed = sum(
+        (_cash_amount(row.borrowed_str, field="borrowed cash") for row in cash_rows),
+        Decimal("0"),
+    )
+    held_orders = _held_graph_cash(
+        session, environment=environment, account_id=account_id, currency=currency
+    )
+    return max(Decimal("0"), settled_cash - durable_reserves - borrowed - held_orders)
 
 
 class OrderGraphCreateRequestDTO(BaseModel):
@@ -283,7 +589,7 @@ def _classify_native_error(exc: ValueError) -> OrderGraphError:
 
 
 def create_order_graph(
-    session: Session, req: OrderGraphCreateRequestDTO
+    session: Session, req: OrderGraphCreateRequestDTO, *, commit: bool = True
 ) -> OrderGraphDTO:
     import maxfolio_native
 
@@ -299,6 +605,36 @@ def create_order_graph(
     if session.get(OrderGraphRecord, req.graph_id) is not None:
         raise OrderGraphConflictError(f"order graph already exists: {req.graph_id}")
 
+    currencies: set[str] = set()
+    for order in req.requests:
+        currency = order.get("currency")
+        if not isinstance(currency, str) or not currency:
+            raise OrderGraphError("order currency is missing or malformed")
+        currencies.add(currency)
+    settled = lock_account_cash_balances(
+        session,
+        environment=auth.environment,
+        account_id=auth.account_id,
+        currencies=currencies,
+    )
+    available_cash: dict[str, str] = {}
+    for currency in sorted(currencies):
+        requested_cash = _cash_amount(
+            req.available_cash.get(currency), field=f"available cash for {currency}"
+        )
+        fresh_cash = _fresh_available_cash(
+            session,
+            environment=auth.environment,
+            account_id=auth.account_id,
+            currency=currency,
+            settled_cash=settled[currency],
+        )
+        if requested_cash > fresh_cash:
+            raise OrderGraphConflictError(
+                f"available cash for {currency} exceeds fresh account cash after reservations"
+            )
+        available_cash[currency] = format(requested_cash, "f")
+
     payload: dict[str, object] = {
         "graph_id": req.graph_id,
         "parent_graph_id": req.parent_graph_id,
@@ -308,7 +644,7 @@ def create_order_graph(
         "account_id": auth.account_id,
         "fencing_token": req.fencing_token,
         "requests": req.requests,
-        "available_cash": req.available_cash,
+        "available_cash": available_cash,
         "available_lots": req.available_lots,
         "created_at": req.created_at,
     }
@@ -337,6 +673,8 @@ def create_order_graph(
         updated_at=updated_at,
     )
     try:
+        if not commit:
+            ensure_outer_transaction(session)
         with session.begin_nested():
             session.add(row)
             session.flush()
@@ -351,8 +689,9 @@ def create_order_graph(
         raise OrderGraphConflictError(
             f"order graph integrity conflict for {req.graph_id}"
         ) from exc
-    session.commit()
-    session.refresh(row)
+    if commit:
+        session.commit()
+        session.refresh(row)
     return _to_dto(row)
 
 

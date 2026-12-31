@@ -121,6 +121,17 @@ from .degradation import (
     load_latest_checkpoint,
     load_persisted_capabilities,
 )
+from .deposit_investments import (
+    DepositInvestmentBatchCancelDTO,
+    DepositInvestmentBatchDTO,
+    DepositInvestmentError,
+    DepositInvestmentPolicyDTO,
+    DepositInvestmentPolicyInputDTO,
+    cancel_batch,
+)
+from .deposit_investments import get_policy as get_deposit_investment_policy
+from .deposit_investments import list_batches as list_deposit_investment_batches
+from .deposit_investments import upsert_policy as upsert_deposit_investment_policy
 from .execution_modes import (
     DEFAULT_WORKER_POOL_BUDGETS,
     ModeAuditEventDTO,
@@ -1228,6 +1239,87 @@ def submit_virtual_ownership_event(
         raise HTTPException(409, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+@app.get(
+    "/api/v1/deposit-investments/policy",
+    operation_id="getDepositInvestmentPolicy",
+    response_model=list[DepositInvestmentPolicyDTO],
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def fetch_deposit_investment_policy(
+    account_id: str | None = Query(default=None, min_length=1, max_length=128),
+) -> list[DepositInvestmentPolicyDTO]:
+    try:
+        with Session(engine()) as session:
+            return get_deposit_investment_policy(session, account_id)
+    except SQLAlchemyError as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.put(
+    "/api/v1/deposit-investments/policy",
+    operation_id="putDepositInvestmentPolicy",
+    response_model=DepositInvestmentPolicyDTO,
+    responses={
+        422: {"description": "Invalid policy or referenced template"},
+        503: {"description": "Persistence or calendar resolver unavailable"},
+    },
+)
+def put_deposit_investment_policy(
+    req: DepositInvestmentPolicyInputDTO,
+) -> DepositInvestmentPolicyDTO:
+    try:
+        with Session(engine()) as session, session.begin():
+            return upsert_deposit_investment_policy(session, req, at=datetime.now(UTC))
+    except DepositInvestmentError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (ImportError, SQLAlchemyError) as exc:
+        raise HTTPException(
+            503, "Persistence or calendar resolver unavailable"
+        ) from exc
+
+
+@app.get(
+    "/api/v1/deposit-investments/batches",
+    operation_id="listDepositInvestmentBatches",
+    response_model=list[DepositInvestmentBatchDTO],
+    responses={503: {"description": "Persistence unavailable"}},
+)
+def fetch_deposit_investment_batches(
+    account_id: str | None = Query(default=None, min_length=1, max_length=128),
+    limit: int = Query(default=100, ge=1, le=500),
+) -> list[DepositInvestmentBatchDTO]:
+    try:
+        with Session(engine()) as session:
+            return list_deposit_investment_batches(
+                session, account_id=account_id, limit=limit
+            )
+    except SQLAlchemyError as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
+
+
+@app.post(
+    "/api/v1/deposit-investments/batches/{batch_id}/cancel",
+    operation_id="cancelDepositInvestmentBatch",
+    response_model=DepositInvestmentBatchCancelDTO,
+    responses={
+        404: {"description": "Batch not found"},
+        409: {"description": "Cancellation cutoff passed or batch already processed"},
+        503: {"description": "Persistence unavailable"},
+    },
+)
+def cancel_deposit_investment_batch(
+    batch_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> DepositInvestmentBatchCancelDTO:
+    try:
+        with Session(engine()) as session, session.begin():
+            return cancel_batch(session, batch_id, cancelled_at=datetime.now(UTC))
+    except DepositInvestmentError as exc:
+        code = 404 if str(exc) == "deposit investment batch not found" else 409
+        raise HTTPException(code, str(exc)) from exc
+    except SQLAlchemyError as exc:
+        raise HTTPException(503, "Persistence unavailable") from exc
 
 
 @app.get(

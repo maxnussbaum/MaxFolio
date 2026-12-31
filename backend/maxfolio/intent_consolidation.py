@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from maxfolio.db import IntentionConsolidationRunRecord
+from maxfolio.sql_transactions import ensure_outer_transaction
 
 EnvironmentLiteral = Literal["research", "simulated", "shadow", "live"]
 CandidateKindLiteral = Literal[
@@ -145,6 +146,7 @@ class SleeveIntentInputDTO(BaseModel):
     decision_id: str = Field(min_length=1, max_length=128)
     currency: str = Field(default="USD", min_length=3, max_length=3)
     unreserved_cash: str = Field(default="0", min_length=1, max_length=64)
+    deposit_budget: str | None = Field(default=None, min_length=1, max_length=64)
     reserved_cash: str = Field(default="0", min_length=1, max_length=64)
     positions: dict[str, str] = Field(default_factory=dict)
     targets: list[SleeveTargetWeightDTO] = Field(default_factory=list, max_length=500)
@@ -322,8 +324,15 @@ def _derive_scope_metadata(request: ConsolidationRequestDTO) -> tuple[str, str]:
 def run_intention_consolidation(
     request: ConsolidationRequestDTO,
     session: Session | None = None,
+    *,
+    commit: bool = True,
 ) -> ConsolidationResultDTO:
-    """Execute deterministic Rust consolidation engine and optionally persist the run."""
+    """Execute deterministic Rust consolidation engine and optionally persist the run.
+
+    ``commit=False`` flushes a persisted run into the caller's transaction so that
+    callers holding transaction-scoped locks can keep them through later pipeline
+    stages.
+    """
     try:
         import maxfolio_native
     except ImportError as exc:
@@ -374,10 +383,18 @@ def run_intention_consolidation(
             created_at=datetime.now(UTC),
         )
         try:
-            session.add(record)
-            session.flush()
-            session.commit()
+            if not commit:
+                ensure_outer_transaction(session)
+            with session.begin_nested():
+                session.add(record)
+                session.flush()
+            if commit:
+                session.commit()
         except IntegrityError as exc:
+            if not commit:
+                raise ConsolidationError(
+                    "consolidation persistence conflicted in the caller transaction"
+                ) from exc
             session.rollback()
             raced = session.get(
                 IntentionConsolidationRunRecord, request.consolidation_id

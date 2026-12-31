@@ -1,0 +1,20 @@
+"""Transaction helpers for dialects with deferred physical transactions."""
+
+from __future__ import annotations
+
+import sqlite3
+
+from sqlalchemy.orm import Session
+
+
+def ensure_outer_transaction(session: Session) -> None:
+    """Ensure SQLite savepoints stay nested inside a rollbackable transaction."""
+    if session.get_bind().dialect.name != "sqlite":
+        return
+    connection = session.connection()
+    driver_connection = connection.connection.driver_connection
+    if (
+        isinstance(driver_connection, sqlite3.Connection)
+        and not driver_connection.in_transaction
+    ):
+        connection.exec_driver_sql("BEGIN")

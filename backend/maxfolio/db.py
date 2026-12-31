@@ -929,6 +929,12 @@ class JournalEntryRecord(Base):
             postgresql_where=text("reverses_entry_id IS NOT NULL"),
         ),
         Index(
+            "ix_journal_entries_external_event",
+            "environment",
+            "external_event_id",
+            postgresql_where=text("external_event_id IS NOT NULL"),
+        ),
+        Index(
             "ix_journal_entries_effective_recorded",
             "environment",
             "effective_at",
@@ -4601,6 +4607,235 @@ class OrderGraphEventRecord(Base):
     payload: Mapped[dict[str, object]] = mapped_column(
         JSONB().with_variant(JSON(), "sqlite"),
         nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class DepositInvestmentPolicyRecord(Base):
+    """Current simulated deposit-investment policy for one physical account (M11a)."""
+
+    __tablename__ = "deposit_investment_policies"
+    __table_args__: tuple[CheckConstraint, ...] = (
+        CheckConstraint(
+            "environment = 'simulated'",
+            name="ck_deposit_investment_policies_environment",
+        ),
+        CheckConstraint(
+            "session_kind IN ('regular', 'pre_market', 'after_hours', 'auction', 'extended')",
+            name="ck_deposit_investment_policies_session_kind",
+        ),
+        CheckConstraint(
+            "cancellation_lead_seconds >= 0 AND cancellation_lead_seconds <= 604800",
+            name="ck_deposit_investment_policies_cancellation_lead",
+        ),
+        CheckConstraint(
+            "policy_version >= 1",
+            name="ck_deposit_investment_policies_positive_version",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    account_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    consolidation_template_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    authorization_template_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    calendar_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    session_kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    cancellation_lead_seconds: Mapped[int] = mapped_column(Integer(), nullable=False)
+    cancellation_enabled: Mapped[bool] = mapped_column(Boolean(), nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean(), nullable=False)
+    policy_version: Mapped[int] = mapped_column(Integer(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class DepositInvestmentBatchRecord(Base):
+    """Mutable batch projection; append-only events retain its full lifecycle (M11a)."""
+
+    __tablename__ = "deposit_investment_batches"
+    __table_args__: tuple[UniqueConstraint | CheckConstraint | Index, ...] = (
+        UniqueConstraint(
+            "environment",
+            "batch_id",
+            name="uq_deposit_investment_batches_env_id",
+        ),
+        Index(
+            "uq_deposit_investment_batch_account_window",
+            "environment",
+            "account_id",
+            "currency",
+            "scheduled_for",
+            unique=True,
+            postgresql_where=text("status IN ('scheduled', 'awaiting_reassessment')"),
+            sqlite_where=text("status IN ('scheduled', 'awaiting_reassessment')"),
+        ),
+        Index(
+            "uq_deposit_investment_batch_account_pending_reassessment",
+            "environment",
+            "account_id",
+            "currency",
+            unique=True,
+            postgresql_where=text(
+                "status = 'awaiting_reassessment' AND scheduled_for IS NULL"
+            ),
+            sqlite_where=text(
+                "status = 'awaiting_reassessment' AND scheduled_for IS NULL"
+            ),
+        ),
+        CheckConstraint(
+            "environment = 'simulated'",
+            name="ck_deposit_investment_batches_environment",
+        ),
+        CheckConstraint(
+            "length(currency) = 3",
+            name="ck_deposit_investment_batches_currency_len",
+        ),
+        CheckConstraint(
+            "status IN ('scheduled', 'cancelled', 'awaiting_reassessment', 'graph_created', 'no_op')",
+            name="ck_deposit_investment_batches_status",
+        ),
+        CheckConstraint(
+            "policy_version >= 1",
+            name="ck_deposit_investment_batches_policy_version",
+        ),
+        Index(
+            "ix_deposit_investment_batches_account_status_window",
+            "environment",
+            "account_id",
+            "status",
+            "scheduled_for",
+        ),
+    )
+
+    batch_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    account_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    calendar_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    calendar_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    policy_version: Mapped[int] = mapped_column(Integer(), nullable=False)
+    policy_snapshot: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    queued_amount_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    scheduled_for: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    cancellation_cutoff: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    order_graph_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    last_refusal_codes: Mapped[list[str]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class DepositInvestmentBatchDepositRecord(Base):
+    """Append-only membership linking each deposit event to exactly one batch (M11a)."""
+
+    __tablename__ = "deposit_investment_batch_deposits"
+    __table_args__: tuple[ForeignKeyConstraint | CheckConstraint | Index, ...] = (
+        ForeignKeyConstraint(
+            ["environment", "batch_id"],
+            [
+                "deposit_investment_batches.environment",
+                "deposit_investment_batches.batch_id",
+            ],
+            name="fk_deposit_batch_deposits_batch",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["environment", "source_event_id"],
+            [
+                "virtual_ownership_events.environment",
+                "virtual_ownership_events.event_id",
+            ],
+            name="fk_deposit_batch_deposits_source_event",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["environment", "linked_journal_entry_id"],
+            ["journal_entries.environment", "journal_entries.entry_id"],
+            name="fk_deposit_batch_deposits_journal_entry",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "environment = 'simulated'",
+            name="ck_deposit_batch_deposits_environment",
+        ),
+        Index("ix_deposit_batch_deposits_batch", "environment", "batch_id"),
+        Index(
+            "ix_deposit_batch_deposits_journal",
+            "environment",
+            "linked_journal_entry_id",
+        ),
+    )
+
+    environment: Mapped[str] = mapped_column(String(16), primary_key=True)
+    source_event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    batch_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    linked_journal_entry_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    sleeve_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    amount_str: Mapped[str] = mapped_column(String(64), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    source_content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class DepositInvestmentBatchEventRecord(Base):
+    """Append-only idempotent audit events for deposit batch transitions (M11a)."""
+
+    __tablename__ = "deposit_investment_batch_events"
+    __table_args__: tuple[
+        ForeignKeyConstraint | UniqueConstraint | CheckConstraint | Index, ...
+    ] = (
+        ForeignKeyConstraint(
+            ["environment", "batch_id"],
+            [
+                "deposit_investment_batches.environment",
+                "deposit_investment_batches.batch_id",
+            ],
+            name="fk_deposit_batch_events_batch",
+            ondelete="RESTRICT",
+        ),
+        UniqueConstraint(
+            "environment",
+            "batch_id",
+            "idempotency_key",
+            name="uq_deposit_batch_events_idem",
+        ),
+        UniqueConstraint(
+            "environment",
+            "batch_id",
+            "seq",
+            name="uq_deposit_batch_events_seq",
+        ),
+        CheckConstraint(
+            "environment = 'simulated'",
+            name="ck_deposit_batch_events_environment",
+        ),
+        Index("ix_deposit_batch_events_batch", "environment", "batch_id", "seq"),
+    )
+
+    event_id: Mapped[str] = mapped_column(String(192), primary_key=True)
+    environment: Mapped[str] = mapped_column(String(16), nullable=False)
+    batch_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    seq: Mapped[int] = mapped_column(BigInteger(), nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(192), nullable=False)
+    event_kind: Mapped[str] = mapped_column(String(48), nullable=False)
+    payload: Mapped[dict[str, object]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), nullable=False
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False

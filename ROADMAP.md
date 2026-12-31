@@ -338,11 +338,13 @@ Evidence crates/engine/src/order_graph.rs · crates/engine/tests/order_graph_tes
 
 ### M11a · Invest an irregular deposit
 
-Cash · P1 · M · **planned** · Issue #47 · Epics E03
+Cash · P1 · M · **verified-local** · Issue #47 · Epics E03
 
 Replay the same deposit twice. Invest eligible funds once at the next window with configurable cancellation and reserve exclusions.
 
 Requires M10b. Decisions 31-35 131-132 140-143 175 296.
+
+Evidence backend/maxfolio/deposit_investments.py · backend/maxfolio/order_graphs.py · backend/maxfolio/virtual_ownership.py · backend/maxfolio/workflow.py · backend/maxfolio/activities.py · backend/maxfolio/runtime.py · backend/maxfolio/api.py · backend/tests/test_m11a_deposit_investments.py · backend/tests/test_order_graphs.py · tests/test_deposit_investments.py · tests/test_workflows.py · crates/engine/src/intent_consolidation.rs · crates/engine/tests/intent_consolidation_test.rs · formal/deposit_investment.qnt · migrations/versions/0027_deposit_investments.py · migrations/versions/0028_journal_external_event_index.py · tests/test_migrations.py · scripts/run_mutmut.py · tests/test_run_mutmut.py · frontend/src/InvestingPanel.tsx · frontend/src/InvestingPanel.test.tsx · frontend/src/Shell.tsx · docs/DECISIONS.md · docs/OPERATIONS.md
 
 ### M11b · Raise and protect cash
 

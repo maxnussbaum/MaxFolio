@@ -1,4 +1,5 @@
 import logging
+from datetime import UTC, datetime
 from typing import NoReturn
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -38,6 +39,7 @@ from .degradation import (
     record_unresolved_failure,
     save_checkpoint,
 )
+from .deposit_investments import get_batch_schedule, process_due_batch
 from .execution_modes import (
     CACHE_ISOLATION_ERROR_TYPE,
     ENV_MODE_MISMATCH_ERROR_TYPE,
@@ -217,6 +219,26 @@ def _raise_typed(exc: Exception) -> NoReturn:
 @activity.defn
 def record_check(key: str) -> str:
     return record(key)
+
+
+@activity.defn
+def get_deposit_batch_schedule_activity(batch_id: str) -> dict[str, object]:
+    with Session(engine()) as session:
+        return get_batch_schedule(session, batch_id)
+
+
+@activity.defn
+def process_deposit_batch_activity(batch_id: str) -> dict[str, object]:
+    with Session(engine()) as session:
+        try:
+            result = process_due_batch(
+                session, batch_id, evaluated_at=datetime.now(UTC)
+            )
+            session.commit()
+            return result
+        except Exception:
+            session.rollback()
+            raise
 
 
 @activity.defn

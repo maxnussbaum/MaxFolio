@@ -18,13 +18,14 @@ function renderShell(status = 'Offline') {
   )
 }
 
-test('no financial controls are enabled except Overview, Portfolio, Accounts, Markets, Operations and Settings', () => {
+test('activates Investing alongside Overview, Portfolio, Accounts, Markets, Operations and Settings', () => {
   renderShell()
   const nav = screen.getByRole('navigation', { name: 'Workspaces' })
-  expect(nav.querySelectorAll('button:disabled').length).toBe(6)
+  expect(nav.querySelectorAll('button:disabled').length).toBe(5)
   expect(screen.getByRole('button', { name: /Overview/i })).toBeTruthy()
   expect(screen.getByRole('button', { name: /02\s*Portfolio/i })).toBeTruthy()
   expect(screen.getByRole('button', { name: /Accounts/i })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /Investing/i })).toBeTruthy()
   expect(screen.getByRole('button', { name: /Operations/i })).toBeTruthy()
   expect(screen.getByRole('button', { name: /Markets/i })).toBeTruthy()
   expect(screen.getByRole('button', { name: /Settings/i })).toBeTruthy()
@@ -39,6 +40,10 @@ test('no financial controls are enabled except Overview, Portfolio, Accounts, Ma
   fireEvent.click(screen.getByRole('button', { name: /Markets/i }))
   expect(screen.getByText(/Markets, holdings & macro vintages/i)).toBeTruthy()
   expect(screen.getByRole('navigation', { name: 'Breadcrumb' }).textContent).toContain('Markets')
+
+  fireEvent.click(screen.getByRole('button', { name: /Investing/i }))
+  expect(screen.getByRole('heading', { name: 'Investing' })).toBeTruthy()
+  expect(screen.getByRole('navigation', { name: 'Breadcrumb' }).textContent).toContain('Investing')
 })
 
 test('supports density toggle, privacy masking, and keyboard command palette', () => {

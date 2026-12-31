@@ -20,10 +20,12 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - Do pure/in-memory helpers reject invalid, forked, cyclic, dangling, or ambiguous inputs with typed errors instead of silently overwriting, truncating, or picking an arbitrary winner? Never excuse an unguarded pure helper because a DB constraint protects persistence.
 - Do ordering/head-selection algorithms depend on topology/semantics rather than brittle tie-breakers like equal timestamps + lexicographic ID sort?
 - Are boundary conditions (empty sets, `None`, window edges, equal timestamps, precision limits) handled explicitly?
+- Enforce execution limits against the final graph after any per-sleeve expansion; one authorized netted order must not expand into more executable nodes than `max_order_count`.
 - For coupled configuration fields (e.g., `bucket` + `limit` + `window`), verify validation is symmetric (setting any one requires the whole group so no field is silently ignored).
 - When parsing external tool/report JSON arrays (e.g., `cargo-llvm-cov` `data[]`), aggregate across all entries instead of reading only `items[0]` and default optional sections safely while failing closed on zero measured totals.
 - For paired outflow/inflow events (e.g., transfers, allocations, settlements), verify item-level provenance IDs (not just aggregate quantity/amount conservation) and chain the source event ID into the destination provenance log.
 - Verify health/resource probes fail closed when a dependency/session is omitted (`None` -> unhealthy/False) or when host OS calls (`shutil.disk_usage`, `/proc`) raise `OSError`.
+- Keep consumed order cash unavailable after completion or reconciliation until a non-reversed journal entry scoped to graph, order, and fill identity proves the exact net cash effect; unrelated projection changes must not release the reservation.
 - Scope retention, export, or permission checks to the exact owning provider(s)/entit(ies) of the rows being accessed rather than scanning all global policies when a narrowing parameter exists.
 - Bound recursive directory scans (`rglob`) and enforce per-file byte caps before calling `read_bytes()` when hashing or archiving external mounts, and wrap `json.loads` / UTF-8 decode / `model_validate` on decrypted, native, or external payloads in explicit domain errors (verifying top-level type and required keys instead of direct dict indexing) so malformed payloads fail closed instead of raising `500`.
 
@@ -31,6 +33,14 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - Check every check-then-insert / check-then-update path for races. Require row locks (`SELECT ... FOR UPDATE`), advisory locks, or nested savepoints (`session.begin_nested()`) plus `IntegrityError` handling where appropriate.
 - Does every idempotency check compare **all** semantic and optional metadata fields (not just primary IDs or payload hash)?
 - Do concurrent duplicate writes honor the documented retry contract (returning idempotently vs. raising a domain conflict error) without leaking raw DB errors?
+- For durable scheduled workflows, trace each source event, policy/calendar version, exchange window, and fresh balance/risk value through authorization and execution; ensure retries and competing recovery transitions cannot drop, duplicate, reassign, or stale these inputs.
+- A helper called under a caller-owned lifecycle lock must not commit that transaction early; graph creation and lifecycle finalization must be atomic, and retry paths must emit the same semantic payload for an idempotency key.
+- When a caller-owned transaction converts a flush conflict into a domain error, isolate the insert/flush in a savepoint so the caller can continue or reschedule without a failed outer transaction.
+- Verify budget-restricted workflows constrain the candidate actually selected and executed, then cover a successful due-run through its final durable effect; a solver flag or budget field alone does not prove the selected candidate respects it.
+- Every nonterminal durable workflow state must be selected by dispatcher recovery and have a workflow retry path, including null due times; revisit it with bounded backoff instead of returning it as terminal.
+- Deterministic policy/template refusals must enter a durable operator-reassessable state with a policy-version update path; do not reschedule an unchanged pinned snapshot forever.
+- A capped durable-work dispatcher must page through the complete active set using a stable keyset or equivalent cursor; repeatedly querying the same first page can starve later rows indefinitely.
+- Serialize first-time policy setup/backfill with event ingestion using the same account-scoped transaction lock, and check durable idempotent membership before mutable journal validity.
 - In batch ingestion loops, deduplicate intra-batch logical keys before flushing to UNIQUE-constrained tables (quarantining/recording conflicts instead of crashing the whole chunk), and increment outcome counters (`quarantined_count`, `bars_written`, etc.) only inside the deduplication guard so retries never double-count.
 
 ### 3. Error Translation & Driver Fragility
@@ -49,12 +59,15 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - No ambient wall-clock access (`datetime.now`, `utcnow`, `date.today`, `time.time`, `std::time`, `Utc::now`) inside core/domain logic.
 - Pass the workflow's deterministic execution clock (`workflow.now()`) as `now` for activity audit timestamps (`completed_at`, `detected_at`) rather than reusing an external input's `as_of_at` timestamp.
 - Exact fixed-point decimal precision preserved across Rust, Python, SQL, and TypeScript (no floats for money/quantities).
+- Recompute compliance effective-date status from the current policy at authorization time, and round elapsed age upward so integer freshness never understates fractional elapsed time.
 - Strict typing with no `Any`, `cast`, or `# type: ignore` escapes unless narrowly justified and documented.
 - Keep React render paths and `useMemo` callbacks pure: read browser storage (`localStorage`/`sessionStorage`) only inside lazy `useState` initializers or `useEffect` (keyed on stable scalar identity strings, not object references).
 - API schema edits regenerated via `make api-generate` (never hand-edit generated files), apply explicit `Query()`/`Path()` and `Field(ge=..., le=...)` integer bounds matching PyO3 `u8`/`u16`/etc. signatures consistently on endpoint parameters/models, include a deterministic unique tiebreaker (e.g., primary key) when ordering paginated list queries by timestamp, document all explicit HTTP error responses (e.g., `409`/`404`/`422`), and keep `scripts/openapi.py` importable without compiling `maxfolio_native`.
+- At native authorization boundaries, pass the canonical netted-order DTO shape, not per-sleeve graph requests; tests that mock authorization must still validate the exact request payload against the native input DTO.
 
 ### 6. Tests & Documentation Accuracy
 - Do regression tests actually reproduce the defect (fail before fix, pass after) rather than only asserting happy paths?
+- When test tools stage nested workspaces or mutant copies, verify required fixtures and data packs exist in the final execution directory, not just the outer staging directory.
 - Are doc claims (`docs/DATA_MODEL.md`, `docs/VALIDATION.md`, docstrings, roadmap status) accurate, including exact test counts and edge-case contracts?
 - For critical arithmetic, accounting, risk, compliance, parsing, or state-machine changes, were the applicable verification and robustness methods from `docs/TESTING.md` considered (property tests, Kani, TLA+/Quint, optional future Verus, mutation testing, differential `Decimal` oracle, fuzzing, seeded DST, Temporal replay, metamorphic tests, and dependency audits)? Verify `#[cfg(kani)]` harness imports compile and avoid `PartialEq` (`assert_eq!`) on error enums containing `String` fields in CBMC proofs.
 - Check that CLI filter flags on verification tools (e.g., `cargo mutants --exclude`) do not silently override config-file exclusions (`.cargo/mutants.toml` `exclude_globs`), and distinguish blocking CI execution from advisory result reporting in docs.

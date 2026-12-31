@@ -5414,6 +5414,307 @@
         "title": "DeploymentGateDTO",
         "type": "object"
       },
+      "DepositInvestmentBatchCancelDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "batch": {
+            "$ref": "#/components/schemas/DepositInvestmentBatchDTO"
+          },
+          "cancelled": {
+            "title": "Cancelled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "batch",
+          "cancelled"
+        ],
+        "title": "DepositInvestmentBatchCancelDTO",
+        "type": "object"
+      },
+      "DepositInvestmentBatchDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "batch_id": {
+            "title": "Batch Id",
+            "type": "string"
+          },
+          "calendar_hash": {
+            "title": "Calendar Hash",
+            "type": "string"
+          },
+          "calendar_id": {
+            "title": "Calendar Id",
+            "type": "string"
+          },
+          "cancellation_cutoff": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Cutoff"
+          },
+          "cancellation_enabled": {
+            "title": "Cancellation Enabled",
+            "type": "boolean"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "deposit_event_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Deposit Event Ids",
+            "type": "array"
+          },
+          "environment": {
+            "const": "simulated",
+            "title": "Environment",
+            "type": "string"
+          },
+          "last_refusal_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Last Refusal Codes",
+            "type": "array"
+          },
+          "order_graph_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Graph Id"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "integer"
+          },
+          "queued_amount": {
+            "title": "Queued Amount",
+            "type": "string"
+          },
+          "scheduled_for": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled For"
+          },
+          "status": {
+            "enum": [
+              "scheduled",
+              "cancelled",
+              "awaiting_reassessment",
+              "graph_created",
+              "no_op"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "batch_id",
+          "environment",
+          "account_id",
+          "currency",
+          "calendar_id",
+          "calendar_hash",
+          "policy_version",
+          "queued_amount",
+          "scheduled_for",
+          "cancellation_cutoff",
+          "cancellation_enabled",
+          "status",
+          "order_graph_id",
+          "last_refusal_codes",
+          "deposit_event_ids",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DepositInvestmentBatchDTO",
+        "type": "object"
+      },
+      "DepositInvestmentPolicyDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Account Id",
+            "type": "string"
+          },
+          "authorization_template_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Authorization Template Id",
+            "type": "string"
+          },
+          "calendar_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Calendar Id",
+            "type": "string"
+          },
+          "cancellation_enabled": {
+            "default": true,
+            "title": "Cancellation Enabled",
+            "type": "boolean"
+          },
+          "cancellation_lead_seconds": {
+            "default": 86400,
+            "maximum": 604800.0,
+            "minimum": 0.0,
+            "title": "Cancellation Lead Seconds",
+            "type": "integer"
+          },
+          "consolidation_template_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Consolidation Template Id",
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "environment": {
+            "const": "simulated",
+            "default": "simulated",
+            "title": "Environment",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "integer"
+          },
+          "session_kind": {
+            "default": "regular",
+            "enum": [
+              "pre_market",
+              "regular",
+              "after_hours",
+              "auction",
+              "extended"
+            ],
+            "title": "Session Kind",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "consolidation_template_id",
+          "authorization_template_id",
+          "calendar_id",
+          "policy_version",
+          "updated_at"
+        ],
+        "title": "DepositInvestmentPolicyDTO",
+        "type": "object"
+      },
+      "DepositInvestmentPolicyInputDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Account Id",
+            "type": "string"
+          },
+          "authorization_template_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Authorization Template Id",
+            "type": "string"
+          },
+          "calendar_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Calendar Id",
+            "type": "string"
+          },
+          "cancellation_enabled": {
+            "default": true,
+            "title": "Cancellation Enabled",
+            "type": "boolean"
+          },
+          "cancellation_lead_seconds": {
+            "default": 86400,
+            "maximum": 604800.0,
+            "minimum": 0.0,
+            "title": "Cancellation Lead Seconds",
+            "type": "integer"
+          },
+          "consolidation_template_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Consolidation Template Id",
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "environment": {
+            "const": "simulated",
+            "default": "simulated",
+            "title": "Environment",
+            "type": "string"
+          },
+          "session_kind": {
+            "default": "regular",
+            "enum": [
+              "pre_market",
+              "regular",
+              "after_hours",
+              "auction",
+              "extended"
+            ],
+            "title": "Session Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "consolidation_template_id",
+          "authorization_template_id",
+          "calendar_id"
+        ],
+        "title": "DepositInvestmentPolicyInputDTO",
+        "type": "object"
+      },
       "DiscrepancyResponse": {
         "additionalProperties": false,
         "properties": {
@@ -15825,6 +16126,19 @@
             "title": "Decision Id",
             "type": "string"
           },
+          "deposit_budget": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Budget"
+          },
           "emergency_stopped": {
             "default": false,
             "title": "Emergency Stopped",
@@ -19893,6 +20207,210 @@
           }
         },
         "summary": "Fetch Decision Envelope"
+      }
+    },
+    "/api/v1/deposit-investments/batches": {
+      "get": {
+        "operationId": "listDepositInvestmentBatches",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DepositInvestmentBatchDTO"
+                  },
+                  "title": "Response Listdepositinvestmentbatches",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Fetch Deposit Investment Batches"
+      }
+    },
+    "/api/v1/deposit-investments/batches/{batch_id}/cancel": {
+      "post": {
+        "operationId": "cancelDepositInvestmentBatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepositInvestmentBatchCancelDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Batch not found"
+          },
+          "409": {
+            "description": "Cancellation cutoff passed or batch already processed"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Cancel Deposit Investment Batch"
+      }
+    },
+    "/api/v1/deposit-investments/policy": {
+      "get": {
+        "operationId": "getDepositInvestmentPolicy",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DepositInvestmentPolicyDTO"
+                  },
+                  "title": "Response Getdepositinvestmentpolicy",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Persistence unavailable"
+          }
+        },
+        "summary": "Fetch Deposit Investment Policy"
+      },
+      "put": {
+        "operationId": "putDepositInvestmentPolicy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepositInvestmentPolicyInputDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepositInvestmentPolicyDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid policy or referenced template"
+          },
+          "503": {
+            "description": "Persistence or calendar resolver unavailable"
+          }
+        },
+        "summary": "Put Deposit Investment Policy"
       }
     },
     "/api/v1/execution-modes/audit-events": {

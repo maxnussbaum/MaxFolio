@@ -1,6 +1,13 @@
 #!/bin/sh
 set -eu
 
+repo_root=$(git rev-parse --show-toplevel)
+if [ -x "$repo_root/.venv/bin/python" ]; then
+  export VIRTUAL_ENV="$repo_root/.venv"
+  export PATH="$VIRTUAL_ENV/bin:$PATH"
+  export PYO3_PYTHON="$VIRTUAL_ENV/bin/python"
+fi
+
 make governance-check
 make roadmap-check
 make db-check

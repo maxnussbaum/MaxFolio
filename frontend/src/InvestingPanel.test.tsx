@@ -1,0 +1,98 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { InvestingPanel } from './InvestingPanel'
+
+const mocks = vi.hoisted(() => ({
+  cancel: vi.fn(),
+  save: vi.fn(),
+  batchStatus: 'scheduled' as string,
+  scheduledFor: '2099-07-08T13:30:00Z' as string | null,
+  cancellationCutoff: '2099-07-07T13:30:00Z' as string | null,
+}))
+
+vi.mock('./generated/api', () => ({
+  getGetDepositInvestmentPolicyQueryKey: () => ['deposit-policy'],
+  getListDepositInvestmentBatchesQueryKey: () => ['deposit-batches'],
+  useListAccounts: () => ({
+    data: { status: 200, data: [{ account_id: 'acct-sim-1', environment: 'simulated', label: 'Paper account' }] },
+  }),
+  useListConsolidationRuns: () => ({
+    data: { status: 200, data: [{ account_id: 'acct-sim-1', environment: 'simulated', consolidation_id: 'cons-1', selected_candidate: 'cash_only_deposit' }] },
+  }),
+  useListPlanAuthorizations: () => ({
+    data: { status: 200, data: [{ account_id: 'acct-sim-1', environment: 'simulated', authorization_id: 'auth-1', authorized: true }] },
+  }),
+  useGetDepositInvestmentPolicy: () => ({
+    data: { status: 200, data: [{ account_id: 'acct-sim-1', consolidation_template_id: 'cons-1', authorization_template_id: 'auth-1', calendar_id: 'SYNTH_EXCHANGE', session_kind: 'regular', cancellation_lead_seconds: 86400, cancellation_enabled: true, enabled: true, policy_version: 2, updated_at: '2026-07-01T12:00:00Z' }] },
+  }),
+  useListDepositInvestmentBatches: () => ({
+    data: {
+      status: 200,
+      data: [{
+        account_id: 'acct-sim-1', batch_id: 'dib-1', calendar_hash: 'hash', calendar_id: 'SYNTH_EXCHANGE',
+        cancellation_cutoff: mocks.cancellationCutoff, cancellation_enabled: true,
+        created_at: '2099-07-06T13:00:00Z', currency: 'USD', deposit_event_ids: ['deposit-1', 'deposit-2'],
+        environment: 'simulated', last_refusal_codes: [], order_graph_id: null, policy_version: 2,
+        queued_amount: '250.00', scheduled_for: mocks.scheduledFor, status: mocks.batchStatus, updated_at: '2099-07-06T13:00:00Z',
+      }],
+    },
+  }),
+  usePutDepositInvestmentPolicy: () => ({ isPending: false, mutateAsync: mocks.save }),
+  useCancelDepositInvestmentBatch: () => ({ isPending: false, mutateAsync: mocks.cancel }),
+}))
+
+function renderPanel() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <InvestingPanel />
+    </QueryClientProvider>,
+  )
+}
+
+describe('InvestingPanel', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.batchStatus = 'scheduled'
+    mocks.scheduledFor = '2099-07-08T13:30:00Z'
+    mocks.cancellationCutoff = '2099-07-07T13:30:00Z'
+  })
+  afterEach(cleanup)
+
+  it('shows deposit policy, scheduled window, event count, and cancel action', () => {
+    renderPanel()
+
+    expect(screen.getByRole('heading', { name: 'Investing' })).toBeTruthy()
+    expect(screen.getByLabelText('Cancellation lead (hours)')).toBeTruthy()
+    expect(screen.getByText('250.00 USD')).toBeTruthy()
+    expect(screen.getByText('2')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
+  })
+
+  it('cancels a batch and reports the saved state', async () => {
+    mocks.cancel.mockResolvedValue({
+      status: 200,
+      data: {
+        cancelled: true,
+        batch: { batch_id: 'dib-1', status: 'cancelled' },
+      },
+    })
+    renderPanel()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() => expect(mocks.cancel).toHaveBeenCalledWith({ batchId: 'dib-1' }))
+    const status = await screen.findByRole('status')
+    expect(status.textContent).toContain('Deposit batch cancelled.')
+  })
+
+  it('allows cancelling a batch while waiting for a covered calendar session', () => {
+    mocks.batchStatus = 'awaiting_reassessment'
+    mocks.scheduledFor = null
+    mocks.cancellationCutoff = null
+
+    renderPanel()
+
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
+  })
+})

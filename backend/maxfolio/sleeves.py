@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from typing import Literal, cast
+from typing import Literal, TypeGuard, cast
 
 from pydantic import BaseModel, ConfigDict
 
@@ -247,6 +247,12 @@ def check_capabilities_payload(
     )
     data = cast(dict[str, object], json.loads(raw))  # pragma: no mutate
     raw_reasons = cast(list[dict[str, str]], data["reasons"])  # pragma: no mutate
+    raw_refusal_codes = data.get("refusal_codes")
+    if not _is_string_list(raw_refusal_codes):
+        raise ValueError(
+            "native capability gate refusal_codes must be an array of strings"
+        )
+    refusal_codes = raw_refusal_codes
     raw_policy_version = data.get("compliance_policy_version")
     raw_policy_hash = data.get("compliance_policy_hash")
     return CapabilityCheckResponse(
@@ -259,7 +265,7 @@ def check_capabilities_payload(
             str(raw_policy_hash) if raw_policy_hash is not None else None
         ),
         execution_mode=cast(ExecutionMode, data["execution_mode"]),  # pragma: no mutate
-        refusal_codes=[str(c) for c in cast(list[object], data["refusal_codes"])],
+        refusal_codes=refusal_codes,
         reasons=[
             CapabilityGateRefusalResponse(
                 dimension=str(r["dimension"]),
@@ -271,6 +277,13 @@ def check_capabilities_payload(
         ],
         decision_id=req.decision_id,
     )
+
+
+def _is_string_list(value: object) -> TypeGuard[list[str]]:
+    if not isinstance(value, list):
+        return False
+    items = cast(list[object], value)  # pragma: no mutate
+    return all(isinstance(item, str) for item in items)
 
 
 def parse_rule_pack_payload(req: RulePackSubmitRequest) -> ValidatedRulePackResponse:

@@ -3,9 +3,20 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from decimal import Decimal
+from types import SimpleNamespace
+from typing import cast
 
 import pytest
-from maxfolio.db import Base, PlanAuthorizationEvaluationRecord
+from maxfolio.db import (
+    Base,
+    CashBalanceProjectionRecord,
+    JournalEntryRecord,
+    JournalLineRecord,
+    OrderGraphRecord,
+    PlanAuthorizationEvaluationRecord,
+    VirtualSleeveCashRecord,
+)
 from maxfolio.order_graphs import (
     OrderGraphCancelRequestDTO,
     OrderGraphConflictError,
@@ -20,6 +31,8 @@ from maxfolio.order_graphs import (
     apply_fill,
     confirm_cancel,
     create_order_graph,
+    lock_account_cash_balances,
+    order_graph_fill_external_event_id,
     propose_replan,
     reconcile_unknown,
     record_submit_ack,
@@ -28,7 +41,9 @@ from maxfolio.order_graphs import (
     run_order_graph_dst,
 )
 from sqlalchemy import create_engine
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Session
+from sqlalchemy.sql import Select
 
 
 def _sqlite_session() -> Session:
@@ -57,7 +72,60 @@ def _seed_auth(session: Session, auth_id: str, *, authorized: bool = True) -> No
             created_at=now,
         )
     )
+    session.add(
+        CashBalanceProjectionRecord(
+            environment="simulated",
+            ledger_account_id="acct-sim-1",
+            currency="USD",
+            debit_total_str="10000.00",
+            credit_total_str="0.00",
+            net_balance_str="10000.00",
+            scale=2,
+            last_entry_id="cash-seed-entry",
+            updated_at=now,
+        )
+    )
     session.commit()
+
+
+def test_account_cash_lock_uses_ordered_for_update_projection_rows() -> None:
+    class LockedRows:
+        def all(self) -> list[object]:
+            return [SimpleNamespace(currency="USD", net_balance_str="100.00")]
+
+    class LockSession:
+        statements: list[object]
+
+        def __init__(self) -> None:
+            self.statements = []
+
+        def scalars(self, statement: object) -> LockedRows:
+            self.statements.append(statement)
+            return LockedRows()
+
+    session = LockSession()
+    balances = lock_account_cash_balances(
+        cast(Session, session),
+        environment="simulated",
+        account_id="acct-sim-1",
+        currencies={"USD"},
+    )
+
+    assert balances == {"USD": Decimal("100.00")}
+    sql = str(
+        cast(Select[tuple[CashBalanceProjectionRecord]], session.statements[0]).compile(
+            dialect=postgresql.dialect()
+        )
+    )
+    assert "FOR UPDATE" in sql
+    assert "ORDER BY cash_balances.currency" in sql
+    virtual_cash_sql = str(
+        cast(Select[tuple[VirtualSleeveCashRecord]], session.statements[1]).compile(
+            dialect=postgresql.dialect()
+        )
+    )
+    assert "FOR UPDATE" in virtual_cash_sql
+    assert "ORDER BY virtual_sleeve_cash.sleeve_id" in virtual_cash_sql
 
 
 def _order(
@@ -122,6 +190,314 @@ def test_order_graph_requires_authorized_m10a_plan() -> None:
                 created_at="2026-01-15T15:00:00Z",
             ),
         )
+
+
+@requires_native
+def test_second_graph_cannot_reuse_cash_reserved_by_an_open_graph() -> None:
+    session = _sqlite_session()
+    _seed_auth(session, "auth-ok", authorized=True)
+    create_order_graph(
+        session,
+        OrderGraphCreateRequestDTO(
+            graph_id="g-first-cash-reservation",
+            plan_authorization_id="auth-ok",
+            plan_version=1,
+            fencing_token=1,
+            requests=[_order("ord-first", "inst-vti", "VTI", "70", "100")],
+            available_cash={"USD": "10000"},
+            created_at="2026-01-15T15:00:00Z",
+        ),
+    )
+
+    with pytest.raises(
+        OrderGraphConflictError, match="fresh account cash after reservations"
+    ):
+        create_order_graph(
+            session,
+            OrderGraphCreateRequestDTO(
+                graph_id="g-second-cash-reservation",
+                plan_authorization_id="auth-ok",
+                plan_version=1,
+                fencing_token=2,
+                requests=[_order("ord-second", "inst-bnd", "BND", "40", "100")],
+                available_cash={"USD": "5000"},
+                created_at="2026-01-15T15:00:00Z",
+            ),
+        )
+
+
+@requires_native
+def test_order_graph_can_join_and_rollback_with_the_callers_transaction() -> None:
+    session = _sqlite_session()
+    _seed_auth(session, "auth-ok", authorized=True)
+
+    create_order_graph(
+        session,
+        OrderGraphCreateRequestDTO(
+            graph_id="g-caller-transaction",
+            plan_authorization_id="auth-ok",
+            plan_version=1,
+            fencing_token=1,
+            requests=[_order("ord-caller", "inst-vti", "VTI", "1", "100")],
+            available_cash={"USD": "500"},
+            created_at="2026-01-15T15:00:00Z",
+        ),
+        commit=False,
+    )
+
+    assert session.in_transaction()
+    assert session.get(OrderGraphRecord, "g-caller-transaction") is not None
+    session.rollback()
+    assert session.get(OrderGraphRecord, "g-caller-transaction") is None
+
+
+@pytest.mark.parametrize("terminal_status", ["completed", "reconciled"])
+@requires_native
+def test_terminal_unreflected_fills_survive_unlinked_projection_changes(
+    terminal_status: str,
+) -> None:
+    session = _sqlite_session()
+    _seed_auth(session, "auth-ok", authorized=True)
+    cash = session.get(CashBalanceProjectionRecord, ("simulated", "acct-sim-1", "USD"))
+    assert cash is not None
+    cash.debit_total_str = "100.00"
+    cash.net_balance_str = "100.00"
+    session.commit()
+
+    create_order_graph(
+        session,
+        OrderGraphCreateRequestDTO(
+            graph_id=f"g-terminal-fill-reservation-{terminal_status}",
+            plan_authorization_id="auth-ok",
+            plan_version=1,
+            fencing_token=1,
+            requests=[_order("ord-partial", "inst-vti", "VTI", "0.8", "100")],
+            available_cash={"USD": "100"},
+            created_at="2026-01-15T15:00:00Z",
+        ),
+    )
+    record_submit_attempt(
+        session,
+        f"g-terminal-fill-reservation-{terminal_status}",
+        OrderGraphSubmitAttemptRequestDTO(
+            client_order_id="ord-partial",
+            idempotency_key="submit-partial-reservation",
+            fence_token=1,
+            at="2026-01-15T15:00:01Z",
+        ),
+    )
+    record_submit_ack(
+        session,
+        f"g-terminal-fill-reservation-{terminal_status}",
+        OrderGraphSubmitAckRequestDTO(
+            ack={
+                "order_id": "broker-partial",
+                "client_order_id": "ord-partial",
+                "status": "accepted",
+                "accepted_at": "2026-01-15T15:00:02Z",
+                "response_dropped": False,
+            },
+            fence_token=1,
+        ),
+    )
+    apply_fill(
+        session,
+        f"g-terminal-fill-reservation-{terminal_status}",
+        OrderGraphFillRequestDTO(
+            fill={
+                "fill_id": "fill-partial-30",
+                "order_id": "broker-partial",
+                "client_order_id": "ord-partial",
+                "sequence": 1,
+                "quantity": "0.8",
+                "price": "100",
+                "fee": "0",
+                "currency": "USD",
+                "executed_at": "2026-01-15T15:00:03Z",
+                "idempotency_key": "fill-partial-30",
+            },
+            fence_token=1,
+        ),
+    )
+    cash.net_balance_str = "20.00"
+    session.commit()
+
+    graph = session.get(
+        OrderGraphRecord, f"g-terminal-fill-reservation-{terminal_status}"
+    )
+    assert graph is not None
+    if terminal_status == "reconciled":
+        graph.status = "reconciled"
+        session.commit()
+    else:
+        assert graph.status == "completed"
+
+    with pytest.raises(
+        OrderGraphConflictError, match="fresh account cash after reservations"
+    ):
+        create_order_graph(
+            session,
+            OrderGraphCreateRequestDTO(
+                graph_id=f"g-overcommitted-after-fill-{terminal_status}",
+                plan_authorization_id="auth-ok",
+                plan_version=1,
+                fencing_token=2,
+                requests=[_order("ord-second", "inst-bnd", "BND", "0.2", "100")],
+                available_cash={"USD": "20"},
+                created_at="2026-01-15T15:00:04Z",
+            ),
+        )
+
+
+@pytest.mark.parametrize("offsetting_cash_debit", ["0", "80"])
+@requires_native
+def test_reflected_terminal_fill_requires_exact_net_cash_debit(
+    offsetting_cash_debit: str,
+) -> None:
+    session = _sqlite_session()
+    _seed_auth(session, "auth-ok", authorized=True)
+    cash = session.get(CashBalanceProjectionRecord, ("simulated", "acct-sim-1", "USD"))
+    assert cash is not None
+    cash.debit_total_str = "100.00"
+    cash.net_balance_str = "100.00"
+    session.commit()
+
+    graph_id = "g-reflected-fill-reservation"
+    fill_id = "fill-reflected-80"
+    create_order_graph(
+        session,
+        OrderGraphCreateRequestDTO(
+            graph_id=graph_id,
+            plan_authorization_id="auth-ok",
+            plan_version=1,
+            fencing_token=1,
+            requests=[_order("ord-reflected", "inst-vti", "VTI", "0.8", "100")],
+            available_cash={"USD": "100"},
+            created_at="2026-01-15T15:00:00Z",
+        ),
+    )
+    record_submit_attempt(
+        session,
+        graph_id,
+        OrderGraphSubmitAttemptRequestDTO(
+            client_order_id="ord-reflected",
+            idempotency_key="submit-reflected-fill",
+            fence_token=1,
+            at="2026-01-15T15:00:01Z",
+        ),
+    )
+    record_submit_ack(
+        session,
+        graph_id,
+        OrderGraphSubmitAckRequestDTO(
+            ack={
+                "order_id": "broker-reflected",
+                "client_order_id": "ord-reflected",
+                "status": "accepted",
+                "accepted_at": "2026-01-15T15:00:02Z",
+                "response_dropped": False,
+            },
+            fence_token=1,
+        ),
+    )
+    apply_fill(
+        session,
+        graph_id,
+        OrderGraphFillRequestDTO(
+            fill={
+                "fill_id": fill_id,
+                "order_id": "broker-reflected",
+                "client_order_id": "ord-reflected",
+                "sequence": 1,
+                "quantity": "0.8",
+                "price": "100",
+                "fee": "0",
+                "currency": "USD",
+                "executed_at": "2026-01-15T15:00:03Z",
+                "idempotency_key": "fill-reflected-80",
+            },
+            fence_token=1,
+        ),
+    )
+
+    session.add(
+        JournalEntryRecord(
+            environment="simulated",
+            entry_id="journal-reflected-fill",
+            idempotency_key="journal-reflected-fill",
+            external_event_id=order_graph_fill_external_event_id(
+                graph_id, "ord-reflected", fill_id
+            ),
+            effective_at=datetime(2026, 1, 15, 15, 0, 4, tzinfo=UTC),
+            recorded_at=datetime(2026, 1, 15, 15, 0, 4, tzinfo=UTC),
+            reverses_entry_id=None,
+            description="simulated order fill cash settlement",
+            content_hash="a" * 64,
+            entry_json={},
+        )
+    )
+    session.add(
+        JournalLineRecord(
+            environment="simulated",
+            entry_id="journal-reflected-fill",
+            line_index=0,
+            ledger_account_id="acct-sim-1",
+            side="credit",
+            currency="USD",
+            amount_str="80.00",
+            scale=2,
+            memo=None,
+        )
+    )
+    if offsetting_cash_debit != "0":
+        session.add(
+            JournalLineRecord(
+                environment="simulated",
+                entry_id="journal-reflected-fill",
+                line_index=1,
+                ledger_account_id="acct-sim-1",
+                side="debit",
+                currency="USD",
+                amount_str=offsetting_cash_debit,
+                scale=2,
+                memo=None,
+            )
+        )
+    cash.net_balance_str = "20.00" if offsetting_cash_debit == "0" else "100.00"
+    session.commit()
+
+    request = OrderGraphCreateRequestDTO(
+        graph_id="g-after-reflected-fill",
+        plan_authorization_id="auth-ok",
+        plan_version=1,
+        fencing_token=2,
+        requests=[
+            _order(
+                "ord-after-reflection",
+                "inst-bnd",
+                "BND",
+                "0.2" if offsetting_cash_debit == "0" else "0.21",
+                "100",
+            )
+        ],
+        available_cash={"USD": "20" if offsetting_cash_debit == "0" else "100"},
+        created_at="2026-01-15T15:00:05Z",
+    )
+    if offsetting_cash_debit == "0":
+        assert create_order_graph(session, request).status == "pending"
+    else:
+        with pytest.raises(
+            OrderGraphConflictError,
+            match="net cash debit does not match its fill",
+        ):
+            create_order_graph(session, request)
+
+
+def test_fill_cash_source_identity_includes_order_scope() -> None:
+    first = order_graph_fill_external_event_id("graph-1", "order-a", "shared-fill")
+    second = order_graph_fill_external_event_id("graph-1", "order-b", "shared-fill")
+
+    assert first != second
 
 
 @requires_native

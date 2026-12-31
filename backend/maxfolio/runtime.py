@@ -8,6 +8,8 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Literal
 from uuid import UUID
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 from temporalio.client import Client
 from temporalio.common import WorkflowIDReusePolicy
 from temporalio.contrib.pydantic import pydantic_data_converter
@@ -22,11 +24,13 @@ from .activities import (
     evaluate_capability_health_activity,
     evaluate_freshness_activity,
     evaluate_mode_admission_activity,
+    get_deposit_batch_schedule_activity,
     ingest_price_chunk_activity,
     isolate_source_outage_activity,
     load_checkpoint_activity,
     mark_execution_unknown,
     materialize_scheduled_work,
+    process_deposit_batch_activity,
     reconcile_execution_lease,
     record_check,
     record_mode_audit_event_activity,
@@ -38,6 +42,7 @@ from .activities import (
     store_experiment_cache_activity,
     transition_scheduled_run_activity,
 )
+from .db import DepositInvestmentBatchRecord, engine
 from .degradation import ResilientWorkflowInputDTO, ResilientWorkflowOutcomeDTO
 from .execution_modes import (
     DEFAULT_WORKER_POOL_BUDGETS,
@@ -53,6 +58,7 @@ from .reconciliation import (
 from .scheduler import ScheduleCycleInputDTO, ScheduleCycleOutcomeDTO
 from .workflow import (
     CheckpointableResilientWorkflow,
+    DepositInvestmentWorkflow,
     IsolatedStrategyExecutionWorkflow,
     PriceBackfillWorkflow,
     ReconciliationRecoveryWorkflow,
@@ -190,6 +196,62 @@ async def run_isolated_strategy(
         ).result()
 
 
+async def dispatch_deposit_investment_workflows(
+    client: Client, stop_event: asyncio.Event
+) -> None:
+    """Recover durable scheduled batches into stable Temporal workflow IDs."""
+    logger = logging.getLogger(__name__)
+    page_size = 500
+    while not stop_event.is_set():
+        last_batch_id: str | None = None
+        while not stop_event.is_set():
+            try:
+                with Session(engine()) as session:
+                    statement = (
+                        select(DepositInvestmentBatchRecord)
+                        .where(
+                            DepositInvestmentBatchRecord.status.in_(
+                                ["scheduled", "awaiting_reassessment"]
+                            ),
+                        )
+                        .order_by(DepositInvestmentBatchRecord.batch_id)
+                        .limit(page_size)
+                    )
+                    if last_batch_id is not None:
+                        statement = statement.where(
+                            DepositInvestmentBatchRecord.batch_id > last_batch_id
+                        )
+                    rows = session.scalars(statement).all()
+                    batch_ids = [row.batch_id for row in rows]
+            except Exception:
+                logger.exception("failed to read scheduled deposit investment batches")
+                break
+            if not batch_ids:
+                break
+            for batch_id in batch_ids:
+                try:
+                    await client.start_workflow(
+                        DepositInvestmentWorkflow.run,
+                        {"batch_id": batch_id},
+                        id=f"deposit-batch-{batch_id}",
+                        task_queue=QUEUE,
+                        id_reuse_policy=WorkflowIDReusePolicy.ALLOW_DUPLICATE,
+                    )
+                except WorkflowAlreadyStartedError:
+                    continue
+                except Exception:
+                    logger.exception(
+                        "failed to dispatch deposit investment batch %s", batch_id
+                    )
+            if len(batch_ids) < page_size:
+                break
+            last_batch_id = batch_ids[-1]
+        try:
+            await asyncio.wait_for(stop_event.wait(), timeout=5)
+        except TimeoutError:
+            pass
+
+
 async def serve() -> None:
     stop_event = asyncio.Event()
     loop = asyncio.get_running_loop()
@@ -259,6 +321,7 @@ async def serve() -> None:
                     ReconciliationRecoveryWorkflow,
                     CheckpointableResilientWorkflow,
                     PriceBackfillWorkflow,
+                    DepositInvestmentWorkflow,
                 ],
                 activities=[
                     record_check,
@@ -278,6 +341,8 @@ async def serve() -> None:
                     record_unresolved_failure_activity,
                     evaluate_capability_health_activity,
                     ingest_price_chunk_activity,
+                    get_deposit_batch_schedule_activity,
+                    process_deposit_batch_activity,
                 ],
                 activity_executor=sys_pool,
             )
@@ -297,13 +362,17 @@ async def serve() -> None:
             )
 
         run_tasks = [asyncio.create_task(w.run()) for w in workers]
+        dispatcher_task = asyncio.create_task(
+            dispatch_deposit_investment_workflows(client, stop_event)
+        )
         wait_task = asyncio.create_task(stop_event.wait())
         done, pending = await asyncio.wait(
-            {*run_tasks, wait_task}, return_when=asyncio.FIRST_COMPLETED
+            {*run_tasks, dispatcher_task, wait_task},
+            return_when=asyncio.FIRST_COMPLETED,
         )
         worker_exc: BaseException | None = None
         for t in done:
-            if t is wait_task:
+            if t is wait_task or t is dispatcher_task:
                 continue
             exc = t.exception()
             if exc is not None:
@@ -315,11 +384,30 @@ async def serve() -> None:
                         exc_info=exc,
                     )
         await asyncio.gather(*(w.shutdown() for w in workers), return_exceptions=True)
-        await asyncio.gather(*run_tasks, return_exceptions=True)
+        dispatcher_ended = dispatcher_task.done()
+        if not dispatcher_ended:
+            dispatcher_task.cancel()
         for task in pending:
-            task.cancel()
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(dispatcher_task, return_exceptions=True)
+        await asyncio.gather(*run_tasks, return_exceptions=True)
+        dispatcher_exc: BaseException | None = None
+        if dispatcher_ended:
+            if dispatcher_task.cancelled():
+                dispatcher_exc = RuntimeError(
+                    "deposit investment dispatcher was cancelled unexpectedly"
+                )
+            else:
+                dispatcher_exc = dispatcher_task.exception()
+                if dispatcher_exc is None and not stop_event.is_set():
+                    dispatcher_exc = RuntimeError(
+                        "deposit investment dispatcher exited unexpectedly"
+                    )
         if worker_exc is not None:
             raise worker_exc
+        if dispatcher_exc is not None:
+            raise dispatcher_exc
 
 
 if __name__ == "__main__":

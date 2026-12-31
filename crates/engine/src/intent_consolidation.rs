@@ -201,6 +201,10 @@ pub struct SleeveIntentInput {
     pub currency: CurrencyCode,
     #[serde(with = "rust_decimal::serde::str")]
     pub unreserved_cash: Decimal,
+    /// Optional contribution cap for cash-only deposit allocation.
+    /// When absent, existing callers retain the original unreserved-cash budget.
+    #[serde(default, with = "rust_decimal::serde::str_option")]
+    pub deposit_budget: Option<Decimal>,
     #[serde(with = "rust_decimal::serde::str")]
     pub reserved_cash: Decimal,
     #[serde(default)]
@@ -696,7 +700,12 @@ impl RebalanceSolver for CashOnlyDepositSolver {
         let bps_dec = Decimal::from(BPS_DIVISOR);
 
         for s in &ctx.admissible_sleeves {
-            if s.unreserved_cash <= Decimal::ZERO {
+            let available_budget = s
+                .deposit_budget
+                .map_or(s.unreserved_cash, |deposit_budget| {
+                    s.unreserved_cash.min(deposit_budget)
+                });
+            if available_budget <= Decimal::ZERO {
                 continue;
             }
             let equity = sleeve_equity(s, &ctx.quotes)?;
@@ -746,8 +755,8 @@ impl RebalanceSolver for CashOnlyDepositSolver {
             if total_deficit <= Decimal::ZERO {
                 continue;
             }
-            let budget = if s.unreserved_cash < total_deficit {
-                s.unreserved_cash
+            let budget = if available_budget < total_deficit {
+                available_budget
             } else {
                 total_deficit
             };
@@ -772,7 +781,7 @@ impl RebalanceSolver for CashOnlyDepositSolver {
                     .round_dp_with_strategy(QUANTITY_SCALE_DP, RoundingStrategy::ToZero);
                 if qty > Decimal::ZERO {
                     let notional = qty.checked_mul(*price).unwrap_or(Decimal::ZERO);
-                    if spent.checked_add(notional).unwrap_or(Decimal::MAX) <= s.unreserved_cash {
+                    if spent.checked_add(notional).unwrap_or(Decimal::MAX) <= available_budget {
                         spent = spent.checked_add(notional).unwrap_or(spent);
                         intents.push(SleeveRawOrderIntent {
                             sleeve_id: s.sleeve_id.clone(),
@@ -788,8 +797,167 @@ impl RebalanceSolver for CashOnlyDepositSolver {
                 }
             }
         }
+        fit_deposit_intents_to_after_cost_budget(ctx, &mut intents)?;
         Ok(intents)
     }
+}
+
+fn fit_deposit_intents_to_after_cost_budget(
+    ctx: &ConsolidationContext<'_>,
+    intents: &mut Vec<SleeveRawOrderIntent>,
+) -> Result<(), EngineError> {
+    if intents.is_empty()
+        || !ctx
+            .admissible_sleeves
+            .iter()
+            .any(|sleeve| sleeve.deposit_budget.is_some())
+    {
+        return Ok(());
+    }
+
+    let budget = ctx
+        .admissible_sleeves
+        .iter()
+        .try_fold(Decimal::ZERO, |total, sleeve| {
+            let sleeve_budget = sleeve
+                .deposit_budget
+                .map_or(sleeve.unreserved_cash, |deposit_budget| {
+                    sleeve.unreserved_cash.min(deposit_budget)
+                });
+            total
+                .checked_add(sleeve_budget)
+                .ok_or(EngineError::ArithmeticOverflow {
+                    context: "cash_only_deposit_budget_total",
+                })
+        })?;
+    if budget <= Decimal::ZERO {
+        intents.clear();
+        return Ok(());
+    }
+
+    let original = intents.clone();
+    let mut scale = Decimal::ONE;
+    for _ in 0..128 {
+        let scaled: Vec<SleeveRawOrderIntent> = original
+            .iter()
+            .filter_map(|intent| {
+                let quantity = intent
+                    .quantity
+                    .checked_mul(scale)?
+                    .round_dp_with_strategy(QUANTITY_SCALE_DP, RoundingStrategy::ToZero);
+                (quantity > Decimal::ZERO).then(|| {
+                    let mut scaled_intent = intent.clone();
+                    scaled_intent.quantity = quantity;
+                    scaled_intent
+                })
+            })
+            .collect();
+        if scaled.is_empty() {
+            intents.clear();
+            return Ok(());
+        }
+        let total_spend = estimated_cash_only_spend(ctx, &scaled)?;
+        if total_spend <= budget {
+            *intents = scaled;
+            return Ok(());
+        }
+        let mut next_scale = scale
+            .checked_mul(budget.checked_div(total_spend).ok_or(
+                EngineError::ArithmeticOverflow {
+                    context: "cash_only_deposit_cost_ratio",
+                },
+            )?)
+            .and_then(|value| value.checked_mul(Decimal::new(999_999, 6)))
+            .ok_or(EngineError::ArithmeticOverflow {
+                context: "cash_only_deposit_cost_scale",
+            })?;
+        if next_scale >= scale {
+            next_scale =
+                scale
+                    .checked_sub(Decimal::new(1, 12))
+                    .ok_or(EngineError::ArithmeticOverflow {
+                        context: "cash_only_deposit_cost_step",
+                    })?;
+        }
+        if next_scale <= Decimal::ZERO {
+            intents.clear();
+            return Ok(());
+        }
+        scale = next_scale;
+    }
+    intents.clear();
+    Ok(())
+}
+
+fn estimated_cash_only_spend(
+    ctx: &ConsolidationContext<'_>,
+    intents: &[SleeveRawOrderIntent],
+) -> Result<Decimal, EngineError> {
+    let mut grouped: BTreeMap<NettingKey, (Decimal, SleeveRawOrderIntent)> = BTreeMap::new();
+    for intent in intents {
+        let key = NettingKey {
+            environment: intent.environment,
+            account_id: intent.account_id.clone(),
+            instrument_id: intent.instrument_id.clone(),
+            currency: intent.currency,
+        };
+        let entry = grouped
+            .entry(key)
+            .or_insert((Decimal::ZERO, intent.clone()));
+        entry.0 = entry
+            .0
+            .checked_add(intent.quantity)
+            .ok_or(EngineError::ArithmeticOverflow {
+                context: "cash_only_deposit_group_qty",
+            })?;
+    }
+
+    let epoch =
+        Timestamp::parse_rfc3339(ZERO_EPOCH_TIMESTAMP).map_err(|_| EngineError::InvalidOrder {
+            reason: "invalid internal cash-only cost timestamp".to_string(),
+        })?;
+    grouped
+        .into_iter()
+        .try_fold(Decimal::ZERO, |total, (key, (quantity, first))| {
+            let quote =
+                ctx.quotes
+                    .get(&key.instrument_id)
+                    .ok_or_else(|| EngineError::InvalidOrder {
+                        reason: format!("missing quote for {}", key.instrument_id),
+                    })?;
+            let request = OrderRequest {
+                client_order_id: ClientOrderId::new("cash-only-budget-probe")?,
+                environment: key.environment,
+                account_id: key.account_id,
+                sleeve_id: first.sleeve_id,
+                decision_id: first.decision_id,
+                instrument_id: key.instrument_id,
+                symbol: quote.symbol.clone(),
+                instrument_class: InstrumentClass::Etf,
+                side: OrderSide::Buy,
+                order_type: OrderType::Market,
+                quantity,
+                limit_price: None,
+                currency: key.currency,
+                time_in_force: TimeInForce::Day,
+                expected_price: quote.quote_price,
+                max_slippage_bps: 50,
+                depends_on: Vec::new(),
+                submitted_at: epoch,
+            };
+            let cost = estimate_order_cost(
+                &request,
+                quote.quote_price,
+                quote.adv_quantity,
+                &quote.cost_model,
+            )?;
+            total
+                .checked_add(cost.expected_notional)
+                .and_then(|value| value.checked_add(cost.total_cost))
+                .ok_or(EngineError::ArithmeticOverflow {
+                    context: "cash_only_deposit_total_spend",
+                })
+        })
 }
 
 /// Built-in drift-band minimal-turnover solver: only rebalances instruments outside `drift_band_bps`.
@@ -1055,6 +1223,13 @@ pub fn validate_request(req: &ConsolidationRequest) -> Result<(), EngineError> {
         if s.unreserved_cash < Decimal::ZERO || s.reserved_cash < Decimal::ZERO {
             return Err(EngineError::InvalidOrder {
                 reason: format!("sleeve {} has negative cash", s.sleeve_id),
+            });
+        }
+        if s.deposit_budget
+            .is_some_and(|budget| budget < Decimal::ZERO)
+        {
+            return Err(EngineError::InvalidOrder {
+                reason: format!("sleeve {} has negative deposit budget", s.sleeve_id),
             });
         }
         let mut seen_targets = BTreeSet::new();
@@ -2225,6 +2400,29 @@ pub fn consolidate_intentions(
         .filter(|(_, e)| e.is_feasible)
         .map(|(idx, _)| idx)
         .collect();
+
+    let deposit_mode = canonical_req.limits.cash_only
+        && canonical_req
+            .sleeves
+            .iter()
+            .any(|sleeve| sleeve.deposit_budget.is_some());
+    if deposit_mode {
+        // M11a must execute the budgeted allocator, not let the general objective
+        // prefer do-nothing or a full-rebalance candidate that bypasses this cap.
+        let selected_deposit_idx = evaluations
+            .iter()
+            .position(|evaluation| {
+                evaluation.candidate_kind == CandidateKind::CashOnlyDeposit
+                    && evaluation.is_feasible
+                    && !evaluation.netted_orders.is_empty()
+            })
+            .or_else(|| {
+                evaluations
+                    .iter()
+                    .position(|evaluation| evaluation.candidate_kind == CandidateKind::DoNothing)
+            });
+        feasible_indices = selected_deposit_idx.into_iter().collect();
+    }
 
     if feasible_indices.is_empty() {
         // Guaranteed fallback: explicit DoNothing is always selectable fail-closed.
