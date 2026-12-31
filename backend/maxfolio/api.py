@@ -1274,7 +1274,11 @@ def put_deposit_investment_policy(
             return upsert_deposit_investment_policy(session, req, at=datetime.now(UTC))
     except DepositInvestmentError as exc:
         raise HTTPException(422, str(exc)) from exc
-    except (ImportError, SQLAlchemyError) as exc:
+    except CalendarError as exc:
+        raise HTTPException(
+            503, "Persistence or calendar resolver unavailable"
+        ) from exc
+    except SQLAlchemyError as exc:
         raise HTTPException(
             503, "Persistence or calendar resolver unavailable"
         ) from exc

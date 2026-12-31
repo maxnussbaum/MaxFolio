@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   batchStatus: 'scheduled' as string,
   scheduledFor: '2099-07-08T13:30:00Z' as string | null,
   cancellationCutoff: '2099-07-07T13:30:00Z' as string | null,
+  emptyBatches: false,
 }))
 
 vi.mock('./generated/api', () => ({
@@ -29,7 +30,7 @@ vi.mock('./generated/api', () => ({
   useListDepositInvestmentBatches: () => ({
     data: {
       status: 200,
-      data: [{
+      data: mocks.emptyBatches ? [] : [{
         account_id: 'acct-sim-1', batch_id: 'dib-1', calendar_hash: 'hash', calendar_id: 'SYNTH_EXCHANGE',
         cancellation_cutoff: mocks.cancellationCutoff, cancellation_enabled: true,
         created_at: '2099-07-06T13:00:00Z', currency: 'USD', deposit_event_ids: ['deposit-1', 'deposit-2'],
@@ -57,6 +58,7 @@ describe('InvestingPanel', () => {
     mocks.batchStatus = 'scheduled'
     mocks.scheduledFor = '2099-07-08T13:30:00Z'
     mocks.cancellationCutoff = '2099-07-07T13:30:00Z'
+    mocks.emptyBatches = false
   })
   afterEach(cleanup)
 
@@ -94,5 +96,67 @@ describe('InvestingPanel', () => {
     renderPanel()
 
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
+  })
+
+  it('saves a policy and refreshes the current account history', async () => {
+    mocks.save.mockResolvedValue({
+      status: 200,
+      data: { policy_version: 3 },
+    })
+    renderPanel()
+    fireEvent.click(screen.getByRole('button', { name: 'Save deposit policy' }))
+
+    expect((await screen.findByRole('status')).textContent).toContain(
+      'Saved policy version 3.',
+    )
+    expect(mocks.save).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        account_id: 'acct-sim-1',
+        cancellation_lead_seconds: 86_400,
+        cancellation_enabled: true,
+        enabled: true,
+      }),
+    })
+  })
+
+  it('reports policy HTTP failures and thrown errors', async () => {
+    mocks.save.mockResolvedValueOnce({ status: 503, data: {} })
+    const { unmount } = renderPanel()
+    fireEvent.click(screen.getByRole('button', { name: 'Save deposit policy' }))
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Policy could not be saved (HTTP 503).',
+    )
+
+    unmount()
+    mocks.save.mockRejectedValueOnce(new Error('network unavailable'))
+    renderPanel()
+    fireEvent.click(screen.getByRole('button', { name: 'Save deposit policy' }))
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'network unavailable',
+    )
+  })
+
+  it('reports cancellation HTTP failures and thrown errors', async () => {
+    mocks.cancel.mockResolvedValueOnce({ status: 409, data: {} })
+    const { unmount } = renderPanel()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Batch could not be cancelled (HTTP 409).',
+    )
+
+    unmount()
+    mocks.cancel.mockRejectedValueOnce(new Error('cancel unavailable'))
+    renderPanel()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'cancel unavailable',
+    )
+  })
+
+  it('shows an empty state when there are no deposit batches', () => {
+    mocks.emptyBatches = true
+    renderPanel()
+
+    expect(screen.getByText('No deposit batches for this account yet.')).toBeTruthy()
   })
 })

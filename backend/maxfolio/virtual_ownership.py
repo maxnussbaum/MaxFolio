@@ -24,6 +24,7 @@ from .db import (
 )
 from .ledger import LedgerEnvironment, RoundingMode
 from .projections import LotSelectionMethod
+from .sql_transactions import ensure_outer_transaction
 
 ResidualDistributionMode = Literal[
     "largest_remainder", "last_sleeve", "residual_bucket"
@@ -507,6 +508,7 @@ def append_virtual_ownership_event(
             event_json=event_dict,
         )
         try:
+            ensure_outer_transaction(db)
             with db.begin_nested():
                 db.add(record)
                 db.flush()

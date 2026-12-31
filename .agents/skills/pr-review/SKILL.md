@@ -31,6 +31,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 
 ### 2. Concurrency, Atomicity & Idempotency
 - Check every check-then-insert / check-then-update path for races. Require row locks (`SELECT ... FOR UPDATE`), advisory locks, or nested savepoints (`session.begin_nested()`) plus `IntegrityError` handling where appropriate.
+- Distinguish SQLAlchemy's logical transaction from the driver's physical transaction: on SQLite legacy mode, open an outer DBAPI transaction before a savepoint so a later caller rollback cannot leave inserted source rows or projections committed.
 - Does every idempotency check compare **all** semantic and optional metadata fields (not just primary IDs or payload hash)?
 - Do concurrent duplicate writes honor the documented retry contract (returning idempotently vs. raising a domain conflict error) without leaking raw DB errors?
 - For durable scheduled workflows, trace each source event, policy/calendar version, exchange window, and fresh balance/risk value through authorization and execution; ensure retries and competing recovery transitions cannot drop, duplicate, reassign, or stale these inputs.
@@ -45,6 +46,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 
 ### 3. Error Translation & Driver Fragility
 - Flag raw substring matching on DB/driver error messages when structured error metadata exists (e.g., `psycopg` `diag.constraint_name` or SQLSTATE codes). Fall back to message matching only when structured metadata is `None`.
+- Trace endpoint exception translation through inherited domain-error hierarchies; translate dependency errors such as calendar resolver subclasses to the documented HTTP status and cover that boundary with a regression test.
 - Check that unexpected exceptions are re-raised rather than swallowed or misclassified — except secondary best-effort audit/cleanup writes inside an `except` handler, which must roll back, log, and never mask the primary domain error.
 - Verify cross-boundary error-type strings (e.g., Temporal `ApplicationError.type`, RPC/HTTP error codes) share a single constant between emitters, handlers, and test stubs so mismatched literals cannot hide broken recovery paths, and ensure code state-transition guards match any companion formal spec (TLA+/Quint).
 - When supervising multiple concurrent tasks with `asyncio.wait(..., return_when=FIRST_COMPLETED)`, always inspect completed non-sentinel tasks via `.exception()`, shut down sibling tasks cleanly, and re-raise unexpected failures rather than silently swallowing them.

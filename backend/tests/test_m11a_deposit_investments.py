@@ -45,6 +45,7 @@ from maxfolio.deposit_investments import (
 )
 from maxfolio.intent_consolidation import (
     CandidateEvaluationDTO,
+    ConsolidationError,
     ConsolidationRequestDTO,
     ConsolidationResultDTO,
     NettedExternalOrderDTO,
@@ -58,6 +59,10 @@ from maxfolio.plan_authorization import (
     IssuePlanApprovalRequestDTO,
     PlanApprovalDTO,
     PlanAuthorizationVerdictDTO,
+)
+from maxfolio.virtual_ownership import (
+    AppendVirtualOwnershipEventRequest,
+    append_virtual_ownership_event,
 )
 from sqlalchemy import create_engine
 from sqlalchemy.dialects import postgresql
@@ -891,6 +896,332 @@ def test_cancel_fails_at_or_after_cutoff() -> None:
         cancel_batch(session, "dib-cutoff-test", cancelled_at=cutoff)
 
 
+def test_cancel_reports_when_cancellation_is_disabled() -> None:
+    session = _session()
+    now = datetime(2026, 7, 6, 12, 0, tzinfo=UTC)
+    batch = _batch(
+        session,
+        scheduled_for=now + timedelta(days=1),
+        cancellation_cutoff=now + timedelta(hours=12),
+    )
+    batch.policy_snapshot = {"cancellation_enabled": False}
+    session.commit()
+
+    with pytest.raises(
+        DepositInvestmentConflictError, match="cancellation is not enabled"
+    ):
+        cancel_batch(session, batch.batch_id, cancelled_at=now)
+
+
+def test_policy_route_does_not_classify_import_errors_as_persistence_outages(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from maxfolio import api as api_mod
+    from sqlalchemy.engine import Engine
+    from sqlalchemy.orm import Session as SQLAlchemySession
+
+    class FakeSession:
+        def __enter__(self) -> FakeSession:
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+        def begin(self) -> FakeSession:
+            return self
+
+    engine = cast(Engine, object())
+    monkeypatch.setattr(api_mod, "engine", lambda: engine)
+
+    def make_session(_engine: Engine) -> SQLAlchemySession:
+        return cast(SQLAlchemySession, FakeSession())
+
+    monkeypatch.setattr(api_mod, "Session", make_session)
+
+    def missing_dependency(*_args: object, **_kwargs: object) -> object:
+        raise ImportError("simulated missing module")
+
+    monkeypatch.setattr(api_mod, "upsert_deposit_investment_policy", missing_dependency)
+    request = api_mod.DepositInvestmentPolicyInputDTO(
+        account_id="acct-sim-1",
+        consolidation_template_id="cons-1",
+        authorization_template_id="auth-1",
+        calendar_id="SYNTH_EXCHANGE",
+    )
+
+    with pytest.raises(ImportError, match="simulated missing module"):
+        api_mod.put_deposit_investment_policy(request)
+
+
+def test_policy_route_maps_calendar_resolver_errors_to_503(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from fastapi import HTTPException
+    from maxfolio import api as api_mod
+    from sqlalchemy.engine import Engine
+    from sqlalchemy.orm import Session as SQLAlchemySession
+
+    class FakeSession:
+        def __enter__(self) -> FakeSession:
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+        def begin(self) -> FakeSession:
+            return self
+
+    engine = cast(Engine, object())
+    monkeypatch.setattr(api_mod, "engine", lambda: engine)
+
+    def make_session(_engine: Engine) -> SQLAlchemySession:
+        return cast(SQLAlchemySession, FakeSession())
+
+    monkeypatch.setattr(api_mod, "Session", make_session)
+
+    def fail_calendar(*_args: object, **_kwargs: object) -> object:
+        raise api_mod.CalendarError("calendar layer is malformed")
+
+    monkeypatch.setattr(api_mod, "upsert_deposit_investment_policy", fail_calendar)
+    request = api_mod.DepositInvestmentPolicyInputDTO(
+        account_id="acct-sim-1",
+        consolidation_template_id="cons-1",
+        authorization_template_id="auth-1",
+        calendar_id="SYNTH_EXCHANGE",
+    )
+
+    with pytest.raises(HTTPException) as raised:
+        api_mod.put_deposit_investment_policy(request)
+
+    assert raised.value.status_code == 503
+
+
+def test_rejected_duplicate_journal_event_rolls_back_source_event() -> None:
+    session = _session()
+    now = datetime(2026, 7, 6, 13, 0, tzinfo=UTC)
+    session.add(
+        LedgerAccountRecord(
+            environment="simulated",
+            ledger_account_id="acct-sim-1",
+            account_type="asset",
+            currency="USD",
+            code="1010",
+        )
+    )
+    session.add(
+        DepositInvestmentPolicyRecord(
+            environment="simulated",
+            account_id="acct-sim-1",
+            consolidation_template_id="cons-template",
+            authorization_template_id="auth-template",
+            calendar_id="SYNTH_EXCHANGE",
+            session_kind="regular",
+            cancellation_lead_seconds=86_400,
+            cancellation_enabled=True,
+            enabled=True,
+            policy_version=1,
+            updated_at=now,
+        )
+    )
+    session.add(
+        JournalEntryRecord(
+            environment="simulated",
+            entry_id="deposit-journal-existing",
+            idempotency_key="deposit-journal-existing",
+            external_event_id=None,
+            effective_at=now,
+            recorded_at=now,
+            reverses_entry_id=None,
+            description="Synthetic settled deposit",
+            content_hash="a" * 64,
+            entry_json={},
+        )
+    )
+    session.add(
+        JournalLineRecord(
+            environment="simulated",
+            entry_id="deposit-journal-existing",
+            line_index=0,
+            ledger_account_id="acct-sim-1",
+            side="debit",
+            currency="USD",
+            amount_str="100.00",
+            scale=2,
+            memo="deposit",
+        )
+    )
+    session.add(
+        VirtualOwnershipEventRecord(
+            environment="simulated",
+            event_id="deposit-event-existing",
+            idempotency_key="idempotency-deposit-event-existing",
+            sequence_no=1,
+            event_kind="external_cash_flow",
+            ledger_account_id="acct-sim-1",
+            currency="USD",
+            effective_at=now,
+            recorded_at=now,
+            linked_journal_entry_id="deposit-journal-existing",
+            content_hash="b" * 64,
+            event_json={
+                "event_id": "deposit-event-existing",
+                "environment": "simulated",
+                "sequence_no": 1,
+                "effective_at": "2026-07-06T13:00:00Z",
+                "recorded_at": "2026-07-06T13:00:00Z",
+                "linked_journal_entry_id": "deposit-journal-existing",
+                "account_id": "acct-sim-1",
+                "currency": "USD",
+                "payload": {
+                    "kind": "external_cash_flow",
+                    "is_deposit": True,
+                    "sleeve_id": "sleeve-core",
+                    "amount": "100.00",
+                    "money_scale": 2,
+                    "borrowing_approval": None,
+                },
+            },
+        )
+    )
+    session.add(
+        DepositInvestmentBatchRecord(
+            batch_id="dib-existing",
+            environment="simulated",
+            account_id="acct-sim-1",
+            currency="USD",
+            calendar_id="SYNTH_EXCHANGE",
+            calendar_hash="c" * 64,
+            policy_version=1,
+            policy_snapshot={"cancellation_enabled": True},
+            queued_amount_str="100.00",
+            scheduled_for=now + timedelta(days=2),
+            cancellation_cutoff=now + timedelta(days=1),
+            status="scheduled",
+            order_graph_id=None,
+            last_refusal_codes=[],
+            created_at=now,
+            updated_at=now,
+        )
+    )
+    session.add(
+        DepositInvestmentBatchDepositRecord(
+            environment="simulated",
+            source_event_id="deposit-event-existing",
+            batch_id="dib-existing",
+            linked_journal_entry_id="deposit-journal-existing",
+            sleeve_id="sleeve-core",
+            amount_str="100.00",
+            currency="USD",
+            source_content_hash="b" * 64,
+            created_at=now,
+        )
+    )
+    session.commit()
+
+    request = AppendVirtualOwnershipEventRequest(
+        event_id="deposit-event-duplicate-journal",
+        environment="simulated",
+        idempotency_key="idempotency-deposit-event-duplicate-journal",
+        sequence_no=2,
+        effective_at="2026-07-06T13:00:00Z",
+        recorded_at="2026-07-06T13:00:00Z",
+        linked_journal_entry_id="deposit-journal-existing",
+        account_id="acct-sim-1",
+        currency="USD",
+        payload={
+            "kind": "external_cash_flow",
+            "is_deposit": True,
+            "sleeve_id": "sleeve-core",
+            "amount": "100.00",
+            "money_scale": 2,
+            "borrowing_approval": None,
+        },
+    )
+
+    with pytest.raises(
+        DepositInvestmentConflictError, match="journal entry is already queued"
+    ):
+        with session.begin():
+            append_virtual_ownership_event(request, session=session)
+
+    assert (
+        session.get(
+            VirtualOwnershipEventRecord,
+            ("simulated", "deposit-event-duplicate-journal"),
+        )
+        is None
+    )
+
+
+def test_failed_first_policy_backfill_rolls_back_the_policy_insert(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import maxfolio.deposit_investments as service
+
+    session = _session()
+    now = datetime(2026, 7, 7, 13, 0, tzinfo=UTC)
+    session.add(
+        VirtualOwnershipEventRecord(
+            environment="simulated",
+            event_id="historical-deposit-event",
+            idempotency_key="historical-deposit-idempotency",
+            sequence_no=1,
+            event_kind="external_cash_flow",
+            ledger_account_id="acct-sim-1",
+            currency="USD",
+            effective_at=now,
+            recorded_at=now,
+            linked_journal_entry_id=None,
+            content_hash="a" * 64,
+            event_json={"payload": {}},
+        )
+    )
+    session.commit()
+
+    def fail_backfill(_session: Session, _row: VirtualOwnershipEventRecord) -> None:
+        raise DepositInvestmentError("historical deposit is invalid")
+
+    def skip_template_validation(
+        _session: Session, _payload: DepositInvestmentPolicyInputDTO
+    ) -> None:
+        return None
+
+    def fake_load_layers(
+        _session: Session,
+        *,
+        calendar_ids: Sequence[str] | None = None,
+        extra_layers: Sequence[CalendarLayerDTO] = (),
+        include_repo_packs: bool = True,
+    ) -> list[CalendarLayerDTO]:
+        del calendar_ids, extra_layers, include_repo_packs
+        return cast(
+            list[CalendarLayerDTO],
+            [SimpleNamespace(calendar_id="SYNTH_EXCHANGE", calendar_kind="trading")],
+        )
+
+    monkeypatch.setattr(service, "_validate_templates", skip_template_validation)
+    monkeypatch.setattr(
+        service,
+        "load_calendar_layers",
+        fake_load_layers,
+    )
+    monkeypatch.setattr(service, "_event", fail_backfill)
+    payload = DepositInvestmentPolicyInputDTO(
+        account_id="acct-sim-1",
+        consolidation_template_id="cons-template",
+        authorization_template_id="auth-template",
+        calendar_id="SYNTH_EXCHANGE",
+    )
+
+    with pytest.raises(DepositInvestmentError, match="historical deposit is invalid"):
+        with session.begin():
+            service.upsert_policy(session, payload, at=now)
+
+    assert (
+        session.get(DepositInvestmentPolicyRecord, ("simulated", "acct-sim-1")) is None
+    )
+
+
 def test_calendar_unavailable_batch_can_be_cancelled_without_a_cutoff() -> None:
     session = _session()
     now = datetime(2026, 7, 7, 13, 0, tzinfo=UTC)
@@ -984,9 +1315,28 @@ def test_due_batch_recovers_existing_graph_without_creating_another() -> None:
         "max_order_count",
         "graph_request_count",
         "expected_refusal",
+        "processing_error",
     ),
     [
-        ("sleeve-core", "sleeve-core", "graph_created", 1, 1, None),
+        ("sleeve-core", "sleeve-core", "graph_created", 1, 1, None, None),
+        (
+            "sleeve-core",
+            "sleeve-core",
+            "raises",
+            1,
+            1,
+            None,
+            TypeError("unexpected programming error"),
+        ),
+        (
+            "sleeve-core",
+            "sleeve-core",
+            "awaiting_reassessment",
+            1,
+            1,
+            "consolidation_failed",
+            ConsolidationError("private engine diagnostic"),
+        ),
         (
             "sleeve-template",
             "sleeve-deposit",
@@ -994,6 +1344,7 @@ def test_due_batch_recovers_existing_graph_without_creating_another() -> None:
             1,
             1,
             "deposit_sleeve_not_in_template",
+            None,
         ),
         (
             "sleeve-core",
@@ -1002,6 +1353,7 @@ def test_due_batch_recovers_existing_graph_without_creating_another() -> None:
             1,
             2,
             "max_order_count_exceeded",
+            None,
         ),
     ],
 )
@@ -1013,6 +1365,7 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
     max_order_count: int,
     graph_request_count: int,
     expected_refusal: str | None,
+    processing_error: Exception | None,
 ) -> None:
     import maxfolio.deposit_investments as service
 
@@ -1177,6 +1530,8 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
         commit: bool,
     ) -> ConsolidationResultDTO:
         assert commit is False
+        if processing_error is not None:
+            raise processing_error
         selected_inputs.append(request)
         return consolidation_result
 
@@ -1358,6 +1713,39 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
             }
 
         monkeypatch.setattr(service, "_reschedule_batch", schedule_next_window)
+    elif expected_refusal == "consolidation_failed":
+
+        def record_processing_refusal(
+            _session: Session,
+            row: DepositInvestmentBatchRecord,
+            *,
+            at: datetime,
+            refusal_codes: list[str],
+        ) -> dict[str, object]:
+            assert at == now
+            reschedule_calls.append(refusal_codes)
+            row.status = "awaiting_reassessment"
+            row.scheduled_for = None
+            row.last_refusal_codes = refusal_codes
+            return {"status": row.status, "scheduled_for": None}
+
+        monkeypatch.setattr(service, "_reschedule_batch", record_processing_refusal)
+
+    if expected_status == "raises":
+
+        def unexpected_error_is_not_rescheduled(
+            *_args: object, **_kwargs: object
+        ) -> dict[str, object]:
+            return {"status": "awaiting_reassessment", "scheduled_for": None}
+
+        monkeypatch.setattr(
+            service, "_reschedule_batch", unexpected_error_is_not_rescheduled
+        )
+        with pytest.raises(TypeError, match="unexpected programming error"):
+            process_due_batch(
+                cast(Session, fake_session), batch.batch_id, evaluated_at=now
+            )
+        return
 
     outcome = process_due_batch(
         cast(Session, fake_session), batch.batch_id, evaluated_at=now
@@ -1386,7 +1774,10 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
         assert expected_refusal is not None
         assert expected_refusal in batch.last_refusal_codes
         assert graph_requests == []
-        if expected_refusal == "deposit_sleeve_not_in_template":
+        if expected_refusal in {
+            "deposit_sleeve_not_in_template",
+            "consolidation_failed",
+        }:
             assert selected_inputs == []
         else:
             assert len(selected_inputs) == 1
@@ -2144,6 +2535,34 @@ def test_deposits_group_by_account_currency_window_and_keep_event_identity(
     for row in source_rows[:2]:
         enqueue_recorded_deposit(session, row)
     enqueue_recorded_deposit(session, source_rows[0])
+
+    duplicate_journal_event = VirtualOwnershipEventRecord(
+        environment="simulated",
+        event_id="deposit-event-duplicate-journal",
+        idempotency_key="idempotency-deposit-event-duplicate-journal",
+        sequence_no=4,
+        event_kind="external_cash_flow",
+        ledger_account_id="acct-sim-1",
+        currency="USD",
+        effective_at=now,
+        recorded_at=now,
+        linked_journal_entry_id="deposit-journal-1",
+        content_hash="d" * 64,
+        event_json={
+            "payload": {
+                "kind": "external_cash_flow",
+                "is_deposit": True,
+                "sleeve_id": "sleeve-core",
+                "amount": "100.00",
+            }
+        },
+    )
+    session.add(duplicate_journal_event)
+    session.flush()
+    with pytest.raises(
+        DepositInvestmentConflictError, match="journal entry is already queued"
+    ):
+        enqueue_recorded_deposit(session, duplicate_journal_event)
     session.flush()
 
     batches = session.query(DepositInvestmentBatchRecord).all()

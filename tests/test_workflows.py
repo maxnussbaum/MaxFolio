@@ -66,9 +66,57 @@ SCHEDULE_FIXTURE_PATH: Final[Path] = (
 )
 
 
+def test_process_deposit_batch_activity_uses_explicit_evaluation_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from maxfolio import activities as activities_mod
+    from sqlalchemy.engine import Engine
+    from sqlalchemy.orm import Session as SQLAlchemySession
+
+    class FakeSession:
+        def __enter__(self) -> FakeSession:
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+        def commit(self) -> None:
+            return None
+
+        def rollback(self) -> None:
+            return None
+
+    fake_session = FakeSession()
+    engine = cast(Engine, object())
+    monkeypatch.setattr(activities_mod, "engine", lambda: engine)
+
+    def make_session(_engine: Engine) -> SQLAlchemySession:
+        return cast(SQLAlchemySession, fake_session)
+
+    monkeypatch.setattr(activities_mod, "Session", make_session)
+    observed: list[datetime] = []
+
+    def process_batch(
+        _session: SQLAlchemySession, batch_id: str, *, evaluated_at: datetime
+    ) -> dict[str, object]:
+        assert batch_id == "dib-explicit-time"
+        observed.append(evaluated_at)
+        return {"status": "graph_created", "scheduled_for": None}
+
+    monkeypatch.setattr(activities_mod, "process_due_batch", process_batch)
+
+    outcome = activities_mod.process_deposit_batch_activity(
+        "dib-explicit-time", "2026-07-07T13:31:00Z"
+    )
+
+    assert outcome == {"status": "graph_created", "scheduled_for": None}
+    assert observed == [datetime(2026, 7, 7, 13, 31, tzinfo=UTC)]
+
+
 @pytest.mark.asyncio
 async def test_deposit_investment_workflow_waits_and_observes_cancellation() -> None:
     calls: list[str] = []
+    evaluation_times: list[str] = []
     scheduled_for = (datetime.now(UTC) + timedelta(seconds=10)).isoformat()
 
     @activity.defn(name="get_deposit_batch_schedule_activity")
@@ -77,8 +125,9 @@ async def test_deposit_investment_workflow_waits_and_observes_cancellation() -> 
         return {"status": "scheduled", "scheduled_for": scheduled_for}
 
     @activity.defn(name="process_deposit_batch_activity")
-    async def process_batch(batch_id: str) -> dict[str, object]:
+    async def process_batch(batch_id: str, evaluated_at: str) -> dict[str, object]:
         calls.append(f"process:{batch_id}")
+        evaluation_times.append(evaluated_at)
         return {"status": "graph_created", "scheduled_for": None}
 
     @activity.defn(name="get_deposit_batch_schedule_activity")
@@ -117,6 +166,8 @@ async def test_deposit_investment_workflow_waits_and_observes_cancellation() -> 
     assert outcome == {"batch_id": "dib-test", "status": "graph_created"}
     assert cancelled == {"batch_id": "dib-cancelled", "status": "cancelled"}
     assert calls.count("process:dib-test") == 1
+    assert len(evaluation_times) == 1
+    assert evaluation_times[0].endswith("Z")
     assert "process:dib-cancelled" not in calls
 
 
@@ -129,7 +180,7 @@ async def test_deposit_investment_workflow_retries_awaiting_calendar_batches() -
         return {"status": "awaiting_reassessment", "scheduled_for": None}
 
     @activity.defn(name="process_deposit_batch_activity")
-    async def reassess_batch(batch_id: str) -> dict[str, object]:
+    async def reassess_batch(batch_id: str, _evaluated_at: str) -> dict[str, object]:
         processed.append(batch_id)
         return {"status": "graph_created", "scheduled_for": None}
 
@@ -164,7 +215,7 @@ async def test_deposit_investment_workflow_reassesses_scheduled_batch_without_wi
         return {"status": "scheduled", "scheduled_for": None}
 
     @activity.defn(name="process_deposit_batch_activity")
-    async def reassess(batch_id: str) -> dict[str, object]:
+    async def reassess(batch_id: str, _evaluated_at: str) -> dict[str, object]:
         processed.append(batch_id)
         return {"status": "graph_created", "scheduled_for": None}
 

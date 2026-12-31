@@ -1023,7 +1023,7 @@ class DepositInvestmentWorkflow:
                 return {"batch_id": batch_id, "status": status}
             outcome = await workflow.execute_activity(
                 process_deposit_batch_activity,
-                batch_id,
+                args=[batch_id, _wf_now_rfc3339()],
                 start_to_close_timeout=timedelta(minutes=5),
                 retry_policy=RetryPolicy(maximum_attempts=3),
             )

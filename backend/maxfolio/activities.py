@@ -1,5 +1,5 @@
 import logging
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import NoReturn
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -228,12 +228,15 @@ def get_deposit_batch_schedule_activity(batch_id: str) -> dict[str, object]:
 
 
 @activity.defn
-def process_deposit_batch_activity(batch_id: str) -> dict[str, object]:
+def process_deposit_batch_activity(
+    batch_id: str, evaluated_at: str
+) -> dict[str, object]:
+    now = datetime.fromisoformat(evaluated_at.replace("Z", "+00:00"))
+    if now.tzinfo is None:
+        raise ValueError("deposit activity evaluation time must include a timezone")
     with Session(engine()) as session:
         try:
-            result = process_due_batch(
-                session, batch_id, evaluated_at=datetime.now(UTC)
-            )
+            result = process_due_batch(session, batch_id, evaluated_at=now)
             session.commit()
             return result
         except Exception:

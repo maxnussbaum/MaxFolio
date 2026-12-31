@@ -8,7 +8,12 @@ from sqlalchemy.orm import Session
 
 
 def ensure_outer_transaction(session: Session) -> None:
-    """Ensure SQLite savepoints stay nested inside a rollbackable transaction."""
+    """Ensure SQLite savepoints stay nested inside a rollbackable transaction.
+
+    SQLAlchemy's transaction state tracks its logical autobegin. SQLite's legacy
+    driver may still defer the physical BEGIN until a write, so this checks the
+    SQLite DBAPI transaction state before opening a savepoint.
+    """
     if session.get_bind().dialect.name != "sqlite":
         return
     connection = session.connection()

@@ -10,7 +10,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Literal, cast
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -66,6 +66,7 @@ from .plan_authorization import (
     issue_plan_approval,
 )
 from .sleeves import CapabilityCheckRequest, check_capabilities_payload
+from .sql_transactions import ensure_outer_transaction
 
 BatchStatus = Literal[
     "scheduled", "cancelled", "awaiting_reassessment", "graph_created", "no_op"
@@ -631,9 +632,39 @@ def _enqueue_deposit(
     reversal_id = _deposit_reversal_entry_id(session, event_row)
     if reversal_id is not None:
         return None
+    if event_row.linked_journal_entry_id is None:
+        raise DepositInvestmentError(
+            "investment deposit must link to a posted cash journal entry"
+        )
     amount, sleeve_id, currency = _validate_settled_inflow(
         session, policy, event_row, payload
     )
+    existing_journal_membership = session.scalar(
+        select(DepositInvestmentBatchDepositRecord.source_event_id)
+        .join(
+            DepositInvestmentBatchRecord,
+            (
+                DepositInvestmentBatchRecord.environment
+                == DepositInvestmentBatchDepositRecord.environment
+            )
+            & (
+                DepositInvestmentBatchRecord.batch_id
+                == DepositInvestmentBatchDepositRecord.batch_id
+            ),
+        )
+        .where(
+            DepositInvestmentBatchDepositRecord.environment == "simulated",
+            DepositInvestmentBatchDepositRecord.linked_journal_entry_id
+            == event_row.linked_journal_entry_id,
+            DepositInvestmentBatchRecord.account_id == policy.account_id,
+        )
+        .limit(1)
+        .with_for_update()
+    )
+    if existing_journal_membership is not None:
+        raise DepositInvestmentConflictError(
+            "journal entry is already queued for this account"
+        )
 
     policy_snapshot: dict[str, object] = {
         "consolidation_template_id": policy.consolidation_template_id,
@@ -744,7 +775,7 @@ def _enqueue_deposit(
             environment="simulated",
             source_event_id=event_row.event_id,
             batch_id=batch.batch_id,
-            linked_journal_entry_id=event_row.linked_journal_entry_id or "",
+            linked_journal_entry_id=event_row.linked_journal_entry_id,
             sleeve_id=sleeve_id,
             amount_str=format(amount, "f"),
             currency=currency,
@@ -829,6 +860,7 @@ def upsert_policy(
             updated_at=updated_at,
         )
         try:
+            ensure_outer_transaction(session)
             with session.begin_nested():
                 session.add(row)
                 session.flush()
@@ -914,7 +946,7 @@ def cancel_batch(
     snapshot = row.policy_snapshot
     cutoff = row.cancellation_cutoff
     if snapshot.get("cancellation_enabled") is not True:
-        raise DepositInvestmentConflictError("batch cancellation cutoff has passed")
+        raise DepositInvestmentConflictError("batch cancellation is not enabled")
     if not awaiting_window and (cutoff is None or now >= _utc(cutoff)):
         raise DepositInvestmentConflictError("batch cancellation cutoff has passed")
     row.status = "cancelled"
@@ -1218,6 +1250,16 @@ def _await_batch_reassessment(
     )
     session.flush()
     return {"status": batch.status, "scheduled_for": None}
+
+
+def _due_batch_refusal_code(exc: Exception) -> str:
+    if isinstance(exc, ConsolidationError):
+        return "consolidation_failed"
+    if isinstance(exc, PlanAuthorizationError):
+        return "authorization_failed"
+    if isinstance(exc, ValidationError):
+        return "pipeline_template_invalid"
+    return "deposit_investment_invalid"
 
 
 def build_order_requests(
@@ -1795,14 +1837,12 @@ def process_due_batch(
     except (
         ConsolidationError,
         PlanAuthorizationError,
-        ValueError,
-        KeyError,
-        TypeError,
-        ImportError,
+        DepositInvestmentError,
+        ValidationError,
     ) as exc:
         return _reschedule_batch(
             session,
             batch,
             at=now,
-            refusal_codes=[str(exc).split(":", 1)[0].replace(" ", "_")[:64]],
+            refusal_codes=[_due_batch_refusal_code(exc)],
         )
