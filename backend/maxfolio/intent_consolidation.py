@@ -38,6 +38,10 @@ class ConsolidationError(Exception):
     """Raised when intention consolidation fails validation or engine execution."""
 
 
+class ConsolidationInputError(ConsolidationError):
+    """Raised when the native engine rejects an otherwise valid DTO input."""
+
+
 class ConsolidationConflictError(Exception):
     """Raised when a consolidation_id already exists with different input/plan hashes."""
 
@@ -344,7 +348,7 @@ def run_intention_consolidation(
             json.dumps(engine_payload)
         )
     except (ValueError, TypeError) as exc:
-        raise ConsolidationError(str(exc)) from exc
+        raise ConsolidationInputError(str(exc)) from exc
 
     try:
         result = ConsolidationResultDTO.model_validate_json(raw_out)

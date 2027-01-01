@@ -425,6 +425,107 @@ fn zero_deposit_budget_emits_no_cash_only_orders() -> Result<(), String> {
 }
 
 #[test]
+fn cash_only_deposit_budget_accounts_for_fixed_fee_per_sleeve_order() -> Result<(), String> {
+    let mut req = two_sleeve_opposing_request()?;
+    req.limits.cash_only = true;
+    let vti = inst("VTI_SYN")?;
+    for sleeve in &mut req.sleeves {
+        sleeve.unreserved_cash = dec("50");
+        sleeve.deposit_budget = Some(dec("50"));
+        sleeve.positions = BTreeMap::from([(vti.clone(), dec("0"))]);
+        sleeve.targets = vec![SleeveTargetWeight {
+            instrument_id: vti.clone(),
+            target_weight_bps: 10_000,
+        }];
+        sleeve.tax_lots.clear();
+    }
+    let quote = req
+        .quotes
+        .iter_mut()
+        .find(|quote| quote.instrument_id == vti)
+        .ok_or_else(|| "VTI quote exists".to_string())?;
+    quote.quote_price = dec("49.75");
+    quote.cost_model.half_spread_bps = 0;
+    quote.cost_model.impact_bps_per_pct_adv = 0;
+    quote.cost_model.fixed_fee = dec("0.50");
+
+    let result = ok(consolidate_intentions(&req), "consolidation succeeds")?;
+    let cash_only = find_cand(&result, CandidateKind::CashOnlyDeposit)?;
+    let actual_expanded_spend: Decimal = cash_only
+        .netted_orders
+        .iter()
+        .flat_map(|order| {
+            order
+                .contributing_sleeves
+                .iter()
+                .map(|contribution| contribution.quantity * order.reference_price + dec("0.50"))
+        })
+        .sum();
+
+    assert!(
+        actual_expanded_spend <= dec("100"),
+        "per-sleeve expanded spend {actual_expanded_spend} exceeded the combined deposit budget"
+    );
+    Ok(())
+}
+
+#[test]
+fn cash_only_deposit_budget_does_not_shift_fees_between_sleeves() -> Result<(), String> {
+    let mut req = two_sleeve_opposing_request()?;
+    req.limits.cash_only = true;
+    let vti = inst("VTI_SYN")?;
+    let sleeve_a = sleeve("sleeve_a")?;
+    let sleeve_b = sleeve("sleeve_b")?;
+    req.sleeves[0].unreserved_cash = dec("10");
+    req.sleeves[0].deposit_budget = Some(dec("10"));
+    req.sleeves[0].positions = BTreeMap::from([(vti.clone(), dec("0"))]);
+    req.sleeves[0].targets = vec![SleeveTargetWeight {
+        instrument_id: vti.clone(),
+        target_weight_bps: 10_000,
+    }];
+    req.sleeves[0].tax_lots.clear();
+    req.sleeves[1].unreserved_cash = dec("100");
+    req.sleeves[1].deposit_budget = Some(dec("100"));
+    req.sleeves[1].targets.clear();
+    req.sleeves[1].tax_lots.clear();
+    let quote = req
+        .quotes
+        .iter_mut()
+        .find(|quote| quote.instrument_id == vti)
+        .ok_or_else(|| "VTI quote exists".to_string())?;
+    quote.quote_price = dec("10");
+    quote.cost_model.half_spread_bps = 0;
+    quote.cost_model.impact_bps_per_pct_adv = 0;
+    quote.cost_model.fixed_fee = dec("1");
+
+    let result = ok(consolidate_intentions(&req), "consolidation succeeds")?;
+    let cash_only = find_cand(&result, CandidateKind::CashOnlyDeposit)?;
+    let sleeve_a_spend: Decimal = cash_only
+        .netted_orders
+        .iter()
+        .flat_map(|order| {
+            order
+                .contributing_sleeves
+                .iter()
+                .filter(|contribution| contribution.sleeve_id == sleeve_a)
+                .map(|contribution| contribution.quantity * order.reference_price + dec("1"))
+        })
+        .sum();
+
+    assert!(cash_only.netted_orders.iter().all(|order| {
+        order
+            .contributing_sleeves
+            .iter()
+            .all(|contribution| contribution.sleeve_id != sleeve_b)
+    }));
+    assert!(
+        sleeve_a_spend <= dec("10"),
+        "sleeve A spent {sleeve_a_spend} against its own $10 deposit budget"
+    );
+    Ok(())
+}
+
+#[test]
 fn negative_deposit_budget_is_rejected() -> Result<(), String> {
     let mut req = two_sleeve_opposing_request()?;
     req.sleeves[0].deposit_budget = Some(dec("-0.01"));

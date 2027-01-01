@@ -44,9 +44,15 @@ from .db import (
 )
 from .intent_consolidation import (
     ConsolidationError,
+    ConsolidationInputError,
     ConsolidationRequestDTO,
     ConsolidationResultDTO,
     run_intention_consolidation,
+)
+from .journal_reversals import (
+    REVERSAL_LOOKUP_BATCH_SIZE,
+    JournalReversalChainError,
+    effective_reversal_map,
 )
 from .order_graphs import (
     OrderGraphConflictError,
@@ -71,10 +77,23 @@ from .sql_transactions import ensure_outer_transaction
 BatchStatus = Literal[
     "scheduled", "cancelled", "awaiting_reassessment", "graph_created", "no_op"
 ]
+_POLICY_REASSESSMENT_REFUSAL_CODES = frozenset(
+    {
+        "deposit_sleeve_not_in_template",
+        "max_order_count_exceeded",
+        "pipeline_template_invalid",
+        "pipeline_template_unavailable",
+        "policy_disabled",
+    }
+)
 
 
 class DepositInvestmentError(ValueError):
     """Raised for invalid policy, source deposit, or lifecycle transitions."""
+
+
+class DepositInvestmentTemplateError(DepositInvestmentError):
+    """Raised when a pinned pipeline template cannot support the deposit run."""
 
 
 class DepositInvestmentNotFoundError(DepositInvestmentError):
@@ -361,18 +380,22 @@ def _policy_to_dto(row: DepositInvestmentPolicyRecord) -> DepositInvestmentPolic
 
 
 def _batch_to_dto(
-    session: Session, row: DepositInvestmentBatchRecord
+    session: Session,
+    row: DepositInvestmentBatchRecord,
+    *,
+    event_ids: list[str] | None = None,
 ) -> DepositInvestmentBatchDTO:
-    event_ids = list(
-        session.scalars(
-            select(DepositInvestmentBatchDepositRecord.source_event_id)
-            .where(
-                DepositInvestmentBatchDepositRecord.environment == row.environment,
-                DepositInvestmentBatchDepositRecord.batch_id == row.batch_id,
-            )
-            .order_by(DepositInvestmentBatchDepositRecord.source_event_id)
-        ).all()
-    )
+    if event_ids is None:
+        event_ids = list(
+            session.scalars(
+                select(DepositInvestmentBatchDepositRecord.source_event_id)
+                .where(
+                    DepositInvestmentBatchDepositRecord.environment == row.environment,
+                    DepositInvestmentBatchDepositRecord.batch_id == row.batch_id,
+                )
+                .order_by(DepositInvestmentBatchDepositRecord.source_event_id)
+            ).all()
+        )
     policy = row.policy_snapshot
     return DepositInvestmentBatchDTO(
         batch_id=row.batch_id,
@@ -396,14 +419,15 @@ def _batch_to_dto(
 
 
 def get_policy(
-    session: Session, account_id: str | None = None
+    session: Session, account_id: str | None = None, *, limit: int = 100
 ) -> list[DepositInvestmentPolicyDTO]:
     stmt = select(DepositInvestmentPolicyRecord).order_by(
         DepositInvestmentPolicyRecord.account_id
     )
     if account_id is not None:
         stmt = stmt.where(DepositInvestmentPolicyRecord.account_id == account_id)
-    return [_policy_to_dto(row) for row in session.scalars(stmt).all()]
+    rows = session.scalars(stmt.limit(max(1, min(limit, 500)))).all()
+    return [_policy_to_dto(row) for row in rows]
 
 
 def _validate_templates(
@@ -492,13 +516,12 @@ def _validate_settled_inflow(
     journal = session.get(
         JournalEntryRecord, ("simulated", row.linked_journal_entry_id)
     )
-    reversal = session.scalar(
-        select(JournalEntryRecord.entry_id).where(
-            JournalEntryRecord.environment == "simulated",
-            JournalEntryRecord.reverses_entry_id == row.linked_journal_entry_id,
+    if journal is None or journal.reverses_entry_id is not None:
+        raise DepositInvestmentError(
+            "investment deposit journal entry is missing or reversed"
         )
-    )
-    if journal is None or journal.reverses_entry_id is not None or reversal is not None:
+    reversals = _deposit_effective_reversals(session, [journal.entry_id])
+    if journal.entry_id in reversals:
         raise DepositInvestmentError(
             "investment deposit journal entry is missing or reversed"
         )
@@ -607,6 +630,9 @@ def _enqueue_deposit(
     reassessment_at: datetime | None = None,
 ) -> DepositInvestmentBatchRecord | None:
     recorded_at = _utc(event_row.recorded_at)
+    schedule_from = (
+        _utc(reassessment_at) if reassessment_at is not None else recorded_at
+    )
     prior = session.get(
         DepositInvestmentBatchDepositRecord,
         ("simulated", event_row.event_id),
@@ -704,7 +730,7 @@ def _enqueue_deposit(
             layers,
             calendar_id=policy.calendar_id,
             session_kind=cast(SessionKind, policy.session_kind),
-            recorded_at=recorded_at,
+            recorded_at=schedule_from,
             cancellation_lead_seconds=policy.cancellation_lead_seconds,
             cancellation_enabled=policy.cancellation_enabled,
         )
@@ -830,13 +856,7 @@ def _deposit_reversal_entry_id(
         return None
     if journal.reverses_entry_id is not None:
         return str(journal.reverses_entry_id)
-    reversal_id = session.scalar(
-        select(JournalEntryRecord.entry_id).where(
-            JournalEntryRecord.environment == "simulated",
-            JournalEntryRecord.reverses_entry_id == linked_entry_id,
-        )
-    )
-    return str(reversal_id) if reversal_id is not None else None
+    return _deposit_effective_reversals(session, [linked_entry_id]).get(linked_entry_id)
 
 
 def upsert_policy(
@@ -937,7 +957,32 @@ def list_batches(
     if account_id is not None:
         stmt = stmt.where(DepositInvestmentBatchRecord.account_id == account_id)
     rows = session.scalars(stmt.limit(max(1, min(limit, 500)))).all()
-    return [_batch_to_dto(session, row) for row in rows]
+    if not rows:
+        return []
+
+    membership_rows = session.execute(
+        select(
+            DepositInvestmentBatchDepositRecord.batch_id,
+            DepositInvestmentBatchDepositRecord.source_event_id,
+        )
+        .where(
+            DepositInvestmentBatchDepositRecord.environment == rows[0].environment,
+            DepositInvestmentBatchDepositRecord.batch_id.in_(
+                [row.batch_id for row in rows]
+            ),
+        )
+        .order_by(
+            DepositInvestmentBatchDepositRecord.batch_id,
+            DepositInvestmentBatchDepositRecord.source_event_id,
+        )
+    ).all()
+    event_ids_by_batch: dict[str, list[str]] = {}
+    for batch_id, source_event_id in membership_rows:
+        event_ids_by_batch.setdefault(batch_id, []).append(source_event_id)
+    return [
+        _batch_to_dto(session, row, event_ids=event_ids_by_batch.get(row.batch_id, []))
+        for row in rows
+    ]
 
 
 def cancel_batch(
@@ -1015,28 +1060,64 @@ def _batch_deposits(
     )
 
 
+def _deposit_effective_reversals(
+    session: Session, entry_ids: list[str]
+) -> dict[str, str]:
+    try:
+        return effective_reversal_map(
+            session,
+            environment="simulated",
+            entry_ids=entry_ids,
+        )
+    except JournalReversalChainError as exc:
+        raise DepositInvestmentError(
+            "deposit journal reversal chain is invalid"
+        ) from exc
+
+
 def eligible_batch_deposits(
     session: Session, batch: DepositInvestmentBatchRecord, *, at: datetime
 ) -> list[DepositInvestmentBatchDepositRecord]:
-    eligible: list[DepositInvestmentBatchDepositRecord] = []
-    for deposit in _batch_deposits(session, batch):
-        journal = session.get(
-            JournalEntryRecord, ("simulated", deposit.linked_journal_entry_id)
-        )
+    deposits = _batch_deposits(session, batch)
+    journal_entry_ids = sorted(
+        {deposit.linked_journal_entry_id for deposit in deposits}
+    )
+    journals_by_entry_id: dict[str, JournalEntryRecord] = {}
+    for offset in range(0, len(journal_entry_ids), REVERSAL_LOOKUP_BATCH_SIZE):
+        entry_id_batch = journal_entry_ids[offset : offset + REVERSAL_LOOKUP_BATCH_SIZE]
+        journals = session.scalars(
+            select(JournalEntryRecord).where(
+                JournalEntryRecord.environment == "simulated",
+                JournalEntryRecord.entry_id.in_(entry_id_batch),
+            )
+        ).all()
+        journals_by_entry_id.update({journal.entry_id: journal for journal in journals})
+
+    journals_by_event_id: dict[str, JournalEntryRecord] = {}
+    for deposit in deposits:
+        journal = journals_by_entry_id.get(deposit.linked_journal_entry_id)
         if journal is None or journal.reverses_entry_id is not None:
             raise DepositInvestmentError("queued deposit journal is unavailable")
-        reversal = session.scalar(
-            select(JournalEntryRecord.entry_id).where(
-                JournalEntryRecord.environment == "simulated",
-                JournalEntryRecord.reverses_entry_id == deposit.linked_journal_entry_id,
-            )
-        )
+        journals_by_event_id[deposit.source_event_id] = journal
+
+    reversals_by_entry_id = _deposit_effective_reversals(
+        session, [journal.entry_id for journal in journals_by_event_id.values()]
+    )
+    eligible: list[DepositInvestmentBatchDepositRecord] = []
+    for deposit in deposits:
+        reversal = reversals_by_entry_id.get(deposit.linked_journal_entry_id)
         if reversal is not None:
+            reversal_key_hash = hashlib.sha256(
+                json.dumps(
+                    [deposit.source_event_id, reversal],
+                    separators=(",", ":"),
+                ).encode()
+            ).hexdigest()
             _append_batch_event(
                 session,
                 batch,
                 kind="deposit_excluded",
-                idempotency_key=f"deposit-reversed:{deposit.source_event_id}",
+                idempotency_key=f"deposit-reversed:{reversal_key_hash}",
                 payload={
                     "source_event_id": deposit.source_event_id,
                     "linked_journal_entry_id": deposit.linked_journal_entry_id,
@@ -1295,6 +1376,8 @@ def _await_batch_reassessment(
 def _due_batch_refusal_code(exc: Exception) -> str:
     if isinstance(exc, OrderGraphConflictError):
         return "order_graph_conflict"
+    if isinstance(exc, (ConsolidationInputError, DepositInvestmentTemplateError)):
+        return "pipeline_template_invalid"
     if isinstance(exc, ConsolidationError):
         return "consolidation_failed"
     if isinstance(exc, PlanAuthorizationError):
@@ -1393,9 +1476,8 @@ def process_due_batch(
     if batch.scheduled_for is None:
         if batch.status not in {"scheduled", "awaiting_reassessment"}:
             return {"status": batch.status, "scheduled_for": None}
-        if (
-            batch.status == "awaiting_reassessment"
-            and "max_order_count_exceeded" in batch.last_refusal_codes
+        if batch.status == "awaiting_reassessment" and (
+            _POLICY_REASSESSMENT_REFUSAL_CODES.intersection(batch.last_refusal_codes)
         ):
             return {"status": batch.status, "scheduled_for": None}
         refusal_codes = list(batch.last_refusal_codes)
@@ -1455,6 +1537,13 @@ def process_due_batch(
             at=now,
             refusal_codes=["calendar_version_changed"],
         )
+    except CalendarError:
+        return _reschedule_batch(
+            session,
+            batch,
+            at=now,
+            refusal_codes=["calendar_coverage_unavailable"],
+        )
     except DepositInvestmentError:
         return _reschedule_batch(
             session,
@@ -1502,7 +1591,7 @@ def process_due_batch(
 
     policy = session.get(DepositInvestmentPolicyRecord, ("simulated", batch.account_id))
     if policy is None or not policy.enabled:
-        return _reschedule_batch(
+        return _await_batch_reassessment(
             session, batch, at=now, refusal_codes=["policy_disabled"]
         )
     consolidation_template = session.get(
@@ -1514,40 +1603,58 @@ def process_due_batch(
         str(batch.policy_snapshot["authorization_template_id"]),
     )
     if consolidation_template is None or authorization_template is None:
-        return _reschedule_batch(
-            session, batch, at=now, refusal_codes=["pipeline_template_unavailable"]
+        return _await_batch_reassessment(
+            session,
+            batch,
+            at=now,
+            refusal_codes=["pipeline_template_unavailable"],
         )
 
     try:
-        request_data = _json_object(
-            cast(
-                object, json.loads(json.dumps(consolidation_template.request_payload))
-            ),
-            field="consolidation template",
-        )
-        auth_template_payload = _json_object(
-            cast(
-                object, json.loads(json.dumps(authorization_template.request_payload))
-            ),
-            field="authorization template",
-        )
+        try:
+            request_data = _json_object(
+                cast(
+                    object,
+                    json.loads(json.dumps(consolidation_template.request_payload)),
+                ),
+                field="consolidation template",
+            )
+            auth_template_payload = _json_object(
+                cast(
+                    object,
+                    json.loads(json.dumps(authorization_template.request_payload)),
+                ),
+                field="authorization template",
+            )
+        except DepositInvestmentError as exc:
+            raise DepositInvestmentTemplateError(str(exc)) from exc
         request_data["consolidation_id"] = f"m11a-{batch.batch_id}-{uuid4().hex[:12]}"
         request_data["evaluation_day"] = now.date().toordinal()
         request_data["persist"] = True
-        limits = cast(dict[str, object], request_data["limits"])
+        raw_limits = request_data.get("limits")
+        if not isinstance(raw_limits, dict):
+            raise DepositInvestmentTemplateError(
+                "consolidation template limits are malformed"
+            )
+        limits = cast(dict[str, object], raw_limits)
         limits["cash_only"] = True
         raw_sleeves = request_data.get("sleeves")
         if not isinstance(raw_sleeves, list):
-            raise DepositInvestmentError("consolidation template sleeves are malformed")
+            raise DepositInvestmentTemplateError(
+                "consolidation template sleeves are malformed"
+            )
         sleeve_decisions: dict[str, str] = {}
         sleeve_cash: list[tuple[dict[str, object], Decimal, Decimal, Decimal]] = []
         for sleeve_value in cast(list[object], raw_sleeves):
-            sleeve_obj = _json_object(
-                sleeve_value, field="consolidation template sleeve"
-            )
+            try:
+                sleeve_obj = _json_object(
+                    sleeve_value, field="consolidation template sleeve"
+                )
+            except DepositInvestmentError as exc:
+                raise DepositInvestmentTemplateError(str(exc)) from exc
             sleeve_id = str(sleeve_obj.get("sleeve_id", ""))
             if sleeve_obj.get("account_id") != batch.account_id:
-                raise DepositInvestmentError(
+                raise DepositInvestmentTemplateError(
                     "consolidation template spans another account"
                 )
             if sleeve_obj.get("currency") != batch.currency:
@@ -1573,9 +1680,12 @@ def process_due_batch(
                 if cash_row
                 else Decimal("0")
             )
-            sleeve_buffer = _parse_amount(
-                sleeve_obj.get("reserved_cash", "0"), field="sleeve cash buffer"
-            )
+            try:
+                sleeve_buffer = _parse_amount(
+                    sleeve_obj.get("reserved_cash", "0"), field="sleeve cash buffer"
+                )
+            except DepositInvestmentError as exc:
+                raise DepositInvestmentTemplateError(str(exc)) from exc
             available = max(
                 Decimal("0"), balance - future_reserved - borrowed - sleeve_buffer
             )
@@ -1608,7 +1718,9 @@ def process_due_batch(
                 details={"unmatched_sleeve_ids": unmatched_sleeves},
             )
         if not sleeve_cash:
-            raise DepositInvestmentError("no configured sleeves for queued deposits")
+            raise DepositInvestmentTemplateError(
+                "no configured sleeves for queued deposits"
+            )
         open_reserved = _open_order_cash_reservations(
             session, account_id=batch.account_id, currency=batch.currency
         )
@@ -1634,14 +1746,28 @@ def process_due_batch(
 
         template_quotes = request_data.get("quotes")
         if not isinstance(template_quotes, list):
-            raise DepositInvestmentError("consolidation template quotes are malformed")
-        auth_policy = AuthorizationPolicyDTO.model_validate(
-            auth_template_payload["policy"]
-        )
+            raise DepositInvestmentTemplateError(
+                "consolidation template quotes are malformed"
+            )
+        raw_auth_policy = auth_template_payload.get("policy")
+        if not isinstance(raw_auth_policy, dict):
+            raise DepositInvestmentTemplateError(
+                "authorization template policy is malformed"
+            )
+        auth_policy = AuthorizationPolicyDTO.model_validate(raw_auth_policy)
         fresh_quotes: dict[str, tuple[str, datetime]] = {}
         for quote_value in cast(list[object], template_quotes):
-            quote_obj = _json_object(quote_value, field="consolidation template quote")
+            try:
+                quote_obj = _json_object(
+                    quote_value, field="consolidation template quote"
+                )
+            except DepositInvestmentError as exc:
+                raise DepositInvestmentTemplateError(str(exc)) from exc
             instrument_id = str(quote_obj.get("instrument_id", ""))
+            if not instrument_id:
+                raise DepositInvestmentTemplateError(
+                    "consolidation template quote instrument is missing"
+                )
             quote = _latest_quote(session, instrument_id, as_of=now)
             if (
                 quote is None
@@ -1667,7 +1793,7 @@ def process_due_batch(
             None,
         )
         if deposit_candidate is None:
-            raise DepositInvestmentError(
+            raise DepositInvestmentTemplateError(
                 "consolidation result omitted the cash-only deposit candidate"
             )
         if (
@@ -1883,9 +2009,17 @@ def process_due_batch(
         DepositInvestmentError,
         ValidationError,
     ) as exc:
+        refusal_code = _due_batch_refusal_code(exc)
+        if refusal_code in _POLICY_REASSESSMENT_REFUSAL_CODES:
+            return _await_batch_reassessment(
+                session,
+                batch,
+                at=now,
+                refusal_codes=[refusal_code],
+            )
         return _reschedule_batch(
             session,
             batch,
             at=now,
-            refusal_codes=[_due_batch_refusal_code(exc)],
+            refusal_codes=[refusal_code],
         )

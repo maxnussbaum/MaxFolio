@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from typing import cast
@@ -27,7 +28,10 @@ from maxfolio.db import (
     PlanAuthorizationEvaluationRecord,
     VirtualSleeveCashRecord,
 )
+from maxfolio.journal_reversals import JournalReversalChainError, effective_reversal_map
 from maxfolio.sql_transactions import ensure_outer_transaction
+
+_JOURNAL_LOOKUP_BATCH_SIZE = 400
 
 
 class OrderGraphError(ValueError):
@@ -167,24 +171,38 @@ def order_graph_fill_external_event_id(
     return f"order-graph-fill:{digest}"
 
 
-def _reflected_fill_reservation(
-    session: Session,
+@dataclass(frozen=True)
+class _FillCashMovement:
+    external_event_id: str
+    quantity: Decimal
+    price: Decimal
+    fee: Decimal
+
+
+@dataclass(frozen=True)
+class _CashReservationReflection:
+    consumed: Decimal
+    unit_price: Decimal
+    fills: tuple[_FillCashMovement, ...]
+
+
+def _cash_reservation_reflection(
     *,
     graph: OrderGraphRecord,
     node: dict[str, object],
     currency: str,
     consumed: Decimal,
-) -> Decimal:
+) -> _CashReservationReflection | None:
     if consumed == Decimal("0"):
-        return Decimal("0")
+        return None
     request_value = node.get("request")
     snapshot_value = node.get("snapshot")
     if not isinstance(request_value, dict) or not isinstance(snapshot_value, dict):
-        return Decimal("0")
+        return None
     snapshot = cast(dict[str, object], snapshot_value)
     fills_value = snapshot.get("fills")
     if not isinstance(fills_value, list):
-        return Decimal("0")
+        return None
     request = cast(dict[str, object], request_value)
     unit_price = _cash_amount(
         request.get("limit_price") or request.get("expected_price"),
@@ -194,7 +212,7 @@ def _reflected_fill_reservation(
         raise OrderGraphConflictError(
             "existing order reservation price is not positive"
         )
-    reflected = Decimal("0")
+    fills: list[_FillCashMovement] = []
     for fill_value in cast(list[object], fills_value):
         if not isinstance(fill_value, dict):
             raise OrderGraphConflictError("existing order fill is malformed")
@@ -217,16 +235,33 @@ def _reflected_fill_reservation(
         fee = _cash_amount(fill.get("fee"), field="fill fee")
         if quantity <= Decimal("0") or price <= Decimal("0"):
             raise OrderGraphConflictError("existing order fill amount is not positive")
-
-        external_event_id = order_graph_fill_external_event_id(
-            graph.graph_id, fill_client_order_id, fill_id
-        )
-        entries = session.scalars(
-            select(JournalEntryRecord).where(
-                JournalEntryRecord.environment == graph.environment,
-                JournalEntryRecord.external_event_id == external_event_id,
+        fills.append(
+            _FillCashMovement(
+                external_event_id=order_graph_fill_external_event_id(
+                    graph.graph_id, fill_client_order_id, fill_id
+                ),
+                quantity=quantity,
+                price=price,
+                fee=fee,
             )
-        ).all()
+        )
+    return _CashReservationReflection(
+        consumed=consumed,
+        unit_price=unit_price,
+        fills=tuple(fills),
+    )
+
+
+def _reflected_fill_reservation(
+    reflection: _CashReservationReflection,
+    *,
+    entries_by_external_event_id: dict[str, list[JournalEntryRecord]],
+    reversed_entry_ids: set[str],
+    cash_lines_by_entry_id: dict[str, list[JournalLineRecord]],
+) -> Decimal:
+    reflected = Decimal("0")
+    for fill in reflection.fills:
+        entries = entries_by_external_event_id.get(fill.external_event_id, [])
         if not entries:
             continue
         if len(entries) != 1:
@@ -234,22 +269,9 @@ def _reflected_fill_reservation(
                 "order fill has multiple matching cash journal entries"
             )
         entry = entries[0]
-        reversal = session.scalar(
-            select(JournalEntryRecord.entry_id).where(
-                JournalEntryRecord.environment == graph.environment,
-                JournalEntryRecord.reverses_entry_id == entry.entry_id,
-            )
-        )
-        if reversal is not None:
+        if entry.entry_id in reversed_entry_ids:
             continue
-        cash_lines = session.scalars(
-            select(JournalLineRecord).where(
-                JournalLineRecord.environment == graph.environment,
-                JournalLineRecord.entry_id == entry.entry_id,
-                JournalLineRecord.ledger_account_id == graph.account_id,
-                JournalLineRecord.currency == currency,
-            )
-        ).all()
+        cash_lines = cash_lines_by_entry_id.get(entry.entry_id, [])
         if not cash_lines:
             raise OrderGraphConflictError(
                 "matching order fill journal has no account cash debit"
@@ -265,16 +287,38 @@ def _reflected_fill_reservation(
                 raise OrderGraphConflictError(
                     "matching order fill journal has an invalid cash line side"
                 )
-        actual_fill_cash = quantity * price + fee
+        actual_fill_cash = fill.quantity * fill.price + fill.fee
         if net_cash_delta != -actual_fill_cash:
             raise OrderGraphConflictError(
                 "matching order fill journal net cash debit does not match its fill"
             )
-        newly_reflected = min(quantity * unit_price, consumed - reflected)
+        newly_reflected = min(
+            fill.quantity * reflection.unit_price,
+            reflection.consumed - reflected,
+        )
         reflected += max(Decimal("0"), newly_reflected)
-        if reflected >= consumed:
+        if reflected >= reflection.consumed:
             break
     return reflected
+
+
+def _effectively_reversed_entry_ids(
+    session: Session,
+    *,
+    environment: str,
+    entry_ids: list[str],
+) -> set[str]:
+    """Return fill entries with an odd-length append-only reversal chain."""
+    try:
+        return set(
+            effective_reversal_map(
+                session,
+                environment=environment,
+                entry_ids=entry_ids,
+            )
+        )
+    except JournalReversalChainError as exc:
+        raise OrderGraphConflictError(str(exc)) from exc
 
 
 def held_graph_cash_reservations(
@@ -282,6 +326,7 @@ def held_graph_cash_reservations(
 ) -> Decimal:
     """Sum graph cash still held after exact, non-reversed fill journal postings."""
     total = Decimal("0")
+    reflections: list[_CashReservationReflection] = []
     rows = session.scalars(
         select(OrderGraphRecord).where(
             OrderGraphRecord.environment == environment,
@@ -344,14 +389,78 @@ def held_graph_cash_reservations(
                     raise OrderGraphConflictError(
                         "existing order reservation has negative held amount"
                     )
-                reflected = _reflected_fill_reservation(
-                    session,
+                reflection = _cash_reservation_reflection(
                     graph=row,
                     node=node,
                     currency=currency,
                     consumed=consumed,
                 )
-                total += reserved - released - reflected
+                total += reserved - released
+                if reflection is not None:
+                    reflections.append(reflection)
+
+    external_event_ids = sorted(
+        {
+            fill.external_event_id
+            for reflection in reflections
+            for fill in reflection.fills
+        }
+    )
+    if not external_event_ids:
+        return total
+
+    entries_by_external_event_id: dict[str, list[JournalEntryRecord]] = {}
+    entries: list[JournalEntryRecord] = []
+    for offset in range(0, len(external_event_ids), _JOURNAL_LOOKUP_BATCH_SIZE):
+        event_id_batch = external_event_ids[
+            offset : offset + _JOURNAL_LOOKUP_BATCH_SIZE
+        ]
+        entries.extend(
+            session.scalars(
+                select(JournalEntryRecord).where(
+                    JournalEntryRecord.environment == environment,
+                    JournalEntryRecord.external_event_id.in_(event_id_batch),
+                )
+            ).all()
+        )
+    for entry in entries:
+        if entry.external_event_id is not None:
+            entries_by_external_event_id.setdefault(entry.external_event_id, []).append(
+                entry
+            )
+
+    entry_ids = sorted({entry.entry_id for entry in entries})
+    if not entry_ids:
+        return total
+    reversed_entry_ids = _effectively_reversed_entry_ids(
+        session,
+        environment=environment,
+        entry_ids=entry_ids,
+    )
+    cash_lines_by_entry_id: dict[str, list[JournalLineRecord]] = {}
+    non_reversed_entry_ids = sorted(set(entry_ids) - reversed_entry_ids)
+    for offset in range(0, len(non_reversed_entry_ids), _JOURNAL_LOOKUP_BATCH_SIZE):
+        entry_id_batch = non_reversed_entry_ids[
+            offset : offset + _JOURNAL_LOOKUP_BATCH_SIZE
+        ]
+        cash_lines = session.scalars(
+            select(JournalLineRecord).where(
+                JournalLineRecord.environment == environment,
+                JournalLineRecord.entry_id.in_(entry_id_batch),
+                JournalLineRecord.ledger_account_id == account_id,
+                JournalLineRecord.currency == currency,
+            )
+        ).all()
+        for line in cash_lines:
+            cash_lines_by_entry_id.setdefault(line.entry_id, []).append(line)
+
+    for reflection in reflections:
+        total -= _reflected_fill_reservation(
+            reflection,
+            entries_by_external_event_id=entries_by_external_event_id,
+            reversed_entry_ids=reversed_entry_ids,
+            cash_lines_by_entry_id=cash_lines_by_entry_id,
+        )
     return total
 
 
@@ -605,20 +714,21 @@ def create_order_graph(
     if session.get(OrderGraphRecord, req.graph_id) is not None:
         raise OrderGraphConflictError(f"order graph already exists: {req.graph_id}")
 
-    currencies: set[str] = set()
+    buy_currencies: set[str] = set()
     for order in req.requests:
         currency = order.get("currency")
         if not isinstance(currency, str) or not currency:
             raise OrderGraphError("order currency is missing or malformed")
-        currencies.add(currency)
+        if order.get("side") == "buy":
+            buy_currencies.add(currency)
     settled = lock_account_cash_balances(
         session,
         environment=auth.environment,
         account_id=auth.account_id,
-        currencies=currencies,
+        currencies=buy_currencies,
     )
     available_cash: dict[str, str] = {}
-    for currency in sorted(currencies):
+    for currency in sorted(buy_currencies):
         requested_cash = _cash_amount(
             req.available_cash.get(currency), field=f"available cash for {currency}"
         )

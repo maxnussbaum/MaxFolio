@@ -1250,10 +1250,11 @@ def submit_virtual_ownership_event(
 )
 def fetch_deposit_investment_policy(
     account_id: str | None = Query(default=None, min_length=1, max_length=128),
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
 ) -> list[DepositInvestmentPolicyDTO]:
     try:
         with Session(engine()) as session:
-            return get_deposit_investment_policy(session, account_id)
+            return get_deposit_investment_policy(session, account_id, limit=limit)
     except SQLAlchemyError as exc:
         raise HTTPException(503, "Persistence unavailable") from exc
 

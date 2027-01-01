@@ -28,6 +28,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - Keep consumed order cash unavailable after completion or reconciliation until a non-reversed journal entry scoped to graph, order, and fill identity proves the exact net cash effect; unrelated projection changes must not release the reservation.
 - Scope retention, export, or permission checks to the exact owning provider(s)/entit(ies) of the rows being accessed rather than scanning all global policies when a narrowing parameter exists.
 - Bound recursive directory scans (`rglob`) and enforce per-file byte caps before calling `read_bytes()` when hashing or archiving external mounts, and wrap `json.loads` / UTF-8 decode / `model_validate` on decrypted, native, or external payloads in explicit domain errors (verifying top-level type and required keys instead of direct dict indexing) so malformed payloads fail closed instead of raising `500`.
+- For bounded list endpoints, batch-load related collections and guard against per-row relationship queries that grow linearly with the page size.
 
 ### 2. Concurrency, Atomicity & Idempotency
 - Check every check-then-insert / check-then-update path for races. Require row locks (`SELECT ... FOR UPDATE`), advisory locks, or nested savepoints (`session.begin_nested()`) plus `IntegrityError` handling where appropriate.
@@ -38,6 +39,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - A helper called under a caller-owned lifecycle lock must not commit that transaction early; graph creation and lifecycle finalization must be atomic, and retry paths must emit the same semantic payload for an idempotency key.
 - When a caller-owned transaction converts a flush conflict into a domain error, isolate the insert/flush in a savepoint so the caller can continue or reschedule without a failed outer transaction.
 - Verify budget-restricted workflows constrain the candidate actually selected and executed, then cover a successful due-run through its final durable effect; a solver flag or budget field alone does not prove the selected candidate respects it.
+- Keep deposit budgets scoped to each contributing sleeve through final order expansion; an account-level total may cap combined spend but cannot let one sleeve spend another sleeve's queued cash.
 - Every nonterminal durable workflow state must be selected by dispatcher recovery and have a workflow retry path, including null due times; revisit it with bounded backoff instead of returning it as terminal.
 - Deterministic policy/template refusals must enter a durable operator-reassessable state with a policy-version update path; do not reschedule an unchanged pinned snapshot forever.
 - A capped durable-work dispatcher must page through the complete active set using a stable keyset or equivalent cursor; repeatedly querying the same first page can starve later rows indefinitely.

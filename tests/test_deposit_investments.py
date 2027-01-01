@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import cast
 
+from fastapi.testclient import TestClient
 from maxfolio import api as api_mod
 
 
@@ -26,3 +27,24 @@ def test_deposit_investment_policy_and_batch_routes_are_exposed() -> None:
     }
 
     assert expected <= actual
+
+
+def test_policy_list_limit_is_bounded_in_openapi() -> None:
+    client = TestClient(api_mod.app)
+    schema = cast(dict[str, object], client.get("/openapi.json").json())
+    paths = cast(dict[str, object], schema["paths"])
+    policy_path = cast(dict[str, object], paths["/api/v1/deposit-investments/policy"])
+    get_operation = cast(dict[str, object], policy_path["get"])
+    parameters = cast(list[object], get_operation["parameters"])
+    limit_parameter = next(
+        cast(dict[str, object], parameter)
+        for parameter in parameters
+        if isinstance(parameter, dict)
+        and cast(dict[str, object], parameter).get("name") == "limit"
+    )
+    limit_schema = cast(dict[str, object], limit_parameter["schema"])
+
+    assert limit_parameter["in"] == "query"
+    assert limit_schema["minimum"] == 1
+    assert limit_schema["maximum"] == 500
+    assert limit_schema["default"] == 100

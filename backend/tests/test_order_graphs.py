@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
+from operator import attrgetter
 from types import SimpleNamespace
 from typing import cast
 
+import maxfolio.order_graphs as order_graphs
 import pytest
 from maxfolio.db import (
     Base,
@@ -31,6 +34,7 @@ from maxfolio.order_graphs import (
     apply_fill,
     confirm_cancel,
     create_order_graph,
+    held_graph_cash_reservations,
     lock_account_cash_balances,
     order_graph_fill_external_event_id,
     propose_replan,
@@ -40,7 +44,7 @@ from maxfolio.order_graphs import (
     request_cancel,
     run_order_graph_dst,
 )
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
@@ -50,6 +54,14 @@ def _sqlite_session() -> Session:
     eng = create_engine("sqlite+pysqlite:///:memory:")
     Base.metadata.create_all(eng)
     return Session(eng)
+
+
+def _resolve_reversals_for_test(session: Session, entry_ids: list[str]) -> set[str]:
+    resolver = cast(
+        Callable[..., set[str]],
+        attrgetter("_effectively_reversed_entry_ids")(order_graphs),
+    )
+    return resolver(session, environment="simulated", entry_ids=entry_ids)
 
 
 def _seed_auth(session: Session, auth_id: str, *, authorized: bool = True) -> None:
@@ -193,6 +205,34 @@ def test_order_graph_requires_authorized_m10a_plan() -> None:
 
 
 @requires_native
+def test_sell_only_order_graph_needs_lots_but_no_cash_projection() -> None:
+    session = _sqlite_session()
+    _seed_auth(session, "auth-sell-only", authorized=True)
+    cash = session.get(CashBalanceProjectionRecord, ("simulated", "acct-sim-1", "USD"))
+    assert cash is not None
+    session.delete(cash)
+    session.commit()
+
+    sell_order = _order("ord-sell-only", "inst-vti", "VTI", "10", "100")
+    sell_order["side"] = "sell"
+    graph = create_order_graph(
+        session,
+        OrderGraphCreateRequestDTO(
+            graph_id="g-sell-only-no-cash",
+            plan_authorization_id="auth-sell-only",
+            plan_version=1,
+            fencing_token=1,
+            requests=[sell_order],
+            available_cash={},
+            available_lots={"inst-vti": "10"},
+            created_at="2026-01-15T15:00:00Z",
+        ),
+    )
+
+    assert graph.status == "pending"
+
+
+@requires_native
 def test_second_graph_cannot_reuse_cash_reserved_by_an_open_graph() -> None:
     session = _sqlite_session()
     _seed_auth(session, "auth-ok", authorized=True)
@@ -249,6 +289,315 @@ def test_order_graph_can_join_and_rollback_with_the_callers_transaction() -> Non
     assert session.get(OrderGraphRecord, "g-caller-transaction") is not None
     session.rollback()
     assert session.get(OrderGraphRecord, "g-caller-transaction") is None
+
+
+@pytest.mark.parametrize(
+    ("history_count", "expected_query_count"),
+    [(4, 3), (1001, 9)],
+)
+def test_terminal_fill_reservation_validation_batches_journal_lookups(
+    history_count: int,
+    expected_query_count: int,
+) -> None:
+    session = _sqlite_session()
+    _seed_auth(session, "auth-ok", authorized=True)
+    now = datetime(2026, 1, 15, 15, 0, tzinfo=UTC)
+    for index in range(history_count):
+        graph_id = f"g-history-{index}"
+        client_order_id = f"ord-history-{index}"
+        fill_id = f"fill-history-{index}"
+        session.add(
+            OrderGraphRecord(
+                graph_id=graph_id,
+                parent_graph_id=None,
+                plan_authorization_id="auth-ok",
+                plan_hash=f"plan-history-{index}",
+                plan_version=1,
+                environment="simulated",
+                account_id="acct-sim-1",
+                fencing_token=index + 1,
+                status="completed",
+                state_payload={
+                    "nodes": {
+                        client_order_id: {
+                            "request": {
+                                "client_order_id": client_order_id,
+                                "currency": "USD",
+                                "expected_price": "100",
+                            },
+                            "snapshot": {
+                                "fills": [
+                                    {
+                                        "fill_id": fill_id,
+                                        "client_order_id": client_order_id,
+                                        "currency": "USD",
+                                        "quantity": "1",
+                                        "price": "100",
+                                        "fee": "0",
+                                    }
+                                ]
+                            },
+                            "reservations": [
+                                {
+                                    "kind": "cash",
+                                    "asset_key": "USD",
+                                    "reserved_qty": "100",
+                                    "consumed_qty": "100",
+                                    "released_qty": "0",
+                                }
+                            ],
+                        }
+                    }
+                },
+                replan_proposal=None,
+                created_at=now,
+                updated_at=now,
+            )
+        )
+        entry_id = f"journal-history-{index}"
+        session.add(
+            JournalEntryRecord(
+                environment="simulated",
+                entry_id=entry_id,
+                idempotency_key=entry_id,
+                external_event_id=order_graph_fill_external_event_id(
+                    graph_id, client_order_id, fill_id
+                ),
+                effective_at=now,
+                recorded_at=now,
+                reverses_entry_id=None,
+                description="simulated order fill cash settlement",
+                content_hash="a" * 64,
+                entry_json={},
+            )
+        )
+        session.add(
+            JournalLineRecord(
+                environment="simulated",
+                entry_id=entry_id,
+                line_index=0,
+                ledger_account_id="acct-sim-1",
+                side="credit",
+                currency="USD",
+                amount_str="100",
+                scale=2,
+                memo=None,
+            )
+        )
+    session.commit()
+
+    journal_queries: list[tuple[str, int]] = []
+
+    def count_journal_queries(
+        _connection: object,
+        _cursor: object,
+        statement: str,
+        _parameters: object,
+        _context: object,
+        _executemany: bool,
+    ) -> None:
+        if "journal_entries" in statement or "journal_lines" in statement:
+            journal_queries.append((statement, statement.count("?")))
+
+    event.listen(session.get_bind(), "before_cursor_execute", count_journal_queries)
+    held = held_graph_cash_reservations(
+        session,
+        environment="simulated",
+        account_id="acct-sim-1",
+        currency="USD",
+    )
+
+    assert held == Decimal("0")
+    assert len(journal_queries) == expected_query_count
+    assert max(bind_count for _statement, bind_count in journal_queries) <= 500
+
+
+@pytest.mark.parametrize(
+    ("reversal_count", "expected_held"),
+    [(1, Decimal("100")), (2, Decimal("0"))],
+)
+def test_terminal_fill_reflection_uses_reversal_chain_parity(
+    reversal_count: int,
+    expected_held: Decimal,
+) -> None:
+    session = _sqlite_session()
+    _seed_auth(session, "auth-ok", authorized=True)
+    now = datetime(2026, 1, 15, 15, 0, tzinfo=UTC)
+    graph_id = "g-reversal-chain"
+    client_order_id = "ord-reversal-chain"
+    fill_id = "fill-reversal-chain"
+    session.add(
+        OrderGraphRecord(
+            graph_id=graph_id,
+            parent_graph_id=None,
+            plan_authorization_id="auth-ok",
+            plan_hash="plan-reversal-chain",
+            plan_version=1,
+            environment="simulated",
+            account_id="acct-sim-1",
+            fencing_token=1,
+            status="completed",
+            state_payload={
+                "nodes": {
+                    client_order_id: {
+                        "request": {
+                            "client_order_id": client_order_id,
+                            "currency": "USD",
+                            "expected_price": "100",
+                        },
+                        "snapshot": {
+                            "fills": [
+                                {
+                                    "fill_id": fill_id,
+                                    "client_order_id": client_order_id,
+                                    "currency": "USD",
+                                    "quantity": "1",
+                                    "price": "100",
+                                    "fee": "0",
+                                }
+                            ]
+                        },
+                        "reservations": [
+                            {
+                                "kind": "cash",
+                                "asset_key": "USD",
+                                "reserved_qty": "100",
+                                "consumed_qty": "100",
+                                "released_qty": "0",
+                            }
+                        ],
+                    }
+                }
+            },
+            replan_proposal=None,
+            created_at=now,
+            updated_at=now,
+        )
+    )
+    original_entry_id = "journal-reversal-chain-original"
+    session.add(
+        JournalEntryRecord(
+            environment="simulated",
+            entry_id=original_entry_id,
+            idempotency_key=original_entry_id,
+            external_event_id=order_graph_fill_external_event_id(
+                graph_id, client_order_id, fill_id
+            ),
+            effective_at=now,
+            recorded_at=now,
+            reverses_entry_id=None,
+            description="simulated order fill cash settlement",
+            content_hash="a" * 64,
+            entry_json={},
+        )
+    )
+    session.add(
+        JournalLineRecord(
+            environment="simulated",
+            entry_id=original_entry_id,
+            line_index=0,
+            ledger_account_id="acct-sim-1",
+            side="credit",
+            currency="USD",
+            amount_str="100",
+            scale=2,
+            memo=None,
+        )
+    )
+    previous_entry_id = original_entry_id
+    for index in range(reversal_count):
+        reversal_entry_id = f"journal-reversal-chain-{index + 1}"
+        session.add(
+            JournalEntryRecord(
+                environment="simulated",
+                entry_id=reversal_entry_id,
+                idempotency_key=reversal_entry_id,
+                external_event_id=None,
+                effective_at=now,
+                recorded_at=now,
+                reverses_entry_id=previous_entry_id,
+                description="journal reversal",
+                content_hash="b" * 64,
+                entry_json={},
+            )
+        )
+        session.add(
+            JournalLineRecord(
+                environment="simulated",
+                entry_id=reversal_entry_id,
+                line_index=0,
+                ledger_account_id="acct-sim-1",
+                side="debit" if index % 2 == 0 else "credit",
+                currency="USD",
+                amount_str="100",
+                scale=2,
+                memo=None,
+            )
+        )
+        previous_entry_id = reversal_entry_id
+    session.commit()
+
+    assert (
+        held_graph_cash_reservations(
+            session,
+            environment="simulated",
+            account_id="acct-sim-1",
+            currency="USD",
+        )
+        == expected_held
+    )
+
+
+def test_duplicate_direct_reversals_fail_closed() -> None:
+    """Pin the guard for corrupted rows that normal ledger constraints prevent."""
+    first = cast(
+        JournalEntryRecord,
+        SimpleNamespace(entry_id="journal-reversal-one", reverses_entry_id="fill"),
+    )
+    second = cast(
+        JournalEntryRecord,
+        SimpleNamespace(entry_id="journal-reversal-two", reverses_entry_id="fill"),
+    )
+
+    class DuplicateReversalRows:
+        def all(self) -> list[JournalEntryRecord]:
+            return [first, second]
+
+    class DuplicateReversalSession:
+        def scalars(self, _statement: object) -> DuplicateReversalRows:
+            return DuplicateReversalRows()
+
+    with pytest.raises(OrderGraphConflictError, match="multiple direct reversals"):
+        _resolve_reversals_for_test(cast(Session, DuplicateReversalSession()), ["fill"])
+
+
+def test_cyclic_reversal_chain_fails_closed() -> None:
+    session = _sqlite_session()
+    now = datetime(2026, 1, 15, 15, 0, tzinfo=UTC)
+    for entry_id, reverses_entry_id in (
+        ("journal-cycle-a", "journal-cycle-b"),
+        ("journal-cycle-b", "journal-cycle-a"),
+    ):
+        session.add(
+            JournalEntryRecord(
+                environment="simulated",
+                entry_id=entry_id,
+                idempotency_key=entry_id,
+                external_event_id=None,
+                effective_at=now,
+                recorded_at=now,
+                reverses_entry_id=reverses_entry_id,
+                description="journal reversal",
+                content_hash="c" * 64,
+                entry_json={},
+            )
+        )
+    session.commit()
+
+    with pytest.raises(
+        OrderGraphConflictError, match="reversal chain contains a cycle"
+    ):
+        _resolve_reversals_for_test(session, ["journal-cycle-a"])
 
 
 @pytest.mark.parametrize("terminal_status", ["completed", "reconciled"])

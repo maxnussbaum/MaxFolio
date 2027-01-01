@@ -815,27 +815,38 @@ fn fit_deposit_intents_to_after_cost_budget(
         return Ok(());
     }
 
-    let budget = ctx
-        .admissible_sleeves
-        .iter()
-        .try_fold(Decimal::ZERO, |total, sleeve| {
-            let sleeve_budget = sleeve
-                .deposit_budget
-                .map_or(sleeve.unreserved_cash, |deposit_budget| {
-                    sleeve.unreserved_cash.min(deposit_budget)
-                });
-            total
-                .checked_add(sleeve_budget)
-                .ok_or(EngineError::ArithmeticOverflow {
-                    context: "cash_only_deposit_budget_total",
-                })
-        })?;
-    if budget <= Decimal::ZERO {
-        intents.clear();
-        return Ok(());
+    let mut fitted = Vec::new();
+    for sleeve in &ctx.admissible_sleeves {
+        let Some(deposit_budget) = sleeve.deposit_budget else {
+            continue;
+        };
+        let budget = sleeve.unreserved_cash.min(deposit_budget);
+        if budget <= Decimal::ZERO {
+            continue;
+        }
+        let sleeve_intents: Vec<SleeveRawOrderIntent> = intents
+            .iter()
+            .filter(|intent| intent.sleeve_id == sleeve.sleeve_id)
+            .cloned()
+            .collect();
+        if sleeve_intents.is_empty() {
+            continue;
+        }
+        fitted.extend(fit_sleeve_intents_to_after_cost_budget(
+            ctx,
+            &sleeve_intents,
+            budget,
+        )?);
     }
+    *intents = fitted;
+    Ok(())
+}
 
-    let original = intents.clone();
+fn fit_sleeve_intents_to_after_cost_budget(
+    ctx: &ConsolidationContext<'_>,
+    original: &[SleeveRawOrderIntent],
+    budget: Decimal,
+) -> Result<Vec<SleeveRawOrderIntent>, EngineError> {
     let mut scale = Decimal::ONE;
     for _ in 0..128 {
         let scaled: Vec<SleeveRawOrderIntent> = original
@@ -853,13 +864,11 @@ fn fit_deposit_intents_to_after_cost_budget(
             })
             .collect();
         if scaled.is_empty() {
-            intents.clear();
-            return Ok(());
+            return Ok(Vec::new());
         }
         let total_spend = estimated_cash_only_spend(ctx, &scaled)?;
         if total_spend <= budget {
-            *intents = scaled;
-            return Ok(());
+            return Ok(scaled);
         }
         let mut next_scale = scale
             .checked_mul(budget.checked_div(total_spend).ok_or(
@@ -880,84 +889,61 @@ fn fit_deposit_intents_to_after_cost_budget(
                     })?;
         }
         if next_scale <= Decimal::ZERO {
-            intents.clear();
-            return Ok(());
+            return Ok(Vec::new());
         }
         scale = next_scale;
     }
-    intents.clear();
-    Ok(())
+    Ok(Vec::new())
 }
 
 fn estimated_cash_only_spend(
     ctx: &ConsolidationContext<'_>,
     intents: &[SleeveRawOrderIntent],
 ) -> Result<Decimal, EngineError> {
-    let mut grouped: BTreeMap<NettingKey, (Decimal, SleeveRawOrderIntent)> = BTreeMap::new();
-    for intent in intents {
-        let key = NettingKey {
-            environment: intent.environment,
-            account_id: intent.account_id.clone(),
-            instrument_id: intent.instrument_id.clone(),
-            currency: intent.currency,
-        };
-        let entry = grouped
-            .entry(key)
-            .or_insert((Decimal::ZERO, intent.clone()));
-        entry.0 = entry
-            .0
-            .checked_add(intent.quantity)
-            .ok_or(EngineError::ArithmeticOverflow {
-                context: "cash_only_deposit_group_qty",
-            })?;
-    }
-
     let epoch =
         Timestamp::parse_rfc3339(ZERO_EPOCH_TIMESTAMP).map_err(|_| EngineError::InvalidOrder {
             reason: "invalid internal cash-only cost timestamp".to_string(),
         })?;
-    grouped
-        .into_iter()
-        .try_fold(Decimal::ZERO, |total, (key, (quantity, first))| {
-            let quote =
-                ctx.quotes
-                    .get(&key.instrument_id)
-                    .ok_or_else(|| EngineError::InvalidOrder {
-                        reason: format!("missing quote for {}", key.instrument_id),
-                    })?;
-            let request = OrderRequest {
-                client_order_id: ClientOrderId::new("cash-only-budget-probe")?,
-                environment: key.environment,
-                account_id: key.account_id,
-                sleeve_id: first.sleeve_id,
-                decision_id: first.decision_id,
-                instrument_id: key.instrument_id,
-                symbol: quote.symbol.clone(),
-                instrument_class: InstrumentClass::Etf,
-                side: OrderSide::Buy,
-                order_type: OrderType::Market,
-                quantity,
-                limit_price: None,
-                currency: key.currency,
-                time_in_force: TimeInForce::Day,
-                expected_price: quote.quote_price,
-                max_slippage_bps: 50,
-                depends_on: Vec::new(),
-                submitted_at: epoch,
-            };
-            let cost = estimate_order_cost(
-                &request,
-                quote.quote_price,
-                quote.adv_quantity,
-                &quote.cost_model,
-            )?;
-            total
-                .checked_add(cost.expected_notional)
-                .and_then(|value| value.checked_add(cost.total_cost))
-                .ok_or(EngineError::ArithmeticOverflow {
-                    context: "cash_only_deposit_total_spend",
-                })
-        })
+    intents.iter().try_fold(Decimal::ZERO, |total, intent| {
+        let quote =
+            ctx.quotes
+                .get(&intent.instrument_id)
+                .ok_or_else(|| EngineError::InvalidOrder {
+                    reason: format!("missing quote for {}", intent.instrument_id),
+                })?;
+        let request = OrderRequest {
+            client_order_id: ClientOrderId::new("cash-only-budget-probe")?,
+            environment: intent.environment,
+            account_id: intent.account_id.clone(),
+            sleeve_id: intent.sleeve_id.clone(),
+            decision_id: intent.decision_id.clone(),
+            instrument_id: intent.instrument_id.clone(),
+            symbol: quote.symbol.clone(),
+            instrument_class: InstrumentClass::Etf,
+            side: OrderSide::Buy,
+            order_type: OrderType::Market,
+            quantity: intent.quantity,
+            limit_price: None,
+            currency: intent.currency,
+            time_in_force: TimeInForce::Day,
+            expected_price: quote.quote_price,
+            max_slippage_bps: 50,
+            depends_on: Vec::new(),
+            submitted_at: epoch,
+        };
+        let cost = estimate_order_cost(
+            &request,
+            quote.quote_price,
+            quote.adv_quantity,
+            &quote.cost_model,
+        )?;
+        total
+            .checked_add(cost.expected_notional)
+            .and_then(|value| value.checked_add(cost.total_cost))
+            .ok_or(EngineError::ArithmeticOverflow {
+                context: "cash_only_deposit_total_spend",
+            })
+    })
 }
 
 /// Built-in drift-band minimal-turnover solver: only rebalances instruments outside `drift_band_bps`.

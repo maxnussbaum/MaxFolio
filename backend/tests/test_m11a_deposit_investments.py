@@ -47,11 +47,13 @@ from maxfolio.deposit_investments import (
 from maxfolio.intent_consolidation import (
     CandidateEvaluationDTO,
     ConsolidationError,
+    ConsolidationInputError,
     ConsolidationRequestDTO,
     ConsolidationResultDTO,
     NettedExternalOrderDTO,
     PredictedCostDTO,
     SleeveContributionDTO,
+    run_intention_consolidation,
 )
 from maxfolio.order_graphs import (
     OrderGraphConflictError,
@@ -69,7 +71,7 @@ from maxfolio.virtual_ownership import (
     AppendVirtualOwnershipEventRequest,
     append_virtual_ownership_event,
 )
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
@@ -85,6 +87,80 @@ def _to_utc(value: datetime) -> datetime:
     return value.astimezone(UTC) if value.tzinfo else value.replace(tzinfo=UTC)
 
 
+def test_native_template_validation_is_classified_as_consolidation_input_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import maxfolio_native
+
+    def reject_template(_payload: str) -> str:
+        raise ValueError("duplicate sleeve IDs")
+
+    monkeypatch.setattr(maxfolio_native, "consolidate_intentions_json", reject_template)
+    request = ConsolidationRequestDTO.model_validate(
+        {
+            "consolidation_id": "cons-invalid-template",
+            "evaluation_day": 1,
+            "persist": False,
+            "quotes": [
+                {
+                    "instrument_id": "VTI_SYN",
+                    "symbol": "VTI_SYN",
+                    "currency": "USD",
+                    "quote_price": "10",
+                    "adv_quantity": "1000",
+                }
+            ],
+            "sleeves": [
+                {
+                    "sleeve_id": "sleeve-core",
+                    "account_id": "acct-sim-1",
+                    "decision_id": "decision-a",
+                },
+                {
+                    "sleeve_id": "sleeve-core",
+                    "account_id": "acct-sim-1",
+                    "decision_id": "decision-b",
+                },
+            ],
+        }
+    )
+
+    with pytest.raises(ConsolidationInputError, match="duplicate sleeve IDs"):
+        run_intention_consolidation(request, commit=False)
+
+
+def test_get_policy_bounds_default_and_explicit_list_size() -> None:
+    from maxfolio.deposit_investments import get_policy
+
+    session = _session()
+    updated_at = datetime(2026, 7, 6, 12, 0, tzinfo=UTC)
+    for index in range(101):
+        session.add(
+            DepositInvestmentPolicyRecord(
+                environment="simulated",
+                account_id=f"acct-{index:03d}",
+                consolidation_template_id="cons-template",
+                authorization_template_id="auth-template",
+                calendar_id="SYNTH_EXCHANGE",
+                session_kind="regular",
+                cancellation_lead_seconds=86_400,
+                cancellation_enabled=True,
+                enabled=True,
+                policy_version=1,
+                updated_at=updated_at,
+            )
+        )
+    session.commit()
+
+    default_page = get_policy(session)
+    explicit_page = get_policy(session, limit=2)
+    account_page = get_policy(session, account_id="acct-100", limit=2)
+
+    assert len(default_page) == 100
+    assert [policy.account_id for policy in explicit_page] == ["acct-000", "acct-001"]
+    assert [policy.account_id for policy in account_page] == ["acct-100"]
+
+
 def test_deposit_membership_model_includes_batch_lookup_index() -> None:
     table = Base.metadata.tables["deposit_investment_batch_deposits"]
     indexes = {
@@ -97,6 +173,75 @@ def test_deposit_membership_model_includes_batch_lookup_index() -> None:
         "environment",
         "linked_journal_entry_id",
     )
+
+
+def test_list_batches_loads_all_deposit_memberships_in_one_query() -> None:
+    from maxfolio.deposit_investments import list_batches
+
+    database = create_engine("sqlite+pysqlite:///:memory:")
+    Base.metadata.create_all(database)
+    session = Session(database)
+    at = datetime(2026, 7, 6, 12, 0, tzinfo=UTC)
+    for index in range(3):
+        batch_id = f"dib-list-{index}"
+        session.add(
+            DepositInvestmentBatchRecord(
+                batch_id=batch_id,
+                environment="simulated",
+                account_id="acct-sim-1",
+                currency="USD",
+                calendar_id="SYNTH_EXCHANGE",
+                calendar_hash="a" * 64,
+                policy_version=1,
+                policy_snapshot={"cancellation_enabled": True},
+                queued_amount_str="100.00",
+                scheduled_for=at + timedelta(days=1, seconds=index),
+                cancellation_cutoff=at,
+                status="scheduled",
+                order_graph_id=None,
+                last_refusal_codes=[],
+                created_at=at + timedelta(seconds=index),
+                updated_at=at,
+            )
+        )
+        session.add(
+            DepositInvestmentBatchDepositRecord(
+                environment="simulated",
+                source_event_id=f"event-{index}",
+                batch_id=batch_id,
+                linked_journal_entry_id=f"journal-{index}",
+                sleeve_id="sleeve-default",
+                amount_str="100.00",
+                currency="USD",
+                source_content_hash="b" * 64,
+                created_at=at,
+            )
+        )
+    session.commit()
+
+    membership_queries: list[str] = []
+
+    def record_membership_query(
+        _connection: object,
+        _cursor: object,
+        statement: str,
+        _parameters: object,
+        _context: object,
+        _executemany: bool,
+    ) -> None:
+        if "FROM deposit_investment_batch_deposits" in statement:
+            membership_queries.append(statement)
+
+    event.listen(database, "before_cursor_execute", record_membership_query)
+    batches = list_batches(session, account_id="acct-sim-1", limit=3)
+
+    assert len(batches) == 3
+    assert [batch.deposit_event_ids for batch in batches] == [
+        ["event-2"],
+        ["event-1"],
+        ["event-0"],
+    ]
+    assert len(membership_queries) == 1
 
 
 def test_fresh_margin_debt_sums_current_simulated_sleeve_debt() -> None:
@@ -543,15 +688,31 @@ def test_policy_backfill_skips_reversed_deposit_without_existing_membership(
     import maxfolio.deposit_investments as service
 
     class ReversedDepositSession:
+        def __init__(self) -> None:
+            self.reversal_queries = 0
+
         def get(self, model: object, _key: object) -> object:
             if model is JournalEntryRecord:
-                return SimpleNamespace(reverses_entry_id=None)
+                return SimpleNamespace(
+                    entry_id="journal-deposit", reverses_entry_id=None
+                )
             if model is DepositInvestmentBatchDepositRecord:
                 return None
             raise AssertionError(f"unexpected get model: {model!r}")
 
-        def scalar(self, _statement: object) -> str:
-            return "journal-reversal"
+        def scalars(self, _statement: object) -> object:
+            self.reversal_queries += 1
+            rows = (
+                [
+                    SimpleNamespace(
+                        entry_id="journal-reversal",
+                        reverses_entry_id="journal-deposit",
+                    )
+                ]
+                if self.reversal_queries == 1
+                else []
+            )
+            return SimpleNamespace(all=lambda: rows)
 
     def validation_must_not_run(*_args: object, **_kwargs: object) -> object:
         pytest.fail("policy backfill tried to queue a reversed deposit")
@@ -586,19 +747,109 @@ def test_policy_backfill_skips_reversed_deposit_without_existing_membership(
     assert result is None
 
 
+def test_policy_backfill_schedules_new_historical_deposit_from_assessment_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import maxfolio.deposit_investments as service
+
+    session = _session()
+    recorded_at = datetime(2026, 7, 6, 13, 0, tzinfo=UTC)
+    assessed_at = datetime(2026, 7, 7, 13, 0, tzinfo=UTC)
+    policy = DepositInvestmentPolicyRecord(
+        environment="simulated",
+        account_id="acct-sim-1",
+        consolidation_template_id="cons-template",
+        authorization_template_id="auth-template",
+        calendar_id="SYNTH_EXCHANGE",
+        session_kind="regular",
+        cancellation_lead_seconds=86_400,
+        cancellation_enabled=True,
+        enabled=True,
+        policy_version=1,
+        updated_at=assessed_at,
+    )
+    event_row = SimpleNamespace(
+        event_id="deposit-historical-backfill",
+        recorded_at=recorded_at,
+        linked_journal_entry_id="journal-historical-backfill",
+        content_hash="b" * 64,
+    )
+
+    def no_reversal(_session: Session, _row: VirtualOwnershipEventRecord) -> None:
+        return None
+
+    def valid_inflow(
+        _session: Session,
+        _policy: DepositInvestmentPolicyRecord,
+        _row: VirtualOwnershipEventRecord,
+        _payload: dict[str, object],
+    ) -> tuple[Decimal, str, str]:
+        return Decimal("100.00"), "sleeve-default", "USD"
+
+    def load_layers(
+        _session: Session,
+        *,
+        calendar_ids: Sequence[str] | None = None,
+        extra_layers: Sequence[CalendarLayerDTO] = (),
+        include_repo_packs: bool = True,
+    ) -> list[CalendarLayerDTO]:
+        del calendar_ids, extra_layers, include_repo_packs
+        return []
+
+    monkeypatch.setattr(service, "_deposit_reversal_entry_id", no_reversal)
+    monkeypatch.setattr(service, "_validate_settled_inflow", valid_inflow)
+    monkeypatch.setattr(service, "load_calendar_layers", load_layers)
+    scheduling_times: list[datetime] = []
+
+    def next_session(
+        _layers: object,
+        *,
+        recorded_at: datetime,
+        **_kwargs: object,
+    ) -> tuple[datetime, datetime, str]:
+        scheduling_times.append(recorded_at)
+        return (
+            recorded_at + timedelta(days=1, minutes=30),
+            recorded_at + timedelta(minutes=30),
+            "a" * 64,
+        )
+
+    monkeypatch.setattr(service, "next_eligible_session", next_session)
+    enqueue_name = "_enqueue_deposit"
+    enqueue = cast(
+        Callable[..., DepositInvestmentBatchRecord | None],
+        getattr(service, enqueue_name),
+    )
+    batch = enqueue(
+        session,
+        policy,
+        cast(VirtualOwnershipEventRecord, event_row),
+        {},
+        reassessment_at=assessed_at,
+    )
+
+    assert scheduling_times == [assessed_at]
+    assert batch is not None
+    assert batch.scheduled_for == assessed_at + timedelta(days=1, minutes=30)
+    assert batch.cancellation_cutoff == assessed_at + timedelta(minutes=30)
+
+
 def test_reversed_deposit_is_excluded_without_blocking_other_batch_deposits(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     import maxfolio.deposit_investments as service
 
+    long_source_event_id = "d" * 128
+    long_journal_entry_id = "j" * 128
+    long_reversal_entry_id = "r" * 128
     deposits = [
         SimpleNamespace(
             source_event_id="deposit-valid",
             linked_journal_entry_id="journal-valid",
         ),
         SimpleNamespace(
-            source_event_id="deposit-reversed",
-            linked_journal_entry_id="journal-reversed",
+            source_event_id=long_source_event_id,
+            linked_journal_entry_id=long_journal_entry_id,
         ),
     ]
 
@@ -607,13 +858,36 @@ def test_reversed_deposit_is_excluded_without_blocking_other_batch_deposits(
             self.reversal_checks = 0
 
         def get(self, _model: object, key: tuple[str, str]) -> object:
-            return SimpleNamespace(entry_id=key[1], reverses_entry_id=None)
+            del _model, key
+            raise AssertionError("due deposit journal lookups must be batched")
 
-        def scalar(self, _statement: object) -> str | None:
-            self.reversal_checks += 1
-            return "journal-reversal" if self.reversal_checks == 2 else None
+        def scalars(self, statement: object) -> object:
+            if "journal_entries.reverses_entry_id IN" in str(statement):
+                self.reversal_checks += 1
+                rows = (
+                    [
+                        SimpleNamespace(
+                            entry_id=long_reversal_entry_id,
+                            reverses_entry_id=long_journal_entry_id,
+                        )
+                    ]
+                    if self.reversal_checks == 1
+                    else []
+                )
+            else:
+                rows = [
+                    SimpleNamespace(
+                        entry_id="journal-valid",
+                        reverses_entry_id=None,
+                    ),
+                    SimpleNamespace(
+                        entry_id=long_journal_entry_id,
+                        reverses_entry_id=None,
+                    ),
+                ]
+            return SimpleNamespace(all=lambda: rows)
 
-    emitted: list[tuple[str, dict[str, object]]] = []
+    emitted: list[tuple[str, str, dict[str, object]]] = []
     fake_session = DepositSession()
 
     def fake_batch_deposits(
@@ -630,7 +904,7 @@ def test_reversed_deposit_is_excluded_without_blocking_other_batch_deposits(
         payload: dict[str, object],
         at: datetime,
     ) -> None:
-        emitted.append((kind, payload))
+        emitted.append((kind, idempotency_key, payload))
 
     monkeypatch.setattr(service, "_batch_deposits", fake_batch_deposits)
     monkeypatch.setattr(service, "_append_batch_event", record_exclusion)
@@ -646,14 +920,247 @@ def test_reversed_deposit_is_excluded_without_blocking_other_batch_deposits(
     assert emitted == [
         (
             "deposit_excluded",
+            emitted[0][1],
             {
-                "source_event_id": "deposit-reversed",
-                "linked_journal_entry_id": "journal-reversed",
-                "reversal_entry_id": "journal-reversal",
+                "source_event_id": long_source_event_id,
+                "linked_journal_entry_id": long_journal_entry_id,
+                "reversal_entry_id": long_reversal_entry_id,
                 "reason": "journal_reversed",
             },
         )
     ]
+    assert len(emitted[0][1]) <= 192
+
+
+def test_due_batch_deposit_journal_lookups_are_batched(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import maxfolio.deposit_investments as service
+
+    deposits = [
+        SimpleNamespace(
+            source_event_id=f"deposit-{index}",
+            linked_journal_entry_id=f"journal-{index}",
+        )
+        for index in range(1001)
+    ]
+    journal_rows: list[object] = [
+        SimpleNamespace(entry_id=f"journal-{index}", reverses_entry_id=None)
+        for index in range(1001)
+    ]
+
+    class ScalarRows:
+        def __init__(self, rows: list[object]) -> None:
+            self.rows = rows
+
+        def all(self) -> list[object]:
+            return self.rows
+
+    class DepositSession:
+        def __init__(self) -> None:
+            self.journal_queries = 0
+            self.reversal_queries = 0
+
+        def get(self, _model: object, key: tuple[str, str]) -> object:
+            del _model, key
+            raise AssertionError("due deposit journal lookups must be batched")
+
+        def scalars(self, statement: object) -> object:
+            if "journal_entries.reverses_entry_id IN" in str(statement):
+                self.reversal_queries += 1
+                return ScalarRows([])
+            self.journal_queries += 1
+            return ScalarRows(journal_rows)
+
+    fake_session = DepositSession()
+
+    def fake_batch_deposits(
+        _session: Session, _batch: DepositInvestmentBatchRecord
+    ) -> list[DepositInvestmentBatchDepositRecord]:
+        return cast(list[DepositInvestmentBatchDepositRecord], deposits)
+
+    monkeypatch.setattr(service, "_batch_deposits", fake_batch_deposits)
+    batch = cast(DepositInvestmentBatchRecord, SimpleNamespace(batch_id="dib-large"))
+
+    eligible = service.eligible_batch_deposits(
+        cast(Session, fake_session),
+        batch,
+        at=datetime(2026, 7, 8, 13, 30, tzinfo=UTC),
+    )
+
+    assert len(eligible) == 1001
+    assert fake_session.journal_queries == 3
+    assert fake_session.reversal_queries == 3
+
+
+def test_reversing_a_deposit_reversal_restores_deposit_eligibility() -> None:
+    import maxfolio.deposit_investments as service
+
+    session = _session()
+    scheduled = datetime(2026, 7, 8, 13, 30, tzinfo=UTC)
+    batch = _batch(
+        session,
+        scheduled_for=scheduled,
+        cancellation_cutoff=scheduled - timedelta(hours=24),
+    )
+    journal_ids = (
+        ("journal-deposit-double-reversal", None),
+        ("journal-deposit-reversal", "journal-deposit-double-reversal"),
+        ("journal-deposit-reversal-reversed", "journal-deposit-reversal"),
+    )
+    session.add_all(
+        [
+            JournalEntryRecord(
+                environment="simulated",
+                entry_id=entry_id,
+                idempotency_key=entry_id,
+                external_event_id=None,
+                effective_at=scheduled,
+                recorded_at=scheduled,
+                reverses_entry_id=reverses_entry_id,
+                description="Synthetic deposit reversal chain",
+                content_hash=hashlib.sha256(entry_id.encode()).hexdigest(),
+                entry_json={},
+            )
+            for entry_id, reverses_entry_id in journal_ids
+        ]
+    )
+    session.add(
+        VirtualOwnershipEventRecord(
+            environment="simulated",
+            event_id="deposit-double-reversal-event",
+            idempotency_key="deposit-double-reversal-event",
+            sequence_no=1,
+            event_kind="external_cash_flow",
+            ledger_account_id="acct-sim-1",
+            currency="USD",
+            effective_at=scheduled,
+            recorded_at=scheduled,
+            linked_journal_entry_id="journal-deposit-double-reversal",
+            content_hash="d" * 64,
+            event_json={"payload": {"kind": "external_cash_flow"}},
+        )
+    )
+    deposit = DepositInvestmentBatchDepositRecord(
+        environment="simulated",
+        source_event_id="deposit-double-reversal-event",
+        batch_id=batch.batch_id,
+        linked_journal_entry_id="journal-deposit-double-reversal",
+        sleeve_id="sleeve-core",
+        amount_str="100.00",
+        currency="USD",
+        source_content_hash="d" * 64,
+        created_at=scheduled,
+    )
+    session.add(deposit)
+    session.commit()
+
+    eligible = service.eligible_batch_deposits(session, batch, at=scheduled)
+
+    assert [item.source_event_id for item in eligible] == [
+        "deposit-double-reversal-event"
+    ]
+    assert session.query(DepositInvestmentBatchEventRecord).count() == 0
+
+
+@pytest.mark.parametrize("reversal_count", [1, 2])
+def test_deposit_inflow_validation_uses_reversal_chain_parity(
+    reversal_count: int,
+) -> None:
+    import maxfolio.deposit_investments as service
+
+    session = _session()
+    at = datetime(2026, 7, 8, 13, 30, tzinfo=UTC)
+    original_id = "journal-inflow-parity-original"
+    session.add(
+        LedgerAccountRecord(
+            environment="simulated",
+            ledger_account_id="acct-sim-1",
+            account_type="asset",
+            currency="USD",
+            code="1010",
+        )
+    )
+    session.add(
+        JournalEntryRecord(
+            environment="simulated",
+            entry_id=original_id,
+            idempotency_key=original_id,
+            external_event_id=None,
+            effective_at=at,
+            recorded_at=at,
+            reverses_entry_id=None,
+            description="Synthetic settled deposit",
+            content_hash="e" * 64,
+            entry_json={},
+        )
+    )
+    session.add(
+        JournalLineRecord(
+            environment="simulated",
+            entry_id=original_id,
+            line_index=0,
+            ledger_account_id="acct-sim-1",
+            side="debit",
+            currency="USD",
+            amount_str="100.00",
+            scale=2,
+            memo=None,
+        )
+    )
+    previous_id = original_id
+    for index in range(reversal_count):
+        reversal_id = f"journal-inflow-parity-reversal-{index + 1}"
+        session.add(
+            JournalEntryRecord(
+                environment="simulated",
+                entry_id=reversal_id,
+                idempotency_key=reversal_id,
+                external_event_id=None,
+                effective_at=at,
+                recorded_at=at,
+                reverses_entry_id=previous_id,
+                description="Synthetic deposit reversal",
+                content_hash=hashlib.sha256(reversal_id.encode()).hexdigest(),
+                entry_json={},
+            )
+        )
+        previous_id = reversal_id
+    session.commit()
+
+    source = cast(
+        VirtualOwnershipEventRecord,
+        SimpleNamespace(
+            linked_journal_entry_id=original_id,
+            ledger_account_id="acct-sim-1",
+            currency="USD",
+        ),
+    )
+    reversal_name = "_deposit_reversal_entry_id"
+    reversal_entry_id = cast(Callable[..., str | None], getattr(service, reversal_name))
+    validation_name = "_validate_settled_inflow"
+    validate_inflow = cast(
+        Callable[..., tuple[Decimal, str, str]], getattr(service, validation_name)
+    )
+    effective_reversal_id = reversal_entry_id(session, source)
+
+    if reversal_count % 2 == 1:
+        assert effective_reversal_id == previous_id
+        with pytest.raises(DepositInvestmentError, match="missing or reversed"):
+            validate_inflow(
+                session,
+                cast(DepositInvestmentPolicyRecord, SimpleNamespace()),
+                source,
+                {"sleeve_id": "sleeve-core", "amount": "100.00"},
+            )
+    else:
+        assert effective_reversal_id is None
+        assert validate_inflow(
+            session,
+            cast(DepositInvestmentPolicyRecord, SimpleNamespace()),
+            source,
+            {"sleeve_id": "sleeve-core", "amount": "100.00"},
+        ) == (Decimal("100.00"), "sleeve-core", "USD")
 
 
 def test_due_batch_with_only_reversed_deposits_closes_as_no_op(
@@ -1371,10 +1878,20 @@ def test_due_batch_recovers_existing_graph_without_creating_another() -> None:
         "max_order_count",
         "graph_request_count",
         "expected_refusal",
+        "template_account_id",
         "processing_error",
     ),
     [
-        ("sleeve-core", "sleeve-core", "graph_created", 1, 1, None, None),
+        (
+            "sleeve-core",
+            "sleeve-core",
+            "graph_created",
+            1,
+            1,
+            None,
+            "acct-sim-1",
+            None,
+        ),
         (
             "sleeve-core",
             "sleeve-core",
@@ -1382,6 +1899,7 @@ def test_due_batch_recovers_existing_graph_without_creating_another() -> None:
             1,
             1,
             None,
+            "acct-sim-1",
             TypeError("unexpected programming error"),
         ),
         (
@@ -1391,6 +1909,7 @@ def test_due_batch_recovers_existing_graph_without_creating_another() -> None:
             1,
             1,
             "consolidation_failed",
+            "acct-sim-1",
             ConsolidationError("private engine diagnostic"),
         ),
         (
@@ -1400,6 +1919,7 @@ def test_due_batch_recovers_existing_graph_without_creating_another() -> None:
             1,
             1,
             "deposit_sleeve_not_in_template",
+            "acct-sim-1",
             None,
         ),
         (
@@ -1409,6 +1929,7 @@ def test_due_batch_recovers_existing_graph_without_creating_another() -> None:
             1,
             2,
             "max_order_count_exceeded",
+            "acct-sim-1",
             None,
         ),
         (
@@ -1417,7 +1938,38 @@ def test_due_batch_recovers_existing_graph_without_creating_another() -> None:
             "awaiting_reassessment",
             1,
             1,
+            "pipeline_template_unavailable",
+            "acct-sim-1",
+            None,
+        ),
+        (
+            "sleeve-core",
+            "sleeve-core",
+            "awaiting_reassessment",
+            1,
+            1,
+            "pipeline_template_invalid",
+            "acct-other",
+            None,
+        ),
+        (
+            "sleeve-core",
+            "sleeve-core",
+            "awaiting_reassessment",
+            1,
+            1,
+            "pipeline_template_invalid",
+            "acct-sim-1",
+            ConsolidationInputError("duplicate consolidation template sleeves"),
+        ),
+        (
+            "sleeve-core",
+            "sleeve-core",
+            "awaiting_reassessment",
+            1,
+            1,
             "order_graph_conflict",
+            "acct-sim-1",
             OrderGraphConflictError("cash reservation conflict"),
         ),
     ],
@@ -1430,6 +1982,7 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
     max_order_count: int,
     graph_request_count: int,
     expected_refusal: str | None,
+    template_account_id: str,
     processing_error: Exception | None,
 ) -> None:
     import maxfolio.deposit_investments as service
@@ -1472,7 +2025,7 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
                 {
                     "sleeve_id": template_sleeve_id,
                     "environment": "simulated",
-                    "account_id": "acct-sim-1",
+                    "account_id": template_account_id,
                     "decision_id": "decision-core",
                     "currency": "USD",
                     "unreserved_cash": "0",
@@ -1564,6 +2117,8 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
             if model is DepositInvestmentPolicyRecord:
                 return policy
             if model is IntentionConsolidationRunRecord:
+                if expected_refusal == "pipeline_template_unavailable":
+                    return None
                 return consolidation_template
             if model is PlanAuthorizationEvaluationRecord:
                 return authorization_template
@@ -1799,6 +2354,36 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
             return {"status": row.status, "scheduled_for": None}
 
         monkeypatch.setattr(service, "_reschedule_batch", record_processing_refusal)
+    elif expected_refusal == "pipeline_template_unavailable":
+
+        def retry_missing_template(
+            _session: Session,
+            row: DepositInvestmentBatchRecord,
+            *,
+            at: datetime,
+            refusal_codes: list[str],
+        ) -> dict[str, object]:
+            assert at == now
+            reschedule_calls.append(refusal_codes)
+            row.status = "scheduled"
+            next_window = now + timedelta(days=1)
+            row.scheduled_for = next_window
+            return {
+                "status": row.status,
+                "scheduled_for": next_window.isoformat(),
+            }
+
+        monkeypatch.setattr(service, "_reschedule_batch", retry_missing_template)
+    elif expected_refusal == "pipeline_template_invalid":
+
+        def invalid_template_must_not_be_rescheduled(
+            *_args: object, **_kwargs: object
+        ) -> dict[str, object]:
+            pytest.fail("an invalid pinned template must wait for a policy update")
+
+        monkeypatch.setattr(
+            service, "_reschedule_batch", invalid_template_must_not_be_rescheduled
+        )
 
     if expected_status == "raises":
 
@@ -1846,6 +2431,8 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
         if expected_refusal in {
             "deposit_sleeve_not_in_template",
             "consolidation_failed",
+            "pipeline_template_invalid",
+            "pipeline_template_unavailable",
         }:
             assert selected_inputs == []
         else:
@@ -1853,6 +2440,16 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
     if expected_refusal == "max_order_count_exceeded":
         assert authorization_calls == []
         assert reschedule_calls == []
+    elif expected_refusal == "pipeline_template_unavailable":
+        assert reschedule_calls == []
+        events = [
+            row
+            for row in fake_session.added
+            if isinstance(row, DepositInvestmentBatchEventRecord)
+        ]
+        assert len(events) == 1
+        assert events[0].event_kind == "reassessment_required"
+        assert events[0].payload["refusal_codes"] == ["pipeline_template_unavailable"]
     elif expected_status == "graph_created":
         assert len(authorization_calls) == 1
 
@@ -2368,6 +2965,56 @@ def test_due_awaiting_batch_reassesses_calendar_coverage(
     ]
 
 
+def test_due_batch_records_reassessment_when_calendar_resolution_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import maxfolio.deposit_investments as service
+
+    session = _session()
+    opened = datetime(2026, 7, 8, 13, 30, tzinfo=UTC)
+    batch = _batch(
+        session,
+        scheduled_for=opened,
+        cancellation_cutoff=opened - timedelta(hours=24),
+    )
+
+    def resolve_due_window(
+        *_args: object, **_kwargs: object
+    ) -> tuple[ResolvedDayDTO, CalendarLayerDTO]:
+        raise CalendarError("pinned calendar layer is unavailable")
+
+    def load_layers(
+        _session: Session, *, calendar_ids: Sequence[str] | None = None
+    ) -> list[CalendarLayerDTO]:
+        del calendar_ids
+        return cast(list[CalendarLayerDTO], [SimpleNamespace(content_hash="a" * 64)])
+
+    def next_session(
+        *_args: object, **_kwargs: object
+    ) -> tuple[datetime, datetime, str]:
+        raise CalendarError("next exchange window cannot be resolved")
+
+    monkeypatch.setattr(service, "_session_for_batch", resolve_due_window)
+    monkeypatch.setattr(service, "load_calendar_layers", load_layers)
+    monkeypatch.setattr(service, "next_eligible_session", next_session)
+
+    outcome = process_due_batch(
+        session,
+        batch.batch_id,
+        evaluated_at=opened + timedelta(minutes=1),
+    )
+
+    assert outcome == {"status": "awaiting_reassessment", "scheduled_for": None}
+    assert batch.status == "awaiting_reassessment"
+    assert batch.last_refusal_codes == ["calendar_coverage_unavailable"]
+    events = (
+        session.query(DepositInvestmentBatchEventRecord)
+        .filter_by(batch_id=batch.batch_id)
+        .all()
+    )
+    assert [event.event_kind for event in events] == ["reassessment_required"]
+
+
 def test_due_scheduled_batch_without_a_window_enters_reassessment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -2405,8 +3052,18 @@ def test_due_scheduled_batch_without_a_window_enters_reassessment(
     assert calls == [["scheduled_window_unavailable"]]
 
 
-def test_order_limit_reassessment_waits_for_a_policy_update(
+@pytest.mark.parametrize(
+    "refusal_code",
+    [
+        "max_order_count_exceeded",
+        "pipeline_template_unavailable",
+        "pipeline_template_invalid",
+        "policy_disabled",
+    ],
+)
+def test_deterministic_policy_refusals_wait_for_a_policy_update(
     monkeypatch: pytest.MonkeyPatch,
+    refusal_code: str,
 ) -> None:
     import maxfolio.deposit_investments as service
 
@@ -2420,12 +3077,12 @@ def test_order_limit_reassessment_waits_for_a_policy_update(
     )
     batch.scheduled_for = None
     batch.cancellation_cutoff = None
-    batch.last_refusal_codes = ["max_order_count_exceeded"]
+    batch.last_refusal_codes = [refusal_code]
     session.commit()
 
     def must_wait_for_policy_change(*_args: object, **_kwargs: object) -> object:
         pytest.fail(
-            "deterministic order-limit refusal was rescheduled under old policy"
+            "deterministic policy refusal was rescheduled under its old snapshot"
         )
 
     monkeypatch.setattr(service, "_reschedule_batch", must_wait_for_policy_change)
@@ -2436,11 +3093,15 @@ def test_order_limit_reassessment_waits_for_a_policy_update(
     )
 
     assert result == {"status": "awaiting_reassessment", "scheduled_for": None}
-    assert batch.last_refusal_codes == ["max_order_count_exceeded"]
+    assert batch.last_refusal_codes == [refusal_code]
 
 
+@pytest.mark.parametrize(
+    "refusal_code", ["pipeline_template_unavailable", "pipeline_template_invalid"]
+)
 def test_policy_update_reassesses_windowless_batches_with_new_templates(
     monkeypatch: pytest.MonkeyPatch,
+    refusal_code: str,
 ) -> None:
     import maxfolio.deposit_investments as service
 
@@ -2454,6 +3115,7 @@ def test_policy_update_reassesses_windowless_batches_with_new_templates(
             policy_version=1,
             calendar_id="SYNTH_EXCHANGE_V1",
             policy_snapshot={"consolidation_template_id": "cons-old"},
+            last_refusal_codes=[refusal_code],
         ),
     )
     membership = cast(

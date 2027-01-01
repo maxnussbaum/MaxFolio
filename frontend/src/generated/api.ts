@@ -6939,6 +6939,11 @@ export type ListDepositInvestmentBatchesParams = {
 
 export type GetDepositInvestmentPolicyParams = {
   account_id?: string | null;
+  /**
+   * @minimum 1
+   * @maximum 500
+   */
+  limit?: number;
 };
 
 export type ListExecutionModeAuditEventsParams = {
