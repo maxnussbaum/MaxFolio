@@ -93,18 +93,6 @@ def upgrade() -> None:
         postgresql_where=sa.text("status IN ('scheduled', 'awaiting_reassessment')"),
         sqlite_where=sa.text("status IN ('scheduled', 'awaiting_reassessment')"),
     )
-    op.create_index(
-        "uq_deposit_investment_batch_account_pending_reassessment",
-        "deposit_investment_batches",
-        ["environment", "account_id", "currency"],
-        unique=True,
-        postgresql_where=sa.text(
-            "status = 'awaiting_reassessment' AND scheduled_for IS NULL"
-        ),
-        sqlite_where=sa.text(
-            "status = 'awaiting_reassessment' AND scheduled_for IS NULL"
-        ),
-    )
 
     op.create_table(
         "deposit_investment_batch_deposits",
@@ -244,10 +232,6 @@ def downgrade() -> None:
         table_name="deposit_investment_batch_deposits",
     )
     op.drop_table("deposit_investment_batch_deposits")
-    op.drop_index(
-        "uq_deposit_investment_batch_account_pending_reassessment",
-        table_name="deposit_investment_batches",
-    )
     op.drop_index(
         "uq_deposit_investment_batch_account_window",
         table_name="deposit_investment_batches",

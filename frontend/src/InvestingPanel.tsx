@@ -43,6 +43,18 @@ export function InvestingPanel() {
   const [message, setMessage] = React.useState<string | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const previousAccountId = React.useRef('')
+  const syncedPolicyKey = React.useRef('')
+  const currentAccountId = React.useRef('')
+  const [clockMs, setClockMs] = React.useState<number>(() => Date.now())
+
+  React.useEffect(() => {
+    currentAccountId.current = accountId
+  }, [accountId])
+
+  React.useEffect(() => {
+    const timer = window.setInterval(() => setClockMs(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   const accountsQuery = useListAccounts({ query: { retry: 1 } })
   const consolidationQuery = useListConsolidationRuns({ limit: 200 }, { query: { retry: 1 } })
@@ -58,28 +70,51 @@ export function InvestingPanel() {
   const putPolicy = usePutDepositInvestmentPolicy()
   const cancelBatch = useCancelDepositInvestmentBatch()
 
-  const accounts =
-    accountsQuery.data?.status === 200
-      ? accountsQuery.data.data.filter((item) => item.environment === 'simulated')
-      : []
-  const runs =
-    consolidationQuery.data?.status === 200
-      ? consolidationQuery.data.data.filter(
-          (item) => item.environment === 'simulated' && item.account_id === accountId,
-        )
-      : []
-  const authorizations =
-    authorizationQuery.data?.status === 200
-      ? authorizationQuery.data.data.filter(
-          (item) => item.environment === 'simulated' && item.account_id === accountId,
-        )
-      : []
-  const policy =
-    policyQuery.data?.status === 200
-      ? policyQuery.data.data.find((item) => item.account_id === accountId)
-      : undefined
+  const accounts = React.useMemo(
+    () =>
+      accountsQuery.data?.status === 200
+        ? accountsQuery.data.data.filter((item) => item.environment === 'simulated')
+        : [],
+    [accountsQuery.data],
+  )
+  const runs = React.useMemo(
+    () =>
+      consolidationQuery.data?.status === 200
+        ? consolidationQuery.data.data.filter(
+            (item) => item.environment === 'simulated' && item.account_id === accountId,
+          )
+        : [],
+    [consolidationQuery.data, accountId],
+  )
+  const authorizations = React.useMemo(
+    () =>
+      authorizationQuery.data?.status === 200
+        ? authorizationQuery.data.data.filter(
+            (item) => item.environment === 'simulated' && item.account_id === accountId,
+          )
+        : [],
+    [authorizationQuery.data, accountId],
+  )
+  const policy = React.useMemo(
+    () =>
+      policyQuery.data?.status === 200
+        ? policyQuery.data.data.find((item) => item.account_id === accountId)
+        : undefined,
+    [policyQuery.data, accountId],
+  )
   const batches: DepositInvestmentBatchDTO[] =
     batchesQuery.data?.status === 200 ? batchesQuery.data.data : []
+  const queryError =
+    accountsQuery.isError ||
+    consolidationQuery.isError ||
+    authorizationQuery.isError ||
+    policyQuery.isError ||
+    batchesQuery.isError ||
+    (accountsQuery.data !== undefined && accountsQuery.data.status !== 200) ||
+    (consolidationQuery.data !== undefined && consolidationQuery.data.status !== 200) ||
+    (authorizationQuery.data !== undefined && authorizationQuery.data.status !== 200) ||
+    (policyQuery.data !== undefined && policyQuery.data.status !== 200) ||
+    (batchesQuery.data !== undefined && batchesQuery.data.status !== 200)
 
   React.useEffect(() => {
     if (!accountId && accounts.length > 0) setAccountId(accounts[0]?.account_id ?? '')
@@ -88,30 +123,36 @@ export function InvestingPanel() {
   React.useEffect(() => {
     const accountChanged = previousAccountId.current !== accountId
     previousAccountId.current = accountId
+    if (accountChanged) {
+      setMessage(null)
+      setError(null)
+    }
+    const policyKey =
+      policy && policy.account_id === accountId
+        ? `${accountId}:${String(policy.policy_version)}:${policy.updated_at}`
+        : ''
     if (policy && policy.account_id === accountId) {
-      setConsolidationTemplateId(policy.consolidation_template_id)
-      setAuthorizationTemplateId(policy.authorization_template_id)
-      setCalendarId(policy.calendar_id)
-      setSessionKind(policy.session_kind ?? 'regular')
-      setLeadHours(String((policy.cancellation_lead_seconds ?? 86_400) / 3600))
-      setCancellationEnabled(policy.cancellation_enabled ?? true)
-      setEnabled(policy.enabled ?? true)
+      if (accountChanged || syncedPolicyKey.current !== policyKey) {
+        syncedPolicyKey.current = policyKey
+        setConsolidationTemplateId(policy.consolidation_template_id)
+        setAuthorizationTemplateId(policy.authorization_template_id)
+        setCalendarId(policy.calendar_id)
+        setSessionKind(policy.session_kind ?? 'regular')
+        setLeadHours(String((policy.cancellation_lead_seconds ?? 86_400) / 3600))
+        setCancellationEnabled(policy.cancellation_enabled ?? true)
+        setEnabled(policy.enabled ?? true)
+      }
     } else {
+      syncedPolicyKey.current = ''
       setConsolidationTemplateId((current) =>
         runs.some((item) => item.consolidation_id === current)
           ? current
           : runs[0]?.consolidation_id ?? '',
       )
-      const matchingAuthorization =
-        authorizationQuery.data?.status === 200
-          ? authorizationQuery.data.data.find(
-              (item) => item.environment === 'simulated' && item.account_id === accountId,
-            )?.authorization_id ?? ''
-          : ''
       setAuthorizationTemplateId((current) =>
         authorizations.some((item) => item.authorization_id === current)
           ? current
-          : matchingAuthorization,
+          : authorizations[0]?.authorization_id ?? '',
       )
       if (accountChanged) {
         setCalendarId('SIFMA_US')
@@ -121,18 +162,18 @@ export function InvestingPanel() {
         setEnabled(true)
       }
     }
-  }, [accountId, authorizationQuery.data, authorizations, policy, runs])
+  }, [accountId, authorizations, policy, runs])
 
-  const refresh = async () => {
+  const refresh = async (targetAccountId: string) => {
     await Promise.all([
       queryClient.invalidateQueries({
         queryKey: getGetDepositInvestmentPolicyQueryKey(
-          accountId ? { account_id: accountId } : undefined,
+          targetAccountId ? { account_id: targetAccountId } : undefined,
         ),
       }),
       queryClient.invalidateQueries({
         queryKey: getListDepositInvestmentBatchesQueryKey(
-          accountId ? { account_id: accountId, limit: 200 } : { limit: 200 },
+          targetAccountId ? { account_id: targetAccountId, limit: 200 } : { limit: 200 },
         ),
       }),
     ])
@@ -142,9 +183,15 @@ export function InvestingPanel() {
     event.preventDefault()
     setError(null)
     setMessage(null)
+    const submittedAccountId = accountId
+    const trimmedCalendarId = calendarId.trim()
     const hours = Number(leadHours)
-    if (!accountId || !consolidationTemplateId || !authorizationTemplateId) {
+    if (!submittedAccountId || !consolidationTemplateId || !authorizationTemplateId) {
       setError('Choose an account and both simulated pipeline templates.')
+      return
+    }
+    if (!trimmedCalendarId) {
+      setError('Exchange calendar ID is required.')
       return
     }
     if (!Number.isFinite(hours) || hours < 0 || hours > 168) {
@@ -153,10 +200,10 @@ export function InvestingPanel() {
     }
     const data: DepositInvestmentPolicyInputDTO = {
       environment: 'simulated',
-      account_id: accountId,
+      account_id: submittedAccountId,
       consolidation_template_id: consolidationTemplateId,
       authorization_template_id: authorizationTemplateId,
-      calendar_id: calendarId.trim(),
+      calendar_id: trimmedCalendarId,
       session_kind: sessionKind,
       cancellation_lead_seconds: Math.round(hours * 3600),
       cancellation_enabled: cancellationEnabled,
@@ -164,13 +211,15 @@ export function InvestingPanel() {
     }
     try {
       const response = await putPolicy.mutateAsync({ data })
+      if (currentAccountId.current !== submittedAccountId) return
       if (response.status !== 200) {
         setError(`Policy could not be saved (HTTP ${String(response.status)}).`)
         return
       }
       setMessage(`Saved policy version ${response.data.policy_version}.`)
-      await refresh()
+      await refresh(submittedAccountId)
     } catch (cause) {
+      if (currentAccountId.current !== submittedAccountId) return
       setError(cause instanceof Error ? cause.message : 'Policy could not be saved.')
     }
   }
@@ -178,15 +227,18 @@ export function InvestingPanel() {
   async function cancel(batchId: string) {
     setError(null)
     setMessage(null)
+    const submittedAccountId = accountId
     try {
       const response = await cancelBatch.mutateAsync({ batchId })
+      if (currentAccountId.current !== submittedAccountId) return
       if (response.status !== 200) {
         setError(`Batch could not be cancelled (HTTP ${String(response.status)}).`)
         return
       }
       setMessage(response.data.cancelled ? 'Deposit batch cancelled.' : 'Deposit batch was already cancelled.')
-      await refresh()
+      await refresh(submittedAccountId)
     } catch (cause) {
+      if (currentAccountId.current !== submittedAccountId) return
       setError(cause instanceof Error ? cause.message : 'Batch cancellation failed.')
     }
   }
@@ -199,6 +251,12 @@ export function InvestingPanel() {
           Configure when settled deposit events enter the simulated investing pipeline.
         </p>
       </div>
+
+      {queryError && (
+        <Alert role="alert" variant="danger">
+          Unable to load deposit investment data. Retry or check backend availability.
+        </Alert>
+      )}
 
       <WidgetCard title="Deposit investment policy" description="Each deposit keeps its ledger event identity. The scheduled plan is capped to queued deposits and reassessed with current data.">
         <form className="grid gap-4 md:grid-cols-2" onSubmit={savePolicy}>
@@ -268,7 +326,7 @@ export function InvestingPanel() {
                 {batches.map((batch) => {
                   const canCancel = batch.cancellation_enabled && (
                     (batch.status === 'awaiting_reassessment' && batch.scheduled_for === null) ||
-                    (batch.status === 'scheduled' && batch.cancellation_cutoff !== null && Date.now() < Date.parse(batch.cancellation_cutoff))
+                    (batch.status === 'scheduled' && batch.cancellation_cutoff !== null && clockMs < Date.parse(batch.cancellation_cutoff))
                   )
                   return (
                     <tr key={batch.batch_id} className="border-t border-line align-top">
@@ -290,3 +348,4 @@ export function InvestingPanel() {
     </section>
   )
 }
+

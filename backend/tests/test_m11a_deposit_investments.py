@@ -3843,3 +3843,225 @@ def test_netted_order_keeps_each_sleeve_contribution() -> None:
         ("sleeve-a", "decision-a", "0.4"),
         ("sleeve-b", "decision-b", "0.6"),
     ]
+
+
+def test_two_batches_can_both_await_reassessment_without_unique_conflict() -> None:
+    from maxfolio.deposit_investments import _await_batch_reassessment
+
+    session = _session()
+    now = datetime(2026, 7, 7, 13, 30, tzinfo=UTC)
+    first = DepositInvestmentBatchRecord(
+        batch_id="dib-reassess-1",
+        environment="simulated",
+        account_id="acct-sim-1",
+        currency="USD",
+        calendar_id="SYNTH_EXCHANGE",
+        calendar_hash="a" * 64,
+        policy_version=1,
+        policy_snapshot={
+            "consolidation_template_id": "cons-1",
+            "authorization_template_id": "auth-1",
+            "calendar_id": "SYNTH_EXCHANGE",
+            "session_kind": "regular",
+            "cancellation_lead_seconds": 3600,
+            "cancellation_enabled": True,
+        },
+        queued_amount_str="100.00",
+        scheduled_for=datetime(2026, 7, 8, 13, 30, tzinfo=UTC),
+        cancellation_cutoff=datetime(2026, 7, 8, 12, 30, tzinfo=UTC),
+        status="scheduled",
+        order_graph_id=None,
+        last_refusal_codes=[],
+        created_at=now,
+        updated_at=now,
+    )
+    second = DepositInvestmentBatchRecord(
+        batch_id="dib-reassess-2",
+        environment="simulated",
+        account_id="acct-sim-1",
+        currency="USD",
+        calendar_id="SYNTH_EXCHANGE",
+        calendar_hash="a" * 64,
+        policy_version=1,
+        policy_snapshot=dict(first.policy_snapshot),
+        queued_amount_str="150.00",
+        scheduled_for=datetime(2026, 7, 9, 13, 30, tzinfo=UTC),
+        cancellation_cutoff=datetime(2026, 7, 9, 12, 30, tzinfo=UTC),
+        status="scheduled",
+        order_graph_id=None,
+        last_refusal_codes=[],
+        created_at=now,
+        updated_at=now,
+    )
+    session.add_all([first, second])
+    session.flush()
+
+    res1 = _await_batch_reassessment(
+        session, first, at=now, refusal_codes=["policy_disabled"]
+    )
+    res2 = _await_batch_reassessment(
+        session, second, at=now, refusal_codes=["policy_disabled"]
+    )
+
+    assert res1 == {"status": "awaiting_reassessment", "scheduled_for": None}
+    assert res2 == {"status": "awaiting_reassessment", "scheduled_for": None}
+    assert first.scheduled_for is None
+    assert second.scheduled_for is None
+
+
+def test_reschedule_collision_loop_calendar_exhaustion_awaits_reassessment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from maxfolio import deposit_investments as mod
+    from maxfolio.calendars import CalendarError
+
+    session = _session()
+    now = datetime(2026, 7, 7, 13, 30, tzinfo=UTC)
+    occupied_open = datetime(2026, 7, 8, 13, 30, tzinfo=UTC)
+    batch = DepositInvestmentBatchRecord(
+        batch_id="dib-collision-1",
+        environment="simulated",
+        account_id="acct-sim-1",
+        currency="USD",
+        calendar_id="SYNTH_EXCHANGE",
+        calendar_hash="a" * 64,
+        policy_version=1,
+        policy_snapshot={
+            "consolidation_template_id": "cons-1",
+            "authorization_template_id": "auth-1",
+            "calendar_id": "SYNTH_EXCHANGE",
+            "session_kind": "regular",
+            "cancellation_lead_seconds": 3600,
+            "cancellation_enabled": True,
+        },
+        queued_amount_str="100.00",
+        scheduled_for=occupied_open,
+        cancellation_cutoff=occupied_open - timedelta(hours=1),
+        status="scheduled",
+        order_graph_id=None,
+        last_refusal_codes=[],
+        created_at=now,
+        updated_at=now,
+    )
+    blocker = DepositInvestmentBatchRecord(
+        batch_id="dib-collision-blocker",
+        environment="simulated",
+        account_id="acct-sim-1",
+        currency="USD",
+        calendar_id="SYNTH_EXCHANGE",
+        calendar_hash="a" * 64,
+        policy_version=1,
+        policy_snapshot=dict(batch.policy_snapshot),
+        queued_amount_str="50.00",
+        scheduled_for=occupied_open,
+        cancellation_cutoff=occupied_open - timedelta(hours=1),
+        status="scheduled",
+        order_graph_id=None,
+        last_refusal_codes=[],
+        created_at=now,
+        updated_at=now,
+    )
+    session.add(blocker)
+    session.flush()
+    # Attach batch with a different initial window so uq_deposit_investment_batch_account_window allows both rows.
+    batch.scheduled_for = datetime(2026, 7, 7, 13, 30, tzinfo=UTC)
+    session.add(batch)
+    session.flush()
+
+    calls = 0
+
+    def fake_next_eligible_session(
+        *args: object, **kwargs: object
+    ) -> tuple[datetime, datetime, str]:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return occupied_open, occupied_open - timedelta(hours=1), "b" * 64
+        raise CalendarError("calendar coverage exhausted")
+
+    monkeypatch.setattr(mod, "load_calendar_layers", lambda *args, **kwargs: object())
+    monkeypatch.setattr(mod, "next_eligible_session", fake_next_eligible_session)
+
+    outcome = mod._reschedule_batch(
+        session, batch, at=now, refusal_codes=["order_graph_conflict"]
+    )
+    assert outcome == {"status": "awaiting_reassessment", "scheduled_for": None}
+    assert "calendar_coverage_unavailable" in batch.last_refusal_codes
+    assert "window_already_reserved" in batch.last_refusal_codes
+
+
+def test_reassessed_event_idempotency_key_tracks_previous_event_id(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from maxfolio import deposit_investments as mod
+
+    session = _session()
+    now = datetime(2026, 7, 7, 13, 30, tzinfo=UTC)
+    next_open = datetime(2026, 7, 8, 13, 30, tzinfo=UTC)
+    batch = DepositInvestmentBatchRecord(
+        batch_id="dib-cycle-1",
+        environment="simulated",
+        account_id="acct-sim-1",
+        currency="USD",
+        calendar_id="SYNTH_EXCHANGE",
+        calendar_hash="a" * 64,
+        policy_version=1,
+        policy_snapshot={
+            "consolidation_template_id": "cons-1",
+            "authorization_template_id": "auth-1",
+            "calendar_id": "SYNTH_EXCHANGE",
+            "session_kind": "regular",
+            "cancellation_lead_seconds": 3600,
+            "cancellation_enabled": True,
+        },
+        queued_amount_str="100.00",
+        scheduled_for=next_open,
+        cancellation_cutoff=next_open - timedelta(hours=1),
+        status="scheduled",
+        order_graph_id=None,
+        last_refusal_codes=[],
+        created_at=now,
+        updated_at=now,
+    )
+    session.add(batch)
+    session.flush()
+
+    monkeypatch.setattr(mod, "load_calendar_layers", lambda *args, **kwargs: object())
+    monkeypatch.setattr(
+        mod,
+        "next_eligible_session",
+        lambda *args, **kwargs: (next_open, next_open - timedelta(hours=1), "c" * 64),
+    )
+
+    mod._reschedule_batch(
+        session, batch, at=now, refusal_codes=["order_graph_conflict"]
+    )
+    session.flush()
+    session.expire(batch)
+    # Reloaded SQLite datetimes are naive; retry must remain idempotent.
+    mod._reschedule_batch(
+        session,
+        batch,
+        at=now + timedelta(seconds=30),
+        refusal_codes=["order_graph_conflict"],
+    )
+    mod._await_batch_reassessment(
+        session,
+        batch,
+        at=now + timedelta(minutes=1),
+        refusal_codes=["policy_disabled"],
+    )
+    mod._reschedule_batch(
+        session,
+        batch,
+        at=now + timedelta(minutes=2),
+        refusal_codes=["order_graph_conflict"],
+    )
+
+    reassessed_events = session.scalars(
+        select(DepositInvestmentBatchEventRecord).where(
+            DepositInvestmentBatchEventRecord.batch_id == batch.batch_id,
+            DepositInvestmentBatchEventRecord.event_kind == "reassessed",
+        )
+    ).all()
+    assert len(reassessed_events) == 2

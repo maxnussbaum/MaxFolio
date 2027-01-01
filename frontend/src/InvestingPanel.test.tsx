@@ -159,4 +159,44 @@ describe('InvestingPanel', () => {
 
     expect(screen.getByText('No deposit batches for this account yet.')).toBeTruthy()
   })
+
+  it('preserves user edits to an existing saved policy and submits the updated values', async () => {
+    mocks.save.mockResolvedValue({
+      status: 200,
+      data: { policy_version: 3 },
+    })
+    renderPanel()
+
+    const calendarInput = screen.getByLabelText('Exchange calendar ID') as HTMLInputElement
+    const leadInput = screen.getByLabelText('Cancellation lead (hours)') as HTMLInputElement
+    fireEvent.change(calendarInput, { target: { value: 'SIFMA_US' } })
+    fireEvent.change(leadInput, { target: { value: '12' } })
+
+    expect(calendarInput.value).toBe('SIFMA_US')
+    expect(leadInput.value).toBe('12')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save deposit policy' }))
+
+    await waitFor(() =>
+      expect(mocks.save).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          calendar_id: 'SIFMA_US',
+          cancellation_lead_seconds: 43_200,
+        }),
+      }),
+    )
+  })
+
+  it('rejects a whitespace-only exchange calendar ID', async () => {
+    renderPanel()
+    const calendarInput = screen.getByLabelText('Exchange calendar ID') as HTMLInputElement
+    fireEvent.change(calendarInput, { target: { value: '   ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save deposit policy' }))
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Exchange calendar ID is required.',
+    )
+    expect(mocks.save).not.toHaveBeenCalled()
+  })
 })
+

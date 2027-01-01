@@ -1025,10 +1025,8 @@ class DepositInvestmentWorkflow:
                 wait_for = due_at - workflow.now()
                 if wait_for > timedelta(0):
                     await workflow.sleep(wait_for)
-            elif status in {"scheduled", "awaiting_reassessment"}:
-                await workflow.sleep(timedelta(minutes=5))
             else:
-                return {"batch_id": batch_id, "status": status}
+                await workflow.sleep(timedelta(minutes=5))
             outcome = await workflow.execute_activity(
                 process_deposit_batch_activity,
                 args=[batch_id, _wf_now_rfc3339()],

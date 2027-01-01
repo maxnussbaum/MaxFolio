@@ -4671,19 +4671,6 @@ class DepositInvestmentBatchRecord(Base):
             postgresql_where=text("status IN ('scheduled', 'awaiting_reassessment')"),
             sqlite_where=text("status IN ('scheduled', 'awaiting_reassessment')"),
         ),
-        Index(
-            "uq_deposit_investment_batch_account_pending_reassessment",
-            "environment",
-            "account_id",
-            "currency",
-            unique=True,
-            postgresql_where=text(
-                "status = 'awaiting_reassessment' AND scheduled_for IS NULL"
-            ),
-            sqlite_where=text(
-                "status = 'awaiting_reassessment' AND scheduled_for IS NULL"
-            ),
-        ),
         CheckConstraint(
             "environment = 'simulated'",
             name="ck_deposit_investment_batches_environment",

@@ -132,7 +132,10 @@ def lock_account_cash_balances(
             VirtualSleeveCashRecord.ledger_account_id == account_id,
             VirtualSleeveCashRecord.currency.in_(sorted(currencies)),
         )
-        .order_by(VirtualSleeveCashRecord.sleeve_id)
+        .order_by(
+            VirtualSleeveCashRecord.sleeve_id,
+            VirtualSleeveCashRecord.currency,
+        )
         .with_for_update()
     ).all()
     balances = {

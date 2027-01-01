@@ -189,6 +189,25 @@ def _parse_amount(raw: object, *, field: str) -> Decimal:
     return amount
 
 
+def _fresh_durable_reserves(
+    session: Session, account_id: str, currency: str
+) -> Decimal:
+    rows = session.scalars(
+        select(VirtualSleeveCashRecord).where(
+            VirtualSleeveCashRecord.environment == "simulated",
+            VirtualSleeveCashRecord.ledger_account_id == account_id,
+            VirtualSleeveCashRecord.currency == currency,
+        )
+    ).all()
+    durable_reserves = Decimal("0")
+    for row in rows:
+        sleeve_reserved = _parse_amount(row.reserved_str, field="future cash reserve")
+        if sleeve_reserved < Decimal("0"):
+            raise DepositInvestmentError("future cash reserve is negative")
+        durable_reserves += sleeve_reserved
+    return durable_reserves
+
+
 def _fresh_margin_debt(session: Session, account_id: str, currency: str) -> Decimal:
     rows = session.scalars(
         select(VirtualSleeveCashRecord).where(
@@ -776,7 +795,10 @@ def _enqueue_deposit(
                 DepositInvestmentBatchRecord.scheduled_for.is_(None),
                 DepositInvestmentBatchRecord.status == "awaiting_reassessment",
             )
-            .order_by(DepositInvestmentBatchRecord.created_at)
+            .order_by(
+                DepositInvestmentBatchRecord.created_at,
+                DepositInvestmentBatchRecord.batch_id,
+            )
             .with_for_update()
         )
     if batch is None:
@@ -955,6 +977,10 @@ def upsert_policy(
             .where(
                 VirtualOwnershipEventRecord.environment == "simulated",
                 VirtualOwnershipEventRecord.ledger_account_id == payload.account_id,
+            )
+            .order_by(
+                VirtualOwnershipEventRecord.recorded_at,
+                VirtualOwnershipEventRecord.event_id,
             )
             .execution_options(yield_per=500)
         )
@@ -1300,14 +1326,22 @@ def _reschedule_batch(
         if occupied.scheduled_for is None:
             raise DepositInvestmentError("reserved exchange window is unavailable")
         occupied_open = _utc(occupied.scheduled_for)
-        next_open, next_cutoff, calendar_hash = next_eligible_session(
-            layers,
-            calendar_id=batch.calendar_id,
-            session_kind=cast(SessionKind, snapshot.get("session_kind", "regular")),
-            recorded_at=occupied_open + timedelta(microseconds=1),
-            cancellation_lead_seconds=lead,
-            cancellation_enabled=snapshot.get("cancellation_enabled") is True,
-        )
+        try:
+            next_open, next_cutoff, calendar_hash = next_eligible_session(
+                layers,
+                calendar_id=batch.calendar_id,
+                session_kind=cast(SessionKind, snapshot.get("session_kind", "regular")),
+                recorded_at=occupied_open + timedelta(microseconds=1),
+                cancellation_lead_seconds=lead,
+                cancellation_enabled=snapshot.get("cancellation_enabled") is True,
+            )
+        except (CalendarError, ValueError):
+            return _await_batch_reassessment(
+                session,
+                batch,
+                at=at,
+                refusal_codes=refusal_codes + ["calendar_coverage_unavailable"],
+            )
     else:
         return _await_batch_reassessment(
             session,
@@ -1316,6 +1350,30 @@ def _reschedule_batch(
             refusal_codes=refusal_codes + ["no_unreserved_exchange_window"],
         )
 
+    event_payload: dict[str, object] = {
+        "scheduled_for": _iso(next_open),
+        "refusal_codes": sorted(set(refusal_codes)),
+    }
+    latest_event = session.scalar(
+        select(DepositInvestmentBatchEventRecord)
+        .where(
+            DepositInvestmentBatchEventRecord.environment == "simulated",
+            DepositInvestmentBatchEventRecord.batch_id == batch.batch_id,
+        )
+        .order_by(DepositInvestmentBatchEventRecord.seq.desc())
+        .limit(1)
+    )
+    if (
+        batch.status == "scheduled"
+        and _iso(batch.scheduled_for) == _iso(next_open)
+        and _iso(batch.cancellation_cutoff) == _iso(next_cutoff)
+        and batch.calendar_hash == calendar_hash
+        and batch.last_refusal_codes == refusal_codes
+        and latest_event is not None
+        and latest_event.event_kind == "reassessed"
+        and latest_event.payload == event_payload
+    ):
+        return {"status": batch.status, "scheduled_for": _iso(next_open)}
     batch.status = "scheduled"
     batch.scheduled_for = next_open
     batch.cancellation_cutoff = next_cutoff
@@ -1326,6 +1384,7 @@ def _reschedule_batch(
         {
             "calendar_hash": calendar_hash,
             "policy_version": batch.policy_version,
+            "previous_event_id": latest_event.event_id if latest_event else None,
             "refusal_codes": refusal_codes,
             "scheduled_for": _iso(next_open),
         },
@@ -1337,10 +1396,7 @@ def _reschedule_batch(
         batch,
         kind="reassessed",
         idempotency_key=f"reassessed:{hashlib.sha256(idempotency_material.encode()).hexdigest()[:24]}",
-        payload={
-            "scheduled_for": _iso(next_open),
-            "refusal_codes": sorted(set(refusal_codes)),
-        },
+        payload=event_payload,
         at=at,
     )
     session.flush()
@@ -1692,7 +1748,12 @@ def process_due_batch(
                 )
             except DepositInvestmentError as exc:
                 raise DepositInvestmentTemplateError(str(exc)) from exc
-            sleeve_id = str(sleeve_obj.get("sleeve_id", ""))
+            raw_sleeve_id = sleeve_obj.get("sleeve_id")
+            if not isinstance(raw_sleeve_id, str) or not raw_sleeve_id:
+                raise DepositInvestmentTemplateError(
+                    "consolidation template sleeve_id must be a non-empty string"
+                )
+            sleeve_id = raw_sleeve_id
             if sleeve_obj.get("account_id") != batch.account_id:
                 raise DepositInvestmentTemplateError(
                     "consolidation template spans another account"
@@ -1700,7 +1761,12 @@ def process_due_batch(
             if sleeve_obj.get("currency") != batch.currency:
                 sleeve_obj["deposit_budget"] = "0"
                 continue
-            sleeve_decisions[sleeve_id] = str(sleeve_obj.get("decision_id", ""))
+            raw_decision_id = sleeve_obj.get("decision_id")
+            if not isinstance(raw_decision_id, str) or not raw_decision_id:
+                raise DepositInvestmentTemplateError(
+                    "consolidation template decision_id must be a non-empty string"
+                )
+            sleeve_decisions[sleeve_id] = raw_decision_id
             cash_row = session.get(
                 VirtualSleeveCashRecord,
                 ("simulated", batch.account_id, sleeve_id, batch.currency),
@@ -1803,11 +1869,12 @@ def process_due_batch(
                 )
             except DepositInvestmentError as exc:
                 raise DepositInvestmentTemplateError(str(exc)) from exc
-            instrument_id = str(quote_obj.get("instrument_id", ""))
-            if not instrument_id:
+            raw_instrument_id = quote_obj.get("instrument_id")
+            if not isinstance(raw_instrument_id, str) or not raw_instrument_id:
                 raise DepositInvestmentTemplateError(
                     "consolidation template quote instrument is missing"
                 )
+            instrument_id = raw_instrument_id
             quote = _latest_quote(session, instrument_id, as_of=now)
             if (
                 quote is None
@@ -1889,6 +1956,9 @@ def process_due_batch(
         fresh_margin_debt = _fresh_margin_debt(
             session, batch.account_id, batch.currency
         )
+        durable_reserves = _fresh_durable_reserves(
+            session, batch.account_id, batch.currency
+        )
         original_cash_reserve = _parse_amount(
             raw_buckets.get("cash_reserve", "0"), field="account cash buffer"
         )
@@ -1903,7 +1973,12 @@ def process_due_batch(
         )
         available_graph_cash = max(
             Decimal("0"),
-            settled_cash - open_reserved - original_cash_reserve - future_reserve,
+            settled_cash
+            - open_reserved
+            - original_cash_reserve
+            - future_reserve
+            - durable_reserves
+            - fresh_margin_debt,
         )
         auth_orders = [
             order.model_dump(mode="json") for order in result.selected.netted_orders
@@ -1936,7 +2011,9 @@ def process_due_batch(
                     raw_buckets,
                     settled_cash=settled_cash,
                     open_order_reserved=open_reserved,
-                    cash_reserve=original_cash_reserve + future_reserve,
+                    cash_reserve=original_cash_reserve
+                    + future_reserve
+                    + durable_reserves,
                     margin_debt=fresh_margin_debt,
                     currency=batch.currency,
                 ),
