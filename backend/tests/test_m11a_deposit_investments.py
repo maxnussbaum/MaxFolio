@@ -3846,7 +3846,13 @@ def test_netted_order_keeps_each_sleeve_contribution() -> None:
 
 
 def test_two_batches_can_both_await_reassessment_without_unique_conflict() -> None:
-    from maxfolio.deposit_investments import _await_batch_reassessment
+    from maxfolio import deposit_investments as mod
+
+    await_name = "_await_batch_reassessment"
+    await_reassessment = cast(
+        Callable[..., dict[str, object]],
+        getattr(mod, await_name),
+    )
 
     session = _session()
     now = datetime(2026, 7, 7, 13, 30, tzinfo=UTC)
@@ -3896,10 +3902,8 @@ def test_two_batches_can_both_await_reassessment_without_unique_conflict() -> No
     session.add_all([first, second])
     session.flush()
 
-    res1 = _await_batch_reassessment(
-        session, first, at=now, refusal_codes=["policy_disabled"]
-    )
-    res2 = _await_batch_reassessment(
+    res1 = await_reassessment(session, first, at=now, refusal_codes=["policy_disabled"])
+    res2 = await_reassessment(
         session, second, at=now, refusal_codes=["policy_disabled"]
     )
 
@@ -3914,6 +3918,12 @@ def test_reschedule_collision_loop_calendar_exhaustion_awaits_reassessment(
 ) -> None:
     from maxfolio import deposit_investments as mod
     from maxfolio.calendars import CalendarError
+
+    reschedule_name = "_reschedule_batch"
+    reschedule_batch = cast(
+        Callable[..., dict[str, object]],
+        getattr(mod, reschedule_name),
+    )
 
     session = _session()
     now = datetime(2026, 7, 7, 13, 30, tzinfo=UTC)
@@ -3970,6 +3980,11 @@ def test_reschedule_collision_loop_calendar_exhaustion_awaits_reassessment(
 
     calls = 0
 
+    def fake_load_calendar_layers(
+        *args: object, **kwargs: object
+    ) -> list[CalendarLayerDTO]:
+        return []
+
     def fake_next_eligible_session(
         *args: object, **kwargs: object
     ) -> tuple[datetime, datetime, str]:
@@ -3979,10 +3994,10 @@ def test_reschedule_collision_loop_calendar_exhaustion_awaits_reassessment(
             return occupied_open, occupied_open - timedelta(hours=1), "b" * 64
         raise CalendarError("calendar coverage exhausted")
 
-    monkeypatch.setattr(mod, "load_calendar_layers", lambda *args, **kwargs: object())
+    monkeypatch.setattr(mod, "load_calendar_layers", fake_load_calendar_layers)
     monkeypatch.setattr(mod, "next_eligible_session", fake_next_eligible_session)
 
-    outcome = mod._reschedule_batch(
+    outcome = reschedule_batch(
         session, batch, at=now, refusal_codes=["order_graph_conflict"]
     )
     assert outcome == {"status": "awaiting_reassessment", "scheduled_for": None}
@@ -3994,6 +4009,17 @@ def test_reassessed_event_idempotency_key_tracks_previous_event_id(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from maxfolio import deposit_investments as mod
+
+    reschedule_name = "_reschedule_batch"
+    await_name = "_await_batch_reassessment"
+    reschedule_batch = cast(
+        Callable[..., dict[str, object]],
+        getattr(mod, reschedule_name),
+    )
+    await_reassessment = cast(
+        Callable[..., dict[str, object]],
+        getattr(mod, await_name),
+    )
 
     session = _session()
     now = datetime(2026, 7, 7, 13, 30, tzinfo=UTC)
@@ -4026,32 +4052,36 @@ def test_reassessed_event_idempotency_key_tracks_previous_event_id(
     session.add(batch)
     session.flush()
 
-    monkeypatch.setattr(mod, "load_calendar_layers", lambda *args, **kwargs: object())
-    monkeypatch.setattr(
-        mod,
-        "next_eligible_session",
-        lambda *args, **kwargs: (next_open, next_open - timedelta(hours=1), "c" * 64),
-    )
+    def fake_load_calendar_layers(
+        *args: object, **kwargs: object
+    ) -> list[CalendarLayerDTO]:
+        return []
 
-    mod._reschedule_batch(
-        session, batch, at=now, refusal_codes=["order_graph_conflict"]
-    )
+    def fake_next_eligible_session(
+        *args: object, **kwargs: object
+    ) -> tuple[datetime, datetime, str]:
+        return next_open, next_open - timedelta(hours=1), "c" * 64
+
+    monkeypatch.setattr(mod, "load_calendar_layers", fake_load_calendar_layers)
+    monkeypatch.setattr(mod, "next_eligible_session", fake_next_eligible_session)
+
+    reschedule_batch(session, batch, at=now, refusal_codes=["order_graph_conflict"])
     session.flush()
     session.expire(batch)
     # Reloaded SQLite datetimes are naive; retry must remain idempotent.
-    mod._reschedule_batch(
+    reschedule_batch(
         session,
         batch,
         at=now + timedelta(seconds=30),
         refusal_codes=["order_graph_conflict"],
     )
-    mod._await_batch_reassessment(
+    await_reassessment(
         session,
         batch,
         at=now + timedelta(minutes=1),
         refusal_codes=["policy_disabled"],
     )
-    mod._reschedule_batch(
+    reschedule_batch(
         session,
         batch,
         at=now + timedelta(minutes=2),
