@@ -1820,7 +1820,7 @@ def process_due_batch(
 
         consolidation_request = ConsolidationRequestDTO.model_validate(request_data)
         result = run_intention_consolidation(
-            consolidation_request, session, commit=False
+            consolidation_request, session, commit=False, at=now
         )
         candidates = [result.selected, *result.rejected_candidates]
         deposit_candidate = next(

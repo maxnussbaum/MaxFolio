@@ -229,6 +229,8 @@ async def dispatch_deposit_investment_workflows(
             if not batch_ids:
                 break
             for batch_id in batch_ids:
+                if stop_event.is_set():
+                    break
                 try:
                     await client.start_workflow(
                         DepositInvestmentWorkflow.run,

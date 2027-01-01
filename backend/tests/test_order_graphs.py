@@ -102,7 +102,9 @@ def _seed_auth(session: Session, auth_id: str, *, authorized: bool = True) -> No
     session.commit()
 
 
-def test_account_cash_lock_uses_ordered_for_update_projection_rows() -> None:
+def test_account_cash_lock_uses_ordered_for_update_projection_rows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     class LockedRows:
         def all(self) -> list[object]:
             return [SimpleNamespace(currency="USD", net_balance_str="100.00")]
@@ -118,6 +120,15 @@ def test_account_cash_lock_uses_ordered_for_update_projection_rows() -> None:
             return LockedRows()
 
     session = LockSession()
+    transaction_locks: list[bool] = []
+
+    def record_transaction_lock(_session: Session, *, immediate: bool = False) -> None:
+        assert _session is session
+        transaction_locks.append(immediate)
+
+    monkeypatch.setattr(
+        order_graphs, "ensure_outer_transaction", record_transaction_lock
+    )
     balances = lock_account_cash_balances(
         cast(Session, session),
         environment="simulated",
@@ -126,6 +137,7 @@ def test_account_cash_lock_uses_ordered_for_update_projection_rows() -> None:
     )
 
     assert balances == {"USD": Decimal("100.00")}
+    assert transaction_locks == [True]
     sql = str(
         cast(Select[tuple[CashBalanceProjectionRecord]], session.statements[0]).compile(
             dialect=postgresql.dialect()

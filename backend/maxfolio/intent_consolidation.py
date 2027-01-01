@@ -330,6 +330,7 @@ def run_intention_consolidation(
     session: Session | None = None,
     *,
     commit: bool = True,
+    at: datetime | None = None,
 ) -> ConsolidationResultDTO:
     """Execute deterministic Rust consolidation engine and optionally persist the run.
 
@@ -384,7 +385,7 @@ def run_intention_consolidation(
             plan_hash=result.plan_hash,
             request_payload=engine_payload,
             result_payload=result.model_dump(mode="json"),
-            created_at=datetime.now(UTC),
+            created_at=at if at is not None else datetime.now(UTC),
         )
         try:
             if not commit:

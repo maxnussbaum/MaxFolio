@@ -2329,14 +2329,23 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
             return None
 
     fake_session = FakeSession()
+    transaction_locks: list[bool] = []
+
+    def record_transaction_lock(session: Session, *, immediate: bool = False) -> None:
+        assert session is fake_session
+        transaction_locks.append(immediate)
+
+    monkeypatch.setattr(service, "ensure_outer_transaction", record_transaction_lock)
 
     def run_consolidation(
         request: ConsolidationRequestDTO,
         _session: Session,
         *,
         commit: bool,
+        at: datetime,
     ) -> ConsolidationResultDTO:
         assert commit is False
+        assert at == now
         if processing_error is not None and not isinstance(
             processing_error, OrderGraphConflictError
         ):
@@ -2591,6 +2600,7 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
     outcome = process_due_batch(
         cast(Session, fake_session), batch.batch_id, evaluated_at=now
     )
+    assert transaction_locks == [True]
 
     assert outcome["status"] == expected_status
     assert batch.status == expected_status

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from types import SimpleNamespace
 from typing import cast
@@ -471,6 +472,28 @@ def test_persistence_can_flush_without_releasing_outer_transaction() -> None:
 
     with Session(db_engine) as session:
         assert session.get(IntentionConsolidationRunRecord, "cons_flush_only") is None
+
+
+def test_persisted_consolidation_uses_explicit_created_at() -> None:
+    db_engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(db_engine)
+    dto = _sample_opposing_dto(
+        consolidation_id="cons_explicit_created_at", persist=True
+    )
+    created_at = datetime(2026, 7, 7, 13, 31, tzinfo=UTC)
+
+    with Session(db_engine) as session:
+        run_intention_consolidation(dto, session, commit=False, at=created_at)
+        record = session.get(
+            IntentionConsolidationRunRecord, "cons_explicit_created_at"
+        )
+
+        assert record is not None
+        assert record.created_at.replace(tzinfo=UTC) == created_at
 
 
 def test_failed_noncommitting_persistence_rolls_back_only_its_savepoint() -> None:

@@ -60,6 +60,8 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - Preserve the completed-task snapshot when initiating supervisor shutdown; normal sibling exits must not look unexpected, and pre-shutdown failures must remain primary over later worker or dispatcher cleanup failures.
 - Bound event history for indefinitely waiting Temporal workflows and use Continue-As-New before a long-lived retry loop reaches server history limits.
 - Cross-check operational instructions against policy flags and fail-closed guards for actions in normal and recovery states.
+- In paged dispatch loops, check the shutdown signal before every side-effecting start so a completed page does not keep dispatching after drain begins.
+- Trace explicit evaluation clocks through nested persistence helpers so audit timestamps use the workflow clock across retries.
 - Inspect every result from `gather(..., return_exceptions=True)` during shutdown or cleanup; log secondary failures and propagate an unmasked cleanup failure instead of discarding it.
 - Flag `assert ... is not None` used for type narrowing or control flow in production code; replace with explicit `None` checks raising an appropriate error.
 

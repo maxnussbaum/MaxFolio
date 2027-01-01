@@ -299,6 +299,7 @@ async def test_deposit_dispatcher_recovers_awaiting_calendar_batches(
     from maxfolio import runtime
 
     statements: list[str] = []
+    dispatched: list[str] = []
     stop_event = asyncio.Event()
 
     class FakeSession:
@@ -324,13 +325,20 @@ async def test_deposit_dispatcher_recovers_awaiting_calendar_batches(
                         cast(
                             DepositInvestmentBatchRecord,
                             SimpleNamespace(batch_id="dib-awaiting"),
-                        )
+                        ),
+                        cast(
+                            DepositInvestmentBatchRecord,
+                            SimpleNamespace(batch_id="dib-next"),
+                        ),
                     ]
 
             return ScalarRows()
 
     class FakeClient:
-        async def start_workflow(self, *_args: object, **_kwargs: object) -> None:
+        async def start_workflow(
+            self, _workflow: object, payload: dict[str, str], **_kwargs: object
+        ) -> None:
+            dispatched.append(payload["batch_id"])
             stop_event.set()
 
     monkeypatch.setattr(runtime, "Session", FakeSession)
@@ -341,6 +349,7 @@ async def test_deposit_dispatcher_recovers_awaiting_calendar_batches(
     )
 
     assert "awaiting_reassessment" in statements[0]
+    assert dispatched == ["dib-awaiting"]
 
 
 @pytest.mark.asyncio
