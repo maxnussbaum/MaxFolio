@@ -1,12 +1,11 @@
 import * as React from 'react'
-import type { ColumnDef } from '@tanstack/react-table'
 import {
   computeConfigDiff,
   summarizeConfigDiff,
   type ConfigDiffEntry,
 } from '../../domain/configDiff'
 import type { ConfigSchemaDescriptor, ConfigValues } from '../../domain/configSchema'
-import { Alert, Badge, DataTable, Switch } from '../ui'
+import { Alert, Badge, DataTable, Switch, type DataTableColumnDef } from '../ui'
 
 export interface RevisionDiffViewerProps {
   schema: ConfigSchemaDescriptor
@@ -33,7 +32,7 @@ export function RevisionDiffViewer({
     [entries, onlyChanged],
   )
 
-  const columns = React.useMemo<ColumnDef<ConfigDiffEntry, unknown>[]>(
+  const columns = React.useMemo<DataTableColumnDef<ConfigDiffEntry>[]>(
     () => [
       {
         accessorKey: 'label',

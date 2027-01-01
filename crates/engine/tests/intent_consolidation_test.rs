@@ -139,6 +139,7 @@ fn two_sleeve_opposing_request() -> Result<ConsolidationRequest, String> {
         decision_id: decision("dec_a")?,
         currency: usd()?,
         unreserved_cash: dec("0"),
+        deposit_budget: None,
         reserved_cash: dec("0"),
         positions: BTreeMap::from([(inst("VTI_SYN")?, dec("0")), (inst("BND_SYN")?, dec("10"))]),
         targets: vec![SleeveTargetWeight {
@@ -172,6 +173,7 @@ fn two_sleeve_opposing_request() -> Result<ConsolidationRequest, String> {
         decision_id: decision("dec_b")?,
         currency: usd()?,
         unreserved_cash: dec("0"),
+        deposit_budget: None,
         reserved_cash: dec("0"),
         positions: BTreeMap::from([(inst("VTI_SYN")?, dec("10")), (inst("BND_SYN")?, dec("0"))]),
         targets: vec![SleeveTargetWeight {
@@ -361,6 +363,7 @@ fn cash_only_deposit_allocates_unreserved_cash_without_selling() -> Result<(), S
         decision_id: decision("dec_core")?,
         currency: usd()?,
         unreserved_cash: dec("1000"),
+        deposit_budget: Some(dec("250")),
         reserved_cash: dec("200"),
         positions: BTreeMap::from([(inst("VTI_SYN")?, dec("5")), (inst("BND_SYN")?, dec("5"))]),
         targets: vec![
@@ -386,6 +389,9 @@ fn cash_only_deposit_allocates_unreserved_cash_without_selling() -> Result<(), S
     let res = ok(consolidate_intentions(&req), "consolidation succeeds")?;
     let cash_only = find_cand(&res, CandidateKind::CashOnlyDeposit)?;
 
+    assert_eq!(res.selected_candidate, CandidateKind::CashOnlyDeposit);
+    assert_eq!(res.selected.candidate_kind, CandidateKind::CashOnlyDeposit);
+    assert!(!res.selected.netted_orders.is_empty());
     assert!(cash_only.is_feasible);
     assert!(
         cash_only
@@ -398,11 +404,183 @@ fn cash_only_deposit_allocates_unreserved_cash_without_selling() -> Result<(), S
         .iter()
         .map(|o| o.quantity * o.reference_price)
         .sum();
+    let total_cash_cost = spent + cash_only.estimated_trading_cost;
     assert!(
-        spent <= dec("1000"),
-        "spent {spent} exceeded unreserved cash"
+        total_cash_cost <= dec("250"),
+        "notional plus estimated costs {total_cash_cost} exceeded the queued deposit budget"
     );
     Ok(())
+}
+
+#[test]
+fn cash_only_deposit_budget_preserves_uncapped_sleeve_intents() -> Result<(), String> {
+    let mut req = two_sleeve_opposing_request()?;
+    req.limits.cash_only = true;
+    req.sleeves[0].unreserved_cash = dec("100");
+    req.sleeves[0].deposit_budget = Some(dec("10"));
+    req.sleeves[1].unreserved_cash = dec("100");
+    req.sleeves[1].deposit_budget = None;
+
+    let result = ok(consolidate_intentions(&req), "consolidation succeeds")?;
+    let cash_only = find_cand(&result, CandidateKind::CashOnlyDeposit)?;
+    let uncapped_sleeve_id = sleeve("sleeve_b")?;
+
+    assert!(cash_only.netted_orders.iter().any(|order| {
+        order
+            .contributing_sleeves
+            .iter()
+            .any(|contribution| contribution.sleeve_id == uncapped_sleeve_id)
+    }));
+    Ok(())
+}
+
+#[test]
+fn zero_deposit_budget_emits_no_cash_only_orders() -> Result<(), String> {
+    let mut req = two_sleeve_opposing_request()?;
+    req.limits.cash_only = true;
+    req.sleeves[0].deposit_budget = Some(Decimal::ZERO);
+
+    let res = ok(consolidate_intentions(&req), "consolidation succeeds")?;
+    let cash_only = find_cand(&res, CandidateKind::CashOnlyDeposit)?;
+    assert!(cash_only.netted_orders.is_empty());
+    Ok(())
+}
+
+#[test]
+fn cash_only_deposit_budget_accounts_for_fixed_fee_per_sleeve_order() -> Result<(), String> {
+    let mut req = two_sleeve_opposing_request()?;
+    req.limits.cash_only = true;
+    let vti = inst("VTI_SYN")?;
+    for sleeve in &mut req.sleeves {
+        sleeve.unreserved_cash = dec("50");
+        sleeve.deposit_budget = Some(dec("50"));
+        sleeve.positions = BTreeMap::from([(vti.clone(), dec("0"))]);
+        sleeve.targets = vec![SleeveTargetWeight {
+            instrument_id: vti.clone(),
+            target_weight_bps: 10_000,
+        }];
+        sleeve.tax_lots.clear();
+    }
+    let quote = req
+        .quotes
+        .iter_mut()
+        .find(|quote| quote.instrument_id == vti)
+        .ok_or_else(|| "VTI quote exists".to_string())?;
+    quote.quote_price = dec("49.75");
+    quote.cost_model.half_spread_bps = 0;
+    quote.cost_model.impact_bps_per_pct_adv = 0;
+    quote.cost_model.fixed_fee = dec("0.50");
+
+    let result = ok(consolidate_intentions(&req), "consolidation succeeds")?;
+    let cash_only = find_cand(&result, CandidateKind::CashOnlyDeposit)?;
+    let actual_expanded_spend: Decimal = cash_only
+        .netted_orders
+        .iter()
+        .flat_map(|order| {
+            order
+                .contributing_sleeves
+                .iter()
+                .map(|contribution| contribution.quantity * order.reference_price + dec("0.50"))
+        })
+        .sum();
+
+    assert!(
+        actual_expanded_spend <= dec("100"),
+        "per-sleeve expanded spend {actual_expanded_spend} exceeded the combined deposit budget"
+    );
+    Ok(())
+}
+
+#[test]
+fn cash_only_deposit_budget_does_not_shift_fees_between_sleeves() -> Result<(), String> {
+    let mut req = two_sleeve_opposing_request()?;
+    req.limits.cash_only = true;
+    let vti = inst("VTI_SYN")?;
+    let sleeve_a = sleeve("sleeve_a")?;
+    let sleeve_b = sleeve("sleeve_b")?;
+    req.sleeves[0].unreserved_cash = dec("10");
+    req.sleeves[0].deposit_budget = Some(dec("10"));
+    req.sleeves[0].positions = BTreeMap::from([(vti.clone(), dec("0"))]);
+    req.sleeves[0].targets = vec![SleeveTargetWeight {
+        instrument_id: vti.clone(),
+        target_weight_bps: 10_000,
+    }];
+    req.sleeves[0].tax_lots.clear();
+    req.sleeves[1].unreserved_cash = dec("100");
+    req.sleeves[1].deposit_budget = Some(dec("100"));
+    req.sleeves[1].targets.clear();
+    req.sleeves[1].tax_lots.clear();
+    let quote = req
+        .quotes
+        .iter_mut()
+        .find(|quote| quote.instrument_id == vti)
+        .ok_or_else(|| "VTI quote exists".to_string())?;
+    quote.quote_price = dec("10");
+    quote.cost_model.half_spread_bps = 0;
+    quote.cost_model.impact_bps_per_pct_adv = 0;
+    quote.cost_model.fixed_fee = dec("1");
+
+    let result = ok(consolidate_intentions(&req), "consolidation succeeds")?;
+    let cash_only = find_cand(&result, CandidateKind::CashOnlyDeposit)?;
+    let sleeve_a_spend: Decimal = cash_only
+        .netted_orders
+        .iter()
+        .flat_map(|order| {
+            order
+                .contributing_sleeves
+                .iter()
+                .filter(|contribution| contribution.sleeve_id == sleeve_a)
+                .map(|contribution| contribution.quantity * order.reference_price + dec("1"))
+        })
+        .sum();
+
+    assert!(cash_only.netted_orders.iter().all(|order| {
+        order
+            .contributing_sleeves
+            .iter()
+            .all(|contribution| contribution.sleeve_id != sleeve_b)
+    }));
+    assert!(
+        sleeve_a_spend <= dec("10"),
+        "sleeve A spent {sleeve_a_spend} against its own $10 deposit budget"
+    );
+    Ok(())
+}
+
+#[test]
+fn negative_deposit_budget_is_rejected() -> Result<(), String> {
+    let mut req = two_sleeve_opposing_request()?;
+    req.sleeves[0].deposit_budget = Some(dec("-0.01"));
+
+    let err = match consolidate_intentions(&req) {
+        Err(err) => err,
+        Ok(_) => return Err("negative deposit budget must be rejected".to_string()),
+    };
+    assert!(err.to_string().contains("deposit budget"));
+    Ok(())
+}
+
+proptest! {
+    #[test]
+    fn cash_only_deposit_spend_is_bounded_by_cash_and_deposit(
+        unreserved_cash in 0i64..2_000,
+        deposit_budget in 0i64..2_000,
+    ) {
+        let mut req = two_sleeve_opposing_request().map_err(TestCaseError::fail)?;
+        req.limits.cash_only = true;
+        req.sleeves[0].unreserved_cash = Decimal::from(unreserved_cash);
+        req.sleeves[0].deposit_budget = Some(Decimal::from(deposit_budget));
+
+        let res = consolidate_intentions(&req).map_err(|err| TestCaseError::fail(err.to_string()))?;
+        let cash_only = find_cand(&res, CandidateKind::CashOnlyDeposit)
+            .map_err(TestCaseError::fail)?;
+        let spent: Decimal = cash_only.netted_orders.iter()
+            .map(|order| order.quantity * order.reference_price)
+            .sum();
+        let total_cash_cost = spent + cash_only.estimated_trading_cost;
+        prop_assert!(cash_only.netted_orders.iter().all(|order| order.side == OrderSide::Buy));
+        prop_assert!(total_cash_cost <= Decimal::from(unreserved_cash.min(deposit_budget)));
+    }
 }
 
 #[test]
@@ -417,6 +595,7 @@ fn hard_volatility_limit_rejects_excess_risk_candidate_without_relaxing() -> Res
         decision_id: decision("dec_agg")?,
         currency: usd()?,
         unreserved_cash: dec("0"),
+        deposit_budget: None,
         reserved_cash: dec("0"),
         positions: BTreeMap::from([(inst("BND_SYN")?, dec("10"))]),
         targets: vec![SleeveTargetWeight {
@@ -498,6 +677,7 @@ fn protected_instrument_blocks_selling_that_position() -> Result<(), String> {
         decision_id: decision("dec_prot")?,
         currency: usd()?,
         unreserved_cash: dec("0"),
+        deposit_budget: None,
         reserved_cash: dec("0"),
         positions: BTreeMap::from([(inst("BND_SYN")?, dec("10"))]),
         targets: vec![SleeveTargetWeight {
@@ -562,6 +742,7 @@ fn protected_holding_zero_cash_denies_implicit_borrowing_fail_closed() -> Result
         decision_id: decision("dec_pnc")?,
         currency: usd()?,
         unreserved_cash: dec("0"),
+        deposit_budget: None,
         reserved_cash: dec("0"),
         positions: BTreeMap::from([(inst("BND_SYN")?, dec("10"))]),
         targets: vec![SleeveTargetWeight {
@@ -711,6 +892,7 @@ proptest! {
             decision_id: decision("dec_a").map_err(TestCaseError::fail)?,
             currency: usd().map_err(TestCaseError::fail)?,
             unreserved_cash: Decimal::from(cash_a),
+            deposit_budget: None,
             reserved_cash: dec("0"),
             positions: BTreeMap::from([
                 (inst("VTI_SYN").map_err(TestCaseError::fail)?, Decimal::from(vti_a)),
@@ -736,6 +918,7 @@ proptest! {
             decision_id: decision("dec_b").map_err(TestCaseError::fail)?,
             currency: usd().map_err(TestCaseError::fail)?,
             unreserved_cash: Decimal::from(cash_b),
+            deposit_budget: None,
             reserved_cash: dec("0"),
             positions: BTreeMap::from([
                 (inst("VTI_SYN").map_err(TestCaseError::fail)?, Decimal::from(vti_b)),

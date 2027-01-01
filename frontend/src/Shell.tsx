@@ -8,6 +8,7 @@ import { Button, NativeSelect, Switch, TooltipProvider } from './components/ui'
 import type { Theme } from './domain/preferences'
 import type { CommandItem } from './domain/search'
 import { AccountsPanel } from './AccountsPanel'
+import { InvestingPanel } from './InvestingPanel'
 import { MarketsPanel } from './MarketsPanel'
 import { OperationsPanel } from './OperationsPanel'
 import { OverviewPanel } from './OverviewPanel'
@@ -30,7 +31,7 @@ const modules = [
   'Settings',
 ] as const
 
-type ActiveView = 'home' | 'portfolio' | 'accounts' | 'markets' | 'operations' | 'settings'
+type ActiveView = 'home' | 'portfolio' | 'accounts' | 'investing' | 'markets' | 'operations' | 'settings'
 
 function ShellInner({ status }: { status: string }) {
   const { prefs, setTheme, setDensity, togglePrivacyMask, resetPreferences } = usePreferences()
@@ -53,6 +54,7 @@ function ShellInner({ status }: { status: string }) {
       { id: 'nav-overview', label: 'Go to Overview', group: 'Navigation', keywords: ['home', 'summary', 'fixtures'], disabled: false },
       { id: 'nav-portfolio', label: 'Go to Portfolio', group: 'Navigation', keywords: ['allocation', 'templates', 'three-fund', 'roles'], disabled: false },
       { id: 'nav-accounts', label: 'Go to Accounts', group: 'Navigation', keywords: ['onboarding', 'import', 'readonly', 'owners'], disabled: false },
+      { id: 'nav-investing', label: 'Go to Investing', group: 'Navigation', keywords: ['deposits', 'cash', 'scheduled runs'], disabled: false },
       { id: 'nav-markets', label: 'Go to Markets', group: 'Navigation', keywords: ['prices', 'holdings', 'macro'], disabled: false },
       { id: 'nav-operations', label: 'Go to Operations', group: 'Navigation', keywords: ['incidents', 'diagnostics', 'stop'], disabled: false },
       { id: 'nav-settings', label: 'Go to Settings', group: 'Navigation', keywords: ['security', 'auth', 'lockdown', 'sessions', 'vault'], disabled: false },
@@ -96,6 +98,9 @@ function ShellInner({ status }: { status: string }) {
           break
         case 'nav-accounts':
           setActiveView('accounts')
+          break
+        case 'nav-investing':
+          setActiveView('investing')
           break
         case 'nav-markets':
           setActiveView('markets')
@@ -141,6 +146,8 @@ function ShellInner({ status }: { status: string }) {
         ? 'Portfolio'
         : activeView === 'accounts'
           ? 'Accounts'
+            : activeView === 'investing'
+              ? 'Investing'
           : activeView === 'markets'
             ? 'Markets'
             : activeView === 'settings'
@@ -173,17 +180,20 @@ function ShellInner({ status }: { status: string }) {
             const isOverview = name === 'Overview'
             const isPortfolio = name === 'Portfolio'
             const isAccounts = name === 'Accounts'
+            const isInvesting = name === 'Investing'
             const isOps = name === 'Operations'
             const isMarkets = name === 'Markets'
             const isSettings = name === 'Settings'
             const enabled =
-              isOverview || isPortfolio || isAccounts || isOps || isMarkets || isSettings
+              isOverview || isPortfolio || isAccounts || isInvesting || isOps || isMarkets || isSettings
             const targetView: ActiveView = isOps
               ? 'operations'
               : isPortfolio
                 ? 'portfolio'
                 : isAccounts
                   ? 'accounts'
+                : isInvesting
+                  ? 'investing'
                   : isMarkets
                     ? 'markets'
                     : isSettings
@@ -265,6 +275,8 @@ function ShellInner({ status }: { status: string }) {
           <PortfolioPanel />
         ) : activeView === 'accounts' ? (
           <AccountsPanel />
+        ) : activeView === 'investing' ? (
+          <InvestingPanel />
         ) : activeView === 'markets' ? (
           <MarketsPanel />
         ) : activeView === 'settings' ? (

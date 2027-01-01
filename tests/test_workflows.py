@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Final
+from types import SimpleNamespace
+from typing import Final, cast
 
 import pytest
+from maxfolio.db import DepositInvestmentBatchRecord
 from maxfolio.degradation import (
     CheckpointDTO,
     CheckpointLookupInputDTO,
@@ -42,11 +46,14 @@ from maxfolio.scheduler import (
 )
 from maxfolio.workflow import (
     CheckpointableResilientWorkflow,
+    DepositInvestmentWorkflow,
     RecoverableExecutionWorkflow,
     ScheduledPolicyWorkflow,
 )
+from sqlalchemy.sql import Select
 from temporalio import activity
-from temporalio.client import WorkflowHistory
+from temporalio.api.enums.v1 import EventType
+from temporalio.client import Client, WorkflowHistory
 from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.exceptions import ApplicationError
 from temporalio.testing import WorkflowEnvironment
@@ -58,6 +65,494 @@ FIXTURE_PATH: Final[Path] = (
 SCHEDULE_FIXTURE_PATH: Final[Path] = (
     Path(__file__).resolve().parent / "fixtures" / "scheduled_work_history.json"
 )
+
+
+def test_process_deposit_batch_activity_uses_explicit_evaluation_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from maxfolio import activities as activities_mod
+    from sqlalchemy.engine import Engine
+    from sqlalchemy.orm import Session as SQLAlchemySession
+
+    class FakeSession:
+        def __enter__(self) -> FakeSession:
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+        def commit(self) -> None:
+            return None
+
+        def rollback(self) -> None:
+            return None
+
+    fake_session = FakeSession()
+    engine = cast(Engine, object())
+    monkeypatch.setattr(activities_mod, "engine", lambda: engine)
+
+    def make_session(_engine: Engine) -> SQLAlchemySession:
+        return cast(SQLAlchemySession, fake_session)
+
+    monkeypatch.setattr(activities_mod, "Session", make_session)
+    observed: list[datetime] = []
+
+    def process_batch(
+        _session: SQLAlchemySession, batch_id: str, *, evaluated_at: datetime
+    ) -> dict[str, object]:
+        assert batch_id == "dib-explicit-time"
+        observed.append(evaluated_at)
+        return {"status": "graph_created", "scheduled_for": None}
+
+    monkeypatch.setattr(activities_mod, "process_due_batch", process_batch)
+
+    outcome = activities_mod.process_deposit_batch_activity(
+        "dib-explicit-time", "2026-07-07T13:31:00Z"
+    )
+
+    assert outcome == {"status": "graph_created", "scheduled_for": None}
+    assert observed == [datetime(2026, 7, 7, 13, 31, tzinfo=UTC)]
+
+
+@pytest.mark.asyncio
+async def test_deposit_investment_workflow_waits_and_observes_cancellation() -> None:
+    calls: list[str] = []
+    evaluation_times: list[str] = []
+    scheduled_for = (datetime.now(UTC) + timedelta(seconds=10)).isoformat()
+
+    @activity.defn(name="get_deposit_batch_schedule_activity")
+    async def get_schedule(batch_id: str) -> dict[str, object]:
+        calls.append(f"schedule:{batch_id}")
+        return {"status": "scheduled", "scheduled_for": scheduled_for}
+
+    @activity.defn(name="process_deposit_batch_activity")
+    async def process_batch(batch_id: str, evaluated_at: str) -> dict[str, object]:
+        calls.append(f"process:{batch_id}")
+        evaluation_times.append(evaluated_at)
+        return {"status": "graph_created", "scheduled_for": None}
+
+    @activity.defn(name="get_deposit_batch_schedule_activity")
+    async def get_cancelled_schedule(batch_id: str) -> dict[str, object]:
+        calls.append(f"cancelled:{batch_id}")
+        return {"status": "cancelled", "scheduled_for": scheduled_for}
+
+    async with await WorkflowEnvironment.start_time_skipping(
+        data_converter=pydantic_data_converter
+    ) as env:
+        async with Worker(
+            env.client,
+            task_queue="m11a-deposit-test",
+            workflows=[DepositInvestmentWorkflow],
+            activities=[get_schedule, process_batch],
+        ):
+            outcome = await env.client.execute_workflow(
+                DepositInvestmentWorkflow.run,
+                {"batch_id": "dib-test"},
+                id="deposit-workflow-test",
+                task_queue="m11a-deposit-test",
+            )
+        async with Worker(
+            env.client,
+            task_queue="m11a-cancel-test",
+            workflows=[DepositInvestmentWorkflow],
+            activities=[get_cancelled_schedule, process_batch],
+        ):
+            cancelled = await env.client.execute_workflow(
+                DepositInvestmentWorkflow.run,
+                {"batch_id": "dib-cancelled"},
+                id="deposit-cancel-workflow-test",
+                task_queue="m11a-cancel-test",
+            )
+
+    assert outcome == {"batch_id": "dib-test", "status": "graph_created"}
+    assert cancelled == {"batch_id": "dib-cancelled", "status": "cancelled"}
+    assert calls.count("process:dib-test") == 1
+    assert len(evaluation_times) == 1
+    assert evaluation_times[0].endswith("Z")
+    assert "process:dib-cancelled" not in calls
+
+
+@pytest.mark.asyncio
+async def test_deposit_investment_workflow_retries_awaiting_calendar_batches() -> None:
+    processed: list[str] = []
+
+    @activity.defn(name="get_deposit_batch_schedule_activity")
+    async def get_awaiting_schedule(batch_id: str) -> dict[str, object]:
+        return {"status": "awaiting_reassessment", "scheduled_for": None}
+
+    @activity.defn(name="process_deposit_batch_activity")
+    async def reassess_batch(batch_id: str, _evaluated_at: str) -> dict[str, object]:
+        processed.append(batch_id)
+        return {"status": "graph_created", "scheduled_for": None}
+
+    async with await WorkflowEnvironment.start_time_skipping(
+        data_converter=pydantic_data_converter
+    ) as env:
+        async with Worker(
+            env.client,
+            task_queue="m11a-awaiting-test",
+            workflows=[DepositInvestmentWorkflow],
+            activities=[get_awaiting_schedule, reassess_batch],
+        ):
+            outcome = await env.client.execute_workflow(
+                DepositInvestmentWorkflow.run,
+                {"batch_id": "dib-awaiting"},
+                id="deposit-awaiting-workflow-test",
+                task_queue="m11a-awaiting-test",
+            )
+
+    assert outcome == {"batch_id": "dib-awaiting", "status": "graph_created"}
+    assert processed == ["dib-awaiting"]
+
+
+@pytest.mark.asyncio
+async def test_deposit_investment_workflow_rolls_over_long_reassessment_history() -> (
+    None
+):
+    schedule_calls = 0
+
+    @activity.defn(name="get_deposit_batch_schedule_activity")
+    async def get_awaiting_then_completed_schedule(
+        _batch_id: str,
+    ) -> dict[str, object]:
+        nonlocal schedule_calls
+        schedule_calls += 1
+        if schedule_calls <= 120:
+            return {"status": "awaiting_reassessment", "scheduled_for": None}
+        return {"status": "graph_created", "scheduled_for": None}
+
+    @activity.defn(name="process_deposit_batch_activity")
+    async def keep_waiting(_batch_id: str, _evaluated_at: str) -> dict[str, object]:
+        return {"status": "awaiting_reassessment", "scheduled_for": None}
+
+    async with await WorkflowEnvironment.start_time_skipping(
+        data_converter=pydantic_data_converter
+    ) as env:
+        async with Worker(
+            env.client,
+            task_queue="m11a-history-rollover-test",
+            workflows=[DepositInvestmentWorkflow],
+            activities=[get_awaiting_then_completed_schedule, keep_waiting],
+        ):
+            handle = await env.client.start_workflow(
+                DepositInvestmentWorkflow.run,
+                {"batch_id": "dib-history-rollover"},
+                id="deposit-history-rollover-workflow-test",
+                task_queue="m11a-history-rollover-test",
+            )
+            first_run_id = handle.result_run_id
+            assert first_run_id is not None
+            outcome = await handle.result()
+            history = await env.client.get_workflow_handle(
+                handle.id, run_id=first_run_id
+            ).fetch_history()
+
+    assert outcome == {"batch_id": "dib-history-rollover", "status": "graph_created"}
+    assert any(
+        event.event_type == EventType.EVENT_TYPE_WORKFLOW_EXECUTION_CONTINUED_AS_NEW
+        for event in history.events
+    )
+
+
+@pytest.mark.asyncio
+async def test_deposit_investment_workflow_reassesses_scheduled_batch_without_window() -> (
+    None
+):
+    processed: list[str] = []
+
+    @activity.defn(name="get_deposit_batch_schedule_activity")
+    async def get_missing_window(batch_id: str) -> dict[str, object]:
+        return {"status": "scheduled", "scheduled_for": None}
+
+    @activity.defn(name="process_deposit_batch_activity")
+    async def reassess(batch_id: str, _evaluated_at: str) -> dict[str, object]:
+        processed.append(batch_id)
+        return {"status": "graph_created", "scheduled_for": None}
+
+    async with await WorkflowEnvironment.start_time_skipping(
+        data_converter=pydantic_data_converter
+    ) as env:
+        async with Worker(
+            env.client,
+            task_queue="m11a-scheduled-missing-window-test",
+            workflows=[DepositInvestmentWorkflow],
+            activities=[get_missing_window, reassess],
+        ):
+            outcome = await env.client.execute_workflow(
+                DepositInvestmentWorkflow.run,
+                {"batch_id": "dib-scheduled-missing-window"},
+                id="deposit-scheduled-missing-window-workflow-test",
+                task_queue="m11a-scheduled-missing-window-test",
+            )
+
+    assert outcome == {
+        "batch_id": "dib-scheduled-missing-window",
+        "status": "graph_created",
+    }
+    assert processed == ["dib-scheduled-missing-window"]
+
+
+@pytest.mark.asyncio
+async def test_deposit_dispatcher_recovers_awaiting_calendar_batches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from maxfolio import runtime
+
+    statements: list[str] = []
+    dispatched: list[str] = []
+    stop_event = asyncio.Event()
+
+    class FakeSession:
+        def __init__(self, _engine: object) -> None:
+            return None
+
+        def __enter__(self) -> FakeSession:
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+        def scalars(
+            self, statement: Select[tuple[DepositInvestmentBatchRecord]]
+        ) -> object:
+            statements.append(
+                str(statement.compile(compile_kwargs={"literal_binds": True}))
+            )
+
+            class ScalarRows:
+                def all(self) -> list[DepositInvestmentBatchRecord]:
+                    return [
+                        cast(
+                            DepositInvestmentBatchRecord,
+                            SimpleNamespace(batch_id="dib-awaiting"),
+                        ),
+                        cast(
+                            DepositInvestmentBatchRecord,
+                            SimpleNamespace(batch_id="dib-next"),
+                        ),
+                    ]
+
+            return ScalarRows()
+
+    class FakeClient:
+        async def start_workflow(
+            self, _workflow: object, payload: dict[str, str], **_kwargs: object
+        ) -> None:
+            dispatched.append(payload["batch_id"])
+            stop_event.set()
+
+    monkeypatch.setattr(runtime, "Session", FakeSession)
+    monkeypatch.setattr(runtime, "engine", lambda: object())
+
+    await runtime.dispatch_deposit_investment_workflows(
+        cast(Client, FakeClient()), stop_event
+    )
+
+    assert "awaiting_reassessment" in statements[0]
+    assert dispatched == ["dib-awaiting"]
+
+
+@pytest.mark.asyncio
+async def test_deposit_dispatcher_pages_past_first_500_active_batches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from maxfolio import runtime
+
+    statements: list[str] = []
+    dispatched: list[str] = []
+    stop_event = asyncio.Event()
+    pages = [
+        [f"dib-{index:04}" for index in range(500)],
+        ["dib-0500", "dib-0501"],
+        [],
+    ]
+    query_count = 0
+
+    class FakeSession:
+        def __init__(self, _engine: object) -> None:
+            return None
+
+        def __enter__(self) -> FakeSession:
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+        def scalars(
+            self, statement: Select[tuple[DepositInvestmentBatchRecord]]
+        ) -> object:
+            nonlocal query_count
+            statements.append(
+                str(statement.compile(compile_kwargs={"literal_binds": True}))
+            )
+            ids = pages[query_count]
+            query_count += 1
+
+            class ScalarRows:
+                def all(self) -> list[DepositInvestmentBatchRecord]:
+                    return [
+                        cast(
+                            DepositInvestmentBatchRecord,
+                            SimpleNamespace(batch_id=batch_id),
+                        )
+                        for batch_id in ids
+                    ]
+
+            return ScalarRows()
+
+    class FakeClient:
+        async def start_workflow(
+            self, _workflow: object, args: object, **_kwargs: object
+        ) -> None:
+            assert isinstance(args, dict)
+            payload = cast(dict[str, object], args)
+            dispatched.append(str(payload["batch_id"]))
+            if len(dispatched) == 502:
+                stop_event.set()
+
+    monkeypatch.setattr(runtime, "Session", FakeSession)
+    monkeypatch.setattr(runtime, "engine", lambda: object())
+
+    await runtime.dispatch_deposit_investment_workflows(
+        cast(Client, FakeClient()), stop_event
+    )
+
+    assert len(dispatched) == 502
+    assert len(set(dispatched)) == 502
+    assert len(statements) == 2
+    assert "LIMIT 500" in statements[0]
+    assert "deposit_investment_batches.batch_id > 'dib-0499'" in statements[1]
+
+
+@pytest.mark.parametrize(
+    (
+        "fail_dispatcher",
+        "fail_dispatcher_during_shutdown",
+        "fail_worker",
+        "worker_returns_normally",
+        "fail_during_shutdown",
+        "fail_shutdown",
+        "stop_before_return",
+        "fail_shutdown_sibling",
+    ),
+    [
+        (True, False, False, False, False, False, False, False),
+        (False, False, False, False, False, False, False, False),
+        (False, False, True, False, False, False, False, False),
+        (True, False, False, False, False, False, True, False),
+        (False, False, False, False, False, False, True, False),
+        (True, False, True, False, False, False, False, False),
+        (False, False, False, True, False, False, False, False),
+        (False, False, False, False, True, False, False, False),
+        (False, False, False, False, False, True, True, False),
+        (False, False, True, False, False, False, False, True),
+        (False, True, True, False, False, False, False, False),
+    ],
+)
+@pytest.mark.asyncio
+async def test_runtime_propagates_supervised_task_failures(
+    monkeypatch: pytest.MonkeyPatch,
+    fail_dispatcher: bool,
+    fail_dispatcher_during_shutdown: bool,
+    fail_worker: bool,
+    worker_returns_normally: bool,
+    fail_during_shutdown: bool,
+    fail_shutdown: bool,
+    stop_before_return: bool,
+    fail_shutdown_sibling: bool,
+) -> None:
+    from maxfolio import runtime
+
+    worker_count = 0
+    dispatcher_shutdown_signal = asyncio.Event()
+    shutdown_after_completion: list[int] = []
+
+    async def fake_connect() -> object:
+        return object()
+
+    class FakeWorker:
+        def __init__(self, *_args: object, **_kwargs: object) -> None:
+            nonlocal worker_count
+            self.worker_index = worker_count
+            worker_count += 1
+            self.stopping = asyncio.Event()
+            self.shutdown_release = asyncio.Event()
+            self.run_finished = False
+
+        async def run(self) -> None:
+            try:
+                if fail_worker and self.worker_index == 4:
+                    raise RuntimeError("synthetic worker failure")
+                if worker_returns_normally:
+                    return
+                if fail_during_shutdown:
+                    await self.shutdown_release.wait()
+                    raise RuntimeError("synthetic worker shutdown failure")
+                if fail_shutdown_sibling and self.worker_index == 0:
+                    await self.shutdown_release.wait()
+                    raise RuntimeError("synthetic worker shutdown failure")
+                await self.stopping.wait()
+            finally:
+                self.run_finished = True
+
+        async def shutdown(self) -> None:
+            if self.run_finished:
+                shutdown_after_completion.append(self.worker_index)
+            self.stopping.set()
+            if fail_dispatcher_during_shutdown:
+                dispatcher_shutdown_signal.set()
+                await asyncio.sleep(0)
+            if fail_during_shutdown:
+                self.shutdown_release.set()
+                await asyncio.sleep(0)
+            if fail_shutdown_sibling and self.worker_index == 0:
+                self.shutdown_release.set()
+            if fail_shutdown:
+                raise RuntimeError("synthetic worker shutdown failure")
+
+    async def dispatch(_client: object, _stop_event: asyncio.Event) -> None:
+        if fail_dispatcher_during_shutdown:
+            await dispatcher_shutdown_signal.wait()
+            raise RuntimeError("synthetic deposit dispatcher shutdown failure")
+        if fail_during_shutdown:
+            _stop_event.set()
+            return
+        if fail_worker and not fail_dispatcher:
+            await _stop_event.wait()
+            return
+        if worker_returns_normally:
+            await _stop_event.wait()
+        if stop_before_return:
+            _stop_event.set()
+        if fail_dispatcher:
+            raise RuntimeError("synthetic deposit dispatcher failure")
+
+    monkeypatch.setattr(runtime, "connect", fake_connect)
+    monkeypatch.setattr(runtime, "Worker", FakeWorker)
+    monkeypatch.setattr(runtime, "dispatch_deposit_investment_workflows", dispatch)
+
+    expected = None
+    if fail_dispatcher:
+        expected = "synthetic deposit dispatcher failure"
+    elif fail_worker:
+        expected = "synthetic worker failure"
+    elif fail_during_shutdown:
+        expected = "synthetic worker shutdown failure"
+    elif fail_shutdown:
+        expected = "synthetic worker shutdown failure"
+    elif fail_shutdown_sibling:
+        expected = "synthetic worker failure"
+    elif worker_returns_normally:
+        expected = "worker exited unexpectedly"
+    elif not stop_before_return:
+        expected = "dispatcher exited unexpectedly"
+    if expected is None:
+        await runtime.serve()
+    else:
+        with pytest.raises(RuntimeError, match=expected):
+            await runtime.serve()
+
+    assert shutdown_after_completion == []
 
 
 def _sample_input(

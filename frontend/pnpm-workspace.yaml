@@ -3,3 +3,4 @@ allowBuilds:
   "@scarf/scarf": false
 overrides:
   minimatch: ">=11.0.8"
+  js-yaml: 4.3.3

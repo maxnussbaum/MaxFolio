@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
+from types import SimpleNamespace
+from typing import cast
 
 import maxfolio_native
 import pytest
@@ -11,7 +14,7 @@ from fastapi.testclient import TestClient
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from maxfolio import api as api_module
-from maxfolio.db import Base
+from maxfolio.db import Base, IntentionConsolidationRunRecord
 from maxfolio.intent_consolidation import (
     AssetRiskProfileDTO,
     ConsolidationError,
@@ -33,6 +36,8 @@ from maxfolio.intent_consolidation import (
 )
 from pydantic import TypeAdapter
 from sqlalchemy import create_engine
+from sqlalchemy.engine import Engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -360,6 +365,34 @@ def test_invalid_specific_lot_raises_consolidation_error() -> None:
         run_intention_consolidation(dto)
 
 
+def test_deposit_budget_selects_cash_only_plan_and_caps_selected_spend() -> None:
+    base = _sample_opposing_dto()
+    dto = base.model_copy(
+        update={
+            "limits": base.limits.model_copy(update={"cash_only": True}),
+            "sleeves": [
+                base.sleeves[0].model_copy(
+                    update={"unreserved_cash": "1000", "deposit_budget": "100"}
+                ),
+                base.sleeves[1].model_copy(update={"deposit_budget": "0"}),
+            ],
+        }
+    )
+
+    result = run_intention_consolidation(dto)
+
+    assert result.selected_candidate == "cash_only_deposit"
+    assert result.selected.netted_orders
+    selected_spend = sum(
+        (
+            Decimal(order.quantity) * Decimal(order.reference_price)
+            for order in result.selected.netted_orders
+        ),
+        Decimal("0"),
+    ) + Decimal(result.selected.estimated_trading_cost)
+    assert selected_spend <= Decimal("100")
+
+
 def test_persistence_and_fastapi_round_trip(monkeypatch: pytest.MonkeyPatch) -> None:
     db_engine = create_engine(
         "sqlite://",
@@ -416,6 +449,110 @@ def test_persistence_and_fastapi_round_trip(monkeypatch: pytest.MonkeyPatch) -> 
         "/api/v1/intentions/consolidate", json=mutated.model_dump(mode="json")
     )
     assert conflict_resp.status_code == 409
+
+
+def test_persistence_can_flush_without_releasing_outer_transaction() -> None:
+    db_engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(db_engine)
+    dto = _sample_opposing_dto(consolidation_id="cons_flush_only", persist=True)
+
+    with Session(db_engine) as session:
+        result = run_intention_consolidation(dto, session, commit=False)
+
+        assert session.in_transaction()
+        assert (
+            session.get(IntentionConsolidationRunRecord, "cons_flush_only") is not None
+        )
+        assert result.consolidation_id == "cons_flush_only"
+        session.rollback()
+
+    with Session(db_engine) as session:
+        assert session.get(IntentionConsolidationRunRecord, "cons_flush_only") is None
+
+
+def test_persisted_consolidation_uses_explicit_created_at() -> None:
+    db_engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(db_engine)
+    dto = _sample_opposing_dto(
+        consolidation_id="cons_explicit_created_at", persist=True
+    )
+    created_at = datetime(2026, 7, 7, 13, 31, tzinfo=UTC)
+
+    with Session(db_engine) as session:
+        run_intention_consolidation(dto, session, commit=False, at=created_at)
+        record = session.get(
+            IntentionConsolidationRunRecord, "cons_explicit_created_at"
+        )
+
+        assert record is not None
+        assert record.created_at.replace(tzinfo=UTC) == created_at
+
+
+def test_failed_noncommitting_persistence_rolls_back_only_its_savepoint() -> None:
+    dto = _sample_opposing_dto(consolidation_id="cons_flush_conflict", persist=True)
+
+    class FakeNestedTransaction:
+        def __init__(self, session: FakeConflictSession) -> None:
+            self.session = session
+
+        def __enter__(self) -> FakeNestedTransaction:
+            self.session.nested = True
+            return self
+
+        def __exit__(self, exc_type: object, _exc: object, _tb: object) -> bool:
+            if exc_type is not None:
+                self.session.outer_failed = False
+            self.session.nested = False
+            return False
+
+    class FakeConflictSession:
+        nested: bool
+        outer_failed: bool
+        rollback_count: int
+
+        def __init__(self) -> None:
+            self.nested = False
+            self.outer_failed = False
+            self.rollback_count = 0
+
+        def get(self, _model: type[IntentionConsolidationRunRecord], _key: str) -> None:
+            return None
+
+        def get_bind(self) -> Engine:
+            return cast(
+                Engine,
+                SimpleNamespace(dialect=SimpleNamespace(name="postgresql")),
+            )
+
+        def begin_nested(self) -> FakeNestedTransaction:
+            return FakeNestedTransaction(self)
+
+        def add(self, _record: IntentionConsolidationRunRecord) -> None:
+            return None
+
+        def flush(self) -> None:
+            self.outer_failed = True
+            raise IntegrityError("insert", {}, RuntimeError("duplicate key"))
+
+        def rollback(self) -> None:
+            self.rollback_count += 1
+            self.outer_failed = False
+
+    session = FakeConflictSession()
+    with pytest.raises(ConsolidationError, match="caller transaction"):
+        run_intention_consolidation(dto, session=cast(Session, session), commit=False)
+
+    assert session.nested is False
+    assert session.outer_failed is False
+    assert session.rollback_count == 0
 
 
 def test_lot_method_dto_rejects_mismatched_lot_ids() -> None:

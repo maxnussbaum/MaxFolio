@@ -24,6 +24,7 @@ from .db import (
 )
 from .ledger import LedgerEnvironment, RoundingMode
 from .projections import LotSelectionMethod
+from .sql_transactions import ensure_outer_transaction
 
 ResidualDistributionMode = Literal[
     "largest_remainder", "last_sleeve", "residual_bucket"
@@ -425,6 +426,12 @@ def append_virtual_ownership_event(
     effective_dt = _parse_rfc3339(req.effective_at)
     recorded_dt = _parse_rfc3339(req.recorded_at)
 
+    def _queue_if_enabled(db: Session, row: VirtualOwnershipEventRecord) -> None:
+        # Deposit batching is part of the same transaction as the immutable source event.
+        from .deposit_investments import enqueue_recorded_deposit
+
+        enqueue_recorded_deposit(db, row)
+
     def _run(db: Session) -> VirtualOwnershipEventResponse:
         existing_by_id = db.get(
             VirtualOwnershipEventRecord, (req.environment, req.event_id)
@@ -438,6 +445,7 @@ def append_virtual_ownership_event(
                     f"virtual ownership event {req.event_id} already exists with different content or idempotency_key"
                 )
             rebuilt = _replay_and_replace_projections(db, req.environment, req.policy)
+            _queue_if_enabled(db, existing_by_id)
             return VirtualOwnershipEventResponse(
                 event_id=existing_by_id.event_id,
                 environment=req.environment,
@@ -469,6 +477,7 @@ def append_virtual_ownership_event(
                     f"idempotency_key {req.idempotency_key} already used with different content"
                 )
             rebuilt = _replay_and_replace_projections(db, req.environment, req.policy)
+            _queue_if_enabled(db, existing_by_key)
             return VirtualOwnershipEventResponse(
                 event_id=existing_by_key.event_id,
                 environment=req.environment,
@@ -499,6 +508,7 @@ def append_virtual_ownership_event(
             event_json=event_dict,
         )
         try:
+            ensure_outer_transaction(db)
             with db.begin_nested():
                 db.add(record)
                 db.flush()
@@ -526,6 +536,7 @@ def append_virtual_ownership_event(
                 rebuilt = _replay_and_replace_projections(
                     db, req.environment, req.policy
                 )
+                _queue_if_enabled(db, existing)
                 return VirtualOwnershipEventResponse(
                     event_id=existing.event_id,
                     environment=req.environment,
@@ -545,6 +556,7 @@ def append_virtual_ownership_event(
             ) from exc
 
         rebuilt = _replay_and_replace_projections(db, req.environment, req.policy)
+        _queue_if_enabled(db, record)
         return VirtualOwnershipEventResponse(
             event_id=record.event_id,
             environment=req.environment,

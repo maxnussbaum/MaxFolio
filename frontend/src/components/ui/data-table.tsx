@@ -1,11 +1,16 @@
 import * as React from 'react'
 import {
+  columnFilteringFeature,
+  columnVisibilityFeature,
+  createFilteredRowModel,
+  createSortedRowModel,
   flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getSortedRowModel,
-  useReactTable,
+  globalFilteringFeature,
+  rowSortingFeature,
+  tableFeatures,
+  useTable,
   type ColumnDef,
+  type RowData,
   type SortingState,
 } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
@@ -20,10 +25,25 @@ export interface DataTableColumnMeta {
   sensitive?: boolean
 }
 
-export interface DataTableProps<TData> {
+const DATA_TABLE_FEATURES = tableFeatures({
+  columnFilteringFeature,
+  columnVisibilityFeature,
+  globalFilteringFeature,
+  rowSortingFeature,
+  filteredRowModel: createFilteredRowModel(),
+  sortedRowModel: createSortedRowModel(),
+})
+
+export type DataTableColumnDef<TData extends RowData> = ColumnDef<
+  typeof DATA_TABLE_FEATURES,
+  TData,
+  unknown
+>
+
+export interface DataTableProps<TData extends RowData> {
   caption: string
   data: readonly TData[]
-  columns: ColumnDef<TData, unknown>[]
+  columns: DataTableColumnDef<TData>[]
   masked?: boolean
   loading?: boolean
   error?: string | null
@@ -44,7 +64,7 @@ function getAriaSort(direction: false | 'asc' | 'desc'): 'none' | 'ascending' | 
   return 'none'
 }
 
-export function DataTable<TData>({
+export function DataTable<TData extends RowData>({
   caption,
   data,
   columns,
@@ -62,7 +82,8 @@ export function DataTable<TData>({
 
   const mutableData = React.useMemo(() => [...data], [data])
 
-  const table = useReactTable({
+  const table = useTable({
+    features: DATA_TABLE_FEATURES,
     data: mutableData,
     columns,
     state: {
@@ -85,9 +106,6 @@ export function DataTable<TData>({
         return val !== null && val !== undefined && String(val).toLowerCase().includes(needle)
       })
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
   })
 
   if (error) {

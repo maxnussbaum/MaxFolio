@@ -2169,6 +2169,7 @@ export interface SleeveIntentInputDTO {
      * @maxLength 128
      */
   decision_id: string;
+  deposit_budget?: string | null;
   emergency_stopped?: boolean;
   environment?: SleeveIntentInputDTOEnvironment;
   is_withdrawal?: boolean;
@@ -2544,6 +2545,130 @@ export interface DeploymentGateDTO {
   rollback_version: string | null;
   schema_revision: string;
   status: DeploymentGateDTOStatus;
+}
+
+export type DepositInvestmentBatchDTOStatus = typeof DepositInvestmentBatchDTOStatus[keyof typeof DepositInvestmentBatchDTOStatus];
+
+
+export const DepositInvestmentBatchDTOStatus = {
+  scheduled: 'scheduled',
+  cancelled: 'cancelled',
+  awaiting_reassessment: 'awaiting_reassessment',
+  graph_created: 'graph_created',
+  no_op: 'no_op',
+} as const;
+
+export interface DepositInvestmentBatchDTO {
+  account_id: string;
+  batch_id: string;
+  calendar_hash: string;
+  calendar_id: string;
+  cancellation_cutoff: string | null;
+  cancellation_enabled: boolean;
+  created_at: string;
+  currency: string;
+  deposit_event_ids: string[];
+  environment: 'simulated';
+  last_refusal_codes: string[];
+  order_graph_id: string | null;
+  policy_version: number;
+  queued_amount: string;
+  scheduled_for: string | null;
+  status: DepositInvestmentBatchDTOStatus;
+  updated_at: string;
+}
+
+export interface DepositInvestmentBatchCancelDTO {
+  batch: DepositInvestmentBatchDTO;
+  cancelled: boolean;
+}
+
+export type DepositInvestmentPolicyDTOSessionKind = typeof DepositInvestmentPolicyDTOSessionKind[keyof typeof DepositInvestmentPolicyDTOSessionKind];
+
+
+export const DepositInvestmentPolicyDTOSessionKind = {
+  pre_market: 'pre_market',
+  regular: 'regular',
+  after_hours: 'after_hours',
+  auction: 'auction',
+  extended: 'extended',
+} as const;
+
+export interface DepositInvestmentPolicyDTO {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  account_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  authorization_template_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  calendar_id: string;
+  cancellation_enabled?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 604800
+     */
+  cancellation_lead_seconds?: number;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  consolidation_template_id: string;
+  enabled?: boolean;
+  environment?: 'simulated';
+  policy_version: number;
+  session_kind?: DepositInvestmentPolicyDTOSessionKind;
+  updated_at: string;
+}
+
+export type DepositInvestmentPolicyInputDTOSessionKind = typeof DepositInvestmentPolicyInputDTOSessionKind[keyof typeof DepositInvestmentPolicyInputDTOSessionKind];
+
+
+export const DepositInvestmentPolicyInputDTOSessionKind = {
+  pre_market: 'pre_market',
+  regular: 'regular',
+  after_hours: 'after_hours',
+  auction: 'auction',
+  extended: 'extended',
+} as const;
+
+export interface DepositInvestmentPolicyInputDTO {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  account_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  authorization_template_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  calendar_id: string;
+  cancellation_enabled?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 604800
+     */
+  cancellation_lead_seconds?: number;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  consolidation_template_id: string;
+  enabled?: boolean;
+  environment?: 'simulated';
+  session_kind?: DepositInvestmentPolicyInputDTOSessionKind;
 }
 
 export type DiscrepancyResponseEnvironment = typeof DiscrepancyResponseEnvironment[keyof typeof DiscrepancyResponseEnvironment];
@@ -6801,6 +6926,24 @@ export type ComputeSettlementDateParams = {
 
 export type ListConfigTemplatesParams = {
   schema_id?: string | null;
+};
+
+export type ListDepositInvestmentBatchesParams = {
+  account_id?: string | null;
+  /**
+   * @minimum 1
+   * @maximum 500
+   */
+  limit?: number;
+};
+
+export type GetDepositInvestmentPolicyParams = {
+  account_id?: string | null;
+  /**
+   * @minimum 1
+   * @maximum 500
+   */
+  limit?: number;
 };
 
 export type ListExecutionModeAuditEventsParams = {
@@ -12894,6 +13037,502 @@ export function useGetDecisionEnvelope<TData = Awaited<ReturnType<typeof getDeci
 
 
 
+
+export type listDepositInvestmentBatchesResponse200 = {
+  data: DepositInvestmentBatchDTO[]
+  status: 200
+}
+
+export type listDepositInvestmentBatchesResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type listDepositInvestmentBatchesResponse503 = {
+  data: void
+  status: 503
+}
+
+export type listDepositInvestmentBatchesResponseSuccess = (listDepositInvestmentBatchesResponse200) & {
+  headers: Headers;
+};
+export type listDepositInvestmentBatchesResponseError = (listDepositInvestmentBatchesResponse422 | listDepositInvestmentBatchesResponse503) & {
+  headers: Headers;
+};
+
+export type listDepositInvestmentBatchesResponse = (listDepositInvestmentBatchesResponseSuccess | listDepositInvestmentBatchesResponseError)
+
+export const getListDepositInvestmentBatchesUrl = (params?: ListDepositInvestmentBatchesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/deposit-investments/batches?${stringifiedParams}` : `/api/v1/deposit-investments/batches`
+}
+
+/**
+ * @summary Fetch Deposit Investment Batches
+ */
+export const listDepositInvestmentBatches = async (params?: ListDepositInvestmentBatchesParams, options?: RequestInit): Promise<listDepositInvestmentBatchesResponse> => {
+
+  const res = await fetch(getListDepositInvestmentBatchesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listDepositInvestmentBatchesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listDepositInvestmentBatchesResponse
+}
+
+
+
+
+
+export const getListDepositInvestmentBatchesQueryKey = (params?: ListDepositInvestmentBatchesParams,) => {
+    const queryKey = [
+    `/api/v1/deposit-investments/batches`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listDepositInvestmentBatches>>, HTTPValidationError | void>;
+    }
+
+
+export const getListDepositInvestmentBatchesQueryOptions = <TData = Awaited<ReturnType<typeof listDepositInvestmentBatches>>, TError = HTTPValidationError | void>(params?: ListDepositInvestmentBatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDepositInvestmentBatches>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDepositInvestmentBatchesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDepositInvestmentBatches>>> = ({ signal }) => listDepositInvestmentBatches(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDepositInvestmentBatches>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDepositInvestmentBatches>>, TError> }
+}
+
+export type ListDepositInvestmentBatchesQueryResult = NonNullable<Awaited<ReturnType<typeof listDepositInvestmentBatches>>>
+export type ListDepositInvestmentBatchesQueryError = HTTPValidationError | void
+
+
+/** @summary Fetch Deposit Investment Batches */
+export function useListDepositInvestmentBatches<TData = Awaited<ReturnType<typeof listDepositInvestmentBatches>>, TError = HTTPValidationError | void>(
+ params: undefined |  ListDepositInvestmentBatchesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDepositInvestmentBatches>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDepositInvestmentBatches>>,
+          TError,
+          Awaited<ReturnType<typeof listDepositInvestmentBatches>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDepositInvestmentBatches>>, TError> }
+/** @summary Fetch Deposit Investment Batches */
+export function useListDepositInvestmentBatches<TData = Awaited<ReturnType<typeof listDepositInvestmentBatches>>, TError = HTTPValidationError | void>(
+ params?: ListDepositInvestmentBatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDepositInvestmentBatches>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDepositInvestmentBatches>>,
+          TError,
+          Awaited<ReturnType<typeof listDepositInvestmentBatches>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDepositInvestmentBatches>>, TError> }
+/** @summary Fetch Deposit Investment Batches */
+export function useListDepositInvestmentBatches<TData = Awaited<ReturnType<typeof listDepositInvestmentBatches>>, TError = HTTPValidationError | void>(
+ params?: ListDepositInvestmentBatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDepositInvestmentBatches>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDepositInvestmentBatches>>, TError> }
+/** @summary Fetch Deposit Investment Batches */
+export function useListDepositInvestmentBatches<TData = Awaited<ReturnType<typeof listDepositInvestmentBatches>>, TError = HTTPValidationError | void>(
+ params?: ListDepositInvestmentBatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDepositInvestmentBatches>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDepositInvestmentBatches>>, TError> } {
+
+  const queryOptions = getListDepositInvestmentBatchesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listDepositInvestmentBatches>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type cancelDepositInvestmentBatchResponse200 = {
+  data: DepositInvestmentBatchCancelDTO
+  status: 200
+}
+
+export type cancelDepositInvestmentBatchResponse404 = {
+  data: void
+  status: 404
+}
+
+export type cancelDepositInvestmentBatchResponse409 = {
+  data: void
+  status: 409
+}
+
+export type cancelDepositInvestmentBatchResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type cancelDepositInvestmentBatchResponse503 = {
+  data: void
+  status: 503
+}
+
+export type cancelDepositInvestmentBatchResponseSuccess = (cancelDepositInvestmentBatchResponse200) & {
+  headers: Headers;
+};
+export type cancelDepositInvestmentBatchResponseError = (cancelDepositInvestmentBatchResponse404 | cancelDepositInvestmentBatchResponse409 | cancelDepositInvestmentBatchResponse422 | cancelDepositInvestmentBatchResponse503) & {
+  headers: Headers;
+};
+
+export type cancelDepositInvestmentBatchResponse = (cancelDepositInvestmentBatchResponseSuccess | cancelDepositInvestmentBatchResponseError)
+
+export const getCancelDepositInvestmentBatchUrl = (batchId: string,) => {
+
+
+
+
+  return `/api/v1/deposit-investments/batches/${batchId}/cancel`
+}
+
+/**
+ * @summary Cancel Deposit Investment Batch
+ */
+export const cancelDepositInvestmentBatch = async (batchId: string, options?: RequestInit): Promise<cancelDepositInvestmentBatchResponse> => {
+
+  const res = await fetch(getCancelDepositInvestmentBatchUrl(batchId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: cancelDepositInvestmentBatchResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as cancelDepositInvestmentBatchResponse
+}
+
+
+
+
+
+export const getCancelDepositInvestmentBatchMutationKey = () => ['cancelDepositInvestmentBatch'] as const;
+
+export const getCancelDepositInvestmentBatchMutationOptions = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelDepositInvestmentBatch>>, TError,CancelDepositInvestmentBatchMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelDepositInvestmentBatch>>, TError,CancelDepositInvestmentBatchMutationVariables, TContext> => {
+
+const mutationKey = getCancelDepositInvestmentBatchMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelDepositInvestmentBatch>>, CancelDepositInvestmentBatchMutationVariables> = (props) => {
+          const {batchId} = props ?? {};
+
+          return  cancelDepositInvestmentBatch(batchId,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelDepositInvestmentBatchMutationResult = NonNullable<Awaited<ReturnType<typeof cancelDepositInvestmentBatch>>>
+
+    export type CancelDepositInvestmentBatchMutationError = void | HTTPValidationError
+    export type CancelDepositInvestmentBatchMutationVariables = {batchId: string}
+
+    /** @summary Cancel Deposit Investment Batch */
+export const useCancelDepositInvestmentBatch = <TError = void | HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelDepositInvestmentBatch>>, TError,CancelDepositInvestmentBatchMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelDepositInvestmentBatch>>,
+        TError,
+        CancelDepositInvestmentBatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelDepositInvestmentBatchMutationOptions(options), queryClient);
+    }
+
+export type getDepositInvestmentPolicyResponse200 = {
+  data: DepositInvestmentPolicyDTO[]
+  status: 200
+}
+
+export type getDepositInvestmentPolicyResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getDepositInvestmentPolicyResponse503 = {
+  data: void
+  status: 503
+}
+
+export type getDepositInvestmentPolicyResponseSuccess = (getDepositInvestmentPolicyResponse200) & {
+  headers: Headers;
+};
+export type getDepositInvestmentPolicyResponseError = (getDepositInvestmentPolicyResponse422 | getDepositInvestmentPolicyResponse503) & {
+  headers: Headers;
+};
+
+export type getDepositInvestmentPolicyResponse = (getDepositInvestmentPolicyResponseSuccess | getDepositInvestmentPolicyResponseError)
+
+export const getGetDepositInvestmentPolicyUrl = (params?: GetDepositInvestmentPolicyParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/deposit-investments/policy?${stringifiedParams}` : `/api/v1/deposit-investments/policy`
+}
+
+/**
+ * @summary Fetch Deposit Investment Policy
+ */
+export const getDepositInvestmentPolicy = async (params?: GetDepositInvestmentPolicyParams, options?: RequestInit): Promise<getDepositInvestmentPolicyResponse> => {
+
+  const res = await fetch(getGetDepositInvestmentPolicyUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getDepositInvestmentPolicyResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getDepositInvestmentPolicyResponse
+}
+
+
+
+
+
+export const getGetDepositInvestmentPolicyQueryKey = (params?: GetDepositInvestmentPolicyParams,) => {
+    const queryKey = [
+    `/api/v1/deposit-investments/policy`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, HTTPValidationError | void>;
+    }
+
+
+export const getGetDepositInvestmentPolicyQueryOptions = <TData = Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, TError = HTTPValidationError | void>(params?: GetDepositInvestmentPolicyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDepositInvestmentPolicyQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDepositInvestmentPolicy>>> = ({ signal }) => getDepositInvestmentPolicy(params, { ...(signal ? { signal } : {}), ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, TError> }
+}
+
+export type GetDepositInvestmentPolicyQueryResult = NonNullable<Awaited<ReturnType<typeof getDepositInvestmentPolicy>>>
+export type GetDepositInvestmentPolicyQueryError = HTTPValidationError | void
+
+
+/** @summary Fetch Deposit Investment Policy */
+export function useGetDepositInvestmentPolicy<TData = Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, TError = HTTPValidationError | void>(
+ params: undefined |  GetDepositInvestmentPolicyParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDepositInvestmentPolicy>>,
+          TError,
+          Awaited<ReturnType<typeof getDepositInvestmentPolicy>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, TError> }
+/** @summary Fetch Deposit Investment Policy */
+export function useGetDepositInvestmentPolicy<TData = Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, TError = HTTPValidationError | void>(
+ params?: GetDepositInvestmentPolicyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDepositInvestmentPolicy>>,
+          TError,
+          Awaited<ReturnType<typeof getDepositInvestmentPolicy>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, TError> }
+/** @summary Fetch Deposit Investment Policy */
+export function useGetDepositInvestmentPolicy<TData = Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, TError = HTTPValidationError | void>(
+ params?: GetDepositInvestmentPolicyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, TError> }
+/** @summary Fetch Deposit Investment Policy */
+export function useGetDepositInvestmentPolicy<TData = Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, TError = HTTPValidationError | void>(
+ params?: GetDepositInvestmentPolicyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, TError> } {
+
+  const queryOptions = getGetDepositInvestmentPolicyQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDepositInvestmentPolicy>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type putDepositInvestmentPolicyResponse200 = {
+  data: DepositInvestmentPolicyDTO
+  status: 200
+}
+
+export type putDepositInvestmentPolicyResponse422 = {
+  data: void
+  status: 422
+}
+
+export type putDepositInvestmentPolicyResponse503 = {
+  data: void
+  status: 503
+}
+
+export type putDepositInvestmentPolicyResponseSuccess = (putDepositInvestmentPolicyResponse200) & {
+  headers: Headers;
+};
+export type putDepositInvestmentPolicyResponseError = (putDepositInvestmentPolicyResponse422 | putDepositInvestmentPolicyResponse503) & {
+  headers: Headers;
+};
+
+export type putDepositInvestmentPolicyResponse = (putDepositInvestmentPolicyResponseSuccess | putDepositInvestmentPolicyResponseError)
+
+export const getPutDepositInvestmentPolicyUrl = () => {
+
+
+
+
+  return `/api/v1/deposit-investments/policy`
+}
+
+/**
+ * @summary Put Deposit Investment Policy
+ */
+export const putDepositInvestmentPolicy = async (depositInvestmentPolicyInputDTO: DepositInvestmentPolicyInputDTO, options?: RequestInit): Promise<putDepositInvestmentPolicyResponse> => {
+
+  const res = await fetch(getPutDepositInvestmentPolicyUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(depositInvestmentPolicyInputDTO)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: putDepositInvestmentPolicyResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as putDepositInvestmentPolicyResponse
+}
+
+
+
+
+
+export const getPutDepositInvestmentPolicyMutationKey = () => ['putDepositInvestmentPolicy'] as const;
+
+export const getPutDepositInvestmentPolicyMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putDepositInvestmentPolicy>>, TError,PutDepositInvestmentPolicyMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof putDepositInvestmentPolicy>>, TError,PutDepositInvestmentPolicyMutationVariables, TContext> => {
+
+const mutationKey = getPutDepositInvestmentPolicyMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putDepositInvestmentPolicy>>, PutDepositInvestmentPolicyMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  putDepositInvestmentPolicy(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutDepositInvestmentPolicyMutationResult = NonNullable<Awaited<ReturnType<typeof putDepositInvestmentPolicy>>>
+    export type PutDepositInvestmentPolicyMutationBody = DepositInvestmentPolicyInputDTO
+    export type PutDepositInvestmentPolicyMutationError = void
+    export type PutDepositInvestmentPolicyMutationVariables = {data: DepositInvestmentPolicyInputDTO}
+
+    /** @summary Put Deposit Investment Policy */
+export const usePutDepositInvestmentPolicy = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putDepositInvestmentPolicy>>, TError,PutDepositInvestmentPolicyMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putDepositInvestmentPolicy>>,
+        TError,
+        PutDepositInvestmentPolicyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPutDepositInvestmentPolicyMutationOptions(options), queryClient);
+    }
 
 export type listExecutionModeAuditEventsResponse200 = {
   data: ModeAuditEventDTO[]

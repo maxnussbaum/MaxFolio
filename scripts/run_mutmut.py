@@ -75,7 +75,7 @@ def parse_shard(raw_shard: str) -> tuple[int, int] | None:
     return index, total
 
 
-def _stage_workspace(modules: list[str], extra_tests: list[str] | None = None) -> None:
+def stage_workspace(modules: list[str], extra_tests: list[str] | None = None) -> None:
     if WORK_DIR.exists():
         shutil.rmtree(WORK_DIR)
     WORK_DIR.mkdir(parents=True)
@@ -83,6 +83,7 @@ def _stage_workspace(modules: list[str], extra_tests: list[str] | None = None) -
     shutil.copytree(ROOT / "backend" / "maxfolio", WORK_DIR / "src" / "maxfolio")
     shutil.copytree(ROOT / "tests", WORK_DIR / "tests")
     shutil.copytree(ROOT / "migrations", WORK_DIR / "migrations")
+    shutil.copytree(ROOT / "config", WORK_DIR / "config")
     shutil.copy2(ROOT / "alembic.ini", WORK_DIR / "alembic.ini")
 
     source_paths = [f"src/maxfolio/{mod}.py" for mod in modules]
@@ -114,7 +115,7 @@ source_paths = [
 pytest_add_cli_args_test_selection = [
     {tests_toml},
 ]
-also_copy = ["src/maxfolio/"]
+also_copy = ["src/maxfolio/", "config/"]
 """
     (WORK_DIR / "pyproject.toml").write_text(pyproject_content)
 
@@ -264,7 +265,7 @@ def main() -> int:
     max_children = os.environ.get("MUTMUT_MAX_CHILDREN", "2")
     advisory = os.environ.get("MUTMUT_ADVISORY", "0") == "1"
 
-    _stage_workspace(modules)
+    stage_workspace(modules)
     env = _clean_env()
 
     selected_mutants: list[str] = []

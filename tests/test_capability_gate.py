@@ -426,3 +426,84 @@ def test_check_capabilities_payload_forwards_every_env_and_gate_field_exactly(
     )
     check_capabilities_payload(req)
     assert captured_payloads[1]["compliance_policy"] is None
+
+
+def test_check_capabilities_payload_preserves_missing_policy_provenance(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import json
+
+    import maxfolio_native
+
+    monkeypatch.setattr(
+        "maxfolio.sleeves.load_external_compliance_policy_from_env", lambda: None
+    )
+
+    def evaluate(_raw: str) -> str:
+        return json.dumps(
+            {
+                "allowed": True,
+                "manifest_version": "1.0.0",
+                "compliance_policy_version": None,
+                "compliance_policy_hash": None,
+                "execution_mode": "broker_paper",
+                "refusal_codes": [],
+                "reasons": [],
+            }
+        )
+
+    monkeypatch.setattr(maxfolio_native, "evaluate_capability_gate_json", evaluate)
+
+    response = check_capabilities_payload(
+        CapabilityCheckRequest(
+            required=_base_required(),
+            broker=_base_caps(),
+            account_permissions=_base_caps(),
+            user_config=_base_caps(),
+            execution_mode="broker_paper",
+        )
+    )
+
+    assert response.compliance_policy_version is None
+    assert response.compliance_policy_hash is None
+
+
+def test_check_capabilities_payload_rejects_non_array_refusal_codes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import json
+
+    import maxfolio_native
+
+    monkeypatch.setattr(
+        "maxfolio.sleeves.load_external_compliance_policy_from_env", lambda: None
+    )
+
+    def evaluate(_raw: str) -> str:
+        return json.dumps(
+            {
+                "allowed": True,
+                "manifest_version": "1.0.0",
+                "compliance_policy_version": None,
+                "compliance_policy_hash": None,
+                "execution_mode": "broker_paper",
+                "refusal_codes": "not-an-array",
+                "reasons": [],
+            }
+        )
+
+    monkeypatch.setattr(maxfolio_native, "evaluate_capability_gate_json", evaluate)
+
+    with pytest.raises(
+        ValueError,
+        match="^native capability gate refusal_codes must be an array of strings$",
+    ):
+        check_capabilities_payload(
+            CapabilityCheckRequest(
+                required=_base_required(),
+                broker=_base_caps(),
+                account_permissions=_base_caps(),
+                user_config=_base_caps(),
+                execution_mode="broker_paper",
+            )
+        )

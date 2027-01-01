@@ -1,5 +1,4 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import type { ColumnDef } from '@tanstack/react-table'
 import { afterEach, describe, expect, test } from 'vitest'
 import {
   Alert,
@@ -15,6 +14,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
   DataTable,
+  type DataTableColumnDef,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -35,7 +35,7 @@ interface Row {
   amount: number
 }
 
-const COLUMNS: ColumnDef<Row, unknown>[] = [
+const COLUMNS: DataTableColumnDef<Row>[] = [
   {
     accessorKey: 'name',
     header: 'Name',

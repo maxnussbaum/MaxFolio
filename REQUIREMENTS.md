@@ -143,10 +143,10 @@ These are normalized design requirements, not an implementation claim. Later dec
 | Q137 | Consolidate strategy intentions before provider translation | M09b |
 | Q138 | Limits per action, instrument and risk change | M10a |
 | Q139 | Read-only default and guided activation | M10a |
-| Q140 | Invest eligible deposits at configured windows | M11a |
+| Q140 | Invest explicitly recorded settled deposits once at the next configured exchange session, capped to those deposits after current reservations and cash buffers | M11a |
 | Q141 | Lump sum and staged large deposits | M11a |
 | Q142 | Classify proceeds before investing | M11a |
-| Q143 | Irregular deposits and overrides | M11a |
+| Q143 | Keep irregular deposit event identities idempotent, group by account, currency and session, and allow cancellation until the configured cutoff | M11a |
 | Q144 | Liquidation by amount, shares, percent or deadline | M11b |
 | Q145 | Compare tax and exposure impact of sales | M11b |
 | Q146 | Preserve unmatched cash reservations across restarts | M11b |
@@ -178,7 +178,7 @@ These are normalized design requirements, not an implementation claim. Later dec
 | Q172 | Version policies and invalidate affected approvals | M10a, M24a |
 | Q173 | Deterministic failure simulator | M06a, M06b, M10b, M24a |
 | Q174 | Paper lifecycle plus shadow validation | M10b, M12a, M24a |
-| Q175 | Scheduled default and optional cancellation window | M11a, M24a |
+| Q175 | Schedule by a versioned exchange calendar with a configurable cancellation lead and reassess with fresh M10a authorization when a window is missed or blocked | M11a, M24a |
 | Q176 | Append-only financial ledger and projections | M03a |
 | Q177 | Balanced journals plus independent quantities | M03a |
 | Q178 | Reconcile confirmed broker records against ledger | M03a |

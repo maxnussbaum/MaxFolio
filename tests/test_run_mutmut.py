@@ -36,6 +36,21 @@ def test_parse_shard_validates_bounds_and_format() -> None:
             run_mutmut.parse_shard(bad)
 
 
+def test_stage_workspace_copies_config_assets_for_mutated_tests(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    work_dir = tmp_path / "mutmut-work"
+    monkeypatch.setattr(run_mutmut, "WORK_DIR", work_dir)
+
+    run_mutmut.stage_workspace(["sleeves"])
+
+    assert (
+        work_dir / "config" / "compliance" / "synthetic_compliance_policy_v1.toml"
+    ).is_file()
+    pyproject = (work_dir / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'also_copy = ["src/maxfolio/", "config/"]' in pyproject
+
+
 def test_main_fails_closed_when_ci_requires_missing_mutmut(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

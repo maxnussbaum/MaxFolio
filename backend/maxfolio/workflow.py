@@ -1,8 +1,11 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from temporalio import workflow
 from temporalio.common import RetryPolicy
 from temporalio.exceptions import ActivityError, ApplicationError
+
+# Temporal's default history warning is much higher; keep long reassessment runs bounded.
+DEPOSIT_INVESTMENT_WORKFLOW_MAX_HISTORY_EVENTS = 1_000
 
 with workflow.unsafe.imports_passed_through():
     from .activities import (
@@ -12,11 +15,13 @@ with workflow.unsafe.imports_passed_through():
         enforce_port_isolation_activity,
         evaluate_freshness_activity,
         evaluate_mode_admission_activity,
+        get_deposit_batch_schedule_activity,
         ingest_price_chunk_activity,
         isolate_source_outage_activity,
         load_checkpoint_activity,
         mark_execution_unknown,
         materialize_scheduled_work,
+        process_deposit_batch_activity,
         reconcile_execution_lease,
         record_check,
         record_mode_audit_event_activity,
@@ -984,3 +989,59 @@ class OrderGraphExecutionWorkflow:
             "unknown_orders": list(self._unknown_orders),
             "reconciled_orders": list(self._reconciled_orders),
         }
+
+
+@workflow.defn
+class DepositInvestmentWorkflow:
+    """Durable wait and fresh reassessment loop for one immutable deposit batch."""
+
+    @workflow.run
+    async def run(self, payload: dict[str, object]) -> dict[str, object]:
+        raw_batch_id = payload.get("batch_id")
+        if not isinstance(raw_batch_id, str) or not raw_batch_id.strip():
+            raise ApplicationError(
+                "missing or empty batch_id in deposit investment workflow payload",
+                type="InvalidDepositInvestmentPayload",
+                non_retryable=True,
+            )
+        batch_id = raw_batch_id
+        while True:
+            if (
+                workflow.info().get_current_history_length()
+                >= DEPOSIT_INVESTMENT_WORKFLOW_MAX_HISTORY_EVENTS
+            ):
+                workflow.continue_as_new({"batch_id": batch_id})
+            state = await workflow.execute_activity(
+                get_deposit_batch_schedule_activity,
+                batch_id,
+                start_to_close_timeout=timedelta(seconds=30),
+            )
+            status = state.get("status")
+            scheduled_raw = state.get("scheduled_for")
+            if status not in {"scheduled", "awaiting_reassessment"}:
+                return {"batch_id": batch_id, "status": status}
+            if isinstance(scheduled_raw, str):
+                due_at = datetime.fromisoformat(scheduled_raw.replace("Z", "+00:00"))
+                wait_for = due_at - workflow.now()
+                if wait_for > timedelta(0):
+                    await workflow.sleep(wait_for)
+            else:
+                await workflow.sleep(timedelta(minutes=5))
+            outcome = await workflow.execute_activity(
+                process_deposit_batch_activity,
+                args=[batch_id, _wf_now_rfc3339()],
+                start_to_close_timeout=timedelta(minutes=5),
+                retry_policy=RetryPolicy(maximum_attempts=3),
+            )
+            outcome_status = outcome.get("status")
+            next_raw = outcome.get("scheduled_for")
+            if outcome_status == "awaiting_reassessment" and next_raw is None:
+                continue
+            if outcome_status in {"scheduled", "awaiting_reassessment"} and isinstance(
+                next_raw, str
+            ):
+                next_due = datetime.fromisoformat(next_raw.replace("Z", "+00:00"))
+                if next_due <= workflow.now():
+                    await workflow.sleep(timedelta(seconds=1))
+                continue
+            return {"batch_id": batch_id, "status": outcome_status}
