@@ -6,6 +6,7 @@ import hashlib
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
@@ -73,6 +74,7 @@ from maxfolio.virtual_ownership import (
 )
 from sqlalchemy import create_engine, event
 from sqlalchemy.dialects import postgresql
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
 
@@ -85,6 +87,110 @@ def _session() -> Session:
 
 def _to_utc(value: datetime) -> datetime:
     return value.astimezone(UTC) if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def test_batch_event_append_retries_a_sequence_collision() -> None:
+    from contextlib import nullcontext
+
+    import maxfolio.deposit_investments as service
+
+    batch = cast(
+        DepositInvestmentBatchRecord, SimpleNamespace(batch_id="dib-sequence-retry")
+    )
+
+    class ConflictingSession:
+        def __init__(self) -> None:
+            self.scalar_results: list[object] = [None, 0, None, 1]
+            self.added: list[DepositInvestmentBatchEventRecord] = []
+            self.flushes = 0
+
+        def scalar(self, _statement: object) -> object:
+            return self.scalar_results.pop(0)
+
+        def add(self, row: DepositInvestmentBatchEventRecord) -> None:
+            self.added.append(row)
+
+        def begin_nested(self) -> object:
+            return nullcontext()
+
+        def flush(self) -> None:
+            self.flushes += 1
+            if self.flushes == 1:
+                raise IntegrityError("insert", {}, RuntimeError("seq collision"))
+
+    session = ConflictingSession()
+
+    append_name = "_append_batch_event"
+    append_batch_event = cast(Callable[..., None], getattr(service, append_name))
+    append_batch_event(
+        cast(Session, session),
+        batch,
+        kind="reassessed",
+        idempotency_key="reassessed:window-a",
+        payload={"scheduled_for": "2026-07-08T13:30:00Z"},
+        at=datetime(2026, 7, 7, 13, 0, tzinfo=UTC),
+    )
+
+    assert [row.seq for row in session.added] == [1, 2]
+    assert session.flushes == 2
+
+
+def test_deposit_account_lock_uses_sqlite_immediate_transaction(
+    tmp_path: Path,
+) -> None:
+    import maxfolio.deposit_investments as service
+
+    database = create_engine(
+        f"sqlite+pysqlite:///{tmp_path / 'deposit-lock.sqlite'}",
+        connect_args={"timeout": 0.1},
+    )
+    first_session = Session(database)
+    second_session = Session(database)
+    acquire_name = "_acquire_deposit_account_lock"
+    acquire_lock = cast(Callable[[Session, str], None], getattr(service, acquire_name))
+
+    acquire_lock(first_session, "acct-sim-1")
+
+    with pytest.raises(OperationalError, match="locked"):
+        acquire_lock(second_session, "acct-sim-2")
+
+    first_session.rollback()
+    second_session.rollback()
+
+
+@pytest.mark.parametrize("operation", ["cancel", "process"])
+def test_batch_writer_requests_sqlite_lock_before_lookup(
+    monkeypatch: pytest.MonkeyPatch, operation: str
+) -> None:
+    import maxfolio.deposit_investments as service
+
+    calls: list[object] = []
+
+    class SqliteSession:
+        def get_bind(self) -> object:
+            return SimpleNamespace(dialect=SimpleNamespace(name="sqlite"))
+
+        def scalar(self, _statement: object) -> None:
+            calls.append("lookup")
+            return None
+
+    def record_lock(_session: Session, *, immediate: bool = False) -> None:
+        calls.append(("lock", immediate))
+
+    monkeypatch.setattr(service, "ensure_outer_transaction", record_lock)
+    session = cast(Session, SqliteSession())
+    now = datetime(2026, 7, 7, 13, 31, tzinfo=UTC)
+
+    if operation == "cancel":
+        with pytest.raises(DepositInvestmentError):
+            service.cancel_batch(session, "dib-missing", cancelled_at=now)
+    else:
+        assert service.process_due_batch(session, "dib-missing", evaluated_at=now) == {
+            "status": "missing",
+            "scheduled_for": None,
+        }
+
+    assert calls == [("lock", True), "lookup"]
 
 
 def test_native_template_validation_is_classified_as_consolidation_input_error(
@@ -1870,6 +1976,81 @@ def test_due_batch_recovers_existing_graph_without_creating_another() -> None:
     }
 
 
+def test_due_batch_durably_holds_existing_graph_with_missing_authorization(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    session = _session()
+    scheduled = datetime(2026, 7, 7, 13, 30, tzinfo=UTC)
+    _batch(
+        session,
+        scheduled_for=scheduled,
+        cancellation_cutoff=scheduled - timedelta(hours=24),
+    )
+    graph_id = f"dig-{hashlib.sha256(b'dib-cutoff-test').hexdigest()[:32]}"
+    session.add(
+        PlanAuthorizationEvaluationRecord(
+            authorization_id="auth-recovered",
+            consolidation_id="cons-recovered",
+            plan_hash="plan-recovered",
+            approval_id=None,
+            policy_version="auth-v1",
+            policy_hash="a" * 64,
+            environment="simulated",
+            account_id="acct-sim-1",
+            authorized=True,
+            refusal_codes=[],
+            request_payload={},
+            verdict_payload={},
+            export_manifest=None,
+            created_at=scheduled,
+        )
+    )
+    session.add(
+        OrderGraphRecord(
+            graph_id=graph_id,
+            parent_graph_id=None,
+            plan_authorization_id="auth-recovered",
+            plan_hash="plan-recovered",
+            plan_version=1,
+            environment="simulated",
+            account_id="acct-sim-1",
+            fencing_token=1,
+            status="pending",
+            state_payload={},
+            replan_proposal=None,
+            created_at=scheduled,
+            updated_at=scheduled,
+        )
+    )
+    session.flush()
+    original_get = session.get
+
+    def hide_authorization(
+        model: type[OrderGraphRecord] | type[PlanAuthorizationEvaluationRecord],
+        key: object,
+        *args: object,
+        **kwargs: object,
+    ) -> object:
+        if model is PlanAuthorizationEvaluationRecord:
+            return None
+        return original_get(model, key, *args, **kwargs)
+
+    monkeypatch.setattr(session, "get", hide_authorization)
+
+    outcome = process_due_batch(
+        session, "dib-cutoff-test", evaluated_at=scheduled + timedelta(minutes=1)
+    )
+
+    assert outcome == {"status": "awaiting_reassessment", "scheduled_for": None}
+    batch = original_get(DepositInvestmentBatchRecord, "dib-cutoff-test")
+    assert batch is not None
+    assert batch.last_refusal_codes == ["existing_graph_authorization_unavailable"]
+    assert batch.order_graph_id is None
+    assert session.query(DepositInvestmentBatchEventRecord).one().event_kind == (
+        "reassessment_required"
+    )
+
+
 @pytest.mark.parametrize(
     (
         "template_sleeve_id",
@@ -1985,6 +2166,8 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
     template_account_id: str,
     processing_error: Exception | None,
 ) -> None:
+    from contextlib import nullcontext
+
     import maxfolio.deposit_investments as service
 
     now = datetime(2026, 7, 7, 13, 31, tzinfo=UTC)
@@ -1994,6 +2177,7 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
         scheduled_for=now - timedelta(minutes=1),
         account_id="acct-sim-1",
         currency="USD",
+        policy_version=1,
         calendar_id="SYNTH_EXCHANGE",
         calendar_hash="a" * 64,
         policy_snapshot={
@@ -2137,6 +2321,9 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
 
         def add(self, _row: object) -> None:
             self.added.append(_row)
+
+        def begin_nested(self) -> object:
+            return nullcontext()
 
         def flush(self) -> None:
             return None
@@ -2409,6 +2596,12 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
     assert batch.status == expected_status
     if expected_status == "graph_created":
         assert len(selected_inputs) == 1
+        assert selected_inputs[0].consolidation_id == (
+            "m11a-"
+            + hashlib.sha256(
+                b"m11a-consolidation:dib-selected-deposit:2026-07-07T13:30:00+00:00:1"
+            ).hexdigest()[:32]
+        )
         assert selected_inputs[0].limits.cash_only is True
         assert selected_inputs[0].sleeves[0].deposit_budget == "100"
         assert graph_requests

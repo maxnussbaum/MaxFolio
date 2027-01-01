@@ -4,6 +4,9 @@ from temporalio import workflow
 from temporalio.common import RetryPolicy
 from temporalio.exceptions import ActivityError, ApplicationError
 
+# Temporal's default history warning is much higher; keep long reassessment runs bounded.
+DEPOSIT_INVESTMENT_WORKFLOW_MAX_HISTORY_EVENTS = 1_000
+
 with workflow.unsafe.imports_passed_through():
     from .activities import (
         acquire_execution_lease,
@@ -1003,6 +1006,11 @@ class DepositInvestmentWorkflow:
             )
         batch_id = raw_batch_id
         while True:
+            if (
+                workflow.info().get_current_history_length()
+                >= DEPOSIT_INVESTMENT_WORKFLOW_MAX_HISTORY_EVENTS
+            ):
+                workflow.continue_as_new({"batch_id": batch_id})
             state = await workflow.execute_activity(
                 get_deposit_batch_schedule_activity,
                 batch_id,

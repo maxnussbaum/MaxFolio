@@ -6,6 +6,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
 from operator import attrgetter
+from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
@@ -46,6 +47,7 @@ from maxfolio.order_graphs import (
 )
 from sqlalchemy import create_engine, event
 from sqlalchemy.dialects import postgresql
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
 
@@ -138,6 +140,51 @@ def test_account_cash_lock_uses_ordered_for_update_projection_rows() -> None:
     )
     assert "FOR UPDATE" in virtual_cash_sql
     assert "ORDER BY virtual_sleeve_cash.sleeve_id" in virtual_cash_sql
+
+
+def test_account_cash_lock_serializes_sqlite_readers_before_reservations(
+    tmp_path: Path,
+) -> None:
+    database = create_engine(
+        f"sqlite+pysqlite:///{tmp_path / 'cash-reservations.sqlite'}",
+        connect_args={"timeout": 0.1},
+    )
+    Base.metadata.create_all(database)
+    with Session(database) as seed_session:
+        seed_session.add(
+            CashBalanceProjectionRecord(
+                environment="simulated",
+                ledger_account_id="acct-sim-1",
+                currency="USD",
+                debit_total_str="100.00",
+                credit_total_str="0.00",
+                net_balance_str="100.00",
+                scale=2,
+                last_entry_id="cash-seed-entry",
+                updated_at=datetime(2026, 1, 15, 15, 0, tzinfo=UTC),
+            )
+        )
+        seed_session.commit()
+
+    first_session = Session(database)
+    second_session = Session(database)
+    assert lock_account_cash_balances(
+        first_session,
+        environment="simulated",
+        account_id="acct-sim-1",
+        currencies={"USD"},
+    ) == {"USD": Decimal("100.00")}
+
+    with pytest.raises(OperationalError, match="locked"):
+        lock_account_cash_balances(
+            second_session,
+            environment="simulated",
+            account_id="acct-sim-1",
+            currencies={"USD"},
+        )
+
+    first_session.rollback()
+    second_session.rollback()
 
 
 def _order(

@@ -80,6 +80,7 @@ BatchStatus = Literal[
 _POLICY_REASSESSMENT_REFUSAL_CODES = frozenset(
     {
         "deposit_sleeve_not_in_template",
+        "existing_graph_authorization_unavailable",
         "max_order_count_exceeded",
         "pipeline_template_invalid",
         "pipeline_template_unavailable",
@@ -564,7 +565,11 @@ def _validate_settled_inflow(
 
 def _acquire_deposit_account_lock(session: Session, account_id: str) -> None:
     """Serialize deposit ingestion and policy enablement for one account."""
-    if session.get_bind().dialect.name != "postgresql":
+    dialect_name = session.get_bind().dialect.name
+    if dialect_name == "sqlite":
+        ensure_outer_transaction(session, immediate=True)
+        return
+    if dialect_name != "postgresql":
         return
     digest = hashlib.sha256(
         f"maxfolio:deposit-investments:account:{account_id}".encode()
@@ -584,30 +589,30 @@ def _append_batch_event(
     payload: dict[str, object],
     at: datetime,
 ) -> None:
-    existing = session.scalar(
-        select(DepositInvestmentBatchEventRecord).where(
-            DepositInvestmentBatchEventRecord.environment == "simulated",
-            DepositInvestmentBatchEventRecord.batch_id == batch.batch_id,
-            DepositInvestmentBatchEventRecord.idempotency_key == idempotency_key,
-        )
-    )
-    if existing is not None:
-        if existing.event_kind != kind or existing.payload != payload:
-            raise DepositInvestmentConflictError(
-                "batch lifecycle idempotency key conflicts"
+    for attempt in range(3):
+        existing = session.scalar(
+            select(DepositInvestmentBatchEventRecord).where(
+                DepositInvestmentBatchEventRecord.environment == "simulated",
+                DepositInvestmentBatchEventRecord.batch_id == batch.batch_id,
+                DepositInvestmentBatchEventRecord.idempotency_key == idempotency_key,
             )
-        return
-    seq = session.scalar(
-        select(func.max(DepositInvestmentBatchEventRecord.seq)).where(
-            DepositInvestmentBatchEventRecord.environment == "simulated",
-            DepositInvestmentBatchEventRecord.batch_id == batch.batch_id,
         )
-    )
-    event_digest = hashlib.sha256(
-        f"{batch.batch_id}:{kind}:{idempotency_key}".encode()
-    ).hexdigest()[:32]
-    session.add(
-        DepositInvestmentBatchEventRecord(
+        if existing is not None:
+            if existing.event_kind != kind or existing.payload != payload:
+                raise DepositInvestmentConflictError(
+                    "batch lifecycle idempotency key conflicts"
+                )
+            return
+        seq = session.scalar(
+            select(func.max(DepositInvestmentBatchEventRecord.seq)).where(
+                DepositInvestmentBatchEventRecord.environment == "simulated",
+                DepositInvestmentBatchEventRecord.batch_id == batch.batch_id,
+            )
+        )
+        event_digest = hashlib.sha256(
+            f"{batch.batch_id}:{kind}:{idempotency_key}".encode()
+        ).hexdigest()[:32]
+        row = DepositInvestmentBatchEventRecord(
             event_id=f"dbe-{event_digest}",
             environment="simulated",
             batch_id=batch.batch_id,
@@ -617,8 +622,16 @@ def _append_batch_event(
             payload=payload,
             created_at=_utc(at),
         )
-    )
-    session.flush()
+        try:
+            with session.begin_nested():
+                session.add(row)
+                session.flush()
+            return
+        except IntegrityError as exc:
+            if attempt == 2:
+                raise DepositInvestmentConflictError(
+                    "batch lifecycle event sequence could not be allocated"
+                ) from exc
 
 
 def _enqueue_deposit(
@@ -932,12 +945,18 @@ def upsert_policy(
         row.updated_at = updated_at
     session.flush()
     if payload.enabled:
+        # Policy activation and its full historical-deposit backfill share the
+        # account lock/transaction so concurrent ledger ingestion cannot fall
+        # between the scan and enabling the policy. Stream rows to bound memory;
+        # a fixed row limit would silently leave eligible recorded deposits out.
         prior_events = session.scalars(
-            select(VirtualOwnershipEventRecord).where(
+            select(VirtualOwnershipEventRecord)
+            .where(
                 VirtualOwnershipEventRecord.environment == "simulated",
                 VirtualOwnershipEventRecord.ledger_account_id == payload.account_id,
             )
-        ).all()
+            .execution_options(yield_per=500)
+        )
         for event_row in prior_events:
             _event(session, event_row, reassessment_at=updated_at)
     session.flush()
@@ -991,6 +1010,7 @@ def cancel_batch(
     *,
     cancelled_at: datetime,
 ) -> DepositInvestmentBatchCancelDTO:
+    ensure_outer_transaction(session, immediate=True)
     row = session.scalar(
         select(DepositInvestmentBatchRecord)
         .where(DepositInvestmentBatchRecord.batch_id == batch_id)
@@ -1058,6 +1078,17 @@ def _batch_deposits(
             .order_by(DepositInvestmentBatchDepositRecord.source_event_id)
         ).all()
     )
+
+
+def _consolidation_id(
+    batch_id: str, *, scheduled_for: datetime, policy_version: int
+) -> str:
+    input_scope = (
+        f"m11a-consolidation:{batch_id}:"
+        f"{_utc(scheduled_for).isoformat()}:{policy_version}"
+    )
+    digest = hashlib.sha256(input_scope.encode()).hexdigest()[:32]
+    return f"m11a-{digest}"
 
 
 def _deposit_effective_reversals(
@@ -1464,6 +1495,7 @@ def process_due_batch(
 ) -> dict[str, object]:
     """Reassess and create at most one authorized simulated graph for a due batch."""
     now = _utc(evaluated_at)
+    ensure_outer_transaction(session, immediate=True)
     batch = session.scalar(
         select(DepositInvestmentBatchRecord)
         .where(DepositInvestmentBatchRecord.batch_id == batch_id)
@@ -1507,8 +1539,11 @@ def process_due_batch(
             existing_graph.plan_authorization_id,
         )
         if authorization is None:
-            raise DepositInvestmentError(
-                "existing deposit order graph authorization is unavailable"
+            return _await_batch_reassessment(
+                session,
+                batch,
+                at=now,
+                refusal_codes=["existing_graph_authorization_unavailable"],
             )
         batch.status = "graph_created"
         batch.order_graph_id = graph_id
@@ -1628,7 +1663,11 @@ def process_due_batch(
             )
         except DepositInvestmentError as exc:
             raise DepositInvestmentTemplateError(str(exc)) from exc
-        request_data["consolidation_id"] = f"m11a-{batch.batch_id}-{uuid4().hex[:12]}"
+        request_data["consolidation_id"] = _consolidation_id(
+            batch.batch_id,
+            scheduled_for=batch.scheduled_for,
+            policy_version=batch.policy_version,
+        )
         request_data["evaluation_day"] = now.date().toordinal()
         request_data["persist"] = True
         raw_limits = request_data.get("limits")

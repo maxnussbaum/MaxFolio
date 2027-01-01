@@ -817,19 +817,20 @@ fn fit_deposit_intents_to_after_cost_budget(
 
     let mut fitted = Vec::new();
     for sleeve in &ctx.admissible_sleeves {
-        let Some(deposit_budget) = sleeve.deposit_budget else {
-            continue;
-        };
-        let budget = sleeve.unreserved_cash.min(deposit_budget);
-        if budget <= Decimal::ZERO {
-            continue;
-        }
         let sleeve_intents: Vec<SleeveRawOrderIntent> = intents
             .iter()
             .filter(|intent| intent.sleeve_id == sleeve.sleeve_id)
             .cloned()
             .collect();
         if sleeve_intents.is_empty() {
+            continue;
+        }
+        let Some(deposit_budget) = sleeve.deposit_budget else {
+            fitted.extend(sleeve_intents);
+            continue;
+        };
+        let budget = sleeve.unreserved_cash.min(deposit_budget);
+        if budget <= Decimal::ZERO {
             continue;
         }
         fitted.extend(fit_sleeve_intents_to_after_cost_budget(

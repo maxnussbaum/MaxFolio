@@ -413,6 +413,28 @@ fn cash_only_deposit_allocates_unreserved_cash_without_selling() -> Result<(), S
 }
 
 #[test]
+fn cash_only_deposit_budget_preserves_uncapped_sleeve_intents() -> Result<(), String> {
+    let mut req = two_sleeve_opposing_request()?;
+    req.limits.cash_only = true;
+    req.sleeves[0].unreserved_cash = dec("100");
+    req.sleeves[0].deposit_budget = Some(dec("10"));
+    req.sleeves[1].unreserved_cash = dec("100");
+    req.sleeves[1].deposit_budget = None;
+
+    let result = ok(consolidate_intentions(&req), "consolidation succeeds")?;
+    let cash_only = find_cand(&result, CandidateKind::CashOnlyDeposit)?;
+    let uncapped_sleeve_id = sleeve("sleeve_b")?;
+
+    assert!(cash_only.netted_orders.iter().any(|order| {
+        order
+            .contributing_sleeves
+            .iter()
+            .any(|contribution| contribution.sleeve_id == uncapped_sleeve_id)
+    }));
+    Ok(())
+}
+
+#[test]
 fn zero_deposit_budget_emits_no_cash_only_orders() -> Result<(), String> {
     let mut req = two_sleeve_opposing_request()?;
     req.limits.cash_only = true;

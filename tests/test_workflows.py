@@ -52,6 +52,7 @@ from maxfolio.workflow import (
 )
 from sqlalchemy.sql import Select
 from temporalio import activity
+from temporalio.api.enums.v1 import EventType
 from temporalio.client import Client, WorkflowHistory
 from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.exceptions import ApplicationError
@@ -202,6 +203,55 @@ async def test_deposit_investment_workflow_retries_awaiting_calendar_batches() -
 
     assert outcome == {"batch_id": "dib-awaiting", "status": "graph_created"}
     assert processed == ["dib-awaiting"]
+
+
+@pytest.mark.asyncio
+async def test_deposit_investment_workflow_rolls_over_long_reassessment_history() -> (
+    None
+):
+    schedule_calls = 0
+
+    @activity.defn(name="get_deposit_batch_schedule_activity")
+    async def get_awaiting_then_completed_schedule(
+        _batch_id: str,
+    ) -> dict[str, object]:
+        nonlocal schedule_calls
+        schedule_calls += 1
+        if schedule_calls <= 120:
+            return {"status": "awaiting_reassessment", "scheduled_for": None}
+        return {"status": "graph_created", "scheduled_for": None}
+
+    @activity.defn(name="process_deposit_batch_activity")
+    async def keep_waiting(_batch_id: str, _evaluated_at: str) -> dict[str, object]:
+        return {"status": "awaiting_reassessment", "scheduled_for": None}
+
+    async with await WorkflowEnvironment.start_time_skipping(
+        data_converter=pydantic_data_converter
+    ) as env:
+        async with Worker(
+            env.client,
+            task_queue="m11a-history-rollover-test",
+            workflows=[DepositInvestmentWorkflow],
+            activities=[get_awaiting_then_completed_schedule, keep_waiting],
+        ):
+            handle = await env.client.start_workflow(
+                DepositInvestmentWorkflow.run,
+                {"batch_id": "dib-history-rollover"},
+                id="deposit-history-rollover-workflow-test",
+                task_queue="m11a-history-rollover-test",
+            )
+            first_run_id = handle.result_run_id
+            assert first_run_id is not None
+            outcome = await handle.result()
+            history = await env.client.get_workflow_handle(
+                handle.id, run_id=first_run_id
+            ).fetch_history()
+
+    assert outcome == {"batch_id": "dib-history-rollover", "status": "graph_created"}
+    assert any(
+        event.event_type == EventType.EVENT_TYPE_WORKFLOW_EXECUTION_CONTINUED_AS_NEW
+        for event in history.events
+    )
 
 
 @pytest.mark.asyncio
@@ -366,35 +416,99 @@ async def test_deposit_dispatcher_pages_past_first_500_active_batches(
 
 
 @pytest.mark.parametrize(
-    ("fail_dispatcher", "stop_before_return"),
-    [(True, False), (False, False), (True, True), (False, True)],
+    (
+        "fail_dispatcher",
+        "fail_dispatcher_during_shutdown",
+        "fail_worker",
+        "worker_returns_normally",
+        "fail_during_shutdown",
+        "fail_shutdown",
+        "stop_before_return",
+        "fail_shutdown_sibling",
+    ),
+    [
+        (True, False, False, False, False, False, False, False),
+        (False, False, False, False, False, False, False, False),
+        (False, False, True, False, False, False, False, False),
+        (True, False, False, False, False, False, True, False),
+        (False, False, False, False, False, False, True, False),
+        (True, False, True, False, False, False, False, False),
+        (False, False, False, True, False, False, False, False),
+        (False, False, False, False, True, False, False, False),
+        (False, False, False, False, False, True, True, False),
+        (False, False, True, False, False, False, False, True),
+        (False, True, True, False, False, False, False, False),
+    ],
 )
 @pytest.mark.asyncio
-async def test_runtime_propagates_deposit_dispatcher_failure(
+async def test_runtime_propagates_supervised_task_failures(
     monkeypatch: pytest.MonkeyPatch,
     fail_dispatcher: bool,
+    fail_dispatcher_during_shutdown: bool,
+    fail_worker: bool,
+    worker_returns_normally: bool,
+    fail_during_shutdown: bool,
+    fail_shutdown: bool,
     stop_before_return: bool,
+    fail_shutdown_sibling: bool,
 ) -> None:
     from maxfolio import runtime
 
     shutdown_count = 0
+    worker_count = 0
+    dispatcher_shutdown_signal = asyncio.Event()
 
     async def fake_connect() -> object:
         return object()
 
     class FakeWorker:
         def __init__(self, *_args: object, **_kwargs: object) -> None:
+            nonlocal worker_count
+            self.worker_index = worker_count
+            worker_count += 1
             self.stopping = asyncio.Event()
+            self.shutdown_release = asyncio.Event()
 
         async def run(self) -> None:
+            if fail_worker and self.worker_index == 4:
+                raise RuntimeError("synthetic worker failure")
+            if worker_returns_normally:
+                return
+            if fail_during_shutdown:
+                await self.shutdown_release.wait()
+                raise RuntimeError("synthetic worker shutdown failure")
+            if fail_shutdown_sibling and self.worker_index == 0:
+                await self.shutdown_release.wait()
+                raise RuntimeError("synthetic worker shutdown failure")
             await self.stopping.wait()
 
         async def shutdown(self) -> None:
             nonlocal shutdown_count
             shutdown_count += 1
             self.stopping.set()
+            if fail_dispatcher_during_shutdown:
+                dispatcher_shutdown_signal.set()
+                await asyncio.sleep(0)
+            if fail_during_shutdown:
+                self.shutdown_release.set()
+                await asyncio.sleep(0)
+            if fail_shutdown_sibling and self.worker_index == 0:
+                self.shutdown_release.set()
+            if fail_shutdown:
+                raise RuntimeError("synthetic worker shutdown failure")
 
     async def dispatch(_client: object, _stop_event: asyncio.Event) -> None:
+        if fail_dispatcher_during_shutdown:
+            await dispatcher_shutdown_signal.wait()
+            raise RuntimeError("synthetic deposit dispatcher shutdown failure")
+        if fail_during_shutdown:
+            _stop_event.set()
+            return
+        if fail_worker and not fail_dispatcher:
+            await _stop_event.wait()
+            return
+        if worker_returns_normally:
+            await _stop_event.wait()
         if stop_before_return:
             _stop_event.set()
         if fail_dispatcher:
@@ -407,6 +521,16 @@ async def test_runtime_propagates_deposit_dispatcher_failure(
     expected = None
     if fail_dispatcher:
         expected = "synthetic deposit dispatcher failure"
+    elif fail_worker:
+        expected = "synthetic worker failure"
+    elif fail_during_shutdown:
+        expected = "synthetic worker shutdown failure"
+    elif fail_shutdown:
+        expected = "synthetic worker shutdown failure"
+    elif fail_shutdown_sibling:
+        expected = "synthetic worker failure"
+    elif worker_returns_normally:
+        expected = "worker exited unexpectedly"
     elif not stop_before_return:
         expected = "dispatcher exited unexpectedly"
     if expected is None:

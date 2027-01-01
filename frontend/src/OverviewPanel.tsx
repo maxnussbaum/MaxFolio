@@ -1,5 +1,4 @@
 import * as React from 'react'
-import type { ColumnDef } from '@tanstack/react-table'
 import { SYNTHETIC_HOLDINGS_FIXTURES, SYNTHETIC_SUMMARY, type SyntheticHoldingRow } from './domain/fixtures'
 import { formatCurrency, formatDate, formatPercent } from './domain/format'
 import { usePreferences } from './components/PreferencesProvider'
@@ -7,13 +6,13 @@ import { PrivacyValue } from './components/PrivacyValue'
 import { ConfigShowcaseCard } from './components/config/ConfigShowcaseCard'
 import { WorkspaceShowcaseCard } from './components/charts'
 import { WidgetCard } from './components/WidgetCard'
-import { Alert, Badge, Button, DataTable } from './components/ui'
+import { Alert, Badge, Button, DataTable, type DataTableColumnDef } from './components/ui'
 
 export function OverviewPanel() {
   const { prefs, exportJson, resetPreferences } = usePreferences()
   const [exportedPreview, setExportedPreview] = React.useState<string | null>(null)
 
-  const columns = React.useMemo<ColumnDef<SyntheticHoldingRow, unknown>[]>(
+  const columns = React.useMemo<DataTableColumnDef<SyntheticHoldingRow>[]>(
     () => [
       {
         accessorKey: 'symbol',

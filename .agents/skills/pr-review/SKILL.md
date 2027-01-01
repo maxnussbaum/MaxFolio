@@ -40,10 +40,12 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - When a caller-owned transaction converts a flush conflict into a domain error, isolate the insert/flush in a savepoint so the caller can continue or reschedule without a failed outer transaction.
 - Verify budget-restricted workflows constrain the candidate actually selected and executed, then cover a successful due-run through its final durable effect; a solver flag or budget field alone does not prove the selected candidate respects it.
 - Keep deposit budgets scoped to each contributing sleeve through final order expansion; an account-level total may cap combined spend but cannot let one sleeve spend another sleeve's queued cash.
+- When per-sleeve budgets are optional, preserve uncapped sleeves at their documented fallback cash budget while fitting only capped sleeves.
 - Every nonterminal durable workflow state must be selected by dispatcher recovery and have a workflow retry path, including null due times; revisit it with bounded backoff instead of returning it as terminal.
 - Deterministic policy/template refusals must enter a durable operator-reassessable state with a policy-version update path; do not reschedule an unchanged pinned snapshot forever.
 - A capped durable-work dispatcher must page through the complete active set using a stable keyset or equivalent cursor; repeatedly querying the same first page can starve later rows indefinitely.
 - Serialize first-time policy setup/backfill with event ingestion using the same account-scoped transaction lock, and check durable idempotent membership before mutable journal validity.
+- Verify durable lifecycle locking on every supported database and bind persisted derived-run IDs to immutable attempt scope: SQLite needs write intent before the first read, sequence uniqueness conflicts need savepoint/reload handling, and refreshed due-window inputs need a new batch/window/policy-scoped ID.
 - In batch ingestion loops, deduplicate intra-batch logical keys before flushing to UNIQUE-constrained tables (quarantining/recording conflicts instead of crashing the whole chunk), and increment outcome counters (`quarantined_count`, `bars_written`, etc.) only inside the deduplication guard so retries never double-count.
 
 ### 3. Error Translation & Driver Fragility
@@ -55,6 +57,10 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - Serialize competing lifecycle writers on the same durable record before changing its projection or allocating an append-only event sequence; replay/backfill paths must use the worker path's row lock.
 - Verify cross-boundary error-type strings (e.g., Temporal `ApplicationError.type`, RPC/HTTP error codes) share a single constant between emitters, handlers, and test stubs so mismatched literals cannot hide broken recovery paths, and ensure code state-transition guards match any companion formal spec (TLA+/Quint).
 - When supervising multiple concurrent tasks with `asyncio.wait(..., return_when=FIRST_COMPLETED)`, always inspect completed non-sentinel tasks via `.exception()`, shut down sibling tasks cleanly, and re-raise unexpected failures rather than silently swallowing them.
+- Preserve the completed-task snapshot when initiating supervisor shutdown; normal sibling exits must not look unexpected, and pre-shutdown failures must remain primary over later worker or dispatcher cleanup failures.
+- Bound event history for indefinitely waiting Temporal workflows and use Continue-As-New before a long-lived retry loop reaches server history limits.
+- Cross-check operational instructions against policy flags and fail-closed guards for actions in normal and recovery states.
+- Inspect every result from `gather(..., return_exceptions=True)` during shutdown or cleanup; log secondary failures and propagate an unmasked cleanup failure instead of discarding it.
 - Flag `assert ... is not None` used for type narrowing or control flow in production code; replace with explicit `None` checks raising an appropriate error.
 
 ### 4. Migrations, Schema Parity & Append-Only Guarantees

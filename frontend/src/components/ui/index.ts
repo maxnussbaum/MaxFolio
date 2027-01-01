@@ -12,6 +12,7 @@ export {
 export { Collapsible, CollapsibleContent, CollapsibleTrigger } from './collapsible'
 export {
   DataTable,
+  type DataTableColumnDef,
   type DataTableColumnMeta,
   type DataTableProps,
 } from './data-table'

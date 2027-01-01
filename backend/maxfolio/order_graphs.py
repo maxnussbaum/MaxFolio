@@ -113,6 +113,8 @@ def lock_account_cash_balances(
     """Lock the authoritative cash rows shared by every order graph creator."""
     if not currencies:
         return {}
+    # SQLite ignores FOR UPDATE, so reserve write intent before reading balances.
+    ensure_outer_transaction(session, immediate=True)
     rows = session.scalars(
         select(CashBalanceProjectionRecord)
         .where(
