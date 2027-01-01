@@ -55,5 +55,6 @@ jobs:
           agent-mode: "off"
           reasoning-effort: "medium"
           review-on-synchronize: true
+          max-diff-size: "600000"
           max-comments: "15"
           request-changes: false
