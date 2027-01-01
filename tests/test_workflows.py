@@ -463,9 +463,9 @@ async def test_runtime_propagates_supervised_task_failures(
 ) -> None:
     from maxfolio import runtime
 
-    shutdown_count = 0
     worker_count = 0
     dispatcher_shutdown_signal = asyncio.Event()
+    shutdown_after_completion: list[int] = []
 
     async def fake_connect() -> object:
         return object()
@@ -477,23 +477,27 @@ async def test_runtime_propagates_supervised_task_failures(
             worker_count += 1
             self.stopping = asyncio.Event()
             self.shutdown_release = asyncio.Event()
+            self.run_finished = False
 
         async def run(self) -> None:
-            if fail_worker and self.worker_index == 4:
-                raise RuntimeError("synthetic worker failure")
-            if worker_returns_normally:
-                return
-            if fail_during_shutdown:
-                await self.shutdown_release.wait()
-                raise RuntimeError("synthetic worker shutdown failure")
-            if fail_shutdown_sibling and self.worker_index == 0:
-                await self.shutdown_release.wait()
-                raise RuntimeError("synthetic worker shutdown failure")
-            await self.stopping.wait()
+            try:
+                if fail_worker and self.worker_index == 4:
+                    raise RuntimeError("synthetic worker failure")
+                if worker_returns_normally:
+                    return
+                if fail_during_shutdown:
+                    await self.shutdown_release.wait()
+                    raise RuntimeError("synthetic worker shutdown failure")
+                if fail_shutdown_sibling and self.worker_index == 0:
+                    await self.shutdown_release.wait()
+                    raise RuntimeError("synthetic worker shutdown failure")
+                await self.stopping.wait()
+            finally:
+                self.run_finished = True
 
         async def shutdown(self) -> None:
-            nonlocal shutdown_count
-            shutdown_count += 1
+            if self.run_finished:
+                shutdown_after_completion.append(self.worker_index)
             self.stopping.set()
             if fail_dispatcher_during_shutdown:
                 dispatcher_shutdown_signal.set()
@@ -548,7 +552,7 @@ async def test_runtime_propagates_supervised_task_failures(
         with pytest.raises(RuntimeError, match=expected):
             await runtime.serve()
 
-    assert shutdown_count == 5
+    assert shutdown_after_completion == []
 
 
 def _sample_input(

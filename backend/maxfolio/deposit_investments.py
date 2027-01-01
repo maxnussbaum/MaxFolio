@@ -589,6 +589,7 @@ def _append_batch_event(
     payload: dict[str, object],
     at: datetime,
 ) -> None:
+    ensure_outer_transaction(session)
     for attempt in range(3):
         existing = session.scalar(
             select(DepositInvestmentBatchEventRecord).where(

@@ -1273,7 +1273,7 @@ def put_deposit_investment_policy(
 ) -> DepositInvestmentPolicyDTO:
     try:
         with Session(engine()) as session, session.begin():
-            # Inject an explicit boundary clock so the service stays replayable.
+            # The HTTP boundary originates server time and passes it downstream.
             return upsert_deposit_investment_policy(session, req, at=datetime.now(UTC))
     except DepositInvestmentError as exc:
         raise HTTPException(422, str(exc)) from exc

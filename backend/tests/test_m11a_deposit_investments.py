@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import sqlite3
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -72,7 +73,7 @@ from maxfolio.virtual_ownership import (
     AppendVirtualOwnershipEventRequest,
     append_virtual_ownership_event,
 )
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, select
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
@@ -89,7 +90,9 @@ def _to_utc(value: datetime) -> datetime:
     return value.astimezone(UTC) if value.tzinfo else value.replace(tzinfo=UTC)
 
 
-def test_batch_event_append_retries_a_sequence_collision() -> None:
+def test_batch_event_append_retries_a_sequence_collision(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from contextlib import nullcontext
 
     import maxfolio.deposit_investments as service
@@ -119,6 +122,12 @@ def test_batch_event_append_retries_a_sequence_collision() -> None:
                 raise IntegrityError("insert", {}, RuntimeError("seq collision"))
 
     session = ConflictingSession()
+    transaction_sessions: list[Session] = []
+
+    def record_outer_transaction(session: Session) -> None:
+        transaction_sessions.append(session)
+
+    monkeypatch.setattr(service, "ensure_outer_transaction", record_outer_transaction)
 
     append_name = "_append_batch_event"
     append_batch_event = cast(Callable[..., None], getattr(service, append_name))
@@ -133,6 +142,72 @@ def test_batch_event_append_retries_a_sequence_collision() -> None:
 
     assert [row.seq for row in session.added] == [1, 2]
     assert session.flushes == 2
+    assert transaction_sessions == [cast(Session, session)]
+
+
+def test_batch_event_append_stays_inside_outer_sqlite_transaction(
+    tmp_path: Path,
+) -> None:
+    import maxfolio.deposit_investments as service
+
+    database = create_engine(
+        f"sqlite+pysqlite:///{tmp_path / 'batch-event-savepoint.sqlite'}",
+        connect_args={"timeout": 0.1},
+    )
+    Base.metadata.create_all(database)
+    at = datetime(2026, 7, 7, 13, 0, tzinfo=UTC)
+    with Session(database) as seed_session:
+        seed_session.add(
+            DepositInvestmentBatchRecord(
+                batch_id="dib-savepoint-test",
+                environment="simulated",
+                account_id="acct-sim-1",
+                currency="USD",
+                calendar_id="SYNTH_EXCHANGE",
+                calendar_hash="a" * 64,
+                policy_version=1,
+                policy_snapshot={"cancellation_enabled": True},
+                queued_amount_str="100.00",
+                scheduled_for=at + timedelta(days=1),
+                cancellation_cutoff=at,
+                status="scheduled",
+                order_graph_id=None,
+                last_refusal_codes=[],
+                created_at=at,
+                updated_at=at,
+            )
+        )
+        seed_session.commit()
+
+    with Session(database) as session:
+        batch = session.get(DepositInvestmentBatchRecord, "dib-savepoint-test")
+        assert batch is not None
+        driver_connection = cast(
+            sqlite3.Connection,
+            session.connection().connection.driver_connection,
+        )
+        assert not driver_connection.in_transaction
+
+        append_name = "_append_batch_event"
+        append_batch_event = cast(Callable[..., None], getattr(service, append_name))
+        append_batch_event(
+            session,
+            batch,
+            kind="cancelled",
+            idempotency_key="cancel:dib-savepoint-test",
+            payload={"cancelled_at": at.isoformat()},
+            at=at,
+        )
+        assert driver_connection.in_transaction
+        session.rollback()
+
+    with Session(database) as verification_session:
+        event_row = verification_session.scalar(
+            select(DepositInvestmentBatchEventRecord).where(
+                DepositInvestmentBatchEventRecord.batch_id == "dib-savepoint-test"
+            )
+        )
+        assert event_row is None
 
 
 def test_deposit_account_lock_uses_sqlite_immediate_transaction(
@@ -2600,7 +2675,9 @@ def test_due_batch_routes_every_deposit_to_a_template_sleeve(
     outcome = process_due_batch(
         cast(Session, fake_session), batch.batch_id, evaluated_at=now
     )
-    assert transaction_locks == [True]
+    assert transaction_locks
+    assert transaction_locks[0] is True
+    assert all(immediate is False for immediate in transaction_locks[1:])
 
     assert outcome["status"] == expected_status
     assert batch.status == expected_status

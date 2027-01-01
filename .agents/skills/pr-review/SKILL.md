@@ -32,7 +32,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 
 ### 2. Concurrency, Atomicity & Idempotency
 - Check every check-then-insert / check-then-update path for races. Require row locks (`SELECT ... FOR UPDATE`), advisory locks, or nested savepoints (`session.begin_nested()`) plus `IntegrityError` handling where appropriate.
-- Distinguish SQLAlchemy's logical transaction from the driver's physical transaction: on SQLite legacy mode, open an outer DBAPI transaction before a savepoint so a later caller rollback cannot leave inserted source rows or projections committed.
+- Distinguish SQLAlchemy's logical transaction from the driver's physical transaction: every helper that opens a savepoint on SQLite legacy mode must establish or explicitly require an outer DBAPI transaction so a later caller rollback cannot leave inserted rows or projections committed.
 - Does every idempotency check compare **all** semantic and optional metadata fields (not just primary IDs or payload hash)?
 - Do concurrent duplicate writes honor the documented retry contract (returning idempotently vs. raising a domain conflict error) without leaking raw DB errors?
 - For durable scheduled workflows, trace each source event, policy/calendar version, exchange window, and fresh balance/risk value through authorization and execution; ensure retries and competing recovery transitions cannot drop, duplicate, reassign, or stale these inputs.
@@ -58,6 +58,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - Verify cross-boundary error-type strings (e.g., Temporal `ApplicationError.type`, RPC/HTTP error codes) share a single constant between emitters, handlers, and test stubs so mismatched literals cannot hide broken recovery paths, and ensure code state-transition guards match any companion formal spec (TLA+/Quint).
 - When supervising multiple concurrent tasks with `asyncio.wait(..., return_when=FIRST_COMPLETED)`, always inspect completed non-sentinel tasks via `.exception()`, shut down sibling tasks cleanly, and re-raise unexpected failures rather than silently swallowing them.
 - Preserve the completed-task snapshot when initiating supervisor shutdown; normal sibling exits must not look unexpected, and pre-shutdown failures must remain primary over later worker or dispatcher cleanup failures.
+- Only call worker shutdown for run tasks that were still pending in the supervisor's shutdown snapshot; completed or failed workers are already outside the managed shutdown set.
 - Bound event history for indefinitely waiting Temporal workflows and use Continue-As-New before a long-lived retry loop reaches server history limits.
 - Cross-check operational instructions against policy flags and fail-closed guards for actions in normal and recovery states.
 - In paged dispatch loops, check the shutdown signal before every side-effecting start so a completed page does not keep dispatching after drain begins.
@@ -74,6 +75,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 ### 5. Clocks, Precision, Typing & Boundaries
 - No ambient wall-clock access (`datetime.now`, `utcnow`, `date.today`, `time.time`, `std::time`, `Utc::now`) inside core/domain logic.
 - Application boundaries may originate a server timestamp, but inject it as an explicit clock value into domain services so core behavior remains replayable and testable.
+- Describe API clock comments accurately: the boundary may originate wall-clock time, then passes that value explicitly to the service.
 - When replaying historical events during a new policy/configuration update, preserve event time for initial ingestion and inject the current assessment time for recovery or rescheduling of existing work.
 - Pass the workflow's deterministic execution clock (`workflow.now()`) as `now` for activity audit timestamps (`completed_at`, `detected_at`) rather than reusing an external input's `as_of_at` timestamp.
 - Exact fixed-point decimal precision preserved across Rust, Python, SQL, and TypeScript (no floats for money/quantities).

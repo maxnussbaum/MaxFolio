@@ -375,7 +375,12 @@ async def serve() -> None:
         shutdown_managed_workers = set(run_tasks) - done
         dispatcher_completed_before_shutdown = dispatcher_task in done
         shutdown_results = await asyncio.gather(
-            *(w.shutdown() for w in workers), return_exceptions=True
+            *(
+                worker.shutdown()
+                for worker, run_task in zip(workers, run_tasks, strict=True)
+                if run_task in shutdown_managed_workers
+            ),
+            return_exceptions=True,
         )
         shutdown_errors = [
             result for result in shutdown_results if isinstance(result, BaseException)
