@@ -185,7 +185,8 @@ export function InvestingPanel() {
     setMessage(null)
     const submittedAccountId = accountId
     const trimmedCalendarId = calendarId.trim()
-    const hours = Number(leadHours)
+    const trimmedLeadHours = leadHours.trim()
+    const hours = Number(trimmedLeadHours)
     if (!submittedAccountId || !consolidationTemplateId || !authorizationTemplateId) {
       setError('Choose an account and both simulated pipeline templates.')
       return
@@ -194,7 +195,7 @@ export function InvestingPanel() {
       setError('Exchange calendar ID is required.')
       return
     }
-    if (!Number.isFinite(hours) || hours < 0 || hours > 168) {
+    if (!trimmedLeadHours || !Number.isFinite(hours) || hours < 0 || hours > 168) {
       setError('Cancellation lead must be between 0 and 168 hours.')
       return
     }

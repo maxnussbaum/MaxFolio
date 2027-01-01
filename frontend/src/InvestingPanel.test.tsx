@@ -198,5 +198,17 @@ describe('InvestingPanel', () => {
     )
     expect(mocks.save).not.toHaveBeenCalled()
   })
+
+  it('rejects an empty cancellation lead instead of submitting 0', async () => {
+    renderPanel()
+    const leadInput = screen.getByLabelText('Cancellation lead (hours)') as HTMLInputElement
+    fireEvent.change(leadInput, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save deposit policy' }))
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Cancellation lead must be between 0 and 168 hours.',
+    )
+    expect(mocks.save).not.toHaveBeenCalled()
+  })
 })
 

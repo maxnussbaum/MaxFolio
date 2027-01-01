@@ -4095,3 +4095,87 @@ def test_reassessed_event_idempotency_key_tracks_previous_event_id(
         )
     ).all()
     assert len(reassessed_events) == 2
+
+
+def test_fresh_durable_reserves_sums_matching_currency_and_rejects_negative() -> None:
+    from maxfolio import deposit_investments as mod
+
+    helper_name = "_fresh_durable_reserves"
+    fresh_durable_reserves = cast(
+        Callable[[Session, str, str], Decimal],
+        getattr(mod, helper_name),
+    )
+
+    session = _session()
+    now = datetime(2026, 7, 7, 13, 30, tzinfo=UTC)
+    session.add_all(
+        [
+            VirtualSleeveCashRecord(
+                environment="simulated",
+                ledger_account_id="acct-sim-1",
+                sleeve_id="sleeve-a",
+                currency="USD",
+                balance_str="1000.00",
+                reserved_str="125.50",
+                borrowed_str="0",
+                money_scale=2,
+                residual_mode="largest_remainder",
+                replay_hash="a" * 64,
+                policy_version="v1",
+                updated_at=now,
+            ),
+            VirtualSleeveCashRecord(
+                environment="simulated",
+                ledger_account_id="acct-sim-1",
+                sleeve_id="sleeve-b",
+                currency="USD",
+                balance_str="500.00",
+                reserved_str="74.50",
+                borrowed_str="0",
+                money_scale=2,
+                residual_mode="largest_remainder",
+                replay_hash="b" * 64,
+                policy_version="v1",
+                updated_at=now,
+            ),
+            VirtualSleeveCashRecord(
+                environment="simulated",
+                ledger_account_id="acct-sim-1",
+                sleeve_id="sleeve-c",
+                currency="EUR",
+                balance_str="500.00",
+                reserved_str="99.00",
+                borrowed_str="0",
+                money_scale=2,
+                residual_mode="largest_remainder",
+                replay_hash="c" * 64,
+                policy_version="v1",
+                updated_at=now,
+            ),
+        ]
+    )
+    session.flush()
+
+    assert fresh_durable_reserves(session, "acct-sim-1", "USD") == Decimal("200.00")
+
+    neg_session = _session()
+    neg_session.add(
+        VirtualSleeveCashRecord(
+            environment="simulated",
+            ledger_account_id="acct-sim-1",
+            sleeve_id="sleeve-neg",
+            currency="USD",
+            balance_str="500.00",
+            reserved_str="-10.00",
+            borrowed_str="0",
+            money_scale=2,
+            residual_mode="largest_remainder",
+            replay_hash="d" * 64,
+            policy_version="v1",
+            updated_at=now,
+        )
+    )
+    neg_session.flush()
+
+    with pytest.raises(DepositInvestmentError, match="future cash reserve is negative"):
+        fresh_durable_reserves(neg_session, "acct-sim-1", "USD")

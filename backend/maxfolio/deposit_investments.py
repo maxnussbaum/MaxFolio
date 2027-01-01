@@ -1379,7 +1379,7 @@ def _reschedule_batch(
     batch.cancellation_cutoff = next_cutoff
     batch.calendar_hash = calendar_hash
     batch.last_refusal_codes = refusal_codes
-    batch.updated_at = at
+    batch.updated_at = _utc(at)
     idempotency_material = json.dumps(
         {
             "calendar_hash": calendar_hash,
