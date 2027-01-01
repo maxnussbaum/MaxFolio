@@ -14,6 +14,7 @@ from decimal import (
     Decimal,
 )
 from typing import cast
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -339,11 +340,16 @@ def test_api_fx_quote_and_unbalanced_journal_rejected() -> None:
     reason="PostgreSQL integration database not configured",
 )
 def test_db_idempotent_deposit_reversal_rebuild_and_isolation() -> None:
+    run_id = uuid4().hex[:12]
+    cash_account_id = f"cash-usd-{run_id}"
+    contribution_account_id = f"contrib-usd-{run_id}"
+    entry_id = f"je-int-dep-{run_id}"
+    reversal_id = f"{entry_id}-rev"
     for env in ("research", "simulated"):
         create_ledger_account(
             LedgerAccountDTO(
                 environment=env,
-                ledger_account_id="cash_usd",
+                ledger_account_id=cash_account_id,
                 account_type="asset",
                 currency="USD",
                 code="1010",
@@ -352,23 +358,27 @@ def test_db_idempotent_deposit_reversal_rebuild_and_isolation() -> None:
         create_ledger_account(
             LedgerAccountDTO(
                 environment=env,
-                ledger_account_id="contrib_usd",
+                ledger_account_id=contribution_account_id,
                 account_type="equity",
                 currency="USD",
                 code="3010",
             )
         )
 
+    sim_baseline = {
+        (row.ledger_account_id, row.currency): row.net_balance
+        for row in rebuild_cash_balances("simulated")
+    }
     deposit = PostJournalRequest(
-        entry_id="je-int-dep-1",
+        entry_id=entry_id,
         environment="research",
-        idempotency_key="int-dep-1",
+        idempotency_key=f"int-dep-{run_id}",
         effective_at="2026-01-10T12:00:00Z",
         recorded_at="2026-01-10T12:00:01Z",
         description="Synthetic deposit",
         lines=[
             JournalLineDTO(
-                account_id="cash_usd",
+                account_id=cash_account_id,
                 account_type="asset",
                 side="debit",
                 amount="1000.00",
@@ -376,7 +386,7 @@ def test_db_idempotent_deposit_reversal_rebuild_and_isolation() -> None:
                 scale=2,
             ),
             JournalLineDTO(
-                account_id="contrib_usd",
+                account_id=contribution_account_id,
                 account_type="equity",
                 side="credit",
                 amount="1000.00",
@@ -386,7 +396,7 @@ def test_db_idempotent_deposit_reversal_rebuild_and_isolation() -> None:
         ],
         quantities=[
             QuantityMovementDTO(
-                account_id="cash_usd",
+                account_id=cash_account_id,
                 instrument_id="SYNTH_CASH_UNIT",
                 quantity="1000.0000",
                 scale=4,
@@ -404,7 +414,7 @@ def test_db_idempotent_deposit_reversal_rebuild_and_isolation() -> None:
     # Reusing idempotency_key with conflicting payload raises LedgerConflictError
     conflicting = deposit.model_copy(
         update={
-            "entry_id": "je-int-dep-1-conflict",
+            "entry_id": f"{entry_id}-conflict",
             "description": "Conflicting deposit description",
         }
     )
@@ -412,35 +422,38 @@ def test_db_idempotent_deposit_reversal_rebuild_and_isolation() -> None:
         post_journal_entry(conflicting)
 
     rebuilt = rebuild_cash_balances("research")
-    cash_row = next(r for r in rebuilt if r.ledger_account_id == "cash_usd")
+    cash_row = next(r for r in rebuilt if r.ledger_account_id == cash_account_id)
     assert cash_row.net_balance == "1000.00"
 
     # Simulated environment unaffected
-    sim_balances = rebuild_cash_balances("simulated")
-    assert sim_balances == []
+    sim_balances = {
+        (row.ledger_account_id, row.currency): row.net_balance
+        for row in rebuild_cash_balances("simulated")
+    }
+    assert sim_balances == sim_baseline
 
     # Reversal restores net zero
     rev = reverse_journal_entry(
         "research",
-        "je-int-dep-1",
+        entry_id,
         ReverseJournalRequest(
-            reversal_id="je-int-dep-1-rev",
-            idempotency_key="int-dep-1-rev",
+            reversal_id=reversal_id,
+            idempotency_key=f"int-dep-{run_id}-rev",
             effective_at="2026-01-10T13:00:00Z",
             recorded_at="2026-01-10T13:00:01Z",
             description="Reverse deposit error",
         ),
     )
-    assert rev.reverses_entry_id == "je-int-dep-1"
+    assert rev.reverses_entry_id == entry_id
 
     # Double reversal blocked
     with pytest.raises(LedgerConflictError):
         reverse_journal_entry(
             "research",
-            "je-int-dep-1",
+            entry_id,
             ReverseJournalRequest(
-                reversal_id="je-int-dep-1-rev-dup",
-                idempotency_key="int-dep-1-rev-dup",
+                reversal_id=f"{entry_id}-rev-dup",
+                idempotency_key=f"int-dep-{run_id}-rev-dup",
                 effective_at="2026-01-10T14:00:00Z",
                 recorded_at="2026-01-10T14:00:01Z",
                 description="Duplicate reversal attempt",
@@ -448,8 +461,10 @@ def test_db_idempotent_deposit_reversal_rebuild_and_isolation() -> None:
         )
 
     after_rev = rebuild_cash_balances("research")
-    for row in after_rev:
-        assert row.net_balance == "0.00"
+    cash_row_after_rev = next(
+        row for row in after_rev if row.ledger_account_id == cash_account_id
+    )
+    assert cash_row_after_rev.net_balance == "0.00"
 
 
 def test_ledger_api_routes_error_mapping(

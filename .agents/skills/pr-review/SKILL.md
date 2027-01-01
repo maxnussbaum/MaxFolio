@@ -62,6 +62,7 @@ Use this skill when running a **fresh, clean-context reviewer subagent** after i
 - Cross-check operational instructions against policy flags and fail-closed guards for actions in normal and recovery states.
 - In paged dispatch loops, check the shutdown signal before every side-effecting start so a completed page does not keep dispatching after drain begins.
 - Trace explicit evaluation clocks through nested persistence helpers so audit timestamps use the workflow clock across retries.
+- Make integration tests against persistent databases use isolated per-run identities, scope assertions to owned rows or before/after snapshots, and verify repeated execution without assuming an empty database.
 - Inspect every result from `gather(..., return_exceptions=True)` during shutdown or cleanup; log secondary failures and propagate an unmasked cleanup failure instead of discarding it.
 - Flag `assert ... is not None` used for type narrowing or control flow in production code; replace with explicit `None` checks raising an appropriate error.
 
